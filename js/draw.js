@@ -1046,47 +1046,82 @@ function drawCaterpillar(f, t) {
   if (f.happy) { g.fillStyle = "#ff9ab0"; g.fillRect(hx + face * 4, hy, 2, 1); }
 }
 
-// a gnome: red pointy hat, a white beard, a blue coat; his eyes follow Timmy, he waves when you are close
-function drawGnome(f, t) {
+// a little robot: a round head with a screen face whose eyes follow Timmy, an antenna with a blinking light,
+// a body with little lights, and wheels that roll; it waves with its claw when you are close
+function drawRobot(f, t) {
   const x = Math.round(f.x + f.w / 2), gy = Math.round(f.y + f.h), face = f.face || 1;
-  const step = f.vx ? Math.sin((f.walk || 0) / 4) * 3 : 0;
-  limb(x - 4, gy - 8, x - 4 + step, gy - 2, 4, "#3a2a5a"); limb(x + 4, gy - 8, x + 4 - step, gy - 2, 4, "#3a2a5a");
-  g.beginPath(); g.ellipse(x - 4 + step + face, gy - 1, 4, 2, 0, 0, Math.PI * 2); outlined(g, "#6a3a1a", 1.2);
-  g.beginPath(); g.ellipse(x + 4 - step + face, gy - 1, 4, 2, 0, 0, Math.PI * 2); outlined(g, "#6a3a1a", 1.2);
-  rr(g, x - 8, gy - 19, 16, 13, 5); outlined(g, "#3a6ad8");
-  g.fillStyle = "#6a3a1a"; g.fillRect(x - 8, gy - 10, 16, 2); g.fillStyle = "#ffd23f"; g.fillRect(x - 1, gy - 10, 3, 2);
-  // arms: one waves when Timmy is near
-  const wave = f.near ? Math.sin(t / 5) * 0.6 : 0;
-  limb(x - face * 7, gy - 16, x - face * 9, gy - 9, 3, "#3a6ad8");
-  limb(x + face * 7, gy - 16, x + face * (f.near ? 11 : 9), gy - (f.near ? 25 + wave * 6 : 9), 3, "#3a6ad8");
-  g.beginPath(); g.arc(x + face * (f.near ? 11 : 9), gy - (f.near ? 26 + wave * 6 : 8), 2.2, 0, Math.PI * 2); outlined(g, "#f4c9a0", 1.2);
-  // head, beard, nose, eyes that look at Timmy
-  g.beginPath(); g.arc(x, gy - 23, 6.5, 0, Math.PI * 2); outlined(g, "#f4c9a0");
-  g.beginPath(); g.moveTo(x - 7, gy - 23); g.quadraticCurveTo(x - 6, gy - 11, x, gy - 10); g.quadraticCurveTo(x + 6, gy - 11, x + 7, gy - 23); g.quadraticCurveTo(x, gy - 19, x - 7, gy - 23); outlined(g, "#f8f4ec", 1.5);
-  g.beginPath(); g.arc(x + face * 1.5, gy - 21, 2.4, 0, Math.PI * 2); outlined(g, "#ff9a8a", 1.2);
-  const look = P ? Math.max(-1, Math.min(1, (P.y + 10 - (gy - 25)) / 60)) : 0;
-  for (const ex of [-3, 3]) { g.fillStyle = "#fff"; g.fillRect(x + ex - 1.5, gy - 26, 3, 3); g.fillStyle = OL; g.fillRect(x + ex - 1 + face * 0.8, gy - 25.5 + look, 1.6, 1.6); }
-  // the pointy hat, with its tip bent back
-  g.beginPath(); g.moveTo(x - 8, gy - 26); g.lineTo(x + 8, gy - 26); g.lineTo(x - face * 2, gy - 40); g.quadraticCurveTo(x - face * 7, gy - 41, x - face * 8, gy - 37); g.lineTo(x - face * 3, gy - 39); g.closePath();
-  outlined(g, "#e0403a");
-  g.fillStyle = "#ff8a7a"; g.fillRect(x - face * 3 - 1, gy - 35, 2, 5);
-  if (f.near) speechBubble(x, gy - 48, f.say);
+  const roll = (f.walk || 0) / 5, bob = f.vx ? Math.round(Math.sin(roll * 2)) : 0;
+  // wheels with turning spokes
+  for (const wx of [-5, 5]) {
+    g.beginPath(); g.arc(x + wx, gy - 4, 4, 0, Math.PI * 2); outlined(g, "#3a3f55", 1.5);
+    g.strokeStyle = "#8a90a8"; g.lineWidth = 1; g.beginPath();
+    g.moveTo(x + wx + Math.cos(roll) * 3, gy - 4 + Math.sin(roll) * 3); g.lineTo(x + wx - Math.cos(roll) * 3, gy - 4 - Math.sin(roll) * 3); g.stroke();
+  }
+  // body with a little panel of lights
+  rr(g, x - 8, gy - 17 + bob, 16, 11, 4); outlined(g, "#7fd0e0");
+  g.fillStyle = "#4fa8c0"; g.fillRect(x - 8, gy - 10 + bob, 16, 2);
+  const blink = Math.floor(t / 15) % 3;
+  ["#ff5a5a", "#ffd23f", "#57d36b"].forEach((c, i) => { g.fillStyle = i === blink ? c : "#2a4a58"; g.fillRect(x - 5 + i * 4, gy - 15 + bob, 2, 2); });
+  // arms: one waves with its claw when Timmy is near
+  const wave = f.near ? Math.sin(t / 5) * 5 : 0;
+  limb(x - face * 8, gy - 14 + bob, x - face * 10, gy - 8 + bob, 2, "#8a90a8");
+  const hx = x + face * (f.near ? 11 : 10), hy = gy + bob - (f.near ? 26 + wave : 8);
+  limb(x + face * 8, gy - 14 + bob, hx, hy, 2, "#8a90a8");
+  g.beginPath(); g.arc(hx, hy, 2.4, Math.PI * 0.25, Math.PI * 1.75); g.strokeStyle = OL; g.lineWidth = 3; g.stroke(); g.strokeStyle = "#c8ccd8"; g.lineWidth = 1.5; g.stroke();
+  // neck and head with a screen face
+  g.fillStyle = OL; g.fillRect(x - 2, gy - 20 + bob, 4, 4);
+  rr(g, x - 10, gy - 34 + bob, 20, 15, 6); outlined(g, "#a8e4f0");
+  rr(g, x - 7, gy - 31 + bob, 14, 9, 3); outlined(g, "#1a2a3a", 1.2);
+  const lx = P ? Math.max(-1.5, Math.min(1.5, (P.x + P.w / 2 - x) / 40)) : 0, ly = P ? Math.max(-1, Math.min(1, (P.y + 10 - (gy - 27)) / 60)) : 0;
+  g.fillStyle = "#6ff0ff";
+  if (f.near) { // happy eyes: two little arcs, and a smile
+    g.strokeStyle = "#6ff0ff"; g.lineWidth = 1.5;
+    for (const ex of [-3, 3]) { g.beginPath(); g.arc(x + ex, gy - 26 + bob, 1.8, Math.PI, 0); g.stroke(); }
+    g.beginPath(); g.arc(x, gy - 26 + bob, 2.5, 0.3, Math.PI - 0.3); g.stroke();
+  } else for (const ex of [-3, 3]) g.fillRect(x + ex - 1 + lx, gy - 28 + bob + ly, 2, 3);
+  g.fillStyle = "#ff9ab0"; g.fillRect(x - 9, gy - 25 + bob, 2, 1); g.fillRect(x + 7, gy - 25 + bob, 2, 1);
+  // the antenna with a blinking light
+  g.fillStyle = OL; g.fillRect(x - 0.5, gy - 39 + bob, 1.5, 5);
+  g.beginPath(); g.arc(x, gy - 40 + bob, 2.2, 0, Math.PI * 2); outlined(g, t % 40 < 20 ? "#ff5a5a" : "#ffb0a0", 1.2);
+  if (f.near) speechBubble(x, gy - 46 + bob, f.say);
 }
 
-// a speech bubble above someone's head, with the text wrapped to fit
-function speechBubble(x, bottom, text) {
-  g.font = "bold 10px system-ui, sans-serif";
-  const words = String(text).split(" "), lines = [], maxW = 150;
-  let line = "";
-  for (const w of words) { const tryL = line ? line + " " + w : w; if (g.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
-  if (line) lines.push(line);
-  const w = Math.min(maxW, Math.max(...lines.map((l) => g.measureText(l).width))) + 14, h = lines.length * 12 + 10;
-  const { vw } = view(), left = Math.max(cam.x + 4, Math.min(cam.x + vw - w - 4, x - w / 2)), top = bottom - h;
-  rr(g, left, top, w, h, 6); outlined(g, "#fffbea");
-  g.beginPath(); g.moveTo(x - 5, bottom - 1); g.lineTo(x + 5, bottom - 1); g.lineTo(x, bottom + 6); g.closePath(); g.fillStyle = "#fffbea"; g.fill();
-  g.strokeStyle = OL; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 5, bottom); g.lineTo(x, bottom + 6); g.lineTo(x + 5, bottom); g.stroke();
-  g.fillStyle = "#2a2040"; g.textAlign = "left"; g.textBaseline = "top";
-  lines.forEach((l, i) => g.fillText(l, Math.round(left + 7), Math.round(top + 5 + i * 12)));
+// a speech bubble above someone's head: queued and drawn after the picture is scaled up (drawOverlay()), so the
+// text is sharp at the screen's own resolution instead of in the small pixel buffer
+const OVERLAY = [];
+function speechBubble(x, bottom, text) { OVERLAY.push({ kind: "bubble", x, y: bottom, text }); }
+
+function drawOverlay(cx, cy, alpha) {
+  if (!OVERLAY.length) return;
+  const c = out, { vw } = view();
+  c.save();
+  c.globalAlpha = alpha;
+  c.scale(scale, scale);
+  c.translate(-cx, -cy);
+  c.lineJoin = "round";
+  for (const o of OVERLAY) {
+    if (o.kind === "pop") {
+      c.font = "800 12px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.globalAlpha = alpha * o.a;
+      c.strokeStyle = OL; c.lineWidth = 3.5; c.strokeText(o.text, o.x, o.y);
+      c.fillStyle = o.col; c.fillText(o.text, o.x, o.y);
+      c.globalAlpha = alpha;
+      continue;
+    }
+    c.font = "700 10px system-ui, sans-serif";
+    const words = String(o.text).split(" "), lines = [], maxW = 150;
+    let line = "";
+    for (const w of words) { const tryL = line ? line + " " + w : w; if (c.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
+    if (line) lines.push(line);
+    const w = Math.min(maxW, Math.max(...lines.map((l) => c.measureText(l).width))) + 14, h = lines.length * 12.5 + 9;
+    const left = Math.max(cx + 4, Math.min(cx + vw - w - 4, o.x - w / 2)), top = o.y - h;
+    rr(c, left, top, w, h, 6); c.strokeStyle = OL; c.lineWidth = 2; c.stroke(); c.fillStyle = "#fffbea"; c.fill();
+    c.beginPath(); c.moveTo(o.x - 5, o.y - 1); c.lineTo(o.x + 5, o.y - 1); c.lineTo(o.x, o.y + 6); c.closePath(); c.fill();
+    c.strokeStyle = OL; c.lineWidth = 1.5; c.beginPath(); c.moveTo(o.x - 5, o.y); c.lineTo(o.x, o.y + 6); c.lineTo(o.x + 5, o.y); c.stroke();
+    c.fillStyle = "#2a2040"; c.textAlign = "left"; c.textBaseline = "top";
+    lines.forEach((l, i) => c.fillText(l, left + 7, top + 5 + i * 12.5));
+  }
+  c.restore();
 }
 
 // a little bird: pecks on the grass, flies off flapping when you come close
@@ -1290,27 +1325,25 @@ function render(alpha) {
   for (const tl of R.tools) if (!tl.taken) drawToolItem(tl, t);
   for (const sp of R.springs) if (inView(sp.x * TS, sp.y * TS)) drawSpring(sp, t);
   for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
-  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawGnome })[f.kind](f, t);
+  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
   if (mode !== "title") { drawHookAim(t); drawRope(); }
   if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);
   for (const p of parts) { g.globalAlpha = Math.min(1, p.t / 20); g.fillStyle = p.col; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
   g.globalAlpha = 1;
-  g.font = "bold 12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
-  for (const p of pops) {
-    g.globalAlpha = Math.min(1, p.t / 20);
-    g.strokeStyle = OL; g.lineWidth = 3; g.strokeText(p.text, Math.round(p.x), Math.round(p.y));
-    g.fillStyle = p.col; g.fillText(p.text, Math.round(p.x), Math.round(p.y));
-  }
-  g.globalAlpha = 1;
+  // floating texts go to the sharp overlay too
+  for (const p of pops) OVERLAY.push({ kind: "pop", text: p.text, x: p.x, y: p.y, col: p.col, a: Math.min(1, p.t / 20) });
   g.restore();
   drawAmbient(R, cx, cy, t);
 
+  let dim = 0;
   if (fade) {
-    const a = fade.t < 14 ? fade.t / 14 : 1 - (fade.t - 14) / 14;
-    g.fillStyle = `rgba(10, 8, 20, ${a})`; g.fillRect(0, 0, vw, vh);
+    dim = fade.t < 14 ? fade.t / 14 : 1 - (fade.t - 14) / 14;
+    g.fillStyle = `rgba(10, 8, 20, ${dim})`; g.fillRect(0, 0, vw, vh);
   }
   present();
+  drawOverlay(cx, cy + 6, 1 - dim); // the world was drawn 6 px higher (see above)
+  OVERLAY.length = 0;
 }
 
 function present() {

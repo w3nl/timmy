@@ -12,7 +12,7 @@
 //   u  the umbrella       h  the grappling hook (tools: Timmy keeps them for good)
 //   +  a ring for the grappling hook (you hang below it)
 //   *  a spring mushroom (bounce up high)   j  a bouncy jelly (it hops; land on it to go up high)
-//   c  a caterpillar (a friend: harmless)  n  a gnome who walks up to you with a tip (the room's talk, in order)
+//   c  a caterpillar (a friend: harmless)  n  a little robot that rolls up to you with a tip (the room's talk, in order)
 //   (little birds find their own places on the forest grass)
 //
 // Themes: forest, castle (outdoors); wood, cave, tower, dungeon, hall (indoors, with a back wall).

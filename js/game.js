@@ -99,7 +99,7 @@ const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c ===
 // *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
 // j  a bouncy jelly: it hops up and down; land on it and it throws you up high, more when it is rising
 // c  a caterpillar: inches along; when you come close it looks up at you and hearts pop up
-// n  a gnome: always looks at you; when you come near he walks up to you, waves and gives a tip (room.talk)
+// n  a little robot: always looks at you; when you come near it rolls up to you, waves and gives a tip (room.talk)
 // birds peck on the grass in the forest (no letter: they find their own places) and fly off when you come near
 const FRIENDS = { bounce: -12.5, bounceHeld: -15.5, hop: 110, hopHigh: 3 * TS };
 const isLadder = (x, y) => cell(x, y) === "|";
