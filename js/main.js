@@ -34,8 +34,11 @@ const KEYMAP = {
   ShiftLeft: "run", ShiftRight: "run", KeyX: "run",
   KeyC: "act", KeyE: "act", KeyF: "act"
 };
+// which keys are down right now, so held input comes back after a menu (syncHeld())
+const keysDown = new Set();
 addEventListener("keydown", (e) => {
   unlockAudio();
+  keysDown.add(e.code);
   if (mode === "play" || mode === "fade") {
     const k = KEYMAP[e.code];
     if (k) {
@@ -43,16 +46,28 @@ addEventListener("keydown", (e) => {
       if (!e.repeat) press(k);
       return;
     }
-    if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); pause(); }
-    else if (e.code === "Tab" || e.code === "KeyQ") { e.preventDefault(); openWheel(); }
+    // a key held down repeats: only a real new press opens a menu, or a held key would open and close it again
+    if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); if (!e.repeat) pause(); }
+    else if (e.code === "Tab" || e.code === "KeyQ") { e.preventDefault(); if (!e.repeat) openWheel(); }
     else if (/^Digit[1-9]$/.test(e.code)) { const list = TOOL_ORDER.filter((t) => t === "hands" || owned.has(t)); const t = list[+e.code.slice(5) - 1]; if (t) setTool(t); }
     return;
   }
   if (mode === "wheel") return wheelKey(e);
   menuKey(e);
 });
-addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) held[k] = false; });
-addEventListener("blur", () => Object.keys(held).forEach((k) => (held[k] = false)));
+addEventListener("keyup", (e) => {
+  keysDown.delete(e.code);
+  const k = KEYMAP[e.code];
+  if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k]; // another key or the controller may still hold it
+});
+addEventListener("blur", () => { keysDown.clear(); Object.keys(held).forEach((k) => (held[k] = false)); });
+
+// Back in the game after a menu (the wheel, pause, settings): what is still held down on the keyboard, the controller
+// or the touch buttons counts as held again, so floating or walking goes on. One-shot presses (edges) are not repeated.
+function syncHeld() {
+  for (const k of Object.keys(held)) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k];
+  document.querySelectorAll("#touch button.on").forEach((b) => { if (b.dataset.k in held && b.dataset.k !== "act") held[b.dataset.k] = true; });
+}
 
 function press(k) {
   held[k] = true;
@@ -97,7 +112,7 @@ function pollPad() {
   if (mode === "play" || mode === "fade") {
     for (const k of ["left", "right", "up", "down", "jump", "run", "act"]) {
       if (went(k)) press(k);
-      else if (!now[k] && padPrev[k]) held[k] = false;
+      else if (!now[k] && padPrev[k]) held[k] = [...keysDown].some((c) => KEYMAP[c] === k); // a key may still hold it
     }
     if (went("pause")) pause();
     if (went("wheel")) openWheel();
@@ -142,7 +157,7 @@ function menuKey(e) {
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
   if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
-  else if (e.key === "Escape") { e.preventDefault(); menuBack(); }
+  else if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) menuBack(); } // holding Escape does not flip pause on and off
 }
 function menuBack() {
   if (mode === "settings") closeSettings();
@@ -204,7 +219,7 @@ function closeWheel(take) {
 function wheelKey(e) {
   if (["ArrowLeft", "ArrowUp", "KeyA", "KeyW"].includes(e.code)) { e.preventDefault(); wheelMove(-1); }
   else if (["ArrowRight", "ArrowDown", "KeyD", "KeyS"].includes(e.code)) { e.preventDefault(); wheelMove(1); }
-  else if (["Enter", "Space", "Tab", "KeyQ", "KeyC", "KeyE"].includes(e.code)) { e.preventDefault(); closeWheel(true); }
+  else if (["Enter", "Space", "Tab", "KeyQ", "KeyC", "KeyE"].includes(e.code)) { e.preventDefault(); if (!e.repeat) closeWheel(true); } // a held key that opened the wheel does not close it
   else if (e.code === "Escape") { e.preventDefault(); closeWheel(false); }
   else if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (i < wheelList().length) { wheelPick = i; closeWheel(true); } }
 }
@@ -221,6 +236,7 @@ function setScreen(m) {
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
   $("touch").hidden = !(playing && touchOn);
   if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
+  else syncHeld();
   soundFollow();
 }
 
