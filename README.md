@@ -17,6 +17,8 @@ npm start
 
 Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.html` openen).
 
+**Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
+
 **Besturing:** ← → lopen, Spatie/Z springen (langer vasthouden = hoger), Shift rennen, ↑ deur of ladder op, ↓ ladder af of door een plank zakken, Esc pauze.
 
 ## Een level maken
@@ -68,3 +70,7 @@ Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscou
 - Water om in te zwemmen, of een glijbaan.
 - Een eigen GitHub Pages-site, installeerbaar als app en offline te spelen.
 - Muziek en achtergrondgeluiden.
+
+## Licentie
+
+GPL-3.0, zie [LICENSE](LICENSE).

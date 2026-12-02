@@ -2,9 +2,11 @@
   "name": "timmy",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0",
   "description": "Timmy: a platform game in the browser. Find the keys, open the locks, explore every room (English and Dutch).",
   "scripts": {
     "start": "node tools/serve.js",
-    "check": "node tools/check.js"
+    "check": "node tools/check.js",
+    "build": "node tools/build-site.js"
   }
 }

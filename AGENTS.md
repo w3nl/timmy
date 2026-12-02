@@ -9,7 +9,9 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 - **Plain HTML, CSS and JavaScript with canvas.** No build, no framework, no runtime dependencies. Everything is drawn in code; there are no images.
 - **English (en-GB) and Dutch (nl-NL).** Every text the player sees is `T("English", "Nederlands")` (`js/i18n.js`). Dutch browsers start in Dutch; `?lang=en|nl` or the buttons on the title screen choose and remember.
 - **Original work.** The game has the feel of 1990s keycard platformers, but it never copies another game's name, characters, art, music or levels.
-- `package.json` only holds scripts (`npm start`, `npm run check`); there are no dependencies.
+- `package.json` only holds scripts (`npm start`, `npm run check`, `npm run build`); there are no dependencies.
+- **Licence: GPL-3.0** (`LICENSE`). The title screen links to the source code and the licence (`#srcLink`, `#licLink`), and a comment at the top of `index.html` says the same.
+- Published as a static site on **GitHub Pages** (`.github/workflows/pages.yml`).
 
 ## Map
 
@@ -24,6 +26,8 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 | `js/main.js` | Input (keyboard, touch, controller), menus, the HUD (`onHud`), saving (`localStorage['timmy']`: `{ unlocked, best }`), `finishLevel`, the loop |
 | `tools/check.js` | Checks every level with the real jumps (see below). Run it after every level change |
 | `tools/serve.js` | A tiny static server for `npm start` |
+| `tools/build-site.js` | Copies the game (`index.html`, `LICENSE`, `css/`, `js/`) into `_site/` for GitHub Pages. A new top-level file or folder the game needs goes in its `FILES` and in the `paths` of `.github/workflows/pages.yml` |
+| `.github/workflows/` | `pages.yml` (*Publish the game*: checks the levels, builds and deploys to GitHub Pages on a push to `main`) and `check.yml` (*Check the levels* on every pull request) |
 
 ## How it fits together
 
