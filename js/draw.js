@@ -1,0 +1,955 @@
+// Timmy: drawing. Everything is drawn in code.
+//
+// The game is drawn 1:1 into a small buffer (about 360 pixels high) and scaled up
+// by a whole number with nearest-neighbour, which gives crisp, chunky pixels.
+// A room's tiles, back wall and decorations are drawn once into a cache canvas;
+// only animated things (torches, crystals, the exit, sprites) are drawn per frame.
+
+const cv = document.getElementById("cv");
+const out = cv.getContext("2d", { alpha: false });
+const buf = document.createElement("canvas");
+let g = buf.getContext("2d", { alpha: false });
+let scale = 1;
+let tick = 0; // frames drawn, for animation outside the game (the title screen)
+const OL = "#170f24"; // outline colour
+
+function view() { return { vw: buf.width, vh: buf.height }; }
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(innerWidth * dpr);
+  cv.height = Math.round(innerHeight * dpr);
+  // a whole-number scale, with at least 11 rows and 18 columns in view
+  let s = Math.max(1, Math.floor(cv.height / (11 * TS)));
+  while (s > 1 && cv.width / s < 18 * TS) s--;
+  scale = s;
+  buf.width = Math.ceil(cv.width / s);
+  buf.height = Math.ceil(cv.height / s);
+  if (G && R) snapCam();
+}
+
+function hash(x, y, s = 0) {
+  let h = (x * 374761393 + y * 668265263 + s * 2246822519) ^ 0x5bd1e995;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// ---------- themes ----------
+const THEMES = {
+  forest:  { kind: "earth", base: "#9a5a32", dark: "#6e3c1e", light: "#c07a48", cap: "grass", capC: ["#2a7a22", "#4fb236", "#9be86a"], plank: ["#6e4420", "#b07a40", "#dca868"], spike: "thorn", sky: "day", deco: "forest" },
+  wood:    { kind: "plank", base: "#94603a", dark: "#6a4022", light: "#c08a52", cap: "wood", capC: ["#5a3418", "#a87038", "#e4b474"], plank: ["#5a3418", "#b07a40", "#e4b474"], spike: "thorn", back: "rings", deco: "wood" },
+  cave:    { kind: "rock", base: "#5d5682", dark: "#3f395e", light: "#857eb0", cap: "moss", capC: ["#185a48", "#33a07a", "#8ff0c0"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "crystal", back: "rock", deco: "cave" },
+  castle:  { kind: "brick", base: "#8a8ca6", dark: "#5c5e78", light: "#b8bbd0", cap: "slab", capC: ["#4a4c66", "#a9acc2", "#dcdeea"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", sky: "night", deco: "court" },
+  tower:   { kind: "brick", base: "#8d7f9c", dark: "#625673", light: "#b6aac4", cap: "slab", capC: ["#4c405c", "#a79cb3", "#ddd4e6"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "bricks", deco: "tower" },
+  dungeon: { kind: "brick", base: "#5f6b6e", dark: "#3e484b", light: "#86959a", cap: "slime", capC: ["#2c5a2a", "#5aa040", "#a8e070"], plank: ["#3e2814", "#7a5530", "#b08050"], spike: "iron", back: "darkbricks", deco: "dungeon" },
+  hall:    { kind: "brick", base: "#a8927a", dark: "#7a6450", light: "#d0bca2", cap: "slab", capC: ["#6a5440", "#c8b498", "#f0e2cc"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "tapestry", deco: "hall" }
+};
+const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
+
+// ---------- the room, drawn once ----------
+function roomCache(room) {
+  if (room.cache && !room.dirty) return room.cache;
+  const c = room.cache || document.createElement("canvas");
+  c.width = room.w * TS; c.height = room.h * TS;
+  const x = c.getContext("2d");
+  x.clearRect(0, 0, c.width, c.height);
+  const th = themeOf(room);
+  const at = (cx, cy) => (cx < 0 || cx >= room.w || cy < 0 ? "#" : cy >= room.h ? " " : room.grid[cy][cx]);
+  const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T"; };
+  const solid = (cx, cy) => isSolid(at(cx, cy));
+  const busy = new Set(); // cells with a door, exit, key or start: no decoration there
+  for (const d of room.doors) { busy.add(`${d.x},${d.y}`); busy.add(`${d.x},${d.y - 1}`); }
+  for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
+  room.anim = [];
+
+  // 1. the back wall behind everything (indoor themes)
+  if (th.back) for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (!hard(cx, cy)) backWall(x, th.back, cx * TS, cy * TS, cx, cy);
+  // 2. things on the back wall: windows, torches, banners, chains
+  if (th.back) wallDecor(x, room, th, at, hard, busy);
+  // 3. leafy crowns behind tree trunks
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++)
+    if (at(cx, cy) === "T" && at(cx, cy - 1) !== "T" && at(cx - 1, cy) === "T" && at(cx - 2, cy) !== "T") crown(x, cx, cy, at);
+  // 4. tiles
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
+    const t = at(cx, cy), px = cx * TS, py = cy * TS;
+    if (t === "#") solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
+    else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
+    else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
+    else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
+    else if (t === "^") spikes(x, th, px, py, cx);
+    else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
+  }
+  // 5. decorations on top of the ground and hanging below it
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
+    if (!hard(cx, cy)) continue;
+    const up = at(cx, cy - 1);
+    if (up === " " && !busy.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at);
+    if (at(cx, cy + 1) === " " && cy + 1 < room.h) hangDecor(x, th, cx, cy);
+  }
+  room.cache = c; room.dirty = false;
+  return c;
+}
+
+// a path with a dark outline: stroke wide, then fill on top
+function outlined(x, fill, lw = 2) { x.lineJoin = "round"; x.strokeStyle = OL; x.lineWidth = lw; x.stroke(); x.fillStyle = fill; x.fill(); }
+function rr(x, px, py, w, h, r) {
+  x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r);
+  x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath();
+}
+
+function solidTile(x, th, px, py, cx, cy, top, left, right, bottom) {
+  if (th.kind === "earth" && cy === 0) return canopy(x, px, py, cx, bottom);
+  x.fillStyle = th.base; x.fillRect(px, py, TS, TS);
+  if (th.kind === "earth") {
+    // pebbles and roots in the dirt
+    for (let i = 0; i < 3; i++) {
+      const sx = px + 4 + Math.floor(hash(cx, cy, i) * 22), sy = py + 6 + Math.floor(hash(cx, cy, i + 9) * 20), r = 2 + Math.floor(hash(cx, cy, i + 3) * 3);
+      x.fillStyle = th.dark; x.beginPath(); x.ellipse(sx, sy + 1, r + 1, r, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#c9a27a"; x.beginPath(); x.ellipse(sx, sy, r, r - 1, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#e8cba4"; x.fillRect(sx - 1, sy - r + 1, 2, 1);
+    }
+    x.fillStyle = th.light;
+    for (let i = 0; i < 4; i++) x.fillRect(px + Math.floor(hash(cx, cy, i + 20) * 30), py + Math.floor(hash(cx, cy, i + 30) * 30), 2, 1);
+    if (hash(cx, cy, 40) < 0.25) { x.strokeStyle = th.dark; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 6, py + 8); x.quadraticCurveTo(px + 16, py + 20, px + 26, py + 14); x.stroke(); }
+  } else if (th.kind === "rock") {
+    // faceted rock
+    x.fillStyle = th.dark;
+    x.beginPath(); x.moveTo(px, py + 20 + hash(cx, cy) * 8); x.lineTo(px + 14 + hash(cx, cy, 2) * 8, py + TS); x.lineTo(px, py + TS); x.fill();
+    x.beginPath(); x.moveTo(px + TS, py + 6 + hash(cx, cy, 3) * 10); x.lineTo(px + 18, py + 16); x.lineTo(px + TS, py + 24); x.fill();
+    x.fillStyle = th.light;
+    x.fillRect(px + 4 + Math.floor(hash(cx, cy, 5) * 10), py + 4 + Math.floor(hash(cx, cy, 6) * 10), 6, 2);
+    x.fillRect(px + 16 + Math.floor(hash(cx, cy, 7) * 8), py + 22, 4, 2);
+    if (hash(cx, cy, 8) < 0.15) { x.fillStyle = "#9ff3ff"; x.fillRect(px + 12, py + 14, 2, 2); x.fillRect(px + 14, py + 12, 1, 1); }
+  } else if (th.kind === "plank") {
+    for (let i = 0; i < 4; i++) {
+      const ly = py + i * 8, off = Math.floor(hash(cx, cy + i) * 24);
+      x.fillStyle = i % 2 ? th.base : "#8a5832"; x.fillRect(px, ly, TS, 8);
+      x.fillStyle = th.dark; x.fillRect(px, ly + 7, TS, 1); x.fillRect(px + off, ly, 1, 7);
+      x.fillStyle = th.light; x.fillRect(px, ly, TS, 1);
+      x.fillStyle = "#3a2010"; if (hash(cx, cy, i) < 0.3) x.fillRect(px + off + 3, ly + 3, 2, 2);
+    }
+  } else { // bricks with a bevel
+    const rows = 2, bh = TS / rows;
+    for (let i = 0; i < rows; i++) {
+      const ly = py + i * bh, shift = (cy * rows + i) % 2 ? TS / 2 : 0;
+      for (let j = -1; j < 2; j++) {
+        const bx = px + j * TS + shift, bw = TS;
+        const l = Math.max(px, bx), r = Math.min(px + TS, bx + bw);
+        if (r <= l) continue;
+        const shade = hash(cx * 3 + j, cy * 2 + i) * 0.12;
+        x.fillStyle = th.base; x.globalAlpha = 1; x.fillRect(l, ly, r - l, bh);
+        x.fillStyle = `rgba(0,0,0,${shade})`; x.fillRect(l, ly, r - l, bh);
+        x.fillStyle = th.light; x.fillRect(l, ly, r - l, 2); if (bx >= px) x.fillRect(bx, ly, 2, bh);
+        x.fillStyle = th.dark; x.fillRect(l, ly + bh - 2, r - l, 2); if (bx + bw <= px + TS) x.fillRect(bx + bw - 2, ly, 2, bh);
+      }
+    }
+    if (th.cap === "slime" && hash(cx, cy, 2) < 0.3) { x.fillStyle = "#4a7a3a"; x.fillRect(px + 6, py + 10, 5, 3); x.fillRect(px + 8, py + 13, 2, 2); }
+  }
+  // dark outline and a bevel where the tile meets air
+  x.fillStyle = OL;
+  if (left) x.fillRect(px, py, 2, TS);
+  if (right) x.fillRect(px + TS - 2, py, 2, TS);
+  if (bottom) x.fillRect(px, py + TS - 2, TS, 2);
+  x.fillStyle = "rgba(255,255,255,.18)"; if (left) x.fillRect(px + 2, py, 2, TS);
+  x.fillStyle = "rgba(0,0,0,.25)"; if (right) x.fillRect(px + TS - 4, py, 2, TS); if (bottom) x.fillRect(px, py + TS - 4, TS, 2);
+  if (top) cap(x, th, px, py, cx, cy, left, right);
+}
+
+// the top edge of an outdoor room: a roof of leaves instead of earth
+function canopy(x, px, py, cx, bottom) {
+  x.fillStyle = "#1f5a1c"; x.fillRect(px, py, TS, TS);
+  for (let i = 0; i < 3; i++) {
+    const bx = px + 5 + i * 11, by = py + TS - 2 + hash(cx, i) * 8, r = 8 + hash(i, cx) * 5;
+    x.fillStyle = OL; x.beginPath(); x.arc(bx, by, r + 2, 0, Math.PI * 2); x.fill();
+  }
+  for (let i = 0; i < 3; i++) {
+    const bx = px + 5 + i * 11, by = py + TS - 2 + hash(cx, i) * 8, r = 8 + hash(i, cx) * 5;
+    x.fillStyle = "#2a7a22"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#4fb236"; x.beginPath(); x.arc(bx - 2, by - 2, r * 0.55, 0, Math.PI * 2); x.fill();
+  }
+  x.fillStyle = "#86dc5a"; x.fillRect(px + 8, py + 10, 3, 2); x.fillRect(px + 20, py + 6, 2, 2);
+}
+
+// the top of the ground: grass, moss, slime, a wooden or a stone edge
+function cap(x, th, px, py, cx, cy, left, right) {
+  const [d, m, l] = th.capC;
+  if (th.cap === "grass" || th.cap === "moss" || th.cap === "slime") {
+    // a band with drips hanging over the side
+    x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+    x.fillStyle = d;
+    x.beginPath(); x.moveTo(px, py);
+    for (let i = 0; i <= 8; i++) x.lineTo(px + i * 4, py + 9 + (i % 2 ? 4 : 0) + Math.floor(hash(cx * 9 + i, cy) * 3));
+    x.lineTo(px + TS, py); x.closePath(); x.fill();
+    x.fillStyle = m; x.fillRect(px, py + 1, TS, 6);
+    x.fillStyle = l; x.fillRect(px, py + 1, TS, 2);
+    for (let i = 0; i < 4; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, i + 50) * 26), py + 4, 3, 1);
+    if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 12); }
+    if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 12); }
+    if (th.cap === "grass") { // blades sticking up
+      for (let i = 0; i < 5; i++) {
+        const bx = px + 2 + i * 6 + Math.floor(hash(cx, cy, i + 60) * 3), bh = 2 + Math.floor(hash(cx, cy, i + 70) * 4);
+        x.fillStyle = OL; x.fillRect(bx - 1, py - bh - 1, 4, bh + 1);
+        x.fillStyle = i % 2 ? m : l; x.fillRect(bx, py - bh, 2, bh + 1);
+      }
+    }
+  } else if (th.cap === "wood") {
+    x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+    x.fillStyle = m; x.fillRect(px, py + 1, TS, 5);
+    x.fillStyle = l; x.fillRect(px, py + 1, TS, 2);
+    x.fillStyle = d; x.fillRect(px, py + 6, TS, 2);
+  } else { // a stone slab
+    x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+    x.fillStyle = m; x.fillRect(px, py + 1, TS, 6);
+    x.fillStyle = l; x.fillRect(px, py + 1, TS, 2);
+    x.fillStyle = d; x.fillRect(px, py + 7, TS, 2);
+    x.fillStyle = OL; x.fillRect(px + TS - 1, py + 1, 1, 6);
+  }
+}
+
+function trunk(x, px, py, cx, cy, top, left, right) {
+  x.fillStyle = "#7a4a28"; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#5e3518";
+  for (let i = 0; i < 3; i++) { const gx = px + 4 + i * 10 + Math.floor(hash(cx, cy, i) * 4); x.fillRect(gx, py, 3, TS); }
+  x.fillStyle = "#9a6438";
+  for (let i = 0; i < 3; i++) { const gx = px + 8 + i * 10 + Math.floor(hash(cx, cy, i + 5) * 3); x.fillRect(gx, py + Math.floor(hash(cx, cy, i + 8) * 20), 2, 8); }
+  if (hash(cx, cy, 11) < 0.12) { // a knot
+    x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + 16, 6, 8, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#4a2810"; x.beginPath(); x.ellipse(px + 16, py + 16, 4, 6, 0, 0, Math.PI * 2); x.fill();
+  }
+  if (hash(cx, cy, 12) < 0.2) { x.fillStyle = "#4fb236"; x.fillRect(px + 2, py + 12, 6, 4); x.fillStyle = "#9be86a"; x.fillRect(px + 3, py + 12, 3, 1); }
+  x.fillStyle = OL;
+  if (left) x.fillRect(px, py, 3, TS);
+  if (right) x.fillRect(px + TS - 3, py, 3, TS);
+  x.fillStyle = "rgba(0,0,0,.25)"; if (right) x.fillRect(px + TS - 9, py, 6, TS);
+  x.fillStyle = "rgba(255,255,255,.12)"; if (left) x.fillRect(px + 3, py, 4, TS);
+  if (top) cap(x, THEMES.forest, px, py, cx, cy, left, right);
+}
+
+// leaves above a tree trunk (drawn behind the trunk)
+function crown(x, cx, cy, at) {
+  let w = 0;
+  while (at(cx - 1 + w, cy) === "T") w++;
+  const mx = (cx - 1 + w / 2) * TS, my = cy * TS - 10;
+  const blobs = [];
+  for (let i = 0; i < 9; i++) blobs.push([mx + (hash(cx, i) - 0.5) * w * TS * 1.5, my - 20 - hash(i, cy) * 50, 26 + hash(cx + i, cy) * 22]);
+  blobs.push([mx - w * TS * 0.7, my - 6, 30], [mx + w * TS * 0.7, my - 6, 30]);
+  for (const [bx, by, r] of blobs) { x.fillStyle = OL; x.beginPath(); x.arc(bx, by, r + 2, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = "#2a7a22"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = "#4fb236"; x.beginPath(); x.arc(bx - r * 0.2, by - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = "#86dc5a"; x.beginPath(); x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2); x.fill(); }
+  for (let i = 0; i < 6; i++) { // apples
+    const ax = mx + (hash(i, cx, 3) - 0.5) * w * TS * 1.6, ay = my - 10 - hash(cx, i, 4) * 60;
+    x.fillStyle = OL; x.beginPath(); x.arc(ax, ay, 4, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#e8453c"; x.beginPath(); x.arc(ax, ay, 3, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#ffb0a0"; x.fillRect(ax - 1, ay - 2, 1, 1);
+  }
+}
+
+function plank(x, th, px, py, left, right) {
+  const [d, m, l] = th.plank;
+  if (left) { x.fillStyle = OL; x.fillRect(px + 3, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + 4, py + 8, 5, 10); }
+  if (right) { x.fillStyle = OL; x.fillRect(px + TS - 10, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + TS - 9, py + 8, 5, 10); }
+  x.fillStyle = OL; x.fillRect(px, py - 1, TS, 12);
+  x.fillStyle = m; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 10);
+  x.fillStyle = l; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 2);
+  x.fillStyle = d; x.fillRect(px, py + 8, TS, 2); x.fillRect(px + TS - 1, py + 2, 1, 6);
+  x.fillRect(px + 8, py + 4, 10, 1);
+  x.fillStyle = "#3a2a2a"; x.fillRect(px + 4, py + 4, 2, 2); x.fillRect(px + TS - 6, py + 4, 2, 2);
+}
+
+function ladder(x, px, py, top) {
+  const y0 = top ? py - 6 : py;
+  x.fillStyle = OL; x.fillRect(px + 4, y0, 6, TS + py - y0); x.fillRect(px + TS - 10, y0, 6, TS + py - y0);
+  x.fillStyle = "#b07a40"; x.fillRect(px + 5, y0, 4, TS + py - y0); x.fillRect(px + TS - 9, y0, 4, TS + py - y0);
+  x.fillStyle = "#dca868"; x.fillRect(px + 5, y0, 1, TS + py - y0); x.fillRect(px + TS - 9, y0, 1, TS + py - y0);
+  for (let i = 5; i < TS; i += 10) {
+    x.fillStyle = OL; x.fillRect(px + 9, py + i - 1, TS - 18, 5);
+    x.fillStyle = "#c08a50"; x.fillRect(px + 9, py + i, TS - 18, 3);
+    x.fillStyle = "#e4b474"; x.fillRect(px + 9, py + i, TS - 18, 1);
+  }
+}
+
+function spikes(x, th, px, py, cx) {
+  if (th.spike === "thorn") { // a thorny bramble
+    x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + 27, 17, 8, 0, Math.PI, 0); x.fill();
+    x.fillStyle = "#3e6a24"; x.beginPath(); x.ellipse(px + 16, py + 27, 15, 6, 0, Math.PI, 0); x.fill();
+    for (let i = 0; i < 5; i++) {
+      const sx = px + 2 + i * 7, h = 10 + ((i + cx) % 3) * 4;
+      x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 1, py + TS); x.lineTo(sx + 3, py + TS - h - 2); x.lineTo(sx + 7, py + TS); x.fill();
+      x.fillStyle = "#d8c49a"; x.beginPath(); x.moveTo(sx + 1, py + TS - 2); x.lineTo(sx + 3, py + TS - h); x.lineTo(sx + 5, py + TS - 2); x.fill();
+    }
+    x.fillStyle = "#e04a4a"; x.fillRect(px + 8, py + 22, 3, 3); x.fillRect(px + 22, py + 21, 3, 3);
+  } else if (th.spike === "crystal") {
+    const cols = ["#ff7ad0", "#c67aff", "#7ad6ff"];
+    for (let i = 0; i < 4; i++) {
+      const sx = px + 1 + i * 8, h = 12 + ((i * 7 + cx) % 4) * 3, c = cols[(i + cx) % 3];
+      x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 1, py + TS); x.lineTo(sx + 4, py + TS - h - 2); x.lineTo(sx + 9, py + TS); x.fill();
+      x.fillStyle = c; x.beginPath(); x.moveTo(sx + 1, py + TS); x.lineTo(sx + 4, py + TS - h); x.lineTo(sx + 7, py + TS); x.fill();
+      x.fillStyle = "#ffffffaa"; x.fillRect(sx + 3, py + TS - h + 4, 1, h - 6);
+    }
+  } else { // iron spikes on a bar
+    x.fillStyle = OL; x.fillRect(px, py + TS - 6, TS, 6);
+    x.fillStyle = "#6a6e80"; x.fillRect(px, py + TS - 5, TS, 4);
+    for (let i = 0; i < 4; i++) {
+      const sx = px + i * 8;
+      x.fillStyle = OL; x.beginPath(); x.moveTo(sx, py + TS - 4); x.lineTo(sx + 4, py + 8); x.lineTo(sx + 8, py + TS - 4); x.fill();
+      x.fillStyle = "#c8ccd8"; x.beginPath(); x.moveTo(sx + 1.5, py + TS - 5); x.lineTo(sx + 4, py + 11); x.lineTo(sx + 6.5, py + TS - 5); x.fill();
+      x.fillStyle = "#ffffff"; x.fillRect(sx + 3, py + 13, 1, 8);
+    }
+  }
+}
+
+function lockTile(x, px, py, col, top, bottom, left, right) {
+  x.fillStyle = "#2a2838"; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#4a4860"; x.fillRect(px + 2, py + 2, TS - 4, TS - 4);
+  // coloured glass
+  x.fillStyle = col; x.fillRect(px + 4, py + 4, TS - 8, TS - 8);
+  x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(px + 4, py + 4, TS - 8, 3); x.fillRect(px + 4, py + 4, 3, TS - 8);
+  x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(px + 4, py + TS - 7, TS - 8, 3); x.fillRect(px + TS - 7, py + 4, 3, TS - 8);
+  x.fillStyle = "rgba(255,255,255,.5)"; x.fillRect(px + 9, py + 8, 2, 6);
+  // keyhole with a gold ring
+  x.fillStyle = "#ffd23f"; x.beginPath(); x.arc(px + 16, py + 14, 6, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.beginPath(); x.arc(px + 16, py + 14, 3.5, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(px + 14, py + 15); x.lineTo(px + 13, py + 24); x.lineTo(px + 19, py + 24); x.lineTo(px + 18, py + 15); x.fill();
+  // rivets
+  x.fillStyle = "#9a98b0";
+  for (const [rx, ry] of [[3, 3], [TS - 5, 3], [3, TS - 5], [TS - 5, TS - 5]]) x.fillRect(px + rx, py + ry, 2, 2);
+  x.fillStyle = OL;
+  if (top) x.fillRect(px, py, TS, 2);
+  if (bottom) x.fillRect(px, py + TS - 2, TS, 2);
+  if (left) x.fillRect(px, py, 2, TS);
+  if (right) x.fillRect(px + TS - 2, py, 2, TS);
+}
+
+// ---------- back walls ----------
+function backWall(x, kind, px, py, cx, cy) {
+  if (kind === "rings") {
+    x.fillStyle = "#4a2c16"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#3e2412";
+    for (let i = 0; i < 3; i++) x.fillRect(px + 3 + i * 11 + Math.floor(hash(cx, i) * 4), py, 2, TS);
+    x.fillStyle = "#56341c"; x.fillRect(px + 8 + Math.floor(hash(cx, 7) * 10), py + Math.floor(hash(cx, cy) * 24), 1, 8);
+  } else if (kind === "rock") {
+    x.fillStyle = "#231d38"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#2c2546";
+    for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(px + hash(cx, cy, i) * TS, py + hash(cx, cy, i + 3) * TS, 6 + hash(cy, cx, i) * 6, 4 + hash(cx, i, cy) * 4, 0, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = "#1a152a"; x.fillRect(px + Math.floor(hash(cx, cy, 9) * 28), py + Math.floor(hash(cx, cy, 8) * 28), 3, 2);
+  } else if (kind === "bricks" || kind === "darkbricks") {
+    const [b, m, l] = kind === "bricks" ? ["#3c3252", "#2c243e", "#4a4064"] : ["#283034", "#1c2326", "#323c40"];
+    x.fillStyle = m; x.fillRect(px, py, TS, TS);
+    for (let i = 0; i < 4; i++) {
+      const ly = py + i * 8, shift = (cy * 4 + i) % 2 ? 8 : 0;
+      for (let j = -1; j < 2; j++) {
+        const bx = px + j * 16 + shift, l0 = Math.max(px, bx), r0 = Math.min(px + TS, bx + 15);
+        if (r0 <= l0) continue;
+        x.fillStyle = b; x.fillRect(l0, ly, r0 - l0, 7);
+        x.fillStyle = l; x.fillRect(l0, ly, r0 - l0, 1);
+      }
+    }
+    if (kind === "darkbricks" && hash(cx, cy, 4) < 0.15) { x.fillStyle = "#2f4a2a"; x.fillRect(px + 4, py + 2, 6, 3); }
+  } else if (kind === "tapestry") {
+    x.fillStyle = "#4e1e2a"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#5e2a36";
+    x.beginPath(); x.moveTo(px + 16, py + 2); x.lineTo(px + 30, py + 16); x.lineTo(px + 16, py + 30); x.lineTo(px + 2, py + 16); x.closePath(); x.fill();
+    x.fillStyle = "#8a5a3a"; x.fillRect(px + 15, py + 15, 2, 2);
+  }
+}
+
+function wallDecor(x, room, th, at, hard, busy) {
+  const air = (cx, cy) => at(cx, cy) === " " && !busy.has(`${cx},${cy}`);
+  const used = new Set();
+  const free = (cx, cy, w, h) => {
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!air(cx + i, cy + j) || used.has(`${cx + i},${cy + j}`)) return false;
+    return true;
+  };
+  const take = (cx, cy, w, h) => { for (let i = -1; i <= w; i++) for (let j = 0; j < h; j++) used.add(`${cx + i},${cy + j}`); };
+  for (let cy = 1; cy < room.h - 1; cy++) for (let cx = 1; cx < room.w - 1; cx++) {
+    const h = hash(cx, cy, 77);
+    // windows with a view of the night sky
+    if ((th.back === "bricks" || th.back === "tapestry") && h < 0.03 && free(cx, cy, 2, 3) && free(cx - 1, cy, 4, 3)) {
+      windowArch(x, cx * TS, cy * TS); take(cx, cy, 2, 3); continue;
+    }
+    // torches above the floor
+    if (th.back !== "rock" && th.back !== "rings" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
+      torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3); continue;
+    }
+    // lanterns inside the tree
+    if (th.back === "rings" && h > 0.8 && free(cx, cy, 1, 3) && hard(cx, cy - 1)) {
+      room.anim.push({ k: "lantern", x: cx * TS + 16, y: cy * TS }); take(cx, cy, 1, 2); continue;
+    }
+    // banners and chains hanging from the ceiling
+    if (hard(cx, cy - 1) && free(cx, cy, 1, 3) && h < 0.25) {
+      if (th.back === "tapestry" || th.back === "bricks") { banner(x, cx * TS, cy * TS, hash(cx, cy) < 0.5 ? "#b8323e" : "#3a5ab8"); take(cx, cy, 1, 2); }
+      else if (th.back === "darkbricks") { chain(x, cx * TS + 16, cy * TS, 2 + Math.floor(hash(cx, cy) * 2)); take(cx, cy, 1, 3); }
+    }
+  }
+}
+
+function windowArch(x, px, py) {
+  const w = 2 * TS, h = 3 * TS - 12;
+  x.fillStyle = OL; rr(x, px + 4, py + 6, w - 8, h, 26); x.fill();
+  x.fillStyle = "#7a7090"; rr(x, px + 6, py + 8, w - 12, h - 4, 24); x.fill();
+  const gr = x.createLinearGradient(0, py, 0, py + h);
+  gr.addColorStop(0, "#14193a"); gr.addColorStop(1, "#3a3a78");
+  x.fillStyle = gr; rr(x, px + 12, py + 14, w - 24, h - 14, 18); x.fill();
+  x.fillStyle = "#fff";
+  for (let i = 0; i < 6; i++) x.fillRect(px + 14 + hash(px, i) * (w - 30), py + 18 + hash(i, py) * (h - 30), 1, 1);
+  x.fillStyle = "#fff6c8"; x.beginPath(); x.arc(px + w - 24, py + 30, 5, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#3a3a78"; x.beginPath(); x.arc(px + w - 22, py + 28, 4, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.fillRect(px + w / 2 - 1, py + 14, 2, h - 14); x.fillRect(px + 12, py + h / 2 + 6, w - 24, 2);
+  x.fillStyle = "#9a90b0"; x.fillRect(px + 4, py + h + 2, w - 8, 4);
+}
+
+function torchBracket(x, mx, my) {
+  x.fillStyle = OL; x.fillRect(mx - 3, my - 2, 6, 14); x.fillRect(mx - 6, my + 8, 12, 4);
+  x.fillStyle = "#6a5030"; x.fillRect(mx - 2, my - 1, 4, 12);
+  x.fillStyle = "#8a8ca0"; x.fillRect(mx - 5, my + 9, 10, 2);
+}
+
+function banner(x, px, py, col) {
+  const mx = px + 16;
+  x.fillStyle = OL; x.fillRect(px + 2, py, TS - 4, 4);
+  x.beginPath(); x.moveTo(mx - 11, py + 2); x.lineTo(mx + 11, py + 2); x.lineTo(mx + 11, py + 54); x.lineTo(mx, py + 46); x.lineTo(mx - 11, py + 54); x.closePath();
+  outlined(x, col);
+  x.fillStyle = "#ffd23f"; x.fillRect(mx - 9, py + 6, 18, 2);
+  x.beginPath(); x.moveTo(mx, py + 16); x.lineTo(mx + 6, py + 24); x.lineTo(mx, py + 32); x.lineTo(mx - 6, py + 24); x.closePath(); x.fill();
+  x.fillStyle = "#c89a3a"; x.fillRect(px + 3, py, TS - 6, 2);
+}
+
+function chain(x, mx, py, n) {
+  for (let i = 0; i < n * 4; i++) {
+    const cy = py + i * 8;
+    x.strokeStyle = OL; x.lineWidth = 3; x.beginPath(); x.ellipse(mx, cy + 4, i % 2 ? 2 : 3, 4, 0, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = "#8a8ca0"; x.lineWidth = 1.5; x.stroke();
+  }
+}
+
+// ---------- decorations on the ground and under it ----------
+function topDecor(x, room, th, cx, cy, at) {
+  const h = hash(cx, cy, 99), px = cx * TS, py = cy * TS;
+  if (th.deco === "forest") {
+    if (h < 0.1) flower(x, px + 8 + hash(cx, cy, 1) * 14, py, ["#ff5a7a", "#ffd23f", "#ffffff", "#c67aff"][Math.floor(hash(cx, cy, 2) * 4)]);
+    else if (h < 0.17) mushroom(x, px + 16, py, "#e8453c", "#fff");
+    else if (h < 0.22) rock(x, px + 16, py);
+    else if (h < 0.3 && at(cx + 1, cy - 1) === " " && at(cx + 1, cy) === "#") bush(x, px + 32, py);
+    else if (h < 0.34) flower(x, px + 10, py, "#ffd23f"), flower(x, px + 20, py, "#ffffff");
+  } else if (th.deco === "cave") {
+    if (h < 0.1) { crystal(x, px + 16, py); room.anim.push({ k: "glint", x: px + 16, y: py - 12 }); }
+    else if (h < 0.2) { mushroom(x, px + 12, py, "#33c0a0", "#c0fff0"); room.anim.push({ k: "glow", x: px + 12, y: py - 8, c: "#6fe3a1" }); }
+    else if (h < 0.26) rock(x, px + 16, py);
+  } else if (th.deco === "wood") {
+    if (h < 0.12) mushroom(x, px + 14, py, "#d88a3a", "#fff3d6");
+    else if (h < 0.18) acornPile(x, px + 16, py);
+  } else if (th.deco === "court") {
+    if (h < 0.1) flower(x, px + 12, py, "#ffd23f");
+    else if (h < 0.16) barrel(x, px + 16, py);
+    else if (h < 0.22) tufts(x, px, py);
+  } else if (th.deco === "dungeon") {
+    if (h < 0.08) barrel(x, px + 16, py);
+    else if (h < 0.14) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
+    else if (h < 0.22) rock(x, px + 16, py);
+  } else if (th.deco === "tower" || th.deco === "hall") {
+    if (h < 0.08) vase(x, px + 16, py);
+    else if (h < 0.15) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
+    else if (h < 0.19 && th.deco === "hall") barrel(x, px + 16, py);
+  }
+}
+
+function hangDecor(x, th, cx, cy) {
+  const h = hash(cx, cy, 55), px = cx * TS, py = (cy + 1) * TS;
+  if (th.kind === "earth" && h < 0.35) { // roots and vines
+    const len = 8 + hash(cx, cy, 1) * 22, vx = px + 6 + hash(cx, cy, 2) * 20;
+    x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(vx, py - 2); x.quadraticCurveTo(vx + 4, py + len / 2, vx, py + len); x.stroke();
+    x.strokeStyle = h < 0.2 ? "#4fb236" : "#7a4a28"; x.lineWidth = 2; x.stroke();
+    if (h < 0.2) { x.fillStyle = "#86dc5a"; x.fillRect(vx - 3, py + len * 0.5, 3, 2); x.fillRect(vx + 2, py + len * 0.75, 3, 2); }
+  } else if (th.kind === "rock" && h < 0.3) { // little stalactites
+    const sx = px + 6 + hash(cx, cy, 3) * 18, len = 6 + hash(cx, cy, 4) * 12;
+    x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 5, py - 2); x.lineTo(sx, py + len + 2); x.lineTo(sx + 5, py - 2); x.fill();
+    x.fillStyle = th.light; x.beginPath(); x.moveTo(sx - 3, py - 2); x.lineTo(sx, py + len); x.lineTo(sx + 3, py - 2); x.fill();
+  } else if (th.cap === "slime" && h < 0.25) {
+    x.fillStyle = "#5aa040"; x.fillRect(px + 10, py - 2, 3, 6 + hash(cx, cy) * 6);
+  }
+}
+
+function flower(x, fx, gy, col) {
+  x.fillStyle = OL; x.fillRect(fx - 1, gy - 10, 3, 10);
+  x.fillStyle = "#2a7a22"; x.fillRect(fx, gy - 9, 1, 9); x.fillRect(fx + 1, gy - 5, 3, 2);
+  for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { x.fillStyle = OL; x.beginPath(); x.arc(fx + 0.5 + dx, gy - 12 + dy, 3, 0, Math.PI * 2); x.fill(); }
+  for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { x.fillStyle = col; x.beginPath(); x.arc(fx + 0.5 + dx, gy - 12 + dy, 2, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#ffb02e"; x.fillRect(fx - 1, gy - 13, 3, 3);
+}
+
+function mushroom(x, mx, gy, cap, dots) {
+  x.fillStyle = OL; x.fillRect(mx - 4, gy - 10, 8, 10);
+  x.fillStyle = "#f3e6cc"; x.fillRect(mx - 3, gy - 9, 6, 9);
+  x.beginPath(); x.ellipse(mx, gy - 10, 10, 8, 0, Math.PI, 0); x.closePath(); outlined(x, cap);
+  x.fillStyle = dots; x.fillRect(mx - 6, gy - 14, 3, 3); x.fillRect(mx + 2, gy - 16, 3, 2); x.fillRect(mx + 4, gy - 12, 2, 2);
+  x.fillStyle = "rgba(255,255,255,.4)"; x.fillRect(mx - 4, gy - 17, 4, 1);
+}
+
+function rock(x, rx, gy) {
+  x.beginPath(); x.ellipse(rx, gy - 4, 9, 6, 0, Math.PI, 0); x.lineTo(rx + 9, gy); x.lineTo(rx - 9, gy); x.closePath(); outlined(x, "#9a94a8");
+  x.fillStyle = "#c4bfd0"; x.fillRect(rx - 5, gy - 8, 5, 2);
+  x.fillStyle = "#6a6478"; x.fillRect(rx + 2, gy - 3, 5, 2);
+}
+
+function bush(x, bx, gy) {
+  x.beginPath(); x.arc(bx - 10, gy - 8, 9, Math.PI, 0); x.arc(bx, gy - 13, 11, Math.PI, 0); x.arc(bx + 11, gy - 8, 9, Math.PI, 0); x.lineTo(bx + 20, gy); x.lineTo(bx - 19, gy); x.closePath();
+  outlined(x, "#2f8a28");
+  x.fillStyle = "#5cc23c"; x.beginPath(); x.arc(bx - 3, gy - 16, 6, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(bx - 13, gy - 10, 4, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#e8453c"; x.fillRect(bx + 6, gy - 12, 3, 3); x.fillRect(bx - 8, gy - 6, 3, 3);
+}
+
+function crystal(x, cx, gy) {
+  const cols = ["#7ad6ff", "#ff7ad0", "#a0ff9a"], c = cols[Math.floor(hash(cx, gy) * 3)];
+  for (const [dx, h, w] of [[-6, 12, 4], [0, 20, 5], [6, 14, 4]]) {
+    x.beginPath(); x.moveTo(cx + dx - w, gy); x.lineTo(cx + dx - w, gy - h + 5); x.lineTo(cx + dx, gy - h); x.lineTo(cx + dx + w, gy - h + 5); x.lineTo(cx + dx + w, gy); x.closePath();
+    outlined(x, c);
+    x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(cx + dx - 1, gy - h + 4, 1, h - 6);
+  }
+}
+
+function acornPile(x, ax, gy) {
+  for (const [dx, dy] of [[-6, 0], [5, 0], [0, -6]]) {
+    x.beginPath(); x.ellipse(ax + dx, gy - 5 + dy, 4, 5, 0, 0, Math.PI * 2); outlined(x, "#b07a40");
+    x.beginPath(); x.ellipse(ax + dx, gy - 9 + dy, 5, 2.5, 0, 0, Math.PI * 2); outlined(x, "#6a4022", 1.5);
+  }
+}
+
+function barrel(x, bx, gy) {
+  rr(x, bx - 9, gy - 22, 18, 22, 5); outlined(x, "#9a6235");
+  x.fillStyle = "#6a4022"; x.fillRect(bx - 4, gy - 21, 1, 20); x.fillRect(bx + 3, gy - 21, 1, 20);
+  x.fillStyle = OL; x.fillRect(bx - 9, gy - 17, 18, 2); x.fillRect(bx - 9, gy - 6, 18, 2);
+  x.fillStyle = "#c08a52"; x.fillRect(bx - 7, gy - 21, 3, 1);
+}
+
+function vase(x, vx, gy) {
+  x.beginPath(); x.moveTo(vx - 4, gy - 18); x.lineTo(vx + 4, gy - 18); x.quadraticCurveTo(vx + 12, gy - 10, vx + 5, gy); x.lineTo(vx - 5, gy); x.quadraticCurveTo(vx - 12, gy - 10, vx - 4, gy - 18); x.closePath();
+  outlined(x, "#3a7ab8");
+  x.fillStyle = "#ffd23f"; x.fillRect(vx - 7, gy - 10, 14, 2);
+  x.fillStyle = "rgba(255,255,255,.45)"; x.fillRect(vx - 5, gy - 14, 2, 5);
+}
+
+function candle(x, cx, gy) {
+  x.fillStyle = OL; x.fillRect(cx - 7, gy - 3, 14, 3); x.fillRect(cx - 3, gy - 13, 6, 11);
+  x.fillStyle = "#c8a040"; x.fillRect(cx - 6, gy - 2, 12, 1);
+  x.fillStyle = "#f3ead8"; x.fillRect(cx - 2, gy - 12, 4, 10);
+}
+
+function tufts(x, px, gy) {
+  for (let i = 0; i < 3; i++) { x.fillStyle = OL; x.fillRect(px + 6 + i * 8, gy - 6, 3, 6); x.fillStyle = "#5cc23c"; x.fillRect(px + 7 + i * 8, gy - 5, 1, 5); }
+}
+
+// ---------- the sky and the far landscape ----------
+const BG_CACHE = {};
+function bgLayer(sky, which) {
+  const k = sky + which;
+  if (BG_CACHE[k]) return BG_CACHE[k];
+  const c = document.createElement("canvas");
+  c.width = 768; c.height = 300;
+  const x = c.getContext("2d"), H = c.height, W = c.width;
+  const wave = (i, a, b, c2) => Math.sin(i / a) * b + Math.sin(i / c2) * b * 0.4;
+  if (sky === "day") {
+    if (which === 0) { // blue mountains with snow
+      x.beginPath(); x.moveTo(0, H);
+      const pts = [];
+      for (let i = 0; i <= W; i += 48) pts.push([i, 90 + Math.abs(wave(i, 70, 60, 23))]);
+      pts.forEach(([px, py], i) => (i % 2 ? x.lineTo(px, py) : x.lineTo(px, py + 50)));
+      x.lineTo(W, H); x.closePath(); x.fillStyle = "#6f8fd0"; x.fill();
+      x.fillStyle = "#eef4ff";
+      pts.forEach(([px, py], i) => { if (i % 2) { x.beginPath(); x.moveTo(px, py); x.lineTo(px - 14, py + 15); x.lineTo(px - 4, py + 12); x.lineTo(px + 4, py + 17); x.lineTo(px + 14, py + 15); x.closePath(); x.fill(); } });
+    } else if (which === 1) { // green hills with round trees
+      x.fillStyle = "#4e9a54"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 8) x.lineTo(i, 170 + wave(i, 80, 22, 31));
+      x.lineTo(W, H); x.fill();
+      for (let i = 0; i < 22; i++) {
+        const tx = (i * 37 + 11) % W, ty = 170 + wave(tx, 80, 22, 31) + 6;
+        x.fillStyle = "#2f6e3a"; x.fillRect(tx - 1, ty - 10, 3, 12);
+        x.fillStyle = i % 3 ? "#3f8a48" : "#5aa860"; x.beginPath(); x.arc(tx, ty - 16, 9 + (i % 3) * 2, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = "#5aa860"; for (let i = 0; i <= W; i += 8) x.fillRect(i, 172 + wave(i, 80, 22, 31), 8, 2);
+    } else { // the near forest edge
+      x.fillStyle = "#24572e"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 6) x.lineTo(i, 200 + Math.sin(i / 11) * 8 + Math.sin(i / 37) * 14 - Math.abs(Math.sin(i / 23)) * 10);
+      x.lineTo(W, H); x.fill();
+      for (let i = 0; i < 10; i++) { const tx = (i * 83 + 30) % W; x.fillStyle = "#3a2a1a"; x.fillRect(tx, 215, 8, H - 215); x.fillStyle = "#2f1f12"; x.fillRect(tx + 6, 215, 2, H - 215); }
+      x.fillStyle = "#1a4220"; x.fillRect(0, 250, W, H - 250);
+    }
+  } else { // night
+    if (which === 0) {
+      x.fillStyle = "#232655"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 40) x.lineTo(i, 110 + Math.abs(wave(i, 60, 50, 19)));
+      x.lineTo(W, H); x.fill();
+    } else if (which === 1) { // castles with lit windows
+      x.fillStyle = "#1c1e44";
+      for (let i = 0; i < W; i += 190) {
+        const bx = i + 30, w = 70, top = 120 + (i % 3) * 14;
+        x.fillRect(bx, top, w, H - top);
+        x.fillRect(bx - 18, top + 30, 22, H); x.fillRect(bx + w - 4, top + 20, 24, H);
+        for (let j = 0; j < w; j += 14) x.fillRect(bx + j, top - 10, 9, 10);
+        x.beginPath(); x.moveTo(bx - 22, top + 30); x.lineTo(bx - 7, top + 4); x.lineTo(bx + 8, top + 30); x.fill();
+        x.fillStyle = "#ffcf6a";
+        for (let j = 0; j < 4; j++) x.fillRect(bx + 10 + ((j * 23) % 50), top + 20 + j * 24, 5, 8);
+        x.fillStyle = "#1c1e44";
+      }
+    } else {
+      x.fillStyle = "#121430"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 8) x.lineTo(i, 215 + wave(i, 50, 14, 17));
+      x.lineTo(W, H); x.fill();
+    }
+  }
+  return (BG_CACHE[k] = c);
+}
+
+const CLOUDS = Array.from({ length: 7 }, (_, i) => ({ x: hash(i, 1) * 900, y: 20 + hash(i, 2) * 80, s: 0.7 + hash(i, 3) * 0.6 }));
+function cloud(x, y, s) {
+  g.fillStyle = "#ffffff";
+  for (const [dx, dy, r] of [[0, 0, 14], [14, -6, 16], [30, 0, 13], [44, 2, 10]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = "#dcecff"; g.fillRect(x - 12 * s, y + 6 * s, 66 * s, 6 * s);
+}
+
+function drawSky(room, cx, cy, t) {
+  const { vw, vh } = view(), th = themeOf(room);
+  if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
+  const day = th.sky === "day";
+  const gr = g.createLinearGradient(0, 0, 0, vh);
+  if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
+  else { gr.addColorStop(0, "#0b0f2a"); gr.addColorStop(1, "#38357a"); }
+  g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+  if (day) {
+    const sx = vw * 0.78, sy = 46;
+    g.fillStyle = "rgba(255,246,200,.25)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff2a8"; g.beginPath(); g.arc(sx, sy, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(sx - 5, sy - 5, 10, 0, Math.PI * 2); g.fill();
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.06 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y), c.s);
+    }
+  } else {
+    for (let i = 0; i < 70; i++) {
+      const sx = ((hash(i, 5) * 900 - cx * 0.03) % vw + vw) % vw, sy = hash(i, 6) * vh * 0.6;
+      const tw = Math.sin(t / 20 + i) > 0.6;
+      g.fillStyle = tw ? "#ffffff" : "#aab0ff"; g.fillRect(Math.round(sx), Math.round(sy), tw && i % 4 === 0 ? 2 : 1, tw && i % 4 === 0 ? 2 : 1);
+    }
+    g.fillStyle = "#fff6d0"; g.beginPath(); g.arc(vw * 0.2, 50, 18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e6dcb0"; g.beginPath(); g.arc(vw * 0.2 - 6, 46, 4, 0, Math.PI * 2); g.arc(vw * 0.2 + 5, 56, 3, 0, Math.PI * 2); g.fill();
+  }
+  const maxY = Math.max(0, room.h * TS - vh);
+  [[0, 0.1], [1, 0.25], [2, 0.45]].forEach(([which, f]) => {
+    const img = bgLayer(th.sky, which);
+    const ox = -(((cx * f) % img.width) + img.width) % img.width;
+    const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+  });
+}
+
+// ---------- animated things in the room ----------
+function drawAnim(a, t) {
+  if (a.k === "torch" || a.k === "candle" || a.k === "lantern") {
+    const big = a.k === "torch" ? 1 : a.k === "lantern" ? 0.8 : 0.55;
+    const fl = Math.sin(t / 4 + a.x) * 1.5 + Math.sin(t / 7 + a.y) * 1;
+    g.globalCompositeOperation = "lighter";
+    const gr = g.createRadialGradient(a.x, a.y, 2, a.x, a.y, 48 * big + fl * 2);
+    gr.addColorStop(0, "rgba(255,190,90,.45)"); gr.addColorStop(1, "rgba(255,120,40,0)");
+    g.fillStyle = gr; g.fillRect(a.x - 60, a.y - 60, 120, 120);
+    g.globalCompositeOperation = "source-over";
+    if (a.k === "lantern") {
+      g.fillStyle = OL; g.fillRect(a.x - 1, a.y - 14, 2, 8);
+      rr(g, a.x - 6, a.y - 7, 12, 14, 3); outlined(g, "#ffd77a");
+      g.fillStyle = "#c08a3a"; g.fillRect(a.x - 7, a.y - 8, 14, 2); g.fillRect(a.x - 7, a.y + 6, 14, 2);
+      return;
+    }
+    g.fillStyle = "#ff7a2a"; g.beginPath(); g.ellipse(a.x, a.y + 1, 5 * big + 1, 8 * big + fl * 0.6, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffd75a"; g.beginPath(); g.ellipse(a.x, a.y + 2, 3 * big + 0.5, 5 * big + fl * 0.4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff6d0"; g.fillRect(a.x - 1, a.y + 2, 2, 3);
+  } else if (a.k === "glint") {
+    const p = (t + a.x) % 120;
+    if (p < 12) star(a.x + 4, a.y, 2 + (6 - Math.abs(p - 6)) * 0.6, "#ffffff");
+  } else if (a.k === "glow") {
+    g.globalCompositeOperation = "lighter";
+    const r = 14 + Math.sin(t / 20 + a.x) * 3;
+    const gr = g.createRadialGradient(a.x, a.y, 1, a.x, a.y, r);
+    gr.addColorStop(0, "rgba(111,227,161,.35)"); gr.addColorStop(1, "rgba(111,227,161,0)");
+    g.fillStyle = gr; g.fillRect(a.x - r, a.y - r, r * 2, r * 2);
+    g.globalCompositeOperation = "source-over";
+  }
+}
+
+// fireflies in the forest and the cave, dust in the rooms
+function drawAmbient(room, cx, cy, t) {
+  const { vw, vh } = view(), th = themeOf(room);
+  const fire = th.deco === "forest" || th.deco === "cave" || th.deco === "wood";
+  for (let i = 0; i < 16; i++) {
+    const x = ((hash(i, 11) * 1000 + Math.sin(t / 90 + i) * 30 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+    const y = ((hash(i, 12) * 700 + Math.cos(t / 70 + i * 2) * 20 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+    if (fire) {
+      const on = Math.sin(t / 25 + i * 3) > 0;
+      if (!on) continue;
+      g.fillStyle = "rgba(220,255,120,.25)"; g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+      g.fillStyle = "#f4ffb0"; g.fillRect(Math.round(x), Math.round(y), 2, 2);
+    } else if (!th.sky) {
+      g.fillStyle = "rgba(255,240,210,.25)"; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  }
+}
+
+// ---------- doors, the exit and pick-ups ----------
+function drawDoor(d, t, near) {
+  const x = d.x * TS, y = (d.y - 1) * TS, hue = (parseInt(d.n, 10) * 67) % 360;
+  // stone arch
+  x0(g, x - 6, y - 10, TS + 12, TS * 2 + 10, 18, "#8a8ca6");
+  g.fillStyle = "#b8bbd0"; g.fillRect(x - 4, y + 8, 3, TS * 2 - 10);
+  g.fillStyle = "#5c5e78"; g.fillRect(x + TS + 1, y + 8, 3, TS * 2 - 10);
+  for (let i = 0; i < 4; i++) { g.fillStyle = "#5c5e78"; g.fillRect(x - 6, y + 14 + i * 13, 6, 1); g.fillRect(x + TS, y + 20 + i * 13, 6, 1); }
+  // keystone
+  g.beginPath(); g.moveTo(x + 10, y - 12); g.lineTo(x + 22, y - 12); g.lineTo(x + 20, y - 2); g.lineTo(x + 12, y - 2); g.closePath(); outlined(g, "#a9acc2");
+  // wooden door
+  rr(g, x + 1, y - 2, TS - 2, TS * 2 + 2, 13); outlined(g, `hsl(${hue} 42% 38%)`);
+  g.fillStyle = `hsl(${hue} 42% 30%)`; g.fillRect(x + 10, y, 1, TS * 2); g.fillRect(x + 21, y, 1, TS * 2);
+  g.fillStyle = `hsl(${hue} 50% 52%)`; g.fillRect(x + 3, y + 6, 2, TS * 2 - 8);
+  g.fillStyle = OL; g.fillRect(x + 1, y + 22, TS - 2, 4); g.fillRect(x + 1, y + 48, TS - 2, 4);
+  g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
+  g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
+  // number plate
+  g.beginPath(); g.arc(x + 16, y + 10, 7, 0, Math.PI * 2); outlined(g, "#ffd23f");
+  g.fillStyle = OL; g.font = "bold 10px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(d.n, x + 16, y + 10.5);
+  if (near) hint(x + 16, y - 24, t);
+}
+function x0(c, x, y, w, h, r, fill) { rr(c, x, y, w, h, r); outlined(c, fill); }
+
+function drawExit(e, t, near) {
+  const x = e.x * TS - 16, y = (e.y - 1) * TS - 18, w = TS + 32, h = TS * 2 + 18;
+  // light
+  g.globalCompositeOperation = "lighter";
+  const gl = g.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, 70);
+  gl.addColorStop(0, "rgba(255,220,120,.35)"); gl.addColorStop(1, "rgba(255,180,80,0)");
+  g.fillStyle = gl; g.fillRect(x - 40, y - 40, w + 80, h + 80);
+  g.globalCompositeOperation = "source-over";
+  // the frame
+  x0(g, x, y, w, h, 30, "#8a7a9a");
+  g.fillStyle = "#b6a8c8"; g.fillRect(x + 4, y + 26, 3, h - 30);
+  // the swirling portal
+  g.save(); rr(g, x + 8, y + 8, w - 16, h - 8, 24); g.clip();
+  const pg = g.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, 50);
+  pg.addColorStop(0, "#fff8d0"); pg.addColorStop(0.5, "#ffc94a"); pg.addColorStop(1, "#ff7a3a");
+  g.fillStyle = pg; g.fillRect(x, y, w, h);
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2;
+  for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x + w / 2, y + h / 2 + 4, 6 + ((t / 2 + i * 12) % 36), 10 + ((t / 2 + i * 12) % 36) * 1.4, 0, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+  g.strokeStyle = OL; g.lineWidth = 2; rr(g, x + 8, y + 8, w - 16, h - 8, 24); g.stroke();
+  // the sign
+  rr(g, x + 4, y - 16, w - 8, 16, 3); outlined(g, "#7a4a28");
+  g.fillStyle = "#ffd23f"; g.font = "bold 10px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(T("EXIT", "UIT"), x + w / 2, y - 7.5);
+  star(x + 8, y + 2, 4, "#ffd23f"); star(x + w - 8, y + 2, 4, "#ffd23f");
+  if (near) hint(x + w / 2, y - 30, t);
+}
+
+function hint(x, y, t) {
+  const yy = Math.round(y + Math.sin(t / 6) * 3);
+  g.beginPath(); g.moveTo(x, yy - 8); g.lineTo(x + 8, yy); g.lineTo(x + 3, yy); g.lineTo(x + 3, yy + 7); g.lineTo(x - 3, yy + 7); g.lineTo(x - 3, yy); g.lineTo(x - 8, yy); g.closePath();
+  outlined(g, "#ffffff");
+}
+
+function star(x, y, r, col) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); }
+  g.closePath(); g.fillStyle = col; g.fill();
+}
+
+const GEM_COL = [["#2fb8e0", "#9ff0ff", "#1a6a9a"], ["#e03fa8", "#ffaae0", "#8a1a64"], ["#3fc85a", "#b0ffb8", "#1a7a30"]];
+function drawGem(gm, t) {
+  const [m, l, d] = GEM_COL[(gm.x * 7 + gm.y) % 3];
+  const x = Math.round((gm.x + 0.5) * TS), y = Math.round((gm.y + 0.5) * TS + Math.sin(t / 15 + gm.x) * 3);
+  g.beginPath(); g.moveTo(x - 5, y - 9); g.lineTo(x + 5, y - 9); g.lineTo(x + 9, y - 3); g.lineTo(x, y + 9); g.lineTo(x - 9, y - 3); g.closePath();
+  outlined(g, m);
+  g.fillStyle = l; g.beginPath(); g.moveTo(x - 5, y - 8); g.lineTo(x + 1, y - 8); g.lineTo(x - 2, y - 3); g.lineTo(x - 8, y - 3); g.closePath(); g.fill();
+  g.fillStyle = d; g.beginPath(); g.moveTo(x + 8, y - 3); g.lineTo(x, y + 8); g.lineTo(x + 2, y - 3); g.closePath(); g.fill();
+  g.fillStyle = "#fff"; g.fillRect(x - 4, y - 7, 2, 1);
+  if ((t + gm.x * 13) % 100 < 10) star(x + 6, y - 9, 3 + ((t + gm.x * 13) % 100) * 0.2, "#ffffff");
+}
+
+function drawKey(k, x, y, s = 1) {
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(s, s);
+  g.beginPath(); g.arc(-7, 0, 7, 0, Math.PI * 2); outlined(g, KEY_COLOUR[k]);
+  g.beginPath(); g.rect(-1, -2.5, 16, 5); g.rect(10, 1, 3, 6); g.rect(5, 1, 3, 4); outlined(g, KEY_COLOUR[k]);
+  g.fillStyle = KEY_COLOUR[k]; g.fillRect(-2, -1.5, 4, 3);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(-7, 0, 3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(-11, -4, 3, 2); g.fillRect(1, -2, 10, 1);
+  g.restore();
+}
+
+// ---------- creatures ----------
+function limb(x1, y1, x2, y2, w, col) {
+  g.lineCap = "round";
+  g.strokeStyle = OL; g.lineWidth = w + 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  g.strokeStyle = col; g.lineWidth = w; g.stroke();
+}
+
+function drawEnemy(e, t) {
+  const ex = Math.round(e.x), ey = Math.round(e.y);
+  if (e.kind === "w") { // a grumpy moss-beetle
+    if (e.dead) {
+      g.beginPath(); g.ellipse(ex + e.w / 2, ey + e.h - 4, 14, 4, 0, 0, Math.PI * 2); outlined(g, "#8a5fd0");
+      for (let i = 0; i < 3; i++) star(ex + e.w / 2 + Math.cos(t / 6 + i * 2.1) * 12, ey + e.h - 14 + Math.sin(t / 6 + i * 2.1) * 3, 3, "#ffd23f");
+      return;
+    }
+    const d = e.vx > 0 ? 1 : -1, cx = ex + e.w / 2, step = Math.sin(e.x / 3);
+    for (let i = -1; i <= 1; i++) limb(cx + i * 7, ey + e.h - 6, cx + i * 7 + step * 2 * (i % 2 ? -1 : 1), ey + e.h - 1, 2, "#3b2a55");
+    // shell
+    g.beginPath(); g.ellipse(cx - d * 2, ey + 14, 12, 12, 0, Math.PI, 0); g.lineTo(cx - d * 2 + 12, ey + e.h - 4); g.lineTo(cx - d * 2 - 12, ey + e.h - 4); g.closePath();
+    outlined(g, "#8a5fd0");
+    g.fillStyle = "#6a40b0"; g.fillRect(cx - d * 2 - 12, ey + e.h - 8, 24, 4);
+    g.fillStyle = OL; g.fillRect(cx - d * 2 - 1, ey + 3, 2, e.h - 7);
+    g.fillStyle = "#57d36b"; g.fillRect(cx - d * 2 - 8, ey + 6, 5, 3); g.fillRect(cx - d * 2 + 4, ey + 9, 4, 3);
+    g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(cx - d * 2 - 7, ey + 4, 4, 2);
+    // head
+    const hx = cx + d * 10, hy = ey + 13;
+    limb(hx, hy - 6, hx + d * 4, hy - 13, 1.5, "#3b2a55");
+    g.beginPath(); g.arc(hx, hy, 7, 0, Math.PI * 2); outlined(g, "#5a3a8a");
+    g.fillStyle = "#fff"; g.fillRect(hx + d * 1 - 2, hy - 3, 4, 5);
+    g.fillStyle = OL; g.fillRect(hx + d * 2 - 1, hy - 1, 2, 3);
+    g.fillRect(hx - 3, hy - 5, 6, 1); g.fillRect(hx + (d > 0 ? 2 : -4), hy - 6, 2, 1);
+  } else { // a bat
+    const x = ex + e.w / 2, y = ey + e.h / 2, flap = Math.sin(t / 3 + e.t * 10);
+    g.globalAlpha = e.dead ? Math.max(0, 1 - e.dead / 20) : 1;
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.moveTo(x + s * 4, y - 2); g.lineTo(x + s * 18, y - 6 + flap * 7); g.lineTo(x + s * 15, y + 2 + flap * 3); g.lineTo(x + s * 11, y + 0 + flap * 2); g.lineTo(x + s * 8, y + 5); g.closePath();
+      outlined(g, "#4a3070");
+      g.strokeStyle = "#6a4a98"; g.lineWidth = 1; g.beginPath(); g.moveTo(x + s * 5, y); g.lineTo(x + s * 15, y - 4 + flap * 6); g.stroke();
+    }
+    g.beginPath(); g.moveTo(x - 6, y - 4); g.lineTo(x - 5, y - 12); g.lineTo(x - 1, y - 6); g.lineTo(x + 1, y - 6); g.lineTo(x + 5, y - 12); g.lineTo(x + 6, y - 4); g.arc(x, y, 7, 0, Math.PI); g.closePath();
+    outlined(g, "#6b4f90");
+    g.fillStyle = "#ffd23f"; g.fillRect(x - 4, y - 3, 3, 3); g.fillRect(x + 1, y - 3, 3, 3);
+    g.fillStyle = OL; g.fillRect(x - 3, y - 2, 1, 2); g.fillRect(x + 2, y - 2, 1, 2);
+    g.fillStyle = "#fff"; g.fillRect(x - 2, y + 3, 1, 2); g.fillRect(x + 1, y + 3, 1, 2);
+    g.globalAlpha = 1;
+  }
+}
+
+// Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
+function drawPlayer(px, py, t) {
+  if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
+  const x = Math.round(px), y = Math.round(py), f = P.face, cx = x + P.w / 2;
+  const moving = P.onGround && Math.abs(P.vx) > 0.3, ph = P.walk / 8;
+  const sw = moving ? Math.sin(ph) * 6 : 0, bob = moving ? Math.abs(Math.cos(ph)) * -1 : 0;
+  const air = !P.onGround && !P.climb, skin = "#f4c9a0", jacket = "#3fa05a", jeans = "#3a5fb0", shoe = "#e0453a";
+  if (P.climb) {
+    const c = Math.sin(P.walk / 8) * 4;
+    limb(cx - 4, y + 29, cx - 5, y + 37 + c, 5, jeans); limb(cx + 4, y + 29, cx + 5, y + 37 - c, 5, jeans);
+    limb(cx - 6, y + 18, cx - 10, y + 6 - c, 4, jacket); limb(cx + 6, y + 18, cx + 10, y + 6 + c, 4, jacket);
+    g.beginPath(); g.arc(cx - 10, y + 5 - c, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+    g.beginPath(); g.arc(cx + 10, y + 5 + c, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+    rr(g, cx - 8, y + 15, 16, 16, 4); outlined(g, jacket);
+    rr(g, cx - 7, y + 16, 14, 13, 4); outlined(g, "#f2c230");
+    g.fillStyle = "#c89a20"; g.fillRect(cx - 5, y + 21, 10, 2);
+    g.beginPath(); g.arc(cx, y + 9, 9, 0, Math.PI * 2); outlined(g, "#e08a3a");
+    g.fillStyle = "#c46a22"; g.fillRect(cx - 9, y + 10, 18, 3);
+    g.beginPath(); g.arc(cx, y - 1, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
+    return;
+  }
+  const yy = y + bob;
+  // back leg and back arm
+  const l1 = air ? -4 : sw, l2 = air ? 5 : -sw;
+  limb(cx - f * 2, yy + 28, cx - f * 2 + l1, yy + 36, 5, "#2f4f98");
+  g.beginPath(); g.ellipse(cx - f * 2 + l1 + f * 2, yy + 37.5, 5, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
+  limb(cx - f * 3, yy + 18, cx - f * 3 - f * (air ? -2 : sw * 0.6), yy + (air ? 10 : 27), 4, "#2f8048");
+  // backpack
+  rr(g, cx - f * 9 - 5, yy + 15, 10, 13, 3); outlined(g, "#f2c230");
+  g.fillStyle = "#c89a20"; g.fillRect(cx - f * 9 - 4, yy + 20, 8, 1);
+  // body
+  rr(g, cx - 7, yy + 15, 14, 15, 4); outlined(g, jacket);
+  g.fillStyle = "#7ad08a"; g.fillRect(cx - 5, yy + 16, 3, 1);
+  g.fillStyle = "#2f8048"; g.fillRect(cx + f * 2, yy + 16, 1, 13);
+  // front leg
+  limb(cx + f * 2, yy + 28, cx + f * 2 + l2, yy + 36, 5, jeans);
+  g.beginPath(); g.ellipse(cx + f * 2 + l2 + f * 2, yy + 37.5, 5, 2.5, 0, 0, Math.PI * 2); outlined(g, shoe, 1.5);
+  g.fillStyle = "#fff"; g.fillRect(cx + f * 2 + l2 - 2, yy + 38, 4, 1);
+  // head
+  const hx = cx + f * 1, hy = yy + 8;
+  g.beginPath(); g.arc(hx, hy, 9.5, 0, Math.PI * 2); outlined(g, skin);
+  g.fillStyle = "#8a4a20"; g.fillRect(hx - f * 9, hy - 1, 4, 5);
+  const blink = t % 200 < 6;
+  if (blink) { g.fillStyle = OL; g.fillRect(hx + f * 4 - 2, hy + 1, 4, 1); }
+  else {
+    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(hx + f * 4, hy + 1, 2.5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OL; g.fillRect(hx + f * 5 - 1, hy, 2, 3);
+  }
+  g.fillStyle = "#f08a7a"; g.fillRect(hx + f * 1 - 1, hy + 4, 3, 2);
+  g.fillStyle = OL; g.fillRect(hx + f * 6 - (f > 0 ? 2 : 0), hy + 6, 2, 1);
+  // beanie with a pompom
+  g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+  g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
+  rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(hx - f * 3, hy - 12, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
+  // front arm
+  const ax2 = air ? f * 6 : f * (4 + sw * 0.6), ay2 = air ? -8 : 10;
+  limb(cx + f * 3, yy + 18, cx + ax2 + f * 2, yy + 18 + ay2, 4, jacket);
+  g.beginPath(); g.arc(cx + ax2 + f * 2, yy + 18 + ay2 + (air ? -1 : 2), 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+}
+
+// ---------- one frame ----------
+function render(alpha) {
+  tick++;
+  const { vw, vh } = view();
+  if (!G || !R) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); present(); return; }
+  const t = mode === "title" ? tick : G.time;
+  if (mode === "title") { // a slow tour of the first room behind the menu
+    const span = Math.max(0, R.w * TS - vw);
+    cam.x = cam.px = (Math.sin(tick / 900) * 0.5 + 0.5) * span;
+    cam.y = cam.py = Math.max(0, R.h * TS - vh);
+  }
+  const ix = mode === "play" ? alpha : 1;
+  const cx = Math.round(cam.px + (cam.x - cam.px) * ix), cy = Math.round(cam.py + (cam.y - cam.py) * ix);
+  drawSky(R, cx, cy, t);
+
+  // the room, copied 1:1
+  const cache = roomCache(R);
+  const sx = Math.max(0, cx), sy = Math.max(0, cy);
+  const sw = Math.min(cache.width - sx, vw - (sx - cx)), sh = Math.min(cache.height - sy, vh - (sy - cy));
+  if (sw > 0 && sh > 0) g.drawImage(cache, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
+
+  g.save();
+  g.translate(-cx, -cy);
+  const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
+  for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
+  const near = mode === "play" ? doorHere() : null;
+  for (const d of R.doors) drawDoor(d, t, near === d);
+  for (const e of R.exits) drawExit(e, t, near === "exit");
+  for (const gm of R.gems) if (!gm.taken && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
+  for (const it of R.items) if (!it.taken) {
+    const kx = (it.x + 0.5) * TS, ky = (it.y + 0.5) * TS;
+    g.globalCompositeOperation = "lighter";
+    const gl = g.createRadialGradient(kx, ky, 2, kx, ky, 26);
+    gl.addColorStop(0, KEY_COLOUR[it.k] + "88"); gl.addColorStop(1, KEY_COLOUR[it.k] + "00");
+    g.fillStyle = gl; g.fillRect(kx - 26, ky - 26, 52, 52);
+    g.globalCompositeOperation = "source-over";
+    drawKey(it.k, kx, ky + Math.sin(t / 12) * 3, 1.15);
+    if (t % 60 < 10) star(kx + 10, ky - 10, 3, "#fff");
+  }
+  for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
+  if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t / 20); g.fillStyle = p.col; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  g.globalAlpha = 1;
+  g.font = "bold 12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  for (const p of pops) {
+    g.globalAlpha = Math.min(1, p.t / 20);
+    g.strokeStyle = OL; g.lineWidth = 3; g.strokeText(p.text, Math.round(p.x), Math.round(p.y));
+    g.fillStyle = p.col; g.fillText(p.text, Math.round(p.x), Math.round(p.y));
+  }
+  g.globalAlpha = 1;
+  g.restore();
+  drawAmbient(R, cx, cy, t);
+
+  if (fade) {
+    const a = fade.t < 14 ? fade.t / 14 : 1 - (fade.t - 14) / 14;
+    g.fillStyle = `rgba(10, 8, 20, ${a})`; g.fillRect(0, 0, vw, vh);
+  }
+  present();
+}
+
+function present() {
+  out.imageSmoothingEnabled = false;
+  out.drawImage(buf, 0, 0, buf.width * scale, buf.height * scale);
+}

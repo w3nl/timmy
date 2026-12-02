@@ -1,0 +1,230 @@
+// Timmy: input (keyboard, touch, controller), screens, saving and the game loop.
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- saving (every access in try/catch: the game also works without storage) ----------
+let save = { unlocked: 1, best: {} };
+try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
+function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
+
+// ---------- keyboard ----------
+const KEYMAP = {
+  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
+  Space: "jump", KeyZ: "jump", KeyK: "jump",
+  ShiftLeft: "run", ShiftRight: "run", KeyX: "run"
+};
+addEventListener("keydown", (e) => {
+  unlockAudio();
+  if (mode === "play" || mode === "fade") {
+    const k = KEYMAP[e.code];
+    if (k) {
+      e.preventDefault();
+      if (!e.repeat) press(k);
+      return;
+    }
+    if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); pause(); }
+    return;
+  }
+  menuKey(e);
+});
+addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) held[k] = false; });
+addEventListener("blur", () => Object.keys(held).forEach((k) => (held[k] = false)));
+
+function press(k) {
+  held[k] = true;
+  if (k in edges) edges[k] = true;
+}
+
+// ---------- touch buttons ----------
+function bindTouch() {
+  const show = () => { $("touch").hidden = !(mode === "play" || mode === "fade"); };
+  addEventListener("touchstart", () => { document.body.classList.add("touched"); touchOn = true; show(); }, { passive: true });
+  document.querySelectorAll("#touch button").forEach((b) => {
+    const k = b.dataset.k;
+    const down = (e) => { e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); press(k); };
+    const up = () => { b.classList.remove("on"); held[k] = false; };
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+  });
+}
+let touchOn = false;
+
+// ---------- controller (standard layout) ----------
+const padPrev = {};
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const p = [...pads].find(Boolean);
+  if (!p) return;
+  const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
+  const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  const now = {
+    left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.6, down: b(13) || ay > 0.6,
+    jump: b(0), run: b(2) || b(1) || b(4) || b(5), pause: b(9), back: b(1)
+  };
+  const went = (k) => now[k] && !padPrev[k];
+  if (mode === "play" || mode === "fade") {
+    for (const k of ["left", "right", "up", "down", "jump", "run"]) {
+      if (went(k)) press(k);
+      else if (!now[k] && padPrev[k]) held[k] = false;
+    }
+    if (went("pause")) pause();
+  } else {
+    if (went("up") || went("left")) moveFocus(-1);
+    if (went("down") || went("right")) moveFocus(1);
+    if (went("jump")) document.activeElement?.click?.();
+    if (went("back") || went("pause")) menuBack();
+  }
+  Object.assign(padPrev, now);
+}
+
+// ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
+function menuButtons() {
+  const scr = !$("card").hidden ? $("card") : $("title");
+  return [...scr.querySelectorAll("button:not(:disabled)")];
+}
+function moveFocus(d) {
+  const list = menuButtons();
+  if (!list.length) return;
+  const i = list.indexOf(document.activeElement);
+  list[(i + d + list.length) % list.length].focus();
+}
+function menuKey(e) {
+  if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
+  else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
+  else if (e.key === "Escape") { e.preventDefault(); menuBack(); }
+}
+function menuBack() {
+  if (mode === "pause") resume();
+  else if (mode === "card") toTitle();
+}
+
+// ---------- the top bar ----------
+const KEY_SVG = '<svg viewBox="0 0 24 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="M10 4.5h12v3h-2v3h-2.5v-3h-2v2h-2.5v-2H10z"/></svg>';
+onHud = () => {
+  if (!G) return;
+  $("hudHearts").textContent = "❤️".repeat(Math.max(0, P.hearts)) + "🤍".repeat(Math.max(0, 3 - P.hearts));
+  $("hudGems").textContent = `💎 ${G.gems}/${G.total}`;
+  $("hudKeys").innerHTML = "rgby".split("").map((k) => `<span class="slot${G.keys.has(k) ? " has" : ""}" style="--k:${KEY_COLOUR[k]}">${KEY_SVG}</span>`).join("");
+  $("hudRoom").textContent = `${G.lv.name} · ${R.name}`;
+};
+
+// ---------- screens ----------
+function setScreen(m) {
+  mode = m;
+  const playing = m === "play" || m === "fade";
+  $("title").hidden = m !== "title";
+  $("card").hidden = !(m === "card" || m === "pause");
+  $("hud").hidden = !(playing || m === "pause");
+  $("touch").hidden = !(playing && touchOn);
+  if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
+}
+
+function buildTitle() {
+  $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
+  $("help").innerHTML = T(
+    "← → walk · Space/Z jump · Shift run · ↑ door or ladder · ↓ ladder or drop through a plank · Esc pause",
+    "← → lopen · Spatie/Z springen · Shift rennen · ↑ deur of ladder · ↓ ladder of door een plank zakken · Esc pauze"
+  );
+  const list = $("levelList");
+  list.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lvl";
+    const best = save.best[i];
+    b.innerHTML = `<span>${i + 1} · ${lv.name}</span><small>${best ? `✓ 💎 ${best.gems}/${best.total}` : i < save.unlocked ? "" : "🔒"}</small>`;
+    b.disabled = i >= save.unlocked;
+    b.onclick = () => { unlockAudio(); play(i); };
+    list.appendChild(b);
+  });
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+    b.onclick = () => setLang(b.dataset.lang);
+  });
+  const sb = $("soundBtn");
+  sb.textContent = muted ? T("🔇 Sound off", "🔇 Geluid uit") : T("🔊 Sound on", "🔊 Geluid aan");
+  sb.onclick = () => { toggleMute(); buildTitle(); unlockAudio(); };
+}
+
+function toTitle() {
+  buildTitle();
+  startLevel(0); // the first room slowly scrolls by behind the menu
+  setScreen("title");
+  const first = menuButtons().find((b) => b.classList.contains("lvl"));
+  first?.focus();
+}
+
+function play(i) {
+  startLevel(i);
+  setScreen("play");
+  document.activeElement?.blur?.();
+}
+
+function showCard(title, text, buttons) {
+  $("cardTitle").textContent = title;
+  $("cardText").innerHTML = text;
+  const row = $("cardButtons");
+  row.innerHTML = "";
+  buttons.forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.onclick = fn;
+    row.appendChild(b);
+  });
+  row.querySelector("button")?.focus();
+}
+
+function pause() {
+  if (mode !== "play") return;
+  setScreen("pause");
+  showCard(T("Paused", "Pauze"), G.lv.name, [
+    [T("Carry on", "Verder"), resume],
+    [T("Start again", "Opnieuw"), () => play(G.li)],
+    [T("Menu", "Menu"), toTitle]
+  ]);
+}
+function resume() { setScreen("play"); document.activeElement?.blur?.(); }
+
+finishLevel = () => {
+  SFX.win();
+  const li = G.li, secs = Math.round(G.time / 60);
+  const prev = save.best[li];
+  if (!prev || G.gems > prev.gems) save.best[li] = { gems: G.gems, total: G.total };
+  save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, li + 2));
+  persist();
+  setScreen("card");
+  const last = li + 1 >= LEVELS.length;
+  const text = T(
+    `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
+    `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
+  ) + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
+  showCard(T("Level complete!", "Level gehaald!"), text, [
+    ...(last ? [] : [[T("Next level", "Volgend level"), () => play(li + 1)]]),
+    [T("Play again", "Nog een keer"), () => play(li)],
+    [T("Menu", "Menu"), toTitle]
+  ]);
+};
+
+$("pauseBtn").addEventListener("click", pause);
+
+// ---------- the loop: a fixed step of 1/60 s, drawn with interpolation ----------
+const STEP = 1000 / 60;
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(250, now - last);
+  last = now;
+  pollPad();
+  while (acc >= STEP) { step(); acc -= STEP; }
+  render(acc / STEP);
+  requestAnimationFrame(frame);
+}
+
+addEventListener("resize", resize);
+resize();
+bindTouch();
+toTitle();
+requestAnimationFrame(frame);
+
+// for tests and debugging
+window.__game = { get G() { return G; }, get R() { return R; }, get P() { return P; }, get mode() { return mode; }, startLevel: play, held, edges };

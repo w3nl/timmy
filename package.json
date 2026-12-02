@@ -1,0 +1,10 @@
+{
+  "name": "timmy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Timmy: a platform game in the browser. Find the keys, open the locks, explore every room (English and Dutch).",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "check": "node tools/check.js"
+  }
+}

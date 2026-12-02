@@ -1,0 +1,70 @@
+# Timmy
+
+Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met een oranje muts, een groene jas en een gele rugzak. Je zoekt **sleutels**, opent **sloten** van dezelfde kleur en gaat door **deuren** naar andere ruimtes. Codes hoef je niet te onthouden.
+
+- **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een grot van 60 kolommen).
+- **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.
+- **Sleutels en sloten:** de sleutels zijn rood, groen, blauw en geel. Een slot is een muur van blokken in die kleur. Loop er met de juiste sleutel tegenaan en hij verdwijnt. Je houdt je sleutels het hele level, dus je kunt jezelf nooit vastzetten.
+- Edelstenen om te verzamelen, kevers en vleermuizen (spring erop), stekels, ladders en planken (↓ om erdoor te zakken).
+- Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
+- Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
+
+## Spelen
+
+```bash
+npm start
+```
+
+Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.html` openen).
+
+**Besturing:** ← → lopen, Spatie/Z springen (langer vasthouden = hoger), Shift rennen, ↑ deur of ladder op, ↓ ladder af of door een plank zakken, Esc pauze.
+
+## Een level maken
+
+Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is een tekening van tekens:
+
+| Teken | Betekenis |
+|---|---|
+| `#` | grond/muur (het thema bepaalt hoe het eruitziet) |
+| `T` | boomstam (vast hout) |
+| `=` | plank: je staat er alleen van bovenaf op, ↓ zakt erdoor |
+| `\|` | ladder (de bovenkant is ook een plank) |
+| `^` | stekels: een hartje minder en terug naar de laatste deur |
+| `o` | edelsteen |
+| `r g b y` | sleutel (rood, groen, blauw, geel) |
+| `R G B Y` | slot in die kleur |
+| `1`–`9` | deur. Precies twee per cijfer per level, en die twee zijn met elkaar verbonden |
+| `X` | uitgang (↑) |
+| `@` | start (één per level, in de kamer van `start`) |
+| `w` / `v` | kever (loopt heen en weer) / vleermuis (fladdert heen en weer) |
+
+Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
+
+**Controleer een level altijd** met:
+
+```bash
+npm run check
+```
+
+Dit zoekt met de echte sprongen (3 tegels omhoog, 4 opzij) of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
+
+## Lessen uit TripScouts
+
+Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscouts). Het deelt geen code, maar wel deze lessen:
+
+- Hetzelfde springgevoel: zwaartekracht 0,55 (1,1 als je springen loslaat), sprong −11,6, coyote time en een sprongbuffer.
+- Een vaste tijdstap van 1/60 s, getekend met interpolatie.
+- Losse tikken (`edges`) los van ingedrukte toetsen (`held`).
+- De tegels van een kamer worden één keer in een cache-canvas getekend en daarna gekopieerd, dus ook een grote kamer blijft snel.
+- Bereikbaarheid wordt gecontroleerd door een script en niet op het oog.
+- Elke `localStorage`-toegang staat in een try/catch, alle teksten staan in `T("English", "Nederlands")`, en `[hidden]` krijgt `display: none !important`.
+
+## Ideeën voor daarna
+
+- Bewegende platforms en liften in hoge kamers.
+- Schakelaars die een deur ver weg openen.
+- Een kaart van het level die laat zien welke kamers je al hebt bezocht.
+- Meer vijanden: een springer, of een vijand die aan het plafond hangt.
+- Water om in te zwemmen, of een glijbaan.
+- Een eigen GitHub Pages-site, installeerbaar als app en offline te spelen.
+- Muziek en achtergrondgeluiden.

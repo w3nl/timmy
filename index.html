@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timmy</title>
+<meta name="description" content="Timmy: a platform game. Find the keys, open the locks, go through the doors.">
+<meta name="theme-color" content="#1b1530">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div class="box"><span id="hudHearts"></span></div>
+  <div class="box"><span id="hudGems"></span></div>
+  <div class="box" id="hudKeys"></div>
+  <div class="box room"><span id="hudRoom"></span></div>
+  <button type="button" id="pauseBtn" class="box" aria-label="Pause">❚❚</button>
+</div>
+
+<div id="touch" hidden>
+  <div class="pad left">
+    <button type="button" data-k="left" aria-label="Left">◀</button>
+    <button type="button" data-k="right" aria-label="Right">▶</button>
+  </div>
+  <div class="pad right">
+    <button type="button" data-k="down" aria-label="Down">▼</button>
+    <button type="button" data-k="up" aria-label="Door / up">▲</button>
+    <button type="button" data-k="jump" class="big" aria-label="Jump">⤒</button>
+  </div>
+</div>
+
+<div id="title" class="screen">
+  <div class="panel">
+    <h1>Tim<span>my</span></h1>
+    <p id="tagline"></p>
+    <div id="levelList"></div>
+    <p class="help" id="help"></p>
+    <div class="row">
+      <button type="button" class="small" data-lang="en">English</button>
+      <button type="button" class="small" data-lang="nl">Nederlands</button>
+      <button type="button" class="small" id="soundBtn"></button>
+    </div>
+  </div>
+</div>
+
+<div id="card" class="screen" hidden>
+  <div class="panel">
+    <h2 id="cardTitle"></h2>
+    <p id="cardText"></p>
+    <div class="row" id="cardButtons"></div>
+  </div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
