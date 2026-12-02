@@ -143,6 +143,8 @@ function buildTitle() {
     b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
     b.onclick = () => setLang(b.dataset.lang);
   });
+  $("srcLink").textContent = T("Source code", "Broncode");
+  $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const sb = $("soundBtn");
   sb.textContent = muted ? T("🔇 Sound off", "🔇 Geluid uit") : T("🔊 Sound on", "🔊 Geluid aan");
   sb.onclick = () => { toggleMute(); buildTitle(); unlockAudio(); };
