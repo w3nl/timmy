@@ -8,6 +8,8 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
+- **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
+- **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
 - **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
 - **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
 - Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
@@ -45,6 +47,8 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `w` / `v` | kever (loopt heen en weer) / vleermuis (fladdert heen en weer) |
 | `u` / `h` | de paraplu / de grijphaak (gereedschap, Timmy houdt het) |
 | `+` | een ring voor de grijphaak |
+| `*` / `j` | een springpaddenstoel / een stuiterdrilletje (gooit je hoog op) |
+| `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 
 Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
 

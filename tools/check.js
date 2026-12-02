@@ -19,6 +19,9 @@ const UP = 3, ACROSS = [4, 4, 3, 2];
 // above your hands, with nothing in between; you hang below it and can jump from there.
 const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
 const TOOL_LETTERS = { u: "umbrella", h: "hook" };
+// A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
+// but you can always catch it on the ground). Across 2 tiles on such a high bounce.
+const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
 
 function parse(room) {
@@ -96,7 +99,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     if (y < 0 || x < 0 || x >= g[0].length) return true;
     if (y >= g.length) return false;
     const c = g[y][x];
-    if (c === "#" || c === "T") return true;
+    if (c === "#" || c === "T" || BOUNCERS.includes(c)) return true;
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
     return false;
   };
@@ -149,21 +152,23 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
       // drop through a plank
       if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
       // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
-      for (let r = 0; r <= UP; r++) {
+      const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
+      for (let r = 0; r <= up; r++) {
         if (!free(g, x, y - r)) break;
         touch(room, x, y - r);
         for (const dir of [-1, 1]) {
           let d = 1;
-          for (; d <= ACROSS[r]; d++) {
+          const across = ACROSS[r] ?? 2;
+          for (; d <= across; d++) {
             const nx = x + dir * d;
             if (!free(g, nx, y - r)) break;
             touch(room, nx, y - r);
             const ly = fall(g, nx, y - r);
             if (ly != null) add(room, nx, ly);
           }
-          if (tools.has("umbrella") && d > ACROSS[r]) { // went all the way across: float on
+          if (tools.has("umbrella") && d > across) { // went all the way across: float on
             for (let k = 1; k <= GLIDE_MAX; k++) {
-              const nx = x + dir * (ACROSS[r] + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
+              const nx = x + dir * (across + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
               if (fy >= g.length || !free(g, nx, fy)) break;
               touch(room, nx, fy);
               if (stand(g, nx, fy)) { add(room, nx, fy); break; }
