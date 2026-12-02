@@ -100,6 +100,9 @@ const SFX = {
   hookMiss: () => { hiss(0.2, 2400, 0.08, "effects", 0, 3); tone(500, 0.18, "triangle", 0.03, -250, 0.15); },
   clink: () => { tone(1800, 0.08, "triangle", 0.06); tone(2400, 0.12, "triangle", 0.04, 0, 0.03); },
   caught: () => { tone(900, 0.1, "triangle", 0.06, 300); tone(400, 0.35, "sine", 0.05, -200, 0.08); [1200, 1500, 1800].forEach((f, i) => tone(f, 0.06, "sine", 0.03, 0, 0.15 + i * 0.07)); },
+  boing: () => { tone(180, 0.28, "sine", 0.09, 420); tone(360, 0.2, "triangle", 0.04, 500, 0.04); },
+  chirp: () => [0, 0.09, 0.2].forEach((d, i) => tone(2600 + i * 300, 0.07, "sine", 0.03, 700, d)),
+  coo: () => { tone(880, 0.1, "sine", 0.03, 200); tone(1175, 0.14, "sine", 0.025, 0, 0.09); },
   tool: () => tone(660, 0.07, "triangle", 0.05, 120),
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };

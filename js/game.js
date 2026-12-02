@@ -56,7 +56,7 @@ function buildRoom(id, def) {
   const grid = def.map.map((r) => r.padEnd(w, " ").split(""));
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
-    gems: [], items: [], tools: [], rings: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
+    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -66,12 +66,25 @@ function buildRoom(id, def) {
     else if (c === "X") room.exits.push({ x, y });
     else if (c === "u" || c === "h") room.tools.push({ t: c === "u" ? "umbrella" : "hook", x, y, taken: owned.has(c === "u" ? "umbrella" : "hook") });
     else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
+    else if (c === "*") { room.springs.push({ x, y, squash: 0 }); keep = true; }
+    else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
+    else if (c === "n") room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1,
+      say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
+    else if (c === "c") room.friends.push({ kind: "c", x: x * TS + 4, w: 26, h: 11, y: (y + 1) * TS - 11, vx: x % 2 ? 0.35 : -0.35, t: x * 13, col: (x * 7 + y) % 3, heart: 60 });
     else if (c === "@") room.start = { x, y };
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
     else keep = true;
     if (!keep) row[x] = " ";
   }));
+  // little birds sit on the grass in the forest, here and there
+  if (def.theme === "forest") {
+    grid.forEach((row, y) => row.forEach((c, x) => {
+      if (c === "#" && y > 0 && grid[y - 1][x] === " " && grid[y - 1][x - 1] === " " && grid[y - 1][x + 1] === " " &&
+          ((x * 92821 + y * 68917) % 97) < 5 && !room.doors.some((d) => Math.abs(d.x - x) < 3 && d.y === y - 1))
+        room.birds.push({ hx: x * TS + 16, hy: y * TS, x: x * TS + 16, y: y * TS, vx: 0, vy: 0, fly: 0, gone: 0, t: x * 11, col: (x + y) % 3, face: x % 2 ? 1 : -1 });
+    }));
+  }
   return room;
 }
 
@@ -80,7 +93,15 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y";
+const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*";
+
+// ---------- friends: cute, harmless, and some of them bouncy ----------
+// *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
+// j  a bouncy jelly: it hops up and down; land on it and it throws you up high, more when it is rising
+// c  a caterpillar: inches along; when you come close it looks up at you and hearts pop up
+// n  a gnome: always looks at you; when you come near he walks up to you, waves and gives a tip (room.talk)
+// birds peck on the grass in the forest (no letter: they find their own places) and fly off when you come near
+const FRIENDS = { bounce: -12.5, bounceHeld: -15.5, hop: 110, hopHigh: 3 * TS };
 const isLadder = (x, y) => cell(x, y) === "|";
 // you can stand on a plank and on the top of a ladder
 const isLedge = (x, y) => cell(x, y) === "=" || (isLadder(x, y) && !isLadder(x, y - 1));
@@ -211,7 +232,9 @@ function moveY(dy) {
       const ledge = isLedge(x, row) && prevFeet <= row * TS + 0.01 && P.drop <= 0;
       if (isSolid(c) || ledge) {
         if (isSolid(c)) touchLock(x, row);
-        P.y = row * TS - P.h; P.vy = 0; P.onGround = true; return;
+        P.y = row * TS - P.h; P.vy = 0; P.onGround = true;
+        if (c === "*" && !P.hook) bounce(R.springs.find((sp) => sp.x === x && sp.y === row), 0);
+        return;
       }
     }
   } else if (dy < 0) {
@@ -379,6 +402,74 @@ function stepWalk(ax) {
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
 }
 
+// a bounce off a spring mushroom or a jelly: up high, higher when you hold jump
+function bounce(thing, extra) {
+  P.vy = (held.jump ? FRIENDS.bounceHeld : FRIENDS.bounce) + extra;
+  P.onGround = false; P.coyote = 0; P.slide = 0; P.runup = Math.max(P.runup, 0);
+  if (thing) thing.squash = 12;
+  SFX.boing();
+}
+
+function stepFriends(box) {
+  for (const sp of R.springs) if (sp.squash > 0) sp.squash--;
+  for (const f of R.friends) {
+    f.t++;
+    if (f.kind === "j") {
+      // hop: a moment squashed on the ground, then up and down in an arc
+      const prev = f.y, p = (f.t % FRIENDS.hop) / FRIENDS.hop;
+      f.y = f.base - f.h - (p < 0.15 ? 0 : FRIENDS.hopHigh * 4 * ((p - 0.15) / 0.85) * (1 - (p - 0.15) / 0.85));
+      f.vy = f.y - prev;
+      if (f.squash > 0) f.squash--;
+      if (p < 0.03 && f.t > 5) f.squash = Math.max(f.squash, 6);
+      if (!P.hook && overlap(box, f, 0)) {
+        if (P.vy >= f.vy && P.py + P.h <= prev + 8) { P.y = f.y - P.h; bounce(f, Math.min(0, f.vy) * 0.9); }
+        else { const left = P.x + P.w / 2 < f.x + f.w / 2; P.x = left ? f.x - P.w : f.x + f.w; P.vx = 0; } // a gentle push, never a hurt
+      }
+    } else if (f.kind === "n") {
+      const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h - (f.y + f.h);
+      const seen = Math.abs(dx) < 7 * TS && Math.abs(dy) < 2.5 * TS;
+      f.face = Math.sign(dx) || f.face;
+      f.near = Math.abs(dx) < 3 * TS && Math.abs(dy) < 2 * TS;
+      f.vx = seen && Math.abs(dx) > 1.6 * TS ? Math.sign(dx) * 0.8 : 0; // walks up to you, then stops to talk
+      if (f.vx) {
+        f.x += f.vx;
+        const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
+        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge
+        f.walk = (f.walk || 0) + Math.abs(f.vx);
+      }
+      if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
+      if (!seen && Math.abs(dx) > 9 * TS) f.said = false;
+    } else if (f.kind === "c") {
+      const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h - (f.y + f.h);
+      f.happy = Math.abs(dx) < 2.5 * TS && Math.abs(dy) < 1.5 * TS;
+      if (f.happy) {
+        f.face = Math.sign(dx) || 1;
+        if (--f.heart <= 0) { f.heart = 100; pops.push({ text: "❤", x: f.x + f.w / 2, y: f.y - 6, t: 50, col: "#ff6a8a" }); SFX.coo(); }
+      } else {
+        // inch along: it only moves while it stretches out
+        const step = f.vx * Math.max(0, Math.sin(f.t * 0.09)) * 2.2;
+        f.x += step; f.face = Math.sign(f.vx);
+        const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
+        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; }
+      }
+    }
+  }
+  for (const b of R.birds) {
+    b.t++;
+    if (b.gone > 0) { // away for a while; back home when you are not near
+      if (--b.gone <= 0) { if (Math.abs(P.x - b.hx) < 9 * TS) b.gone = 120; else { b.x = b.hx; b.y = b.hy; b.fly = 0; } }
+      continue;
+    }
+    if (b.fly) {
+      b.fly++; b.x += b.vx; b.y += b.vy; b.vy -= 0.03;
+      if (b.fly > 240) { b.gone = 600; b.fly = 0; }
+    } else if (Math.abs(P.x + P.w / 2 - b.x) < 3.5 * TS && Math.abs(P.y + P.h - b.y) < 3 * TS) {
+      b.fly = 1; b.face = P.x + P.w / 2 < b.x ? 1 : -1; b.vx = b.face * (1.6 + Math.random()); b.vy = -2.2 - Math.random();
+      if (G.time - (G.chirp ?? -99) > 30) { G.chirp = G.time; SFX.chirp(); }
+    }
+  }
+}
+
 function stepWorld() {
   const box = { x: P.x, y: P.y, w: P.w, h: P.h };
   // spikes: a heart less and back to the last door
@@ -419,6 +510,7 @@ function stepWorld() {
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
+  stepFriends(box);
 
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);

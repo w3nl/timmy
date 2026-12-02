@@ -59,6 +59,8 @@ function buildHelp() {
   const tools = `<section data-dev="tools"><h3>🧰 ${T("Tools", "Gereedschap")}</h3>${helpRows([
     ["☂️", T("Umbrella: hold jump in the air and Timmy floats down slowly, much further across.", "Paraplu: houd springen vast in de lucht en Timmy zweeft langzaam omlaag, veel verder.")],
     ["🪝", T("Grappling hook: aim at a ring (a dashed circle shows it) and use your tool. Timmy hangs from it: jump to let go, ↓ to drop. On the ground it can also catch a creature in front of you.", "Grijphaak: richt op een ring (een gestippelde cirkel laat zien welke) en gebruik je gereedschap. Timmy hangt eraan: springen laat los, ↓ laat je vallen. Op de grond vangt hij ook een dier voor je.")],
+    ["🍄 🟢", T("Spring mushrooms and bouncy jellies throw you up high: land on them, and hold jump to go even higher.", "Springpaddenstoelen en stuiterdrilletjes gooien je hoog op: land erop, en houd springen vast om nog hoger te gaan.")],
+    ["🐛 🐦 🧙", T("Caterpillars, birds and gnomes are friends. A gnome walks up to you with a tip.", "Rupsjes, vogeltjes en kabouters zijn vrienden. Een kabouter loopt naar je toe met een tip.")],
     ["🐞 🦇", T("Creatures that see you come for you. Jump on them, slide into them, or catch them with the hook. Keys stay yours, so you can never get stuck.", "Dieren die je zien, komen op je af. Spring erop, glij erin, of vang ze met de grijphaak. Sleutels houd je, dus je loopt nooit vast.")]
   ])}<p class="note">${T("You find tools in the levels and keep them for good.", "Gereedschap vind je in de levels en houd je voorgoed.")}</p></section>`;
   const order = { keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch];

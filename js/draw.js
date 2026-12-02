@@ -63,7 +63,7 @@ function roomCache(room) {
   const th = themeOf(room);
   const at = (cx, cy) => (cx < 0 || cx >= room.w || cy < 0 ? "#" : cy >= room.h ? " " : room.grid[cy][cx]);
   const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T"; };
-  const solid = (cx, cy) => isSolid(at(cx, cy));
+  const solid = (cx, cy) => at(cx, cy) !== "*" && isSolid(at(cx, cy)); // spring mushrooms are drawn per frame
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
   for (const d of room.doors) { busy.add(`${d.x},${d.y}`); busy.add(`${d.x},${d.y - 1}`); }
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
@@ -76,6 +76,19 @@ function roomCache(room) {
   // 3. leafy crowns behind tree trunks
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++)
     if (at(cx, cy) === "T" && at(cx, cy - 1) !== "T" && at(cx - 1, cy) === "T" && at(cx - 2, cy) !== "T") crown(x, cx, cy, at);
+  // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
+  // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
+  const lock = (c) => "RGBY".includes(c) && c !== " ";
+  const blocky = (c) => c === "#" || c === "T" || lock(c);
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
+    const t = at(cx, cy), px = cx * TS, py = cy * TS;
+    if (blocky(t)) {
+      const upOpen = !blocky(at(cx, cy - 1)) && at(cx, cy - 1) !== "*";
+      if (!blocky(at(cx + 1, cy)) && at(cx + 1, cy) !== "*") sideFace(x, th, t, px, py, upOpen, !blocky(at(cx, cy + 1)));
+      if (upOpen && cy > 0) topFace(x, th, t, px, py, cx, cy, !blocky(at(cx - 1, cy)), !blocky(at(cx + 1, cy)));
+    } else if (t === "=") plankFace(x, th, px, py, at(cx + 1, cy) !== "=");
+  }
+
   // 4. tiles
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
@@ -250,6 +263,72 @@ function crown(x, cx, cy, at) {
     x.fillStyle = OL; x.beginPath(); x.arc(ax, ay, 4, 0, Math.PI * 2); x.fill();
     x.fillStyle = "#e8453c"; x.beginPath(); x.arc(ax, ay, 3, 0, Math.PI * 2); x.fill();
     x.fillStyle = "#ffb0a0"; x.fillRect(ax - 1, ay - 2, 1, 1);
+  }
+}
+
+// ---------- depth: top faces and side faces ----------
+const DX = 9, DY = 14; // how far the back of a surface lies: right and up
+function quad(x, x1, y1, x2, y2, x3, y3, x4, y4) { x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.lineTo(x3, y3); x.lineTo(x4, y4); x.closePath(); }
+
+function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
+  const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
+  const grass = t === "T" || th.cap === "grass";
+  const [d, m, l] = t === "T" ? THEMES.forest.capC : th.capC;
+  // the surface
+  quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY);
+  x.fillStyle = lockCol || (th.cap === "slab" ? l : th.cap === "wood" ? m : m); x.fill();
+  if (lockCol) { x.fillStyle = "rgba(255,255,255,.35)"; x.fill(); }
+  else if (grass && th.deco === "forest") {
+    // a sandy path along the middle of the grass
+    const a = 0.3, b = 0.75, inL = leftEnd ? 7 : 0, inR = rightEnd ? 7 : 0;
+    quad(x, px + inL + DX * (1 - b), py - DY * (1 - b), px + TS - inR + DX * (1 - b), py - DY * (1 - b), px + TS - inR + DX * (1 - a), py - DY * (1 - a), px + inL + DX * (1 - a), py - DY * (1 - a));
+    x.fillStyle = "#d8b07a"; x.fill();
+    x.fillStyle = "#b88c58"; if (hash(cx, cy, 31) < 0.6) x.fillRect(px + 8 + Math.floor(hash(cx, cy, 32) * 18), py - 7, 3, 2);
+    x.fillStyle = "#f0d0a0"; x.fillRect(px + 6 + Math.floor(hash(cx, cy, 33) * 20), py - 9, 2, 1);
+    x.fillStyle = "#c9a06a"; x.fillRect(px + 10 + Math.floor(hash(cx, cy, 34) * 14), py - 5, 4, 1);
+  } else if (th.cap === "slab") { // stone slabs: joints running back
+    x.fillStyle = d; x.globalAlpha = 0.5;
+    for (const j of [0, 16]) { x.beginPath(); x.moveTo(px + j, py); x.lineTo(px + j + DX, py - DY); x.lineWidth = 1; x.strokeStyle = d; x.stroke(); }
+    x.globalAlpha = 1;
+  } else if (th.cap === "moss" || th.cap === "slime") {
+    x.fillStyle = l; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 2 - Math.floor(hash(cx, cy, 50 + i) * 5), 2, 1);
+  }
+  // the back edge, lighter, with an outline
+  x.fillStyle = lockCol ? "rgba(255,255,255,.5)" : l; x.fillRect(px + DX, py - DY, TS, 2);
+  x.fillStyle = OL; x.fillRect(px + DX, py - DY - 1, TS, 1);
+  if (leftEnd) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + DX, py - DY); x.stroke(); }
+  // grass blades along the back
+  if (grass) for (let i = 0; i < 3; i++) {
+    const bx = px + DX + 3 + i * 10 + Math.floor(hash(cx, cy, i + 80) * 4), bh = 2 + Math.floor(hash(cx, cy, i + 90) * 3);
+    x.fillStyle = OL; x.fillRect(bx - 1, py - DY - bh - 1, 3, bh + 1); x.fillStyle = l; x.fillRect(bx, py - DY - bh, 1, bh);
+  }
+}
+
+function sideFace(x, th, t, px, py, top, bottom) {
+  const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
+  const rx = px + TS;
+  quad(x, rx, py, rx + DX, py - DY, rx + DX, py + TS - DY, rx, py + TS);
+  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : th.dark); x.fill();
+  x.fillStyle = "rgba(0,0,0,.28)"; x.fill();
+  if (!lockCol && t !== "T") { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(rx + 1, py + 6, 2, 3); x.fillRect(rx + 3, py + 18, 2, 4); }
+  x.fillStyle = OL; x.fillRect(rx + DX, py - DY, 1, TS);
+  if (bottom) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(rx, py + TS); x.lineTo(rx + DX, py + TS - DY); x.stroke(); }
+  if (top) { // the top corner, in the colour of the top face
+    const [, m] = t === "T" ? THEMES.forest.capC : th.capC;
+    quad(x, rx, py, rx + DX, py - DY, rx + DX, py - DY + 3, rx, py + 3); x.fillStyle = lockCol || m; x.fill();
+  }
+}
+
+function plankFace(x, th, px, py, rightEnd) {
+  const [d, m, l] = th.plank;
+  quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY);
+  x.fillStyle = l; x.fill();
+  x.fillStyle = m; x.fillRect(px + DX * 0.5, py - DY * 0.5, TS, 1);
+  x.fillStyle = OL; x.fillRect(px + DX, py - DY - 1, TS, 1);
+  if (rightEnd) {
+    quad(x, px + TS, py, px + TS + DX, py - DY, px + TS + DX, py - DY + 10, px + TS, py + 10);
+    x.fillStyle = d; x.fill();
+    x.fillStyle = OL; x.fillRect(px + TS + DX, py - DY, 1, 10);
   }
 }
 
@@ -443,7 +522,7 @@ function chain(x, mx, py, n) {
 
 // ---------- decorations on the ground and under it ----------
 function topDecor(x, room, th, cx, cy, at) {
-  const h = hash(cx, cy, 99), px = cx * TS, py = cy * TS;
+  const h = hash(cx, cy, 99), px = cx * TS + 4, py = cy * TS - 7; // in the middle of the top face
   if (th.deco === "forest") {
     if (h < 0.1) flower(x, px + 8 + hash(cx, cy, 1) * 14, py, ["#ff5a7a", "#ffd23f", "#ffffff", "#c67aff"][Math.floor(hash(cx, cy, 2) * 4)]);
     else if (h < 0.17) mushroom(x, px + 16, py, "#e8453c", "#fff");
@@ -585,6 +664,8 @@ function bgLayer(sky, which) {
         x.fillStyle = i % 3 ? "#3f8a48" : "#5aa860"; x.beginPath(); x.arc(tx, ty - 16, 9 + (i % 3) * 2, 0, Math.PI * 2); x.fill();
       }
       x.fillStyle = "#5aa860"; for (let i = 0; i <= W; i += 8) x.fillRect(i, 172 + wave(i, 80, 22, 31), 8, 2);
+      // little cottages on the hills, seen a little from the side
+      for (const [cxp, pal] of [[150, 0], [430, 1], [640, 2]]) cottage(x, cxp, 172 + wave(cxp, 80, 22, 31) + 4, 0.9, pal);
     } else { // the near forest edge
       x.fillStyle = "#24572e"; x.beginPath(); x.moveTo(0, H);
       for (let i = 0; i <= W; i += 6) x.lineTo(i, 200 + Math.sin(i / 11) * 8 + Math.sin(i / 37) * 14 - Math.abs(Math.sin(i / 23)) * 10);
@@ -597,17 +678,14 @@ function bgLayer(sky, which) {
       x.fillStyle = "#232655"; x.beginPath(); x.moveTo(0, H);
       for (let i = 0; i <= W; i += 40) x.lineTo(i, 110 + Math.abs(wave(i, 60, 50, 19)));
       x.lineTo(W, H); x.fill();
-    } else if (which === 1) { // castles with lit windows
-      x.fillStyle = "#1c1e44";
+    } else if (which === 1) { // castles with lit windows, as blocks with a side and a top
       for (let i = 0; i < W; i += 190) {
         const bx = i + 30, w = 70, top = 120 + (i % 3) * 14;
-        x.fillRect(bx, top, w, H - top);
-        x.fillRect(bx - 18, top + 30, 22, H); x.fillRect(bx + w - 4, top + 20, 24, H);
-        for (let j = 0; j < w; j += 14) x.fillRect(bx + j, top - 10, 9, 10);
-        x.beginPath(); x.moveTo(bx - 22, top + 30); x.lineTo(bx - 7, top + 4); x.lineTo(bx + 8, top + 30); x.fill();
+        nightBlock(x, bx - 20, top + 30, 22, H, true);            // the left tower, with a cone roof
+        nightBlock(x, bx, top, w, H, false);                      // the keep
+        nightBlock(x, bx + w - 2, top + 20, 24, H, false);        // the right tower
         x.fillStyle = "#ffcf6a";
         for (let j = 0; j < 4; j++) x.fillRect(bx + 10 + ((j * 23) % 50), top + 20 + j * 24, 5, 8);
-        x.fillStyle = "#1c1e44";
       }
     } else {
       x.fillStyle = "#121430"; x.beginPath(); x.moveTo(0, H);
@@ -616,6 +694,43 @@ function bgLayer(sky, which) {
     }
   }
   return (BG_CACHE[k] = c);
+}
+
+// a cottage seen a little from the side: a front with a gable, a darker side wall, a roof running back, a chimney
+const COTTAGE = [["#f3dcb8", "#c9a27a", "#c8503a", "#8a3424"], ["#dfe8f3", "#a9b8cc", "#4a6ab8", "#2e4680"], ["#f3e6a8", "#c9b46a", "#7a5a3a", "#523a24"]];
+function cottage(x, cx, gy, s, pal) {
+  const [wall, side, roof, roofSide] = COTTAGE[pal], w = 34 * s, h = 22 * s, dx = 14 * s, dy = 9 * s, l = cx - w / 2, top = gy - h, peak = top - 14 * s;
+  x.lineJoin = "round"; x.lineWidth = 1.5; x.strokeStyle = "#1e3a22";
+  // side wall and side roof (behind the front)
+  quad(x, l + w, gy, l + w + dx, gy - dy, l + w + dx, top - dy, l + w, top); x.fillStyle = side; x.fill(); x.stroke();
+  quad(x, cx, peak, cx + dx, peak - dy, l + w + dx + 3, top - dy + 2, l + w + 3, top + 2); x.fillStyle = roofSide; x.fill(); x.stroke();
+  // chimney with a wisp of smoke
+  x.fillStyle = "#8a6a5a"; x.fillRect(cx + w * 0.3, peak + 2, 5 * s, 10 * s); x.strokeRect(cx + w * 0.3, peak + 2, 5 * s, 10 * s);
+  x.fillStyle = "rgba(255,255,255,.55)"; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(cx + w * 0.3 + 3 + k * 4, peak - 3 - k * 6, 3 + k, 0, Math.PI * 2); x.fill(); }
+  // the front with its gable
+  x.beginPath(); x.moveTo(l, gy); x.lineTo(l, top); x.lineTo(cx, peak); x.lineTo(l + w, top); x.lineTo(l + w, gy); x.closePath();
+  x.fillStyle = wall; x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(l - 3, top + 2); x.lineTo(cx, peak - 2); x.lineTo(l + w + 3, top + 2); x.lineWidth = 3; x.strokeStyle = roof; x.stroke();
+  x.lineWidth = 1.5; x.strokeStyle = "#1e3a22";
+  // a door and two lit windows
+  x.fillStyle = "#7a4a28"; x.fillRect(cx - 3 * s, gy - 11 * s, 7 * s, 11 * s);
+  x.fillStyle = "#ffe08a"; x.fillRect(l + 4 * s, top + 5 * s, 6 * s, 6 * s); x.fillRect(l + w - 10 * s, top + 5 * s, 6 * s, 6 * s);
+  x.fillStyle = "#ffe08a88"; x.beginPath(); x.moveTo(l + w + 3 * s, top + 6 * s); x.lineTo(l + w + 8 * s, top + 3 * s); x.lineTo(l + w + 8 * s, top + 9 * s); x.lineTo(l + w + 3 * s, top + 12 * s); x.fill();
+}
+
+// a castle block at night: a front, a narrow side going back to the right, battlements or a cone roof on top
+function nightBlock(x, bx, top, w, H, cone) {
+  const dx = 8, dy = 6;
+  quad(x, bx + w, H, bx + w + dx, H - dy, bx + w + dx, top - dy, bx + w, top); x.fillStyle = "#14163a"; x.fill();
+  quad(x, bx, top, bx + w, top, bx + w + dx, top - dy, bx + dx, top - dy); x.fillStyle = "#2a2d5c"; x.fill();
+  x.fillStyle = "#1c1e44"; x.fillRect(bx, top, w, H - top);
+  if (cone) {
+    x.beginPath(); x.moveTo(bx - 3, top); x.lineTo(bx + w / 2 + dx / 2, top - 30); x.lineTo(bx + w + 3, top); x.closePath(); x.fillStyle = "#24274f"; x.fill();
+    x.beginPath(); x.moveTo(bx + w + 3, top); x.lineTo(bx + w / 2 + dx / 2, top - 30); x.lineTo(bx + w + dx + 2, top - dy); x.closePath(); x.fillStyle = "#16183a"; x.fill();
+  } else {
+    x.fillStyle = "#1c1e44"; for (let j = 0; j < w - 4; j += 12) x.fillRect(bx + j, top - 9, 8, 9);
+    x.fillStyle = "#2a2d5c"; for (let j = 0; j < w - 4; j += 12) x.fillRect(bx + j + 2, top - 11, 8, 2);
+  }
 }
 
 const CLOUDS = Array.from({ length: 7 }, (_, i) => ({ x: hash(i, 1) * 900, y: 20 + hash(i, 2) * 80, s: 0.7 + hash(i, 3) * 0.6 }));
@@ -874,6 +989,121 @@ function drawHookAim(t) {
   g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
 }
 
+// ---------- friends ----------
+// a spring mushroom: a fat, bouncy cap with spots and a sleepy smile on the stem; it squashes when you bounce
+function drawSpring(sp, t) {
+  const sq = sp.squash > 0 ? Math.sin((sp.squash / 12) * Math.PI) : 0;
+  const mx = sp.x * TS + 16, gy = (sp.y + 1) * TS, capY = gy - 22 + sq * 7, wob = sq * 4;
+  // stem with a face
+  rr(g, mx - 7, capY + 2, 14, gy - capY - 2, 4); outlined(g, "#f3e6cc");
+  g.fillStyle = OL; g.fillRect(mx - 4, capY + 9, 2, 2); g.fillRect(mx + 2, capY + 9, 2, 2);
+  g.beginPath(); g.arc(mx, capY + 13, 2.5, 0.1, Math.PI - 0.1); g.strokeStyle = OL; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = "#ff9ab0"; g.fillRect(mx - 6, capY + 12, 2, 1); g.fillRect(mx + 4, capY + 12, 2, 1);
+  // the cap
+  g.beginPath(); g.ellipse(mx, capY + 3, 16 + wob, 12 - sq * 3, 0, Math.PI, 0); g.closePath(); outlined(g, "#5a8cff");
+  g.fillStyle = "#3a62d0"; g.fillRect(mx - 15 - wob, capY + 1, 30 + wob * 2, 2);
+  g.fillStyle = "#fff"; for (const [dx, dy, r] of [[-8, -4, 3], [3, -7, 2.5], [9, -2, 2], [-1, -1, 1.5]]) { g.beginPath(); g.arc(mx + dx, capY + dy, r, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = "rgba(255,255,255,.45)"; g.fillRect(mx - 10, capY - 7, 5, 2);
+  if (sp.squash > 6) for (let i = 0; i < 2; i++) star(mx + (i ? 18 : -18), capY - 6, 3, "#fff");
+}
+
+// the bouncy jelly: round, see-through, big eyes; stretches going up, squashes on the ground
+function drawJelly(f, t) {
+  const sq = f.squash > 0 ? f.squash / 10 : 0, stretch = Math.min(0.25, Math.abs(f.vy) / 20);
+  const w = f.w * (1 + sq * 0.35 - stretch * 0.4), h = f.h * (1 - sq * 0.35 + stretch);
+  const cx = Math.round(f.x + f.w / 2), by = Math.round(f.y + f.h);
+  // a soft shadow on the ground when it is up in the air
+  const lift = (f.base - (f.y + f.h)) / FRIENDS.hopHigh;
+  g.fillStyle = `rgba(0,0,0,${0.25 * (1 - lift)})`; g.beginPath(); g.ellipse(cx, f.base - 1, 12 * (1 - lift * 0.5), 3, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(cx - w / 2, by); g.quadraticCurveTo(cx - w / 2 - 2, by - h, cx, by - h); g.quadraticCurveTo(cx + w / 2 + 2, by - h, cx + w / 2, by); g.closePath();
+  g.globalAlpha = 0.88; outlined(g, "#5ee0a0"); g.globalAlpha = 1;
+  g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(cx - w / 4, by - h * 0.7, 3, 5, -0.5, 0, Math.PI * 2); g.fill();
+  const ey = by - h * 0.55;
+  for (const dx of [-5, 5]) { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(cx + dx, ey, 3.5, 4.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = OL; g.beginPath(); g.arc(cx + dx + (P.x > f.x ? 1 : -1), ey + 1, 2, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fff"; g.fillRect(cx + dx - 1, ey - 2, 1, 1); }
+  g.fillStyle = "#ff8aa8"; g.fillRect(cx - 10, ey + 4, 3, 2); g.fillRect(cx + 7, ey + 4, 3, 2);
+  g.strokeStyle = OL; g.lineWidth = 1.3; g.beginPath(); g.arc(cx, ey + 4, f.vy < -1 ? 3 : 2, 0.2, Math.PI - 0.2); g.stroke();
+}
+
+// a caterpillar: round segments that arch up while it inches along
+const CAT_COL = [["#7ad04a", "#ffe066"], ["#ffb84a", "#ff7a5a"], ["#c07aff", "#7ad6ff"]];
+function drawCaterpillar(f, t) {
+  const [body, dots] = CAT_COL[f.col], face = f.face || 1;
+  const arch = f.happy ? 0 : Math.max(0, -Math.sin(f.t * 0.09)) * 7;
+  const n = 5, seg = 5, len = (n - 1) * seg * (1 - arch / 20);
+  const tail = Math.round(f.x + f.w / 2 - (face * len) / 2), gy = Math.round(f.y + f.h);
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1), x = tail + face * len * k, y = gy - 5 - Math.sin(k * Math.PI) * arch;
+    g.beginPath(); g.arc(x, y, i === n - 1 ? 6 : 5, 0, Math.PI * 2); outlined(g, body, 1.5);
+    if (i < n - 1) { g.fillStyle = dots; g.fillRect(x - 1, y - 3, 2, 2); }
+  }
+  // head: eyes, antennae, a smile; looking up when happy
+  const hx = tail + face * len, hy = gy - 5 - (f.happy ? 3 : 0);
+  limb(hx + face * 1, hy - 5, hx + face * 4, hy - 11, 1, OL); limb(hx - face * 2, hy - 5, hx - face * 3, hy - 11, 1, OL);
+  g.fillStyle = dots; g.beginPath(); g.arc(hx + face * 4, hy - 11, 1.6, 0, Math.PI * 2); g.arc(hx - face * 3, hy - 11, 1.6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(hx + face * 2, hy - 2, 2.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = OL; g.fillRect(hx + face * 2.5 - 0.5, hy - (f.happy ? 3 : 2), 1.5, 1.5);
+  g.strokeStyle = OL; g.lineWidth = 1; g.beginPath(); g.arc(hx + face * 2, hy + 1, 1.8, 0.2, Math.PI - 0.2); g.stroke();
+  if (f.happy) { g.fillStyle = "#ff9ab0"; g.fillRect(hx + face * 4, hy, 2, 1); }
+}
+
+// a gnome: red pointy hat, a white beard, a blue coat; his eyes follow Timmy, he waves when you are close
+function drawGnome(f, t) {
+  const x = Math.round(f.x + f.w / 2), gy = Math.round(f.y + f.h), face = f.face || 1;
+  const step = f.vx ? Math.sin((f.walk || 0) / 4) * 3 : 0;
+  limb(x - 4, gy - 8, x - 4 + step, gy - 2, 4, "#3a2a5a"); limb(x + 4, gy - 8, x + 4 - step, gy - 2, 4, "#3a2a5a");
+  g.beginPath(); g.ellipse(x - 4 + step + face, gy - 1, 4, 2, 0, 0, Math.PI * 2); outlined(g, "#6a3a1a", 1.2);
+  g.beginPath(); g.ellipse(x + 4 - step + face, gy - 1, 4, 2, 0, 0, Math.PI * 2); outlined(g, "#6a3a1a", 1.2);
+  rr(g, x - 8, gy - 19, 16, 13, 5); outlined(g, "#3a6ad8");
+  g.fillStyle = "#6a3a1a"; g.fillRect(x - 8, gy - 10, 16, 2); g.fillStyle = "#ffd23f"; g.fillRect(x - 1, gy - 10, 3, 2);
+  // arms: one waves when Timmy is near
+  const wave = f.near ? Math.sin(t / 5) * 0.6 : 0;
+  limb(x - face * 7, gy - 16, x - face * 9, gy - 9, 3, "#3a6ad8");
+  limb(x + face * 7, gy - 16, x + face * (f.near ? 11 : 9), gy - (f.near ? 25 + wave * 6 : 9), 3, "#3a6ad8");
+  g.beginPath(); g.arc(x + face * (f.near ? 11 : 9), gy - (f.near ? 26 + wave * 6 : 8), 2.2, 0, Math.PI * 2); outlined(g, "#f4c9a0", 1.2);
+  // head, beard, nose, eyes that look at Timmy
+  g.beginPath(); g.arc(x, gy - 23, 6.5, 0, Math.PI * 2); outlined(g, "#f4c9a0");
+  g.beginPath(); g.moveTo(x - 7, gy - 23); g.quadraticCurveTo(x - 6, gy - 11, x, gy - 10); g.quadraticCurveTo(x + 6, gy - 11, x + 7, gy - 23); g.quadraticCurveTo(x, gy - 19, x - 7, gy - 23); outlined(g, "#f8f4ec", 1.5);
+  g.beginPath(); g.arc(x + face * 1.5, gy - 21, 2.4, 0, Math.PI * 2); outlined(g, "#ff9a8a", 1.2);
+  const look = P ? Math.max(-1, Math.min(1, (P.y + 10 - (gy - 25)) / 60)) : 0;
+  for (const ex of [-3, 3]) { g.fillStyle = "#fff"; g.fillRect(x + ex - 1.5, gy - 26, 3, 3); g.fillStyle = OL; g.fillRect(x + ex - 1 + face * 0.8, gy - 25.5 + look, 1.6, 1.6); }
+  // the pointy hat, with its tip bent back
+  g.beginPath(); g.moveTo(x - 8, gy - 26); g.lineTo(x + 8, gy - 26); g.lineTo(x - face * 2, gy - 40); g.quadraticCurveTo(x - face * 7, gy - 41, x - face * 8, gy - 37); g.lineTo(x - face * 3, gy - 39); g.closePath();
+  outlined(g, "#e0403a");
+  g.fillStyle = "#ff8a7a"; g.fillRect(x - face * 3 - 1, gy - 35, 2, 5);
+  if (f.near) speechBubble(x, gy - 48, f.say);
+}
+
+// a speech bubble above someone's head, with the text wrapped to fit
+function speechBubble(x, bottom, text) {
+  g.font = "bold 10px system-ui, sans-serif";
+  const words = String(text).split(" "), lines = [], maxW = 150;
+  let line = "";
+  for (const w of words) { const tryL = line ? line + " " + w : w; if (g.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
+  if (line) lines.push(line);
+  const w = Math.min(maxW, Math.max(...lines.map((l) => g.measureText(l).width))) + 14, h = lines.length * 12 + 10;
+  const { vw } = view(), left = Math.max(cam.x + 4, Math.min(cam.x + vw - w - 4, x - w / 2)), top = bottom - h;
+  rr(g, left, top, w, h, 6); outlined(g, "#fffbea");
+  g.beginPath(); g.moveTo(x - 5, bottom - 1); g.lineTo(x + 5, bottom - 1); g.lineTo(x, bottom + 6); g.closePath(); g.fillStyle = "#fffbea"; g.fill();
+  g.strokeStyle = OL; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 5, bottom); g.lineTo(x, bottom + 6); g.lineTo(x + 5, bottom); g.stroke();
+  g.fillStyle = "#2a2040"; g.textAlign = "left"; g.textBaseline = "top";
+  lines.forEach((l, i) => g.fillText(l, Math.round(left + 7), Math.round(top + 5 + i * 12)));
+}
+
+// a little bird: pecks on the grass, flies off flapping when you come close
+const BIRD_COL = ["#4fa3ff", "#ff7a3a", "#ffd23f"];
+function drawBird(b, t) {
+  if (b.gone > 0) return;
+  const x = Math.round(b.x), y = Math.round(b.y), f = b.face, flap = b.fly ? Math.sin(t / 2) * 5 : 0;
+  const peck = !b.fly && (t + b.t) % 120 < 14 ? 2 : 0;
+  if (!b.fly) { g.fillStyle = OL; g.fillRect(x - 2, y - 3, 1, 3); g.fillRect(x + 1, y - 3, 1, 3); }
+  g.beginPath(); g.ellipse(x, y - 7, 6, 5, 0, 0, Math.PI * 2); outlined(g, BIRD_COL[b.col], 1.5);
+  g.beginPath(); g.moveTo(x - f * 5, y - 8); g.lineTo(x - f * 10, y - 11); g.lineTo(x - f * 9, y - 6); g.closePath(); outlined(g, BIRD_COL[b.col], 1.2);
+  g.fillStyle = "#fff4d8"; g.beginPath(); g.ellipse(x + f * 1, y - 5, 3.5, 2.5, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(x - f * 1, y - 8 - flap, 4, 2.5, f * (b.fly ? -0.6 : 0.3), 0, Math.PI * 2); outlined(g, BIRD_COL[b.col], 1.2);
+  g.fillStyle = "#ffb02e"; g.beginPath(); g.moveTo(x + f * 5, y - 9 + peck); g.lineTo(x + f * 9, y - 8 + peck); g.lineTo(x + f * 5, y - 7 + peck); g.closePath(); g.fill();
+  g.fillStyle = OL; g.fillRect(x + f * 3 - 0.5, y - 10 + peck / 2, 1.5, 1.5);
+}
+
 // ---------- creatures ----------
 function limb(x1, y1, x2, y2, w, col) {
   g.lineCap = "round";
@@ -1040,7 +1270,7 @@ function render(alpha) {
   if (sw > 0 && sh > 0) g.drawImage(cache, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
 
   g.save();
-  g.translate(-cx, -cy);
+  g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
   for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
   const near = mode === "play" ? doorHere() : null;
@@ -1058,6 +1288,9 @@ function render(alpha) {
     if (t % 60 < 10) star(kx + 10, ky - 10, 3, "#fff");
   }
   for (const tl of R.tools) if (!tl.taken) drawToolItem(tl, t);
+  for (const sp of R.springs) if (inView(sp.x * TS, sp.y * TS)) drawSpring(sp, t);
+  for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
+  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawGnome })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
   if (mode !== "title") { drawHookAim(t); drawRope(); }
   if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);

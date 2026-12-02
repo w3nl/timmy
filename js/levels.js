@@ -11,6 +11,9 @@
 //   w  a walker           v  a bat
 //   u  the umbrella       h  the grappling hook (tools: Timmy keeps them for good)
 //   +  a ring for the grappling hook (you hang below it)
+//   *  a spring mushroom (bounce up high)   j  a bouncy jelly (it hops; land on it to go up high)
+//   c  a caterpillar (a friend: harmless)  n  a gnome who walks up to you with a tip (the room's talk, in order)
+//   (little birds find their own places on the forest grass)
 //
 // Themes: forest, castle (outdoors); wood, cave, tower, dungeon, hall (indoors, with a back wall).
 //
@@ -25,13 +28,14 @@ const LEVELS = [
       bos: {
         name: T("The Forest", "Het bos"),
         theme: "forest",
+        talk: [T("Hello, Timmy! There is a door in the old oak. Stand in front of it and press ↑.", "Hoi Timmy! In de oude eik zit een deur. Ga ervoor staan en druk op ↑.")],
         map: [
         "################################################################################",
         "#                                                               ################",
         "#                                                               ################",
         "#                                                               ################",
         "#                                                               ################",
-        "#                                 3                             ################",
+        "#                              c  3                             ################",
         "#                             TTTTTTTT                          ################",
         "#                             TTTTTTTT   o o                    ################",
         "#                             TTTTTTTT ======                   ################",
@@ -39,14 +43,14 @@ const LEVELS = [
         "#                             TTTTTTTT                    v       RR           #",
         "#                 oo          TTTTTTTT        ==|==               RR           #",
         "#                ====         TTTTTTTT          |     o o   4     RR    o o X  #",
-        "#                             TTTTTTTT          |   ############################",
-        "#            oo               TTTTTTTT          |   ############################",
+        "# ooo                         TTTTTTTT          |   ############################",
+        "# ====       oo               TTTTTTTT          |   ############################",
         "#           ====              TTTTTTTT          |   ############################",
         "#                             TTTTTTTT          |   ############################",
         "#       o o                   TTTTTTTT          |       BB                     #",
         "#      =====              o   TTTTTTTT          |       BB                     #",
         "#                       ##### TTTTTTTT          |       BB                     #",
-        "#  @                 w  #####1TTTTTTTT  w o o   |       BB    2   o   o        #",
+        "#  @ *    c  n       w  #####1TTTTTTTT  w oco   |       BB    2   o   o        #",
         "###############   ##############################################################",
         "###############^^^##############################################################",
         "################################################################################"
@@ -80,7 +84,7 @@ const LEVELS = [
         "#  |             #",
         "# =|====         #",
         "#                #",
-        "#            o   #",
+        "#         c  o   #",
         "#        ======= #",
         "#                #",
         "#    o           #",
@@ -97,13 +101,14 @@ const LEVELS = [
       grot: {
         name: T("The Glow Cave", "De gloeigrot"),
         theme: "cave",
+        talk: [T("So many crystals! Only someone with an umbrella can float all the way across.", "Wat een kristallen! Alleen wie een paraplu heeft, kan helemaal naar de overkant zweven.")],
         map: [
         "############################################################",
         "#                                                          #",
         "#                                                          #",
         "#                                                          #",
         "#                                                          #",
-        "#  2                                  o r o          oo 4  #",
+        "#  2   n                              o r o          oo 4  #",
         "###########                           #####         |======#",
         "###########                           #####         |      #",
         "#                                                   |      #",
@@ -115,14 +120,14 @@ const LEVELS = [
         "#                       =======                     |      #",
         "#                                                   |      #",
         "#                                                   |      #",
-        "#                                  o                |      #",
-        "#                     v          ######             |      #",
+        "#                                  o                |    o #",
+        "#                     v          ######             |    o #",
         "#                                ######             |      #",
         "#                                                   |      #",
         "#                                         o         |      #",
         "#                                                   |      #",
         "#                                                   |      #",
-        "#    o o              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |  o   #",
+        "#    o o              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |  o j #",
         "############################################################",
         "############################################################",
         "############################################################",
@@ -139,6 +144,7 @@ const LEVELS = [
       plein: {
         name: T("The Courtyard", "De binnenplaats"),
         theme: "castle",
+        talk: [T("Rings in the great hall? With a grappling hook you can reach them. Try the battlements!", "Ringen in de grote zaal? Met een grijphaak kun je erbij. Kijk eens op de kasteelmuur!")],
         map: [
         "##########################################################################################",
         "#                                                                         ################",
@@ -155,14 +161,14 @@ const LEVELS = [
         "#               ####          v                                           ################",
         "#               ####                                                      ################",
         "#               ####                                         o            ################",
-        "#               ####                                       =====          GG       YY    #",
-        "#               ####                                                      GG       YY    #",
+        "#               ####                            o          =====          GG       YY    #",
+        "#               ####                            o                         GG       YY    #",
         "#               ####                                                      GG       YY    #",
         "#               ####                                               o      GG       YY    #",
         "#      oo       ####               o o                           =====    GG       YY    #",
         "#     ====      ####      o       =====     o o                           GG       YY    #",
         "#               ####                                                      GG       YY    #",
-        "#  @       w   1####    w     ^^^       w                                 GG   3 4 YY  5 #",
+        "#  @    n  w   1####    w     ^^^   c   w       j           c             GG   3 4 YY  5 #",
         "##########################################################################################",
         "##########################################################################################",
         "##########################################################################################"
@@ -260,7 +266,7 @@ const LEVELS = [
         "#                                  +             #",
         "#                                                #",
         "#                                   o            #",
-        "#                                         o   X  #",
+        "#                                       c o   X  #",
         "#                                     ############",
         "#                   v                            #",
         "#  r o                        o                  #",
