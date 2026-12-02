@@ -10,6 +10,9 @@ const out = cv.getContext("2d", { alpha: false });
 const buf = document.createElement("canvas");
 let g = buf.getContext("2d", { alpha: false });
 let scale = 1;
+const ZOOM_ROWS = { near: 9, normal: 11, far: 14 };
+let viewZoom = "normal";
+try { const z = localStorage.getItem("timmy-zoom"); if (z in ZOOM_ROWS) viewZoom = z; } catch (e) {}
 let tick = 0; // frames drawn, for animation outside the game (the title screen)
 const OL = "#170f24"; // outline colour
 
@@ -19,9 +22,13 @@ function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(innerWidth * dpr);
   cv.height = Math.round(innerHeight * dpr);
-  // a whole-number scale, with at least 11 rows and 18 columns in view
-  let s = Math.max(1, Math.floor(cv.height / (11 * TS)));
-  while (s > 1 && cv.width / s < 18 * TS) s--;
+  // how many rows you see: the zoom in the settings (close 9, normal 11, far 14). A whole-number scale keeps every
+  // pixel the same size, so it is used when it is close enough to the zoom; otherwise the exact scale.
+  const rows = ZOOM_ROWS[viewZoom] || 11;
+  let s = cv.height / (rows * TS);
+  const whole = Math.max(1, Math.round(s));
+  if (Math.abs(whole - s) / s < 0.18) s = whole;
+  s = Math.max(0.5, Math.min(s, cv.width / (16 * TS))); // at least 16 columns wide
   scale = s;
   buf.width = Math.ceil(cv.width / s);
   buf.height = Math.ceil(cv.height / s);
@@ -831,6 +838,18 @@ function drawEnemy(e, t) {
 // Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
 function drawPlayer(px, py, t) {
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
+  if (P.slide) { // on his belly: the standing Timmy turned flat, head first, arms out in front
+    const f = P.face, fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h);
+    g.save();
+    g.translate(fx - f * 18, fy - 11);
+    g.rotate(f * Math.PI / 2);
+    const keep = { onGround: P.onGround, slide: P.slide };
+    P.onGround = false; P.slide = 0;
+    drawPlayer(-P.w / 2, -P.h + 4, t);
+    Object.assign(P, keep);
+    g.restore();
+    return;
+  }
   const x = Math.round(px), y = Math.round(py), f = P.face, cx = x + P.w / 2;
   const moving = P.onGround && Math.abs(P.vx) > 0.3, ph = P.walk / 8;
   const sw = moving ? Math.sin(ph) * 6 : 0, bob = moving ? Math.abs(Math.cos(ph)) * -1 : 0;

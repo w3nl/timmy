@@ -1,0 +1,33 @@
+// Timmy: the service worker, so the game installs as an app and plays offline.
+// Network first (you always get the newest version when online), the cache when offline.
+// Raise CACHE together with GAME_VERSION in js/settings.js on every change to the game, and put new files in CORE.
+const CACHE = "timmy-v1";
+const CORE = [
+  "./", "index.html", "manifest.webmanifest", "css/game.css",
+  "js/i18n.js", "js/levels.js", "js/audio.js", "js/music.js", "js/ambience.js", "js/voice.js",
+  "js/game.js", "js/draw.js", "js/settings.js", "js/main.js",
+  "icons/icon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("timmy-") && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined)))
+  );
+});

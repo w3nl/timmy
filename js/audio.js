@@ -1,22 +1,83 @@
-// Little sound effects with Web Audio: no files.
-let AC = null, muted = false;
-try { muted = localStorage.getItem("timmy-mute") === "1"; } catch (e) {}
+// Timmy: sound. Four channels, each with its own switch and volume, saved on this device in
+// localStorage['timmy-sound']: effects (on by default), music, ambience and voices (off by default).
+// Effects, music and ambience each go through their own gain node (BUS), so a volume change is heard at once.
+// Everything is made with Web Audio: no sound files.
+
+const SOUND_KEY = "timmy-sound";
+const SOUND = {
+  effects: { on: true, vol: 0.8 },
+  music: { on: false, vol: 0.6 },
+  ambience: { on: false, vol: 0.6 },
+  voices: { on: false, vol: 0.9 }
+};
+try {
+  const s = JSON.parse(localStorage.getItem(SOUND_KEY) || "{}");
+  for (const k in SOUND) if (s && s[k]) {
+    if (typeof s[k].on === "boolean") SOUND[k].on = s[k].on;
+    if (typeof s[k].vol === "number" && isFinite(s[k].vol)) SOUND[k].vol = Math.max(0, Math.min(1, s[k].vol));
+  }
+} catch (e) {}
+function saveSound() { try { localStorage.setItem(SOUND_KEY, JSON.stringify(SOUND)); } catch (e) {} }
+
+let AC = null;
+const BUS = {};
+// how loud a channel is: the slider is squared, which sounds more even to the ear
+const chanGain = (k) => (SOUND[k].on ? SOUND[k].vol * SOUND[k].vol : 0);
 
 function unlockAudio() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      for (const k of ["effects", "music", "ambience"]) { BUS[k] = AC.createGain(); BUS[k].gain.value = chanGain(k); BUS[k].connect(AC.destination); }
+    } catch (e) { AC = null; }
+  }
   if (AC && AC.state === "suspended") AC.resume();
+  if (typeof soundFollow === "function") soundFollow();
+}
+
+function applyVolumes() {
+  if (!AC) return;
+  for (const k in BUS) BUS[k].gain.setTargetAtTime(chanGain(k), AC.currentTime, 0.04);
+}
+
+// change a channel: on/off and/or volume (0..1)
+function setSound(k, on, vol) {
+  if (typeof on === "boolean") SOUND[k].on = on;
+  if (typeof vol === "number") SOUND[k].vol = Math.max(0, Math.min(1, vol));
+  saveSound();
+  applyVolumes();
+  if (typeof soundFollow === "function") soundFollow();
 }
 
 function tone(f, dur, type = "square", vol = 0.08, slide = 0, delay = 0) {
-  if (muted || !AC) return;
+  if (!AC || !SOUND.effects.on) return;
   const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();
   o.type = type;
   o.frequency.setValueAtTime(f, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + dur);
   gn.gain.setValueAtTime(vol, t);
   gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(gn).connect(AC.destination);
+  o.connect(gn).connect(BUS.effects);
   o.start(t); o.stop(t + dur + 0.02);
+}
+
+// a short burst of filtered noise (for sliding and crackles)
+let NOISE = null;
+function noiseBuffer() {
+  if (NOISE) return NOISE;
+  NOISE = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = NOISE.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return NOISE;
+}
+function hiss(dur, freq, vol, bus = "effects", delay = 0, q = 1) {
+  if (!AC || (bus === "effects" && !SOUND.effects.on)) return;
+  const t = AC.currentTime + delay, src = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain();
+  src.buffer = noiseBuffer();
+  f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(gn).connect(BUS[bus]);
+  src.start(t, Math.random()); src.stop(t + dur + 0.02);
 }
 
 const SFX = {
@@ -28,10 +89,11 @@ const SFX = {
   door: () => { tone(220, 0.12, "triangle", 0.07, 110); tone(330, 0.14, "triangle", 0.06, 0, 0.12); },
   stomp: () => tone(260, 0.12, "square", 0.07, -180),
   hurt: () => tone(200, 0.3, "sawtooth", 0.07, -150),
+  slide: () => { hiss(0.45, 900, 0.18); tone(300, 0.2, "triangle", 0.04, -120); },
+  // a creature spots you: a grumpy grumble (beetle) or a squeak (bat), softer further away
+  spot: (kind, loud = 1) => {
+    if (kind === "w") { tone(110, 0.18, "square", 0.05 * loud, 40); tone(90, 0.22, "square", 0.05 * loud, -30, 0.16); }
+    else { tone(1800, 0.06, "sine", 0.05 * loud, 600); tone(2100, 0.06, "sine", 0.05 * loud, 500, 0.08); }
+  },
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };
-
-function toggleMute() {
-  muted = !muted;
-  try { localStorage.setItem("timmy-mute", muted ? "1" : "0"); } catch (e) {}
-}

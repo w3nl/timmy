@@ -72,9 +72,13 @@ function pollPad() {
     }
     if (went("pause")) pause();
   } else {
-    if (went("up") || went("left")) moveFocus(-1);
-    if (went("down") || went("right")) moveFocus(1);
-    if (went("jump")) document.activeElement?.click?.();
+    const el = document.activeElement, slider = el && el.type === "range";
+    if (slider && (went("left") || went("right"))) nudgeSlider(el, went("right") ? 1 : -1);
+    else {
+      if (went("up") || went("left")) moveFocus(-1);
+      if (went("down") || went("right")) moveFocus(1);
+    }
+    if (went("jump")) el?.click?.();
     if (went("back") || went("pause")) menuBack();
   }
   Object.assign(padPrev, now);
@@ -82,8 +86,12 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("card").hidden ? $("card") : $("title");
-  return [...scr.querySelectorAll("button:not(:disabled)")];
+  const scr = !$("settings").hidden ? $("settings") : !$("card").hidden ? $("card") : $("title");
+  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")];
+}
+function nudgeSlider(r, d) {
+  r.value = Math.max(0, Math.min(100, Number(r.value) + d * 5));
+  r.oninput?.(); r.onchange?.();
 }
 function moveFocus(d) {
   const list = menuButtons();
@@ -92,12 +100,15 @@ function moveFocus(d) {
   list[(i + d + list.length) % list.length].focus();
 }
 function menuKey(e) {
+  // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
+  if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
   if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
   else if (e.key === "Escape") { e.preventDefault(); menuBack(); }
 }
 function menuBack() {
-  if (mode === "pause") resume();
+  if (mode === "settings") closeSettings();
+  else if (mode === "pause") resume();
   else if (mode === "card") toTitle();
 }
 
@@ -116,17 +127,19 @@ function setScreen(m) {
   mode = m;
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
+  $("settings").hidden = m !== "settings";
   $("card").hidden = !(m === "card" || m === "pause");
   $("hud").hidden = !(playing || m === "pause");
   $("touch").hidden = !(playing && touchOn);
   if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
+  soundFollow();
 }
 
 function buildTitle() {
   $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
   $("help").innerHTML = T(
-    "← → walk · Space/Z jump · Shift run · ↑ door or ladder · ↓ ladder or drop through a plank · Esc pause",
-    "← → lopen · Spatie/Z springen · Shift rennen · ↑ deur of ladder · ↓ ladder of door een plank zakken · Esc pauze"
+    "← → walk (tap twice and hold, or Shift: run) · Space/Z jump · ↑ door or ladder · ↓ while walking: slide, standing on a plank: drop through · Esc pause",
+    "← → lopen (twee keer tikken en vasthouden, of Shift: rennen) · Spatie/Z springen · ↑ deur of ladder · ↓ tijdens het lopen: glijden, stil op een plank: erdoor zakken · Esc pauze"
   );
   const list = $("levelList");
   list.innerHTML = "";
@@ -139,15 +152,11 @@ function buildTitle() {
     b.onclick = () => { unlockAudio(); play(i); };
     list.appendChild(b);
   });
-  document.querySelectorAll("[data-lang]").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
-    b.onclick = () => setLang(b.dataset.lang);
-  });
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
-  const sb = $("soundBtn");
-  sb.textContent = muted ? T("🔇 Sound off", "🔇 Geluid uit") : T("🔊 Sound on", "🔊 Geluid aan");
-  sb.onclick = () => { toggleMute(); buildTitle(); unlockAudio(); };
+  const sb = $("settingsBtn");
+  sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
+  sb.onclick = () => { unlockAudio(); openSettings("title"); };
 }
 
 function toTitle() {
@@ -161,6 +170,7 @@ function toTitle() {
 function play(i) {
   startLevel(i);
   setScreen("play");
+  speak(LEVELS[i].name);
   document.activeElement?.blur?.();
 }
 
@@ -180,9 +190,13 @@ function showCard(title, text, buttons) {
 function pause() {
   if (mode !== "play") return;
   setScreen("pause");
+  showPause();
+}
+function showPause() {
   showCard(T("Paused", "Pauze"), G.lv.name, [
     [T("Carry on", "Verder"), resume],
     [T("Start again", "Opnieuw"), () => play(G.li)],
+    [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("Menu", "Menu"), toTitle]
   ]);
 }
@@ -190,6 +204,7 @@ function resume() { setScreen("play"); document.activeElement?.blur?.(); }
 
 finishLevel = () => {
   SFX.win();
+  speak(T("Yes! I did it!", "Ja! Gelukt!"));
   const li = G.li, secs = Math.round(G.time / 60);
   const prev = save.best[li];
   if (!prev || G.gems > prev.gems) save.best[li] = { gems: G.gems, total: G.total };
@@ -217,12 +232,15 @@ function frame(now) {
   acc += Math.min(250, now - last);
   last = now;
   pollPad();
+  countFps(now);
   while (acc >= STEP) { step(); acc -= STEP; }
   render(acc / STEP);
   requestAnimationFrame(frame);
 }
 
 addEventListener("resize", resize);
+$("settingsBack").addEventListener("click", closeSettings);
+$("fps").hidden = !showFps;
 resize();
 bindTouch();
 toTitle();

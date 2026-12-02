@@ -5,7 +5,10 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een grot van 60 kolommen).
 - **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.
 - **Sleutels en sloten:** de sleutels zijn rood, groen, blauw en geel. Een slot is een muur van blokken in die kleur. Loop er met de juiste sleutel tegenaan en hij verdwijnt. Je houdt je sleutels het hele level, dus je kunt jezelf nooit vastzetten.
-- Edelstenen om te verzamelen, kevers en vleermuizen (spring erop), stekels, ladders en planken (↓ om erdoor te zakken).
+- Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
+- **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
+- **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
+- **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
 - Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
 - Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
 
@@ -19,7 +22,7 @@ Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.h
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
-**Besturing:** ← → lopen, Spatie/Z springen (langer vasthouden = hoger), Shift rennen, ↑ deur of ladder op, ↓ ladder af of door een plank zakken, Esc pauze.
+**Besturing:** ← → lopen (twee keer tikken en vasthouden of Shift: rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, Esc pauze. Ook met een controller en met aanraakknoppen.
 
 ## Een level maken
 
@@ -48,7 +51,7 @@ Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, 
 npm run check
 ```
 
-Dit zoekt met de echte sprongen (3 tegels omhoog, 4 opzij) of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
+Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
 
 ## Lessen uit TripScouts
 
@@ -68,8 +71,6 @@ Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscou
 - Een kaart van het level die laat zien welke kamers je al hebt bezocht.
 - Meer vijanden: een springer, of een vijand die aan het plafond hangt.
 - Water om in te zwemmen, of een glijbaan.
-- Een eigen GitHub Pages-site, installeerbaar als app en offline te spelen.
-- Muziek en achtergrondgeluiden.
 
 ## Licentie
 

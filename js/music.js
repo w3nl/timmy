@@ -1,0 +1,87 @@
+// Timmy: background music. A short, original looping tune for every kind of room (MUSIC_THEMES), played with
+// Web Audio oscillators: a lead, a soft bass and, in some rooms, an echo. No files.
+// It follows the room on screen (also the forest behind the title menu), stops when the page is hidden, and
+// follows the music switch and volume in the settings (the BUS.music gain in audio.js).
+
+const SCALES = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10]
+};
+// mel: scale steps per eighth note (7 = an octave up, -1 = rest); chords: the bass note (a scale step) per bar of 4
+const MUSIC_THEMES = {
+  forest:  { root: 62, scale: "major",  beat: 0.19, lead: "square",   vol: 0.035, chords: [0, 3, 4, 0, 5, 3, 4, 4],
+             mel: [0, 2, 4, 2, 4, 5, 4, -1, 2, 4, 7, 6, 4, -1, 2, -1, 3, 4, 5, 4, 2, 1, 0, -1, 4, 2, 3, 1, 0, -1, 0, -1] },
+  wood:    { root: 60, scale: "major",  beat: 0.24, lead: "triangle", vol: 0.06, chords: [0, 0, 3, 4, 0, 5, 3, 4],
+             mel: [4, -1, 2, 4, 5, 4, 2, -1, 0, 2, 4, 2, 1, -1, -1, -1, 4, -1, 5, 7, 5, 4, 2, -1, 3, 2, 1, 2, 0, -1, -1, -1] },
+  cave:    { root: 57, scale: "minor",  beat: 0.3,  lead: "sine",     vol: 0.07, echo: 0.36, chords: [0, 0, 5, 5, 3, 3, 4, 4],
+             mel: [0, -1, -1, 4, 2, -1, -1, -1, 3, -1, 2, -1, 0, -1, -1, -1, 4, -1, 6, -1, 7, -1, 4, -1, 5, 4, 2, -1, 1, -1, -1, -1] },
+  castle:  { root: 59, scale: "dorian", beat: 0.2,  lead: "square",   vol: 0.03, chords: [0, 0, 6, 6, 5, 5, 4, 4],
+             mel: [0, -1, 0, 2, 3, -1, 2, 0, 4, -1, 3, 2, 1, -1, -1, -1, 0, -1, 0, 2, 3, 4, 5, 4, 3, 2, 1, -1, 0, -1, -1, -1] },
+  tower:   { root: 62, scale: "dorian", beat: 0.22, lead: "triangle", vol: 0.06, echo: 0.28, chords: [0, 3, 0, 4, 0, 3, 6, 4],
+             mel: [0, 2, 4, 7, 4, 2, 3, -1, 1, 3, 5, 3, 2, -1, -1, -1, 4, 5, 6, 7, 6, 4, 3, -1, 2, 3, 1, -1, 0, -1, -1, -1] },
+  dungeon: { root: 52, scale: "minor",  beat: 0.27, lead: "triangle", vol: 0.07, echo: 0.4, chords: [0, 0, 5, 5, 0, 0, 4, 4],
+             mel: [0, -1, 0, -1, 2, -1, 0, -1, 3, -1, 2, -1, 1, -1, -1, -1, 0, -1, 4, -1, 3, -1, 2, -1, 1, -1, 0, -1, -1, -1, -1, -1] },
+  hall:    { root: 60, scale: "major",  beat: 0.23, lead: "triangle", vol: 0.06, chords: [0, 4, 5, 3, 0, 3, 4, 0],
+             mel: [7, -1, 4, 5, 7, -1, 9, 7, 5, 4, 2, -1, 4, -1, -1, -1, 3, 4, 5, -1, 4, 2, 0, -1, 1, 2, 4, 2, 0, -1, -1, -1] }
+};
+
+let MUSIC = null;
+
+function midiOf(th, step, octave = 0) {
+  const sc = SCALES[th.scale], o = Math.floor(step / 7), d = ((step % 7) + 7) % 7;
+  return th.root + sc[d] + 12 * (o + octave);
+}
+
+function musicNote(midi, when, dur, wave, vol, out) {
+  const o = AC.createOscillator(), gn = AC.createGain();
+  o.type = wave; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  gn.gain.setValueAtTime(0.0001, when);
+  gn.gain.exponentialRampToValueAtTime(vol, when + 0.015);
+  gn.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(gn).connect(out); o.start(when); o.stop(when + dur + 0.03);
+}
+
+function musicTick() {
+  if (!MUSIC || document.hidden) return;
+  const m = MUSIC, th = m.th;
+  // plan the notes of the next 0.3 s, so the tune never stutters and stops quickly
+  while (m.next < AC.currentTime + 0.3) {
+    const i = m.step % th.mel.length, n = th.mel[i];
+    if (n >= 0) musicNote(midiOf(th, n), m.next, th.beat * 0.9, th.lead, th.vol, m.out);
+    if (i % 4 === 0 || i % 4 === 2) {
+      const c = th.chords[Math.floor(i / 4) % th.chords.length];
+      musicNote(midiOf(th, c, -2), m.next, th.beat * (i % 4 === 0 ? 1.8 : 1.2), "triangle", 0.09, m.out);
+    }
+    m.step++;
+    m.next += th.beat;
+  }
+}
+
+function musicStop() {
+  if (!MUSIC) return;
+  clearInterval(MUSIC.timer);
+  const out = MUSIC.out;
+  try { out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.08); setTimeout(() => out.disconnect(), 500); } catch (e) {}
+  MUSIC = null;
+}
+
+// start, change or stop the music to fit what is on screen
+function musicFollow() {
+  const id = R && R.theme;
+  const th = MUSIC_THEMES[id];
+  if (!AC || !SOUND.music.on || document.hidden || !th) { musicStop(); return; }
+  if (MUSIC && MUSIC.id === id) return;
+  musicStop();
+  const out = AC.createGain();
+  out.gain.value = 1;
+  if (th.echo) { // a soft echo for caves and stone rooms
+    const dl = AC.createDelay(1), fb = AC.createGain();
+    dl.delayTime.value = th.echo; fb.gain.value = 0.3;
+    out.connect(dl); dl.connect(fb).connect(dl); fb.connect(BUS.music);
+  }
+  out.connect(BUS.music);
+  MUSIC = { id, th, out, step: 0, next: AC.currentTime + 0.05, timer: null };
+  musicTick();
+  MUSIC.timer = setInterval(musicTick, 100);
+}

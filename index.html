@@ -11,6 +11,13 @@
 <title>Timmy</title>
 <meta name="description" content="Timmy: a platform game. Find the keys, open the locks, go through the doors.">
 <meta name="theme-color" content="#1b1530">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Timmy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -43,13 +50,22 @@
     <div id="levelList"></div>
     <p class="help" id="help"></p>
     <div class="row">
-      <button type="button" class="small" data-lang="en">English</button>
-      <button type="button" class="small" data-lang="nl">Nederlands</button>
-      <button type="button" class="small" id="soundBtn"></button>
+      <button type="button" class="small" id="settingsBtn"></button>
     </div>
     <p class="credits"><a href="https://github.com/w3nl/timmy" target="_blank" rel="noopener noreferrer" id="srcLink"></a> · <a href="https://github.com/w3nl/timmy/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" id="licLink"></a></p>
   </div>
 </div>
+
+<div id="settings" class="screen" hidden>
+  <div class="panel settings">
+    <h2 id="settingsTitle"></h2>
+    <div id="settingsBody"></div>
+    <div class="row"><button type="button" id="settingsBack"></button></div>
+    <p class="credits" id="settingsVer"></p>
+  </div>
+</div>
+
+<div id="fps" hidden></div>
 
 <div id="card" class="screen" hidden>
   <div class="panel">
@@ -62,8 +78,12 @@
 <script src="js/i18n.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/music.js"></script>
+<script src="js/ambience.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/game.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

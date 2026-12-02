@@ -15,7 +15,9 @@ const LOCK_NEED = {
 };
 
 // Physics (the TripScouts feel): you jump just over 3 tiles up and about 4 across.
-const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 4.4, run: 6.2, maxFall: 12, coyote: 7, buffer: 8 };
+// Walking is a bit slower than in TripScouts: the view shows fewer, bigger tiles, so the same speed looks hasty.
+// A belly slide (walking + ↓) shoots you ahead for a moment and knocks creatures over.
+const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, maxFall: 12, coyote: 7, buffer: 8 };
 
 // Input, filled by main.js: held keys and one-shot presses (edges) for the next step.
 const held = { left: false, right: false, up: false, down: false, jump: false, run: false };
@@ -73,7 +75,7 @@ function startLevel(li) {
     G.total += room.gems.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
-    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0 };
+    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
   pops.length = parts.length = 0;
@@ -85,11 +87,12 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
   onHud();
+  if (typeof soundFollow === "function") soundFollow();
 }
 
 function partner(d) {
@@ -110,7 +113,10 @@ function camTarget() {
 function snapCam() { [cam.x, cam.y] = camTarget(); cam.px = cam.x; cam.py = cam.y; }
 
 // ---------- messages and particles ----------
-function pop(text, x, y, col = "#fff") { pops.push({ text, x, y, t: 70, col }); }
+function pop(text, x, y, col = "#fff", say = false) {
+  pops.push({ text, x, y, t: 70, col });
+  if (say && typeof speak === "function") speak(text);
+}
 function burst(x, y, col, n = 10) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
@@ -144,7 +150,7 @@ function touchLock(x, y) {
   if (G.keys.has(k)) openLock(x, y, c);
   else if (G.time - G.lockMsg > 90) {
     G.lockMsg = G.time;
-    pop(LOCK_NEED[k], (x + 0.5) * TS, y * TS - 8, KEY_COLOUR[k]);
+    pop(LOCK_NEED[k], (x + 0.5) * TS, y * TS - 8, KEY_COLOUR[k], true);
     SFX.locked();
   }
 }
@@ -202,7 +208,7 @@ function hurt(fromX) {
   P.inv = 90;
   P.vy = -6;
   P.vx = (P.x + P.w / 2 < fromX ? -1 : 1) * 4;
-  P.climb = false;
+  P.climb = false; P.slide = 0;
   onHud();
 }
 
@@ -213,7 +219,7 @@ function respawn(msg) {
   if (P.hearts <= 0) P.hearts = 3;
   enterRoom(c.room, c.x, c.y);
   P.inv = 90;
-  if (msg) pop(msg, P.x + P.w / 2, P.y - 10, "#ffd0d0");
+  if (msg) pop(msg, P.x + P.w / 2, P.y - 10, "#ffd0d0", true);
 }
 
 function step() {
@@ -224,6 +230,12 @@ function step() {
   if (P.inv > 0) P.inv--;
   if (P.drop > 0) P.drop--;
   const ax = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+  // tap a direction twice and hold it to run (works on every device, also without a run button)
+  if (ax !== P.lastAx) {
+    P.dash = !!ax && ax === P.relDir && G.time - P.relTime <= 15;
+    if (!ax && P.lastAx) { P.relDir = P.lastAx; P.relTime = G.time; }
+    P.lastAx = ax;
+  }
   if (edges.jump) P.buffer = PHYS.buffer; else if (P.buffer > 0) P.buffer--;
 
   // doors and the exit (↑)
@@ -237,7 +249,7 @@ function step() {
   if (!P.climb) {
     if (held.up && ladderAtBody() && P.buffer === 0) P.climb = true;
     else if (held.down && P.onGround && isLadder(centreCol(), feetRow() + 1)) { P.climb = true; P.y += 4; }
-    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; }
+    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; }
   }
 
   if (P.climb) stepClimb(ax);
@@ -279,12 +291,17 @@ function stepClimb(ax) {
 }
 
 function stepWalk(ax) {
-  const top = held.run ? PHYS.run : PHYS.walk;
-  if (ax) {
+  const top = held.run || P.dash ? PHYS.run : PHYS.walk;
+  if (P.slide) { // sliding on your belly: ← → do nothing, you slow down by yourself
+    P.vx *= P.onGround ? 0.984 : 0.99;
+    if (--P.slide <= 0 || Math.abs(P.vx) < 0.9) P.slide = 0;
+    if (P.onGround && G.time % 3 === 0) parts.push({ x: P.x + P.w / 2 - P.face * 14, y: P.y + P.h - 2, vx: -P.face * (0.5 + Math.random()), vy: -0.6 - Math.random() * 1.4, t: 18, col: R.theme === "forest" ? "#c09060" : "#cfc8d8" });
+  } else if (ax) {
     P.face = ax;
     const acc = P.onGround ? (Math.sign(P.vx) === -ax ? 0.9 : 0.55) : 0.38;
-    P.vx += ax * acc;
-    if (Math.abs(P.vx) > top) P.vx = Math.sign(P.vx) * Math.max(top, Math.abs(P.vx) - 0.25);
+    // speed up to the top speed, never past it; above it (after running) ease back down to it
+    const nv = P.vx + ax * acc;
+    P.vx = Math.abs(nv) <= top ? nv : Math.sign(nv) * Math.max(top, Math.min(Math.abs(nv), Math.abs(P.vx) - 0.25));
   } else {
     P.vx *= P.onGround ? 0.72 : 0.95;
     if (Math.abs(P.vx) < 0.1) P.vx = 0;
@@ -292,19 +309,24 @@ function stepWalk(ax) {
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
   P.coyote = P.onGround ? PHYS.coyote : P.coyote - 1;
-  // ↓ on a plank drops you through it
-  if (edges.down && P.onGround) {
+  // ↓ while walking: a belly slide; ↓ standing still on a plank: drop through it
+  if (edges.down && P.onGround && !P.slide) {
     const l = Math.floor((P.x + 1) / TS), r = Math.floor((P.x + P.w - 1) / TS), row = feetRow() + 1;
     const onPlank = [l, r].every((x) => !isSolid(cell(x, row))) && [l, r].some((x) => cell(x, row) === "=");
-    if (onPlank) { P.drop = 14; P.onGround = false; P.coyote = 0; }
+    if (Math.abs(P.vx) > 1.5) {
+      P.face = Math.sign(P.vx); P.vx = P.face * Math.max(PHYS.slide, Math.abs(P.vx) + 0.8); P.slide = 50; SFX.slide();
+    } else if (onPlank) { P.drop = 14; P.onGround = false; P.coyote = 0; }
   }
   if (P.buffer > 0 && P.coyote > 0) {
+    // jumping ends a slide, at your normal speed, so a slide never makes a jump longer
+    if (P.slide) { P.slide = 0; P.vx = Math.sign(P.vx) * Math.min(Math.abs(P.vx), top); }
     P.vy = PHYS.jump; P.buffer = 0; P.coyote = 0; P.onGround = false; SFX.jump();
   }
   moveX(P.vx);
+  if (P.slide && P.vx === 0) P.slide = 0; // bumped into a wall
   P.onGround = false;
   moveY(P.vy);
-  if (P.onGround) P.walk += Math.abs(P.vx);
+  if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
 }
 
 function stepWorld() {
@@ -323,7 +345,7 @@ function stepWorld() {
   for (const it of R.items) if (!it.taken && overlap(box, { x: it.x * TS + 4, y: it.y * TS + 4, w: 24, h: 24 })) {
     it.taken = true; G.keys.add(it.k); SFX.key();
     burst((it.x + 0.5) * TS, (it.y + 0.5) * TS, KEY_COLOUR[it.k], 18);
-    pop(KEY_NAME[it.k], (it.x + 0.5) * TS, it.y * TS - 6, KEY_COLOUR[it.k]);
+    pop(KEY_NAME[it.k], (it.x + 0.5) * TS, it.y * TS - 6, KEY_COLOUR[it.k], true);
     onHud();
   }
 
@@ -332,8 +354,9 @@ function stepWorld() {
     if (e.kind === "w") stepWalker(e); else stepBat(e);
     if (!overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
-    if (stomp) {
-      e.dead = 1; P.vy = held.jump ? -11 : -7; SFX.stomp();
+    if (stomp || P.slide) { // jump on it, or slide into it
+      e.dead = 1; SFX.stomp();
+      if (stomp) P.vy = held.jump ? -11 : -7;
       burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : "#a58ad8", 10);
     } else hurt(e.x + e.w / 2);
   }
@@ -345,8 +368,26 @@ function stepWorld() {
   for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
 }
 
-// walkers turn at walls, edges and spikes
+// Creatures come for you: close by (about 6 tiles) and at about the same height, a creature turns towards you and
+// goes 1.4× its own pace, with a sound when it spots you. At a wall, an edge or spikes it waits instead of turning
+// (it never jumps after you). Further away, or while you blink after a hit, it wanders again.
+function chase(e, rangeX, rangeY) {
+  if (e.spd === undefined) e.spd = Math.abs(e.vx) || 1;
+  const dx = P.x + P.w / 2 - (e.x + e.w / 2), dy = P.y + P.h / 2 - (e.y + e.h / 2);
+  const near = P.inv <= 0 && Math.abs(dx) < rangeX && Math.abs(dy) < rangeY;
+  if (near) {
+    if (!e.chase && G.time - (e.spotted ?? -999) > 300 && G.time - (G.spotSound ?? -999) > 60) {
+      e.spotted = G.spotSound = G.time; SFX.spot(e.kind, 1 - Math.abs(dx) / rangeX * 0.5);
+    }
+    e.chase = true;
+    e.vx = Math.abs(dx) < 4 ? 0 : Math.sign(dx) * e.spd * 1.4;
+  } else if (e.chase) { e.chase = false; e.vx = (Math.sign(e.vx) || (Math.random() < 0.5 ? -1 : 1)) * e.spd; }
+  return near ? dy : null;
+}
+
+// walkers turn at walls, edges and spikes (or wait there while they chase you)
 function stepWalker(e) {
+  chase(e, 6 * TS, 1.6 * TS);
   e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
   e.y += e.vy;
   const row = Math.floor((e.y + e.h) / TS);
@@ -356,14 +397,21 @@ function stepWalker(e) {
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
-  if (isSolid(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; e.vx = -e.vx; }
+  if (isSolid(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
 }
 
+// bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
 function stepBat(e) {
+  const dy = chase(e, 6 * TS, 5 * TS);
   e.t += 0.05;
+  if (dy !== null && Math.abs(dy) > 4) {
+    const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor((e.x + e.w / 2) / TS);
+    const edgeY = dy > 0 ? ny + e.h + 14 : ny - 14;
+    if (!isSolid(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
+  }
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-  if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; e.vx = -e.vx; }
+  if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 

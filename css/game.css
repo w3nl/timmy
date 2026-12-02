@@ -69,3 +69,48 @@ h2 { margin: 0 0 8px; color: var(--gold); }
   .row { margin-top: 8px; }
   .credits { margin-top: 6px; font-size: 12px; }
 }
+
+/* the settings */
+.panel.settings { max-width: 640px; text-align: left; }
+.panel.settings h2 { text-align: center; }
+.panel.settings section { margin: 10px 0; padding: 8px 12px; border-radius: 12px; background: #00000030; }
+.panel.settings h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); letter-spacing: .5px; text-transform: uppercase; }
+.panel.settings .row { justify-content: flex-start; align-items: center; margin-top: 6px; }
+.panel.settings > .row { justify-content: center; }
+.srow { display: grid; grid-template-columns: 9.5em 4.5em 1fr 3em; gap: 10px; align-items: center; margin: 6px 0; }
+.lbl { font-weight: 700; min-width: 5em; }
+.tog { padding: 6px 10px !important; }
+.tog[aria-pressed="true"], .panel button[aria-pressed="true"] { border-color: var(--accent); background: #6fe3a133; }
+.pct { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--gold); height: 28px; }
+input[type=range]:disabled { opacity: .35; }
+input[type=range]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.note { margin: 4px 0; color: var(--muted); font-size: 14px; }
+#settingsVer { text-align: center; }
+@media (max-width: 560px) { .srow { grid-template-columns: 7.5em 4em 1fr 2.6em; gap: 6px; } }
+@media (max-height: 480px) { .panel.settings section { margin: 6px 0; padding: 6px 10px; } .panel.settings h3 { margin-bottom: 2px; } .srow { margin: 3px 0; } }
+
+/* frames per second, bottom centre */
+#fps { position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 2px 8px;
+  border-radius: 6px; background: #000a; font: 700 12px/1.4 ui-monospace, monospace; pointer-events: none; }
+#fps.good { color: #6fe3a1; } #fps.ok { color: #ffd23f; } #fps.bad { color: #ff6a6a; }
+/* a low, wide screen (a phone held sideways): sound on the left, the rest on the right */
+@media (max-height: 480px) and (min-width: 640px) {
+  .panel.settings { max-width: 900px; padding: 8px 14px; }
+  .panel.settings h2 { margin: 0 0 2px; font-size: 20px; }
+  #settingsBody { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 10px; }
+  #settingsBody section:first-child { grid-row: span 3; }
+  #settingsBody section { margin: 4px 0; }
+  .srow { grid-template-columns: 7.2em 3.8em 1fr 2.6em; gap: 6px; }
+  .panel.settings .row { margin-top: 3px; }
+  .panel.settings button { padding: 5px 10px; }
+  .panel.settings > .row { margin-top: 4px; }
+  #settingsVer { display: none; }
+}
+@media (max-height: 480px) and (min-width: 640px) {
+  .srow { grid-template-columns: 8.4em 3.6em 1fr 2.6em; margin: 2px 0; }
+  .panel.settings .lbl { min-width: 3.4em; font-size: 14px; }
+  .panel.settings .row button { padding: 4px 9px; font-size: 14px; }
+  .panel.settings h3 { font-size: 13px; }
+  .panel.settings .note { font-size: 12px; margin: 2px 0; }
+}
