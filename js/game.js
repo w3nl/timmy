@@ -17,11 +17,29 @@ const LOCK_NEED = {
 // Physics (the TripScouts feel): you jump just over 3 tiles up and about 4 across.
 // Walking is a bit slower than in TripScouts: the view shows fewer, bigger tiles, so the same speed looks hasty.
 // A belly slide (walking + ↓) shoots you ahead for a moment and knocks creatures over.
-const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, maxFall: 12, coyote: 7, buffer: 8 };
+const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, glide: 1.5, maxFall: 12, coyote: 7, buffer: 8 };
 
 // Input, filled by main.js: held keys and one-shot presses (edges) for the next step.
-const held = { left: false, right: false, up: false, down: false, jump: false, run: false };
-const edges = { jump: false, up: false, down: false };
+const held = { left: false, right: false, up: false, down: false, jump: false, run: false, act: false };
+const edges = { jump: false, up: false, down: false, act: false };
+
+// ---------- tools ----------
+// Timmy finds tools in the levels (map letters u and h) and keeps them for good (save.tools in main.js).
+// One tool is in his hand at a time (`tool`), chosen with the tool wheel; the tool button (C/E, Y, 🧰) uses it.
+//  - umbrella: hold jump (or the tool button) while falling and Timmy floats down slowly (PHYS.glide).
+//  - hook: aim at a ring (+ in the map) within HOOK_RANGE tiles, the rope flies there, Timmy is pulled up and
+//    hangs from it; jump to let go with a full jump, ↓ or the tool button to drop.
+const TOOLS = {
+  hands: { icon: "✋", name: T("Hands", "Handen") },
+  umbrella: { icon: "☂️", letter: "u", name: T("Umbrella", "Paraplu"),
+    found: T("An umbrella! Hold jump in the air to float down.", "Een paraplu! Houd springen vast in de lucht om te zweven.") },
+  hook: { icon: "🪝", letter: "h", name: T("Grappling hook", "Grijphaak"),
+    found: T("A grappling hook! Aim at a ring and press the tool button.", "Een grijphaak! Richt op een ring en druk op de gereedschapsknop.") }
+};
+const TOOL_ORDER = ["hands", "umbrella", "hook"];
+const HOOK_RANGE = 7;
+let owned = new Set();  // tools Timmy has found (filled from the save by main.js)
+let tool = "hands";     // the tool in his hand
 
 let G = null;      // the level being played
 let R = null;      // the room you are in
@@ -38,7 +56,7 @@ function buildRoom(id, def) {
   const grid = def.map.map((r) => r.padEnd(w, " ").split(""));
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
-    gems: [], items: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
+    gems: [], items: [], tools: [], rings: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -46,6 +64,8 @@ function buildRoom(id, def) {
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
+    else if (c === "u" || c === "h") room.tools.push({ t: c === "u" ? "umbrella" : "hook", x, y, taken: owned.has(c === "u" ? "umbrella" : "hook") });
+    else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
     else if (c === "@") room.start = { x, y };
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
@@ -87,7 +107,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -208,7 +228,7 @@ function hurt(fromX) {
   P.inv = 90;
   P.vy = -6;
   P.vx = (P.x + P.w / 2 < fromX ? -1 : 1) * 4;
-  P.climb = false; P.slide = 0;
+  P.climb = false; P.slide = 0; P.hook = null;
   onHud();
 }
 
@@ -245,6 +265,18 @@ function step() {
     if (d) { clearEdges(); return useDoor(d); }
   }
 
+  // the tool in your hand
+  if (edges.act && tool === "hook" && !P.hook) fireHook();
+  if (P.hook && P.hook.phase !== "miss") {
+    stepHook(ax);
+    stepWorld();
+    clearEdges();
+    const [hx, hy] = camTarget();
+    cam.x += (hx - cam.x) * 0.12; cam.y += (hy - cam.y) * 0.14;
+    return;
+  }
+  if (P.hook) stepHook(ax); // a rope that missed flies back while you walk on
+
   // ladders
   if (!P.climb) {
     if (held.up && ladderAtBody() && P.buffer === 0) P.climb = true;
@@ -264,7 +296,7 @@ function step() {
   cam.y += (ty - cam.y) * 0.14;
 }
 
-function clearEdges() { edges.jump = edges.up = edges.down = false; }
+function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
 function stepClimb(ax) {
   const cx = centreCol();
@@ -308,6 +340,10 @@ function stepWalk(ax) {
   }
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
+  // the umbrella: hold jump (or the tool button) while falling and you float down
+  const glide = tool === "umbrella" && !P.onGround && P.vy > 0 && (held.jump || held.act) && !P.slide;
+  if (glide) { P.vy = Math.min(P.vy, PHYS.glide); if (!P.glide) SFX.umbrella(); }
+  P.glide = glide;
   P.coyote = P.onGround ? PHYS.coyote : P.coyote - 1;
   // ↓ while walking: a belly slide; ↓ standing still on a plank: drop through it
   if (edges.down && P.onGround && !P.slide) {
@@ -347,6 +383,14 @@ function stepWorld() {
     burst((it.x + 0.5) * TS, (it.y + 0.5) * TS, KEY_COLOUR[it.k], 18);
     pop(KEY_NAME[it.k], (it.x + 0.5) * TS, it.y * TS - 6, KEY_COLOUR[it.k], true);
     onHud();
+  }
+
+  for (const t of R.tools) if (!t.taken && overlap(box, { x: t.x * TS + 2, y: t.y * TS + 2, w: 28, h: 28 })) {
+    t.taken = true; owned.add(t.t); tool = t.t;
+    SFX.key(); burst((t.x + 0.5) * TS, (t.y + 0.5) * TS, "#ffe08a", 24);
+    pops.push({ text: TOOLS[t.t].found, x: (t.x + 0.5) * TS, y: t.y * TS - 10, t: 200, col: "#ffe08a" });
+    if (typeof speak === "function") speak(TOOLS[t.t].found);
+    onToolFound(t.t);
   }
 
   for (const e of R.enemies) {
@@ -415,6 +459,73 @@ function stepBat(e) {
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 
+// ---------- the grappling hook ----------
+// is the line from (x1, y1) to (x2, y2) free of walls? (planks and ladders don't stop a rope)
+function clearLine(x1, y1, x2, y2) {
+  const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 6);
+  for (let i = 1; i < n - 1; i++) {
+    const x = x1 + ((x2 - x1) * i) / n, y = y1 + ((y2 - y1) * i) / n;
+    if (isSolid(cell(Math.floor(x / TS), Math.floor(y / TS)))) return false;
+  }
+  return true;
+}
+
+// the ring the hook would go to now: in range, not below your hand, not behind you, nothing in between
+function hookTarget() {
+  if (!P || !R) return null;
+  const hx = P.x + P.w / 2, hy = P.y + 12;
+  let best = null, bs = Infinity;
+  for (const r of R.rings) {
+    const dx = r.cx - hx, dy = r.cy - hy, d = Math.hypot(dx, dy);
+    if (d > HOOK_RANGE * TS || dy > 8 || dx * P.face < -TS || d < 8) continue;
+    const score = d - (dx * P.face > 0 ? TS : 0);
+    if (score < bs && clearLine(hx, hy, r.cx, r.cy)) { bs = score; best = r; }
+  }
+  return best;
+}
+
+function fireHook() {
+  const r = hookTarget();
+  P.climb = false; P.slide = 0;
+  if (!r) { P.hook = { phase: "miss", dx: P.face * 0.72, dy: -0.7, len: 0, t: 0 }; SFX.hookMiss(); return; }
+  P.hook = { phase: "fly", ring: r, len: 0, t: 0, stuck: 0 };
+  SFX.hook();
+}
+
+function stepHook(ax) {
+  const h = P.hook, hx = P.x + P.w / 2, hy = P.y + 12;
+  h.t++;
+  if (h.phase === "miss") { // the rope flies out, finds nothing and comes back
+    h.len += h.t <= 9 ? 18 : -22;
+    if (h.len <= 0) P.hook = null;
+    return;
+  }
+  P.onGround = false; P.vx = 0; P.vy = 0;
+  if (ax) P.face = ax;
+  const r = h.ring;
+  if (h.phase === "fly") {
+    h.len += 20;
+    if (h.len >= Math.hypot(r.cx - hx, r.cy - hy)) { h.phase = "pull"; SFX.clink(); }
+    return;
+  }
+  if (h.phase === "pull") { // reel in: Timmy is pulled up until his hands are at the ring
+    const tx = r.cx - P.w / 2, ty = r.cy + 2, dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy);
+    if (d <= 8) { P.x = tx; P.y = ty; h.phase = "hang"; return; }
+    const ox = P.x, oy = P.y;
+    moveX((dx / d) * 8); moveY((dy / d) * 8);
+    P.onGround = false;
+    if (Math.hypot(P.x - ox, P.y - oy) < 0.5 && ++h.stuck > 6) P.hook = null; // something is in the way: let go
+    return;
+  }
+  // hanging: jump lets go with a full jump, ↓ or the tool button drops you
+  P.walk = 0;
+  if (P.buffer > 0) {
+    P.hook = null; P.buffer = 0; P.vy = PHYS.jump; P.vx = ax * PHYS.walk; SFX.jump();
+  } else if (edges.down || edges.act) {
+    P.hook = null; P.vy = 1;
+  }
+}
+
 // ---------- doors ----------
 function useDoor(d) {
   const to = partner(d);
@@ -436,4 +547,5 @@ function stepFade() {
 
 // hooks filled in by main.js
 let onHud = () => {};
+let onToolFound = () => {};
 let finishLevel = () => {};

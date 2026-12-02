@@ -95,5 +95,10 @@ const SFX = {
     if (kind === "w") { tone(110, 0.18, "square", 0.05 * loud, 40); tone(90, 0.22, "square", 0.05 * loud, -30, 0.16); }
     else { tone(1800, 0.06, "sine", 0.05 * loud, 600); tone(2100, 0.06, "sine", 0.05 * loud, 500, 0.08); }
   },
+  umbrella: () => { hiss(0.25, 1400, 0.08); tone(500, 0.12, "triangle", 0.04, 200); },
+  hook: () => { hiss(0.22, 2600, 0.1, "effects", 0, 3); tone(700, 0.15, "square", 0.025, 500); },
+  hookMiss: () => { hiss(0.2, 2400, 0.08, "effects", 0, 3); tone(500, 0.18, "triangle", 0.03, -250, 0.15); },
+  clink: () => { tone(1800, 0.08, "triangle", 0.06); tone(2400, 0.12, "triangle", 0.04, 0, 0.03); },
+  tool: () => tone(660, 0.07, "triangle", 0.05, 120),
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };

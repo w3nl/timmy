@@ -27,6 +27,7 @@
   <div class="box"><span id="hudHearts"></span></div>
   <div class="box"><span id="hudGems"></span></div>
   <div class="box" id="hudKeys"></div>
+  <button type="button" class="box tool" id="hudTool" aria-label="Tool wheel" hidden></button>
   <div class="box room"><span id="hudRoom"></span></div>
   <button type="button" id="pauseBtn" class="box" aria-label="Pause">❚❚</button>
 </div>
@@ -37,6 +38,7 @@
     <button type="button" data-k="right" aria-label="Right">▶</button>
   </div>
   <div class="pad right">
+    <button type="button" data-k="act" aria-label="Use tool (hold: tool wheel)" hidden>🧰</button>
     <button type="button" data-k="down" aria-label="Down">▼</button>
     <button type="button" data-k="up" aria-label="Door / up">▲</button>
     <button type="button" data-k="jump" class="big" aria-label="Jump">⤒</button>
@@ -66,6 +68,14 @@
 </div>
 
 <div id="fps" hidden></div>
+
+<div id="wheel" class="screen" hidden>
+  <div class="wheelbox">
+    <div id="wheelRing"></div>
+    <div id="wheelName"></div>
+  </div>
+  <p id="wheelHint"></p>
+</div>
 
 <div id="card" class="screen" hidden>
   <div class="panel">

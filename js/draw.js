@@ -84,6 +84,7 @@ function roomCache(room) {
     else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "^") spikes(x, th, px, py, cx);
+    else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
   // 5. decorations on top of the ground and hanging below it
@@ -304,6 +305,16 @@ function spikes(x, th, px, py, cx) {
       x.fillStyle = "#ffffff"; x.fillRect(sx + 3, py + 13, 1, 8);
     }
   }
+}
+
+// a ring for the grappling hook: on a bracket in the ceiling or on a plate on the wall
+function ringTile(x, px, py, fromCeiling) {
+  const mx = px + 16, my = py + 18;
+  if (fromCeiling) { x.fillStyle = OL; x.fillRect(mx - 3, py - 1, 6, 10); x.fillStyle = "#8a8ca0"; x.fillRect(mx - 2, py, 4, 8); }
+  else { rr(x, mx - 7, py + 3, 14, 9, 2); outlined(x, "#8a8ca0"); x.fillStyle = "#c8cad8"; x.fillRect(mx - 5, py + 4, 10, 2); x.fillStyle = OL; x.fillRect(mx - 1, py + 10, 2, 2); }
+  x.strokeStyle = OL; x.lineWidth = 5; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = "#e0b040"; x.lineWidth = 3; x.stroke();
+  x.strokeStyle = "#fff0b0"; x.lineWidth = 1; x.beginPath(); x.arc(mx, my, 7, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
 }
 
 function lockTile(x, px, py, col, top, bottom, left, right) {
@@ -787,6 +798,80 @@ function drawKey(k, x, y, s = 1) {
   g.restore();
 }
 
+// ---------- tools ----------
+function drawUmbrellaItem(x, y, s = 1) { // closed, leaning
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(s, s); g.rotate(-0.5);
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); outlined(g, "#e8453c");
+  g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -12); g.lineTo(2, 5); g.lineTo(-1, 5); g.closePath(); g.fill();
+  limb(0, 6, 0, 13, 2, "#7a4a28");
+  g.strokeStyle = OL; g.lineWidth = 4; g.beginPath(); g.arc(-3, 13, 3, 0, Math.PI); g.stroke();
+  g.strokeStyle = "#7a4a28"; g.lineWidth = 2; g.stroke();
+  g.restore();
+}
+function drawHookHead(x, y, ang, s = 1) { // three prongs on a shaft, pointing along ang
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(ang); g.scale(s, s);
+  for (const a of [-0.9, 0, 0.9]) {
+    g.save(); g.rotate(a);
+    g.beginPath(); g.moveTo(0, -1.5); g.lineTo(8, -1.5); g.quadraticCurveTo(11, 0, 8, 3); g.lineTo(6, 2); g.quadraticCurveTo(8, 0, 6, 1.5); g.lineTo(0, 1.5); g.closePath();
+    outlined(g, "#b8bccb", 1.5);
+    g.restore();
+  }
+  g.beginPath(); g.rect(-7, -2, 8, 4); outlined(g, "#8a8ca0", 1.5);
+  g.restore();
+}
+function drawHookItem(x, y, s = 1) { // a coil of rope with the hook on top
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(s, s);
+  for (let i = 0; i < 3; i++) { g.strokeStyle = OL; g.lineWidth = 5; g.beginPath(); g.ellipse(0, 6 - i * 3, 9, 4, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = "#d8b070"; g.lineWidth = 3; g.stroke(); }
+  drawHookHead(2, -7, -Math.PI / 2, 1);
+  g.restore();
+}
+function drawToolItem(t, time) {
+  const x = (t.x + 0.5) * TS, y = (t.y + 0.5) * TS + Math.sin(time / 12) * 3;
+  g.globalCompositeOperation = "lighter";
+  const gl = g.createRadialGradient(x, y, 2, x, y, 30);
+  gl.addColorStop(0, "rgba(255,224,138,.6)"); gl.addColorStop(1, "rgba(255,224,138,0)");
+  g.fillStyle = gl; g.fillRect(x - 30, y - 30, 60, 60);
+  g.globalCompositeOperation = "source-over";
+  if (t.t === "umbrella") drawUmbrellaItem(x, y, 1.3); else drawHookItem(x, y, 1.2);
+  if (time % 50 < 10) star(x + 12, y - 12, 3, "#fff");
+}
+
+// the open umbrella above Timmy's head, red and white
+function drawOpenUmbrella(cx, top, t) {
+  const sway = Math.sin(t / 10) * 1.5, ux = cx + sway, uy = top - 16;
+  limb(cx + P.face * 3, top + 18, ux, uy + 2, 2, "#7a4a28");
+  g.beginPath(); g.moveTo(ux - 22, uy + 4);
+  g.quadraticCurveTo(ux, uy - 22, ux + 22, uy + 4);
+  for (let i = 4; i >= 0; i--) g.quadraticCurveTo(ux - 22 + i * 8.8 + 4.4, uy - 1, ux - 22 + i * 8.8, uy + 4);
+  g.closePath(); outlined(g, "#e8453c");
+  g.save(); g.clip();
+  g.fillStyle = "#fff"; for (const dx of [-13, 4]) { g.beginPath(); g.moveTo(ux, uy - 16); g.lineTo(ux + dx, uy + 6); g.lineTo(ux + dx + 9, uy + 6); g.closePath(); g.fill(); }
+  g.restore();
+  g.fillStyle = OL; g.fillRect(ux - 1, uy - 18, 2, 4);
+}
+
+// the rope from Timmy's hand to the hook (flying, pulling or hanging)
+function drawRope() {
+  const h = P.hook; if (!h) return;
+  const hx = Math.round(P.x + P.w / 2 + P.face * 3), hy = Math.round(P.y + (h.phase === "hang" || h.phase === "pull" ? 2 : 14));
+  let ex, ey;
+  if (h.phase === "miss") { ex = hx + h.dx * h.len; ey = hy + h.dy * h.len; }
+  else if (h.phase === "fly") { const d = Math.hypot(h.ring.cx - hx, h.ring.cy - hy) || 1, l = Math.min(h.len, d); ex = hx + ((h.ring.cx - hx) / d) * l; ey = hy + ((h.ring.cy - hy) / d) * l; }
+  else { ex = h.ring.cx; ey = h.ring.cy; }
+  g.strokeStyle = OL; g.lineWidth = 3.5; g.beginPath(); g.moveTo(hx, hy); g.lineTo(ex, ey); g.stroke();
+  g.strokeStyle = "#d8b070"; g.lineWidth = 1.8; g.stroke();
+  if (h.phase === "miss" || h.phase === "fly") drawHookHead(ex, ey, Math.atan2(ey - hy, ex - hx), 0.8);
+}
+
+// where the hook would go: a soft pulsing circle around that ring
+function drawHookAim(t) {
+  if (tool !== "hook" || P.hook || mode !== "play") return;
+  const r = hookTarget(); if (!r) return;
+  const rad = 13 + Math.sin(t / 6) * 2;
+  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5; g.setLineDash([4, 3]);
+  g.beginPath(); g.arc(r.cx, r.cy, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+}
+
 // ---------- creatures ----------
 function limb(x1, y1, x2, y2, w, col) {
   g.lineCap = "round";
@@ -869,6 +954,10 @@ function drawPlayer(px, py, t) {
     return;
   }
   const yy = y + bob;
+  if (P.glide) drawOpenUmbrella(cx, yy, t);
+  else if (tool === "umbrella" && !P.hook) { // the closed umbrella sticks out of the backpack
+    g.save(); g.translate(cx - f * 10, yy + 14); g.rotate(-f * 0.35); limb(0, 0, 0, -14, 3, "#e8453c"); g.fillStyle = OL; g.fillRect(-1, -18, 2, 4); g.restore();
+  }
   // back leg and back arm
   const l1 = air ? -4 : sw, l2 = air ? 5 : -sw;
   limb(cx - f * 2, yy + 28, cx - f * 2 + l1, yy + 36, 5, "#2f4f98");
@@ -902,8 +991,9 @@ function drawPlayer(px, py, t) {
   g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
   rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
   g.beginPath(); g.arc(hx - f * 3, hy - 12, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
-  // front arm
-  const ax2 = air ? f * 6 : f * (4 + sw * 0.6), ay2 = air ? -8 : 10;
+  // front arm (up to the handle or the rope while floating or hanging)
+  const up = P.glide || (P.hook && (P.hook.phase === "hang" || P.hook.phase === "pull"));
+  const ax2 = up ? f * 2 : air ? f * 6 : f * (4 + sw * 0.6), ay2 = up ? -14 : air ? -8 : 10;
   limb(cx + f * 3, yy + 18, cx + ax2 + f * 2, yy + 18 + ay2, 4, jacket);
   g.beginPath(); g.arc(cx + ax2 + f * 2, yy + 18 + ay2 + (air ? -1 : 2), 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
 }
@@ -947,7 +1037,9 @@ function render(alpha) {
     drawKey(it.k, kx, ky + Math.sin(t / 12) * 3, 1.15);
     if (t % 60 < 10) star(kx + 10, ky - 10, 3, "#fff");
   }
+  for (const tl of R.tools) if (!tl.taken) drawToolItem(tl, t);
   for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
+  if (mode !== "title") { drawHookAim(t); drawRope(); }
   if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);
   for (const p of parts) { g.globalAlpha = Math.min(1, p.t / 20); g.fillStyle = p.col; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
   g.globalAlpha = 1;
