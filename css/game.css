@@ -128,3 +128,19 @@ input[type=range]:focus-visible { outline: 2px solid var(--gold); outline-offset
 .wtool.sel, .wtool:focus-visible { border-color: var(--gold); background: #ffc94a33; outline: none; transform: translate(-50%, -50%) scale(1.12); }
 #wheelName { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--gold); pointer-events: none; }
 #wheelHint { margin: 0; text-align: center; color: var(--muted); font-size: 13px; text-shadow: 0 2px 0 #000; }
+
+/* the controls */
+.panel.helpp { max-width: 760px; text-align: left; }
+.panel.helpp h2 { text-align: center; }
+#helpBody { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#helpBody section { padding: 8px 12px; border-radius: 12px; background: #00000030; }
+#helpBody section:first-child { grid-column: 1 / -1; }
+#helpBody section[data-dev="tools"] { grid-column: 1 / -1; }
+#helpBody h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+#helpBody table { border-collapse: collapse; width: 100%; font-size: 14px; }
+#helpBody th { text-align: left; white-space: nowrap; padding: 3px 10px 3px 0; vertical-align: top; font-weight: 700; }
+#helpBody td { padding: 3px 0; color: var(--ink); }
+kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 1px 0; border-radius: 6px; text-align: center;
+  background: #ffffff1f; border: 1px solid #ffffff44; border-bottom-width: 3px; font: 700 13px/1.4 system-ui, sans-serif; }
+@media (max-width: 640px) { #helpBody { grid-template-columns: 1fr; } #helpBody th { white-space: normal; } }
+@media (max-height: 480px) { .panel.helpp { padding: 8px 14px; } .panel.helpp h2 { font-size: 20px; margin: 0 0 4px; } #helpBody table { font-size: 12.5px; } kbd { font-size: 11.5px; } }

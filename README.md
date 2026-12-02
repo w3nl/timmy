@@ -8,7 +8,7 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
-- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
+- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
 - **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
 - Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
 - Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
@@ -23,7 +23,7 @@ Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.h
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
-**Besturing:** ← → lopen (twee keer tikken en vasthouden of Shift: rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller en met aanraakknoppen.
+**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller en met aanraakknoppen.
 
 ## Een level maken
 

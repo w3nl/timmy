@@ -1,0 +1,66 @@
+// Timmy: the controls screen (#help, mode "help"), opened from the title screen and from the pause card.
+// Every button for the keyboard, a controller and a touch screen, what the tools do, and how to deal with creatures.
+// The section for the device you are using comes first.
+
+let helpFrom = "title";
+let lastDevice = "keys"; // keys | pad | touch: set by main.js when you use one
+const chip = (k) => `<kbd>${k}</kbd>`;
+
+function openHelp(from) {
+  helpFrom = from;
+  setScreen("help");
+  buildHelp();
+  $("helpBack").focus({ preventScroll: true });
+  document.querySelector("#help .panel").scrollTop = 0;
+}
+
+function closeHelp() {
+  if (helpFrom === "pause") { setScreen("pause"); showPause(); }
+  else { buildTitle(); setScreen("title"); $("helpBtn")?.focus(); }
+}
+
+// ↑ ↓ (keys or controller) scroll the page; there is only one button
+function helpScroll(d) { document.querySelector("#help .panel").scrollBy({ top: d * 90, behavior: "smooth" }); }
+
+function helpRows(rows) {
+  return `<table>${rows.map(([keys, what]) => `<tr><th>${keys}</th><td>${what}</td></tr>`).join("")}</table>`;
+}
+
+function buildHelp() {
+  $("helpTitle").textContent = T("Controls", "Besturing");
+  $("helpBack").textContent = T("Back", "Terug");
+  const keys = `<section data-dev="keys"><h3>⌨️ ${T("Keyboard", "Toetsenbord")}</h3>${helpRows([
+    [`${chip("←")} ${chip("→")} ${chip("A")} ${chip("D")}`, T("Walk. Keep going for a run-up: Timmy speeds up and jumps further.", "Lopen. Blijf lopen voor een aanloop: Timmy gaat harder en springt verder.")],
+    [`${chip("Shift")} ${chip("X")}`, T("Run straight away (or tap a direction twice and hold it).", "Meteen rennen (of tik twee keer op een richting en houd vast).")],
+    [`${chip("Space")} ${chip("Z")} ${chip("K")}`, T("Jump. Hold it for a higher jump.", "Springen. Langer vasthouden is hoger.")],
+    [`${chip("↑")} ${chip("W")}`, T("Go through a door, climb up a ladder.", "Door een deur gaan, een ladder op.")],
+    [`${chip("↓")} ${chip("S")}`, T("Walking: belly slide. Standing on a plank: drop through. Down a ladder.", "Tijdens het lopen: glijden. Stil op een plank: erdoor zakken. Een ladder af.")],
+    [`${chip("C")} ${chip("E")} ${chip("F")}`, T("Use your tool.", "Je gereedschap gebruiken.")],
+    [`${chip("Tab")} ${chip("Q")}`, T("Tool wheel.", "Gereedschapswiel.") + ` ${chip("1")} ${chip("2")} ${chip("3")} ` + T("choose a tool at once.", "kiest meteen.")],
+    [`${chip("Esc")} ${chip("P")}`, T("Pause.", "Pauze.")]
+  ])}</section>`;
+  const pad = `<section data-dev="pad"><h3>🎮 ${T("Controller", "Controller")}</h3>${helpRows([
+    [T("Stick / D-pad", "Stick / kruisje"), T("Walk (and a run-up), ↑ door or ladder, ↓ slide, drop or ladder down.", "Lopen (en een aanloop), ↑ deur of ladder, ↓ glijden, zakken of ladder af.")],
+    [chip("A"), T("Jump.", "Springen.")],
+    [`${chip("B")} ${chip("X")}`, T("Run.", "Rennen.")],
+    [chip("Y"), T("Use your tool.", "Je gereedschap gebruiken.")],
+    [chip("LB"), T("Tool wheel.", "Gereedschapswiel.")],
+    [chip("RB"), T("Next tool.", "Volgend gereedschap.")],
+    [chip("Start"), T("Pause.", "Pauze.")]
+  ])}</section>`;
+  const touch = `<section data-dev="touch"><h3>👆 ${T("Touch screen", "Touchscreen")}</h3>${helpRows([
+    [`${chip("◀")} ${chip("▶")}`, T("Walk. Keep holding for a run-up; tap twice and hold to run at once.", "Lopen. Blijf vasthouden voor een aanloop; twee keer tikken en vasthouden is meteen rennen.")],
+    [chip("⤒"), T("Jump.", "Springen.")],
+    [chip("▲"), T("Door or ladder up.", "Deur of ladder op.")],
+    [chip("▼"), T("Slide, drop through a plank, ladder down.", "Glijden, door een plank zakken, ladder af.")],
+    [chip("🧰"), T("Use your tool. Hold it for the tool wheel.", "Je gereedschap gebruiken. Vasthouden: gereedschapswiel.")],
+    [chip("❚❚"), T("Pause.", "Pauze.")]
+  ])}</section>`;
+  const tools = `<section data-dev="tools"><h3>🧰 ${T("Tools", "Gereedschap")}</h3>${helpRows([
+    ["☂️", T("Umbrella: hold jump in the air and Timmy floats down slowly, much further across.", "Paraplu: houd springen vast in de lucht en Timmy zweeft langzaam omlaag, veel verder.")],
+    ["🪝", T("Grappling hook: aim at a ring (a dashed circle shows it) and use your tool. Timmy hangs from it: jump to let go, ↓ to drop. On the ground it can also catch a creature in front of you.", "Grijphaak: richt op een ring (een gestippelde cirkel laat zien welke) en gebruik je gereedschap. Timmy hangt eraan: springen laat los, ↓ laat je vallen. Op de grond vangt hij ook een dier voor je.")],
+    ["🐞 🦇", T("Creatures that see you come for you. Jump on them, slide into them, or catch them with the hook. Keys stay yours, so you can never get stuck.", "Dieren die je zien, komen op je af. Spring erop, glij erin, of vang ze met de grijphaak. Sleutels houd je, dus je loopt nooit vast.")]
+  ])}<p class="note">${T("You find tools in the levels and keep them for good.", "Gereedschap vind je in de levels en houd je voorgoed.")}</p></section>`;
+  const order = { keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch];
+  $("helpBody").innerHTML = order.join("") + tools;
+}

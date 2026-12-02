@@ -93,6 +93,7 @@ function pollPad() {
     jump: b(0), run: b(2) || b(1), act: b(3), wheel: b(4), next: b(5), pause: b(9), back: b(1)
   };
   const went = (k) => now[k] && !padPrev[k];
+  if (Object.keys(now).some(went)) lastDevice = "pad";
   if (mode === "play" || mode === "fade") {
     for (const k of ["left", "right", "up", "down", "jump", "run", "act"]) {
       if (went(k)) press(k);
@@ -108,6 +109,7 @@ function pollPad() {
     if (went("back") || went("pause")) closeWheel(false);
   } else {
     const el = document.activeElement, slider = el && el.type === "range";
+    if (mode === "help" && (went("up") || went("down"))) { helpScroll(went("up") ? -1 : 1); Object.assign(padPrev, now); return; }
     if (slider && (went("left") || went("right"))) nudgeSlider(el, went("right") ? 1 : -1);
     else {
       if (went("up") || went("left")) moveFocus(-1);
@@ -121,7 +123,7 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("settings").hidden ? $("settings") : !$("card").hidden ? $("card") : $("title");
+  const scr = !$("settings").hidden ? $("settings") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")];
 }
 function nudgeSlider(r, d) {
@@ -135,6 +137,7 @@ function moveFocus(d) {
   list[(i + d + list.length) % list.length].focus();
 }
 function menuKey(e) {
+  if (mode === "help" && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); helpScroll(e.key === "ArrowUp" ? -1 : 1); return; }
   // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
   if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
@@ -143,6 +146,7 @@ function menuKey(e) {
 }
 function menuBack() {
   if (mode === "settings") closeSettings();
+  else if (mode === "help") closeHelp();
   else if (mode === "pause") resume();
   else if (mode === "card") toTitle();
 }
@@ -211,6 +215,7 @@ function setScreen(m) {
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
   $("settings").hidden = m !== "settings";
+  $("help").hidden = m !== "help";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
@@ -221,10 +226,6 @@ function setScreen(m) {
 
 function buildTitle() {
   $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
-  $("help").innerHTML = T(
-    "← → walk (tap twice and hold, or Shift: run) · Space/Z jump · ↑ door or ladder · ↓ while walking: slide, standing on a plank: drop through · C use your tool · Tab tool wheel · Esc pause",
-    "← → lopen (twee keer tikken en vasthouden, of Shift: rennen) · Spatie/Z springen · ↑ deur of ladder · ↓ tijdens het lopen: glijden, stil op een plank: erdoor zakken · C gereedschap gebruiken · Tab gereedschapswiel · Esc pauze"
-  );
   const list = $("levelList");
   list.innerHTML = "";
   LEVELS.forEach((lv, i) => {
@@ -238,6 +239,9 @@ function buildTitle() {
   });
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
+  const hb = $("helpBtn");
+  hb.textContent = T("🎮 Controls", "🎮 Besturing");
+  hb.onclick = () => { unlockAudio(); openHelp("title"); };
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -280,6 +284,7 @@ function showPause() {
   showCard(T("Paused", "Pauze"), G.lv.name, [
     [T("Carry on", "Verder"), resume],
     [T("Start again", "Opnieuw"), () => play(G.li)],
+    [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("Menu", "Menu"), toTitle]
   ]);
@@ -325,6 +330,10 @@ function frame(now) {
 
 addEventListener("resize", resize);
 $("settingsBack").addEventListener("click", closeSettings);
+$("helpBack").addEventListener("click", closeHelp);
+// which device you use, so the controls screen shows that one first
+addEventListener("keydown", () => { lastDevice = "keys"; }, true);
+addEventListener("touchstart", () => { lastDevice = "touch"; }, { passive: true, capture: true });
 $("fps").hidden = !showFps;
 resize();
 bindTouch();

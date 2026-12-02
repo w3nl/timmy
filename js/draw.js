@@ -856,20 +856,22 @@ function drawRope() {
   const hx = Math.round(P.x + P.w / 2 + P.face * 3), hy = Math.round(P.y + (h.phase === "hang" || h.phase === "pull" ? 2 : 14));
   let ex, ey;
   if (h.phase === "miss") { ex = hx + h.dx * h.len; ey = hy + h.dy * h.len; }
+  else if (h.phase === "catch") { const tx = h.e.x + h.e.w / 2, ty = h.e.y + h.e.h / 2, d = Math.hypot(tx - hx, ty - hy) || 1, l = Math.min(h.len, d); ex = hx + ((tx - hx) / d) * l; ey = hy + ((ty - hy) / d) * l; }
   else if (h.phase === "fly") { const d = Math.hypot(h.ring.cx - hx, h.ring.cy - hy) || 1, l = Math.min(h.len, d); ex = hx + ((h.ring.cx - hx) / d) * l; ey = hy + ((h.ring.cy - hy) / d) * l; }
   else { ex = h.ring.cx; ey = h.ring.cy; }
   g.strokeStyle = OL; g.lineWidth = 3.5; g.beginPath(); g.moveTo(hx, hy); g.lineTo(ex, ey); g.stroke();
   g.strokeStyle = "#d8b070"; g.lineWidth = 1.8; g.stroke();
-  if (h.phase === "miss" || h.phase === "fly") drawHookHead(ex, ey, Math.atan2(ey - hy, ex - hx), 0.8);
+  if (h.phase === "miss" || h.phase === "fly" || h.phase === "catch") drawHookHead(ex, ey, Math.atan2(ey - hy, ex - hx), 0.8);
 }
 
 // where the hook would go: a soft pulsing circle around that ring
 function drawHookAim(t) {
   if (tool !== "hook" || P.hook || mode !== "play") return;
-  const r = hookTarget(); if (!r) return;
-  const rad = 13 + Math.sin(t / 6) * 2;
-  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5; g.setLineDash([4, 3]);
-  g.beginPath(); g.arc(r.cx, r.cy, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  const a = hookAim(); if (!a) return;
+  const x = a.r ? a.r.cx : a.e.x + a.e.w / 2, y = a.r ? a.r.cy : a.e.y + a.e.h / 2;
+  const rad = (a.r ? 13 : 17) + Math.sin(t / 6) * 2;
+  g.strokeStyle = a.r ? "rgba(255,255,255,.75)" : "rgba(255,224,138,.85)"; g.lineWidth = 1.5; g.setLineDash([4, 3]);
+  g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
 }
 
 // ---------- creatures ----------
@@ -880,6 +882,19 @@ function limb(x1, y1, x2, y2, w, col) {
 }
 
 function drawEnemy(e, t) {
+  if (e.caught) { // lassoed: dizzy, a loop of rope round it, stars, and it fades away
+    const d = e.dead; e.dead = 0; e.caught = false;
+    g.save(); g.globalAlpha = Math.max(0, 1 - d / 40);
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    g.translate(cx, cy); g.rotate(Math.sin(d / 3) * 0.25); g.translate(-cx, -cy);
+    drawEnemy(e, t);
+    g.strokeStyle = OL; g.lineWidth = 3.5; g.beginPath(); g.ellipse(cx, cy + 2, e.w / 2 + 2, 4, 0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "#d8b070"; g.lineWidth = 1.8; g.stroke();
+    for (let i = 0; i < 3; i++) star(cx + Math.cos(t / 5 + i * 2.1) * 12, e.y - 6 + Math.sin(t / 5 + i * 2.1) * 3, 3, "#ffd23f");
+    g.restore();
+    e.dead = d; e.caught = true;
+    return;
+  }
   const ex = Math.round(e.x), ey = Math.round(e.y);
   if (e.kind === "w") { // a grumpy moss-beetle
     if (e.dead) {
@@ -954,6 +969,10 @@ function drawPlayer(px, py, t) {
     return;
   }
   const yy = y + bob;
+  // leaning into it at speed
+  const lean = P.onGround && !P.climb ? Math.max(0, Math.min(1, (Math.abs(P.vx) - PHYS.walk) / (PHYS.run - PHYS.walk))) : 0;
+  g.save();
+  if (lean > 0) { g.translate(cx, yy + 38); g.rotate(f * 0.14 * lean); g.translate(-cx, -(yy + 38)); }
   if (P.glide) drawOpenUmbrella(cx, yy, t);
   else if (tool === "umbrella" && !P.hook) { // the closed umbrella sticks out of the backpack
     g.save(); g.translate(cx - f * 10, yy + 14); g.rotate(-f * 0.35); limb(0, 0, 0, -14, 3, "#e8453c"); g.fillStyle = OL; g.fillRect(-1, -18, 2, 4); g.restore();
@@ -996,6 +1015,7 @@ function drawPlayer(px, py, t) {
   const ax2 = up ? f * 2 : air ? f * 6 : f * (4 + sw * 0.6), ay2 = up ? -14 : air ? -8 : 10;
   limb(cx + f * 3, yy + 18, cx + ax2 + f * 2, yy + 18 + ay2, 4, jacket);
   g.beginPath(); g.arc(cx + ax2 + f * 2, yy + 18 + ay2 + (air ? -1 : 2), 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+  g.restore();
 }
 
 // ---------- one frame ----------

@@ -95,7 +95,7 @@ function startLevel(li) {
     G.total += room.gems.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
-    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99 };
+    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
   pops.length = parts.length = 0;
@@ -107,7 +107,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -267,7 +267,7 @@ function step() {
 
   // the tool in your hand
   if (edges.act && tool === "hook" && !P.hook) fireHook();
-  if (P.hook && P.hook.phase !== "miss") {
+  if (P.hook && P.hook.phase !== "miss" && P.hook.phase !== "catch") {
     stepHook(ax);
     stepWorld();
     clearEdges();
@@ -275,13 +275,13 @@ function step() {
     cam.x += (hx - cam.x) * 0.12; cam.y += (hy - cam.y) * 0.14;
     return;
   }
-  if (P.hook) stepHook(ax); // a rope that missed flies back while you walk on
+  if (P.hook) stepHook(ax); // a rope that catches a creature or misses flies back while you walk on
 
   // ladders
   if (!P.climb) {
     if (held.up && ladderAtBody() && P.buffer === 0) P.climb = true;
     else if (held.down && P.onGround && isLadder(centreCol(), feetRow() + 1)) { P.climb = true; P.y += 4; }
-    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; }
+    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; }
   }
 
   if (P.climb) stepClimb(ax);
@@ -322,8 +322,18 @@ function stepClimb(ax) {
   }
 }
 
+// A run-up: keep walking the same way on the ground and Timmy speeds up by himself, from walking to running in about
+// a second (RUNUP), on every device and without a run button. A jump keeps that speed, so it carries further.
+// Turning round, stopping, bumping into something, sliding, climbing or the hook start the run-up again.
+const RUNUP = { start: 25, full: 70 };
+function runFactor() { return Math.max(0, Math.min(1, (P.runup - RUNUP.start) / (RUNUP.full - RUNUP.start))); }
+
 function stepWalk(ax) {
-  const top = held.run || P.dash ? PHYS.run : PHYS.walk;
+  if (P.onGround) {
+    if (ax && ax === Math.sign(P.vx) && !P.slide) P.runup++;
+    else if (!ax || ax !== Math.sign(P.vx || ax)) P.runup = 0;
+  }
+  const top = held.run || P.dash ? PHYS.run : PHYS.walk + (PHYS.run - PHYS.walk) * runFactor();
   if (P.slide) { // sliding on your belly: ← → do nothing, you slow down by yourself
     P.vx *= P.onGround ? 0.984 : 0.99;
     if (--P.slide <= 0 || Math.abs(P.vx) < 0.9) P.slide = 0;
@@ -359,7 +369,11 @@ function stepWalk(ax) {
     P.vy = PHYS.jump; P.buffer = 0; P.coyote = 0; P.onGround = false; SFX.jump();
   }
   moveX(P.vx);
+  if (P.vx === 0) P.runup = 0;
   if (P.slide && P.vx === 0) P.slide = 0; // bumped into a wall
+  // dust from Timmy's heels at full speed
+  if (P.onGround && !P.slide && Math.abs(P.vx) > PHYS.walk + 0.6 && G.time % 5 === 0)
+    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : "#cfc8d8" });
   P.onGround = false;
   moveY(P.vy);
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
@@ -484,11 +498,40 @@ function hookTarget() {
   return best;
 }
 
+// a creature the hook can catch: in front of you, within 5 tiles, about your height, nothing in between
+function catchTarget() {
+  if (!P || !R) return null;
+  const hx = P.x + P.w / 2, hy = P.y + 12;
+  let best = null, bd = Infinity;
+  for (const e of R.enemies) {
+    if (e.dead) continue;
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = ex - hx, dy = ey - hy, d = Math.hypot(dx, dy);
+    if (d > 5 * TS || dx * P.face <= 0 || Math.abs(dy) > 3 * TS) continue;
+    if (d < bd && clearLine(hx, hy, ex, ey)) { bd = d; best = e; }
+  }
+  return best;
+}
+
+// what the hook goes for: in the air or hanging always a ring if there is one (you need it to climb on);
+// on the ground the nearer of a creature in front of you (catch it) and a ring
+function hookAim() {
+  const r = hookTarget(), e = catchTarget();
+  if (r && (!P.onGround || P.hook)) return { r };
+  if (e && (!r || Math.hypot(e.x - P.x, e.y - P.y) < Math.hypot(r.cx - P.x, r.cy - P.y))) return { e };
+  return r ? { r } : null;
+}
+
 function fireHook() {
-  const r = hookTarget();
+  const aim = hookAim(), r = aim && aim.r;
   P.climb = false; P.slide = 0;
+  if (aim && aim.e) { // lasso a creature: it gets dizzy and wanders off (never hurt)
+    P.hook = { phase: "catch", e: aim.e, len: 0, t: 0 };
+    SFX.hook();
+    return;
+  }
   if (!r) { P.hook = { phase: "miss", dx: P.face * 0.72, dy: -0.7, len: 0, t: 0 }; SFX.hookMiss(); return; }
   P.hook = { phase: "fly", ring: r, len: 0, t: 0, stuck: 0 };
+  P.runup = 0;
   SFX.hook();
 }
 
@@ -498,6 +541,17 @@ function stepHook(ax) {
   if (h.phase === "miss") { // the rope flies out, finds nothing and comes back
     h.len += h.t <= 9 ? 18 : -22;
     if (h.len <= 0) P.hook = null;
+    return;
+  }
+  if (h.phase === "catch") { // the rope flies to the creature, loops round it and comes back
+    const e = h.e, ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - hx, ey - hy) || 1;
+    h.len += 20;
+    if (e.dead) { P.hook = null; return; }
+    if (h.len >= d) {
+      e.dead = 1; e.caught = true; SFX.caught();
+      burst(ex, ey, "#ffe08a", 12);
+      P.hook = { phase: "miss", dx: (ex - hx) / d, dy: (ey - hy) / d, len: d, t: 10 };
+    }
     return;
   }
   P.onGround = false; P.vx = 0; P.vy = 0;
