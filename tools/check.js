@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks every level in js/levels.js without a browser:
 //  - every door digit appears exactly twice (one pair), one start, at least one exit;
-//  - with the real jumps (3 tiles up, 4 across) you can reach every key you need,
+//  - with the real jumps (3 tiles up; 4 across, less on a high jump) you can reach every key you need,
 //    and the exit, from the start, going through doors and opening locks;
 //  - reports gems you can never reach or touch mid-jump (a warning, not an error).
 // Run: node tools/check.js
@@ -10,7 +10,9 @@ const path = require("path");
 global.T = (en) => en;
 const { LEVELS } = require(path.join(__dirname, "..", "js", "levels.js"));
 
-const UP = 3, ACROSS = 4;
+// How far you get: 3 tiles up, and across 4 tiles on a flat or low jump, 3 when you also climb 2, 2 when you climb 3.
+// (Measured with the walking speed of 3.3 px per step; running gets further, so this is on the safe side.)
+const UP = 3, ACROSS = [4, 4, 3, 2];
 let errors = 0;
 
 function parse(room) {
@@ -107,7 +109,7 @@ function search(rooms, doors, start, keys) {
       if (!free(g, x, y - r)) break;
       touch(room, x, y - r);
       for (const dir of [-1, 1]) {
-        for (let d = 1; d <= ACROSS; d++) {
+        for (let d = 1; d <= ACROSS[r]; d++) {
           const nx = x + dir * d;
           if (!free(g, nx, y - r)) break;
           touch(room, nx, y - r);

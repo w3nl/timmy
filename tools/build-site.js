@@ -5,7 +5,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const out = path.join(root, "_site");
-const FILES = ["index.html", "LICENSE", "css", "js"];
+const FILES = ["index.html", "LICENSE", "manifest.webmanifest", "sw.js", "css", "js", "icons"];
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);

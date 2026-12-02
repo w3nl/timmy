@@ -1,0 +1,73 @@
+// Timmy: background sounds that fit the room. A steady bed (filtered noise: a breeze, wind, a cave or a stone room)
+// and little events now and then (birds, owls, crickets, drips, creaks, crackling torches, a far bell).
+// All Web Audio, no files. It follows the room on screen and stops when the page is hidden;
+// the ambience switch and volume in the settings drive BUS.ambience (audio.js).
+
+const AMB = {
+  forest:  { bed: [500, 0.5, 0.05], events: ["bird", "bird", "bird", "woodpecker"], every: [1.2, 3.5] },
+  wood:    { bed: [220, 0.7, 0.04], events: ["creak", "drip", "owl"], every: [3, 7] },
+  cave:    { bed: [160, 1.2, 0.08], events: ["drip", "drip", "drip", "rumble"], every: [1, 3] },
+  castle:  { bed: [380, 0.8, 0.09], events: ["owl", "cricket", "cricket", "bell"], every: [2, 5] },
+  tower:   { bed: [300, 0.9, 0.08], events: ["crackle", "bell", "creak"], every: [2.5, 6] },
+  dungeon: { bed: [140, 1.4, 0.07], events: ["drip", "chain", "crackle", "drip"], every: [1.5, 4] },
+  hall:    { bed: [260, 0.9, 0.04], events: ["crackle", "crackle", "bell"], every: [2, 5] }
+};
+
+let AMBI = null;
+
+function ambStop() {
+  if (!AMBI) return;
+  clearTimeout(AMBI.timer);
+  const { src, out } = AMBI;
+  try { out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.2); setTimeout(() => { try { src.stop(); } catch (e) {} out.disconnect(); }, 900); } catch (e) {}
+  AMBI = null;
+}
+
+function ambFollow() {
+  const id = R && R.theme, a = AMB[id];
+  if (!AC || !SOUND.ambience.on || document.hidden || !a) { ambStop(); return; }
+  if (AMBI && AMBI.id === id) return;
+  ambStop();
+  // the bed: looping noise through a filter, swelling slowly up and down
+  const src = AC.createBufferSource(), f = AC.createBiquadFilter(), out = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+  src.buffer = noiseBuffer(); src.loop = true;
+  f.type = "lowpass"; f.frequency.value = a.bed[0]; f.Q.value = a.bed[1];
+  out.gain.value = 0.0001;
+  out.gain.setTargetAtTime(a.bed[2], AC.currentTime, 0.6);
+  lfo.frequency.value = 0.09; lg.gain.value = a.bed[0] * 0.35;
+  lfo.connect(lg).connect(f.frequency); lfo.start();
+  src.connect(f).connect(out).connect(BUS.ambience);
+  src.start();
+  AMBI = { id, src, out, timer: null };
+  const next = () => {
+    if (!AMBI || AMBI.id !== id) return;
+    ambEvent(a.events[Math.floor(Math.random() * a.events.length)]);
+    AMBI.timer = setTimeout(next, (a.every[0] + Math.random() * (a.every[1] - a.every[0])) * 1000);
+  };
+  AMBI.timer = setTimeout(next, 800);
+}
+
+function ambTone(f, dur, type, vol, slide = 0, delay = 0) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain(), pan = AC.createStereoPanner ? AC.createStereoPanner() : null;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (pan) { pan.pan.value = AMBI ? AMBI.pan : 0; o.connect(gn).connect(pan).connect(BUS.ambience); } else o.connect(gn).connect(BUS.ambience);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+
+function ambEvent(k) {
+  if (!AMBI) return;
+  AMBI.pan = Math.random() * 1.6 - 0.8; // from somewhere left or right
+  const r = Math.random;
+  if (k === "bird") { const n = 2 + Math.floor(r() * 4), f = 2200 + r() * 1400; for (let i = 0; i < n; i++) ambTone(f + r() * 400, 0.08, "sine", 0.05, (r() - 0.3) * 900, i * 0.11); }
+  else if (k === "woodpecker") for (let i = 0; i < 8; i++) hiss(0.03, 1800, 0.12, "ambience", i * 0.07, 4);
+  else if (k === "owl") { ambTone(420, 0.35, "sine", 0.06, -40); ambTone(380, 0.5, "sine", 0.05, -50, 0.45); }
+  else if (k === "cricket") for (let i = 0; i < 6; i++) ambTone(4200, 0.03, "square", 0.012, 0, i * 0.06);
+  else if (k === "drip") { ambTone(1400 + r() * 600, 0.12, "sine", 0.07, -700); ambTone(900, 0.2, "sine", 0.02, -300, 0.25); }
+  else if (k === "rumble") hiss(1.4, 90, 0.25, "ambience", 0, 0.8);
+  else if (k === "creak") ambTone(180 + r() * 60, 0.5, "sawtooth", 0.015, 60);
+  else if (k === "crackle") for (let i = 0; i < 5; i++) hiss(0.04, 2500 + r() * 2000, 0.08, "ambience", r() * 0.5, 2);
+  else if (k === "chain") for (let i = 0; i < 3; i++) ambTone(2400 + r() * 800, 0.15, "triangle", 0.02, -200, i * 0.09);
+  else if (k === "bell") { ambTone(392, 2.2, "sine", 0.04); ambTone(784, 1.5, "sine", 0.015); ambTone(1176, 1, "sine", 0.008); }
+}

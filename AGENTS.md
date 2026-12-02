@@ -17,16 +17,21 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 
 | Path | What |
 |---|---|
-| `index.html` | The canvas, the HUD (`#hud`: hearts, gems, four key slots, room name, pause), touch buttons (`#touch`), the title screen (`#title`) and the card (`#card`, for pause and level complete). Loads the scripts in this order: `i18n`, `levels`, `audio`, `game`, `draw`, `main` (one shared scope: every top-level name must be unique) |
+| `index.html` | The canvas, the HUD (`#hud`: hearts, gems, four key slots, room name, pause), touch buttons (`#touch`), the title screen (`#title`) and the card (`#card`, for pause and level complete). the settings (`#settings`), the FPS counter (`#fps`), the card (`#card`, for pause and level complete). Loads the scripts in this order: `i18n`, `levels`, `audio`, `music`, `ambience`, `voice`, `game`, `draw`, `settings`, `main` (one shared scope: every top-level name must be unique; code that runs while loading may only use earlier files) |
 | `css/game.css` | All styles, tokens on `:root`. `[hidden] { display: none !important; }` must stay |
 | `js/levels.js` | `LEVELS`: each level has `name`, `start` (the room with `@`) and `rooms`, each room `name`, `theme` and `map` (rows of characters, see the legend at the top). Also exported for node (`tools/check.js`) |
-| `js/audio.js` | `tone()` and `SFX` (Web Audio, no files), `muted` (`localStorage['timmy-mute']`) |
+| `js/audio.js` | The sound channels: `SOUND` (`effects`, `music`, `ambience`, `voices`, each `{ on, vol }`, saved in `localStorage['timmy-sound']`; effects on, the rest off by default), `BUS` (a gain node per channel, so a volume change is heard at once), `setSound()`, `unlockAudio()` (the AudioContext starts after the first key or tap), `tone()`, `hiss()` (filtered noise) and `SFX` |
+| `js/music.js` | Background music: an original looping tune per theme (`MUSIC_THEMES`: scale steps per eighth note and a bass note per bar, some with an echo), scheduled a little ahead (`musicTick()`). `musicFollow()` follows the room on screen, also behind the title menu |
+| `js/ambience.js` | Background sounds per theme (`AMB`): a bed of filtered noise and events now and then (birds, a woodpecker, owls, crickets, drips, creaks, crackling torches, chains, a far bell). `ambFollow()` |
+| `js/voice.js` | Voices with the browser's own speech (`speak()`, `stopSpeaking()`): Timmy says the keys he finds, a locked door, ouch, the level name and when he is done, in the game's language, a little higher like a kid. `CAN_SPEAK` hides the voices row where the browser cannot speak |
+| `js/settings.js` | `GAME_VERSION`, the settings screen (`openSettings(from)`, `closeSettings()`, `buildSettings()`): sound (a switch and a slider per channel), language, picture (zoom: `viewZoom`, `localStorage['timmy-zoom']`; FPS: `localStorage['timmy-fps']`), installing (`beforeinstallprompt`, iPhone/iPad hint, the service worker), `soundFollow()` (music, ambience and voices follow the screen), `countFps()` |
 | `js/game.js` | State (`G` the level, `R` the room, `P` Timmy, `mode`, `cam`), `buildRoom()`, `cell()`, `isSolid()`, `startLevel()`, `enterRoom()`, physics (`step()`, `stepWalk()`, `stepClimb()`, `moveX()`/`moveY()`), locks (`touchLock()`, `openLock()`), enemies, doors (`useDoor()`, the fade) |
 | `js/draw.js` | All drawing: `resize()`, `THEMES`, `roomCache()` (back wall, wall decorations, tree crowns, tiles, ground decorations, once per room), skies and parallax layers, animated things (`room.anim`: torches, candles, lanterns, glints, glows), doors, the exit portal, gems, keys, enemies, Timmy (`drawPlayer()`), `render()` and `present()` |
-| `js/main.js` | Input (keyboard, touch, controller), menus, the HUD (`onHud`), saving (`localStorage['timmy']`: `{ unlocked, best }`), `finishLevel`, the loop |
+| `js/main.js` | Input (keyboard, touch, controller), menus, the HUD (`onHud`), saving (`localStorage['timmy']`: `{ unlocked, best }`; also `timmy-lang`, `timmy-sound`, `timmy-zoom`, `timmy-fps`, every access in try/catch), `finishLevel`, the loop |
 | `tools/check.js` | Checks every level with the real jumps (see below). Run it after every level change |
 | `tools/serve.js` | A tiny static server for `npm start` |
-| `tools/build-site.js` | Copies the game (`index.html`, `LICENSE`, `css/`, `js/`) into `_site/` for GitHub Pages. A new top-level file or folder the game needs goes in its `FILES` and in the `paths` of `.github/workflows/pages.yml` |
+| `sw.js`, `manifest.webmanifest`, `icons/` | The web app: installable and playable offline. The service worker is network first with the cache as a fallback (`CACHE`, `CORE`). The icons are made by `tools/icons.js` (needs Playwright) from the game's own drawing of Timmy |
+| `tools/build-site.js` | Copies the game (`index.html`, `LICENSE`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `icons/`) into `_site/` for GitHub Pages. A new top-level file or folder the game needs goes in its `FILES` and in the `paths` of `.github/workflows/pages.yml` |
 | `.github/workflows/` | `pages.yml` (*Publish the game*: checks the levels, builds and deploys to GitHub Pages on a push to `main`) and `check.yml` (*Check the levels* on every pull request) |
 
 ## How it fits together
@@ -34,9 +39,13 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 - **Pixels:** the game is drawn 1:1 into a small buffer (`buf`, about 360 px high, `view()` gives its size) and scaled up by a whole number with nearest-neighbour (`present()`), so every frame has crisp, chunky pixels. Round positions to whole pixels before drawing sprites. Text in the canvas is drawn in the buffer too.
 - **A fixed time step** of 1/60 s (`step()`), drawn with interpolation for Timmy and the camera. `render()` must not change game state (the title screen's camera tour is the one exception: it runs only while `mode === "title"`).
 - **Input:** held keys in `held`, one-shot presses in `edges` (cleared every step).
-- **Physics** (the same feel as TripScouts): gravity 0.55 (1.1 when jump is released while rising), jump −11.6, walk 4.4, run 6.2, coyote time 7 steps, jump buffer 8. You jump just over **3 tiles up** and about **4 across**. ↑ at a door goes through; ↑/↓ at a ladder climbs; the top of a ladder is a plank; ↓ on a plank drops through it (`P.drop`).
+- **Physics** (`PHYS`, the feel of TripScouts): gravity 0.55 (1.1 when jump is released while rising), jump −11.6, coyote time 7 steps, jump buffer 8. **Walk 3.3, run 4.8** (slower than TripScouts: the view shows fewer, bigger tiles, so the same speed looked hasty). Run with Shift/X or a shoulder button, or tap a direction twice and hold it (`P.dash`). Speed never goes past the top speed (above it, after running, it eases back). You jump just over **3 tiles up**; across about 4 tiles on a flat jump, 3 when you also climb 2, 2 when you climb 3. ↑ at a door goes through; ↑/↓ at a ladder climbs; the top of a ladder is a plank.
+- **↓ (or ▼):** while walking a **belly slide** (`P.slide`, 50 steps, `PHYS.slide` 5.4, slows down by itself; ← → do nothing): it knocks creatures over without hurting you, but spikes and pits still count; a wall or a jump ends it, and a jump from a slide is no longer than a normal jump. Standing still on a plank, ↓ drops you through it (`P.drop`).
+- **Creatures come for you** (`chase()` in `game.js`): within about 6 tiles and at about the same height (bats: 5 tiles up or down) a creature turns towards you and goes 1.4× its own pace, with a sound when it spots you (`SFX.spot`: a grumble or a squeak, never two at once). At a wall, an edge or spikes a beetle waits instead of turning; it never jumps after you. A bat also sinks or rises slowly to your height, never into a wall. Further away, or while you blink after a hit, they wander again.
 - **Doors:** two doors with the same digit in a level are linked, also across rooms. Going through one fades out, moves Timmy to the other, and makes it the checkpoint (`G.check`). Spikes, a pit or losing all three hearts send Timmy back to the checkpoint; keys and gems stay.
 - **Keys and locks:** keys are never used up, so a level can never get stuck. Touching a lock with its key opens the whole connected block of that colour (`openLock()`), then the room cache is redrawn (`R.dirty`).
+- **Sound:** four channels with their own switch and volume (see `js/audio.js`). Music and ambience follow the room on screen (`soundFollow()` from `setScreen()` and `enterRoom()`) and stop when the page is hidden. A new theme needs a tune in `MUSIC_THEMES` and sounds in `AMB`.
+- **Settings:** a button or a slider for everything, so it works with only a keyboard or a controller: ↑ ↓ move between them, ← → change a focused slider (else move), Enter/A presses, Escape/B goes back (to the title or the pause card, where it came from). Check it at 960×540, 740×360 (two columns there) and an upright phone, in Dutch too.
 - **Room state stays** when you leave a room: gems, keys, open locks and defeated enemies.
 - **The room cache:** a room's tiles and decorations are drawn once into a canvas the size of the room. Decorations come from `hash(x, y)`, so they are always in the same place and never on a door, the exit or their neighbours. Anything that moves goes in `room.anim` and is drawn per frame.
 - **Themes:** outdoors `forest` (day) and `castle` (night) with a sky and three parallax layers; indoors `wood`, `cave`, `tower`, `dungeon` and `hall` with a back wall. A new theme needs an entry in `THEMES` with a `kind` (`earth`, `rock`, `plank`, `brick`), a `cap`, colours, a `spike` look and a `sky` or a `back`.
@@ -44,12 +53,13 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 ## Making levels
 
 - Draw the room in `js/levels.js`. Rules: jump at most 3 tiles up and 4 across; every door digit exactly twice per level; one `@` in the start room; at least one `X`.
-- **Always run `npm run check`.** It searches from the start, through doors and locks (collecting keys as it goes), and fails if a key or the exit cannot be reached or a door has no partner. It warns about gems you can never reach or touch mid-jump.
+- **Always run `npm run check`.** It searches from the start with the real jumps (`UP`, `ACROSS` per height), through doors and locks (collecting keys as it goes), and fails if a key or the exit cannot be reached or a door has no partner. It warns about gems you can never reach or touch mid-jump.
 - Put a lock where you cannot jump over it (a ceiling above it) and a key where you have to explore to find it.
 
 ## Before every pull request
 
 - `npm run check` passes.
+- `CACHE` in `sw.js` and `GAME_VERSION` in `js/settings.js` raised together; new files in `index.html`, `CORE` in `sw.js` and `FILES` in `tools/build-site.js`.
 - Play what you changed in the browser (`npm start`), on a computer size and a phone size (740×360), in English and Dutch, with no errors in the console.
 - New texts in English and Dutch.
 - This file updated when you change how the game works.
