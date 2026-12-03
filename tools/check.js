@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Checks every level in js/levels.js without a browser:
 //  - every door digit appears exactly twice (one pair), one start, at least one exit;
-//  - with the real jumps (3 tiles up; 4 across, less on a high jump) you can reach every key you need,
-//    and the exit, from the start, going through doors and opening locks;
+//  - with the real jumps (3 tiles up; 4 across, less on a high jump) and the tools Timmy has (found in an earlier
+//    level, or in this one), you can reach every key and tool, and the exit, from the start, going through doors and
+//    opening locks;
+//  - says which tools a level needs (the exit or a key cannot be reached without them);
 //  - reports gems you can never reach or touch mid-jump (a warning, not an error).
 // Run: node tools/check.js
 
@@ -13,6 +15,13 @@ const { LEVELS } = require(path.join(__dirname, "..", "js", "levels.js"));
 // How far you get: 3 tiles up, and across 4 tiles on a flat or low jump, 3 when you also climb 2, 2 when you climb 3.
 // (Measured with the walking speed of 3.3 px per step; running gets further, so this is on the safe side.)
 const UP = 3, ACROSS = [4, 4, 3, 2];
+// The umbrella: floating at 1.5 px down for 3.3 across, about 0.45 rows down for every tile across. The hook: a ring within 6.5 tiles (the game allows 7),
+// above your hands, with nothing in between; you hang below it and can jump from there.
+const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
+const TOOL_LETTERS = { u: "umbrella", h: "hook" };
+// A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
+// but you can always catch it on the ground). Across 2 tiles on such a high bounce.
+const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
 
 function parse(room) {
@@ -20,10 +29,12 @@ function parse(room) {
   return room.map.map((r) => r.padEnd(w, " ").split(""));
 }
 
+const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").split("").filter((c) => TOOL_LETTERS[c]).map((c) => TOOL_LETTERS[c]));
+
 function checkLevel(lv, li) {
   const rooms = {};
   const doors = {};
-  let start = null, exits = [], keysAt = {}, gems = [];
+  let start = null, exits = [], keysAt = {}, toolsAt = {}, gems = [];
   for (const [id, r] of Object.entries(lv.rooms)) {
     const g = parse(r);
     rooms[id] = g;
@@ -32,6 +43,7 @@ function checkLevel(lv, li) {
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
       if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };
+      if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
     }));
   }
@@ -46,29 +58,48 @@ function checkLevel(lv, li) {
   }
   if (!start) return;
 
-  // reachability, growing the set of keys until nothing changes
-  let keys = new Set(), reach;
-  for (;;) {
-    reach = search(rooms, doors, start, keys);
-    const more = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
-    if (!more.length) break;
-    more.forEach(([k]) => keys.add(k));
-  }
+  // tools from earlier levels Timmy already has (levels unlock one after the other)
+  const before = new Set(LEVELS.slice(0, li).flatMap(toolsIn));
+
+  // reachability, growing the set of keys and tools until nothing changes
+  const run = (startTools, banned = null, generous = false) => {
+    const keys = new Set(), tools = new Set(startTools);
+    let reach;
+    for (;;) {
+      reach = search(rooms, doors, start, keys, tools, banned, generous);
+      const k2 = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
+      const t2 = Object.entries(toolsAt).filter(([t, p]) => t !== banned && !tools.has(t) && reach.touched.has(`${p.room}:${p.x},${p.y}`));
+      if (!k2.length && !t2.length) break;
+      k2.forEach(([k]) => keys.add(k));
+      t2.forEach(([t]) => tools.add(t));
+    }
+    return { reach, keys, tools };
+  };
+  const { reach, keys, tools } = run(before);
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
+  for (const [t, p] of Object.entries(toolsAt)) if (!tools.has(t)) err(`tool ${t} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`));
   for (const p of lost) console.log(`  · level ${li + 1}: gem in "${p.room}" (${p.x},${p.y}) unreachable`);
-  const cells = reach.size;
-  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, ${gems.length - lost.length}/${gems.length} gems, ${cells} cells reachable`);
+  // which tools does the level really need?
+  const needs = [...tools].filter((t) => {
+    const r = run([...before].filter((b) => b !== t), t, true).reach;
+    return !exits.every((e) => r.has(`${e.room}:${e.x},${e.y}`));
+  });
+  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${reach.size} cells reachable`);
 }
 
 // A cell is where the player's feet are; the head is the cell above.
-function search(rooms, doors, start, keys) {
+// `banned` is a tool the search may not pick up (to see whether a level needs it).
+// `generous`: also count the longest jumps a skilled player makes (running, and further across on a long fall), to be
+// sure that a level that needs a tool cannot be done without it.
+function search(rooms, doors, start, keys, tools, banned = null, generous = false) {
+  tools = new Set(tools);
   const solid = (g, x, y) => {
     if (y < 0 || x < 0 || x >= g[0].length) return true;
     if (y >= g.length) return false;
     const c = g[y][x];
-    if (c === "#" || c === "T") return true;
+    if (c === "#" || c === "T" || BOUNCERS.includes(c)) return true;
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
     return false;
   };
@@ -91,36 +122,91 @@ function search(rooms, doors, start, keys) {
     touch(room, x, y);
     if (!seen.has(k)) { seen.add(k); q.push([room, x, y]); }
   };
+  // a line of sight between two cell centres, through anything that is not solid
+  const sight = (g, x1, y1, x2, y2) => {
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 4);
+    for (let i = 1; i < n; i++) if (solid(g, Math.floor(x1 + 0.5 + ((x2 - x1) * i) / n), Math.floor(y1 + 0.5 + ((y2 - y1) * i) / n))) return false;
+    return true;
+  };
+  // pick up tools as soon as the search touches them (but not the banned one)
+  const toolAt = {};
+  for (const [id, g] of Object.entries(rooms)) g.forEach((row, y) => row.forEach((c, x) => { if (TOOL_LETTERS[c]) toolAt[`${id}:${x},${y}`] = TOOL_LETTERS[c]; }));
+  const grab = () => {
+    let more = false;
+    for (const [k, t] of Object.entries(toolAt)) if (t !== banned && !tools.has(t) && touched.has(k)) { tools.add(t); more = true; }
+    return more;
+  };
+
   add(start.room, start.x, start.y);
-  while (q.length) {
-    const [room, x, y] = q.shift();
-    const g = rooms[room];
-    // ladders: up and down
-    if (ladder(g, x, y) || ladder(g, x, y + 1)) {
-      for (const dy of [-1, 1]) {
-        const ny = y + dy;
-        if ((ladder(g, x, ny) || ladder(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
-      }
-    }
-    // drop through a plank
-    if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
-    // jumps: rise straight up, move across at the top, fall down
-    for (let r = 0; r <= UP; r++) {
-      if (!free(g, x, y - r)) break;
-      touch(room, x, y - r);
-      for (const dir of [-1, 1]) {
-        for (let d = 1; d <= ACROSS[r]; d++) {
-          const nx = x + dir * d;
-          if (!free(g, nx, y - r)) break;
-          touch(room, nx, y - r);
-          const ly = fall(g, nx, y - r);
-          if (ly != null) add(room, nx, ly);
+  for (;;) {
+    while (q.length) {
+      const [room, x, y] = q.shift();
+      const g = rooms[room];
+      // ladders: up and down
+      if (ladder(g, x, y) || ladder(g, x, y + 1)) {
+        for (const dy of [-1, 1]) {
+          const ny = y + dy;
+          if ((ladder(g, x, ny) || ladder(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
         }
       }
+      // drop through a plank
+      if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
+      // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
+      const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
+      for (let r = 0; r <= up; r++) {
+        if (!free(g, x, y - r)) break;
+        touch(room, x, y - r);
+        for (const dir of [-1, 1]) {
+          let d = 1;
+          const across = ACROSS[r] ?? 2;
+          for (; d <= across; d++) {
+            const nx = x + dir * d;
+            if (!free(g, nx, y - r)) break;
+            touch(room, nx, y - r);
+            const ly = fall(g, nx, y - r);
+            if (ly != null) add(room, nx, ly);
+          }
+          if (tools.has("umbrella") && d > across) { // went all the way across: float on
+            for (let k = 1; k <= GLIDE_MAX; k++) {
+              const nx = x + dir * (across + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
+              if (fy >= g.length || !free(g, nx, fy)) break;
+              touch(room, nx, fy);
+              if (stand(g, nx, fy)) { add(room, nx, fy); break; }
+              const ly = fall(g, nx, fy);
+              if (ly != null) add(room, nx, ly);
+            }
+          }
+        }
+      }
+      // a skilled player: a running jump that falls a long way gets further across
+      if (generous) {
+        for (const dir of [-1, 1]) for (let d = 1; d <= 16; d++) {
+          const nx = x + dir * d;
+          if (nx < 0 || nx >= g[0].length) break;
+          for (let ty = Math.max(1, y - UP); ty < g.length; ty++) {
+            if (!stand(g, nx, ty)) continue;
+            const drop = (ty - y) * 32, t = (11.6 + Math.sqrt(Math.max(0, 134.56 + 1.1 * drop))) / 0.55;
+            if (d * 32 <= t * 4.8 + 30 && sight(g, x, y - 2, nx, ty - 1)) add(room, nx, ty);
+            break;
+          }
+        }
+      }
+      // the hook: from here to any ring in reach; you hang with your feet one row below the ring
+      if (tools.has("hook")) {
+        for (let ry = Math.max(0, y - 8); ry <= y; ry++) for (let rx = Math.max(0, x - 7); rx <= Math.min(g[0].length - 1, x + 7); rx++) {
+          if (g[ry][rx] !== "+") continue;
+          if (Math.hypot(rx - x, ry - (y - 1)) > HOOK_TILES || ry > y - 1) continue;
+          if (!free(g, rx, ry + 1) || !sight(g, x, y - 1, rx, ry)) continue;
+          add(room, rx, ry + 1);
+        }
+      }
+      // doors
+      const c = g[y][x];
+      if (/[1-9]/.test(c)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
     }
-    // doors (the digit is not part of the map once parsed, so look it up)
-    const c = g[y][x];
-    if (/[1-9]/.test(c)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
+    // found a tool? search again from everything reached so far
+    if (!grab()) break;
+    for (const k of seen) { const [room, xy] = k.split(":"); const [x, y] = xy.split(",").map(Number); q.push([room, x, y]); }
   }
   seen.touched = touched;
   return seen;

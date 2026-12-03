@@ -8,6 +8,9 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
+- **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
+- **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
+- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
 - **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
 - Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
 - Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
@@ -22,7 +25,7 @@ Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.h
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
-**Besturing:** ← → lopen (twee keer tikken en vasthouden of Shift: rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, Esc pauze. Ook met een controller en met aanraakknoppen.
+**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller en met aanraakknoppen.
 
 ## Een level maken
 
@@ -42,6 +45,10 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `X` | uitgang (↑) |
 | `@` | start (één per level, in de kamer van `start`) |
 | `w` / `v` | kever (loopt heen en weer) / vleermuis (fladdert heen en weer) |
+| `u` / `h` | de paraplu / de grijphaak (gereedschap, Timmy houdt het) |
+| `+` | een ring voor de grijphaak |
+| `*` / `j` | een springpaddenstoel / een stuiterdrilletje (gooit je hoog op) |
+| `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 
 Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
 
@@ -51,7 +58,7 @@ Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, 
 npm run check
 ```
 
-Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
+Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) en met het gereedschap dat Timmy dan heeft of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
 
 ## Lessen uit TripScouts
 
@@ -68,6 +75,7 @@ Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscou
 
 - Bewegende platforms en liften in hoge kamers.
 - Schakelaars die een deur ver weg openen.
+- De zaklamp, voor donkere kamers.
 - Een kaart van het level die laat zien welke kamers je al hebt bezocht.
 - Meer vijanden: een springer, of een vijand die aan het plafond hangt.
 - Water om in te zwemmen, of een glijbaan.

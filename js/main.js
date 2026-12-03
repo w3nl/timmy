@@ -3,19 +3,42 @@
 const $ = (id) => document.getElementById(id);
 
 // ---------- saving (every access in try/catch: the game also works without storage) ----------
-let save = { unlocked: 1, best: {} };
+let save = { unlocked: 1, best: {}, tools: [], tool: "hands" };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
 function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
+// tools Timmy has found stay his (also in levels he plays again)
+if (!Array.isArray(save.tools)) save.tools = [];
+owned = new Set(save.tools.filter((t) => TOOLS[t] && t !== "hands"));
+tool = owned.has(save.tool) ? save.tool : "hands";
+
+onToolFound = (t) => {
+  save.tools = [...owned]; save.tool = tool; persist(); onHud();
+};
+function setTool(t) {
+  if (t !== "hands" && !owned.has(t)) return;
+  if (t !== tool) SFX.tool();
+  tool = t; save.tool = t; persist(); onHud();
+  if (P) P.glide = false;
+}
+// the next tool you have (controller RB), or a number key
+function nextTool(d = 1) {
+  const list = TOOL_ORDER.filter((t) => t === "hands" || owned.has(t));
+  setTool(list[(list.indexOf(tool) + d + list.length) % list.length]);
+}
 
 // ---------- keyboard ----------
 const KEYMAP = {
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   Space: "jump", KeyZ: "jump", KeyK: "jump",
-  ShiftLeft: "run", ShiftRight: "run", KeyX: "run"
+  ShiftLeft: "run", ShiftRight: "run", KeyX: "run",
+  KeyC: "act", KeyE: "act", KeyF: "act"
 };
+// which keys are down right now, so held input comes back after a menu (syncHeld())
+const keysDown = new Set();
 addEventListener("keydown", (e) => {
   unlockAudio();
+  keysDown.add(e.code);
   if (mode === "play" || mode === "fade") {
     const k = KEYMAP[e.code];
     if (k) {
@@ -23,13 +46,28 @@ addEventListener("keydown", (e) => {
       if (!e.repeat) press(k);
       return;
     }
-    if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); pause(); }
+    // a key held down repeats: only a real new press opens a menu, or a held key would open and close it again
+    if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); if (!e.repeat) pause(); }
+    else if (e.code === "Tab" || e.code === "KeyQ") { e.preventDefault(); if (!e.repeat) openWheel(); }
+    else if (/^Digit[1-9]$/.test(e.code)) { const list = TOOL_ORDER.filter((t) => t === "hands" || owned.has(t)); const t = list[+e.code.slice(5) - 1]; if (t) setTool(t); }
     return;
   }
+  if (mode === "wheel") return wheelKey(e);
   menuKey(e);
 });
-addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) held[k] = false; });
-addEventListener("blur", () => Object.keys(held).forEach((k) => (held[k] = false)));
+addEventListener("keyup", (e) => {
+  keysDown.delete(e.code);
+  const k = KEYMAP[e.code];
+  if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k]; // another key or the controller may still hold it
+});
+addEventListener("blur", () => { keysDown.clear(); Object.keys(held).forEach((k) => (held[k] = false)); });
+
+// Back in the game after a menu (the wheel, pause, settings): what is still held down on the keyboard, the controller
+// or the touch buttons counts as held again, so floating or walking goes on. One-shot presses (edges) are not repeated.
+function syncHeld() {
+  for (const k of Object.keys(held)) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k];
+  document.querySelectorAll("#touch button.on").forEach((b) => { if (b.dataset.k in held && b.dataset.k !== "act") held[b.dataset.k] = true; });
+}
 
 function press(k) {
   held[k] = true;
@@ -42,8 +80,13 @@ function bindTouch() {
   addEventListener("touchstart", () => { document.body.classList.add("touched"); touchOn = true; show(); }, { passive: true });
   document.querySelectorAll("#touch button").forEach((b) => {
     const k = b.dataset.k;
-    const down = (e) => { e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); press(k); };
-    const up = () => { b.classList.remove("on"); held[k] = false; };
+    let longPress = null;
+    const down = (e) => {
+      e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId); b.classList.add("on"); press(k);
+      // hold the tool button to open the tool wheel
+      if (k === "act") longPress = setTimeout(() => { held.act = false; b.classList.remove("on"); openWheel(); }, 450);
+    };
+    const up = () => { clearTimeout(longPress); b.classList.remove("on"); held[k] = false; };
     b.addEventListener("pointerdown", down);
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
@@ -62,17 +105,26 @@ function pollPad() {
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
   const now = {
     left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.6, down: b(13) || ay > 0.6,
-    jump: b(0), run: b(2) || b(1) || b(4) || b(5), pause: b(9), back: b(1)
+    jump: b(0), run: b(2) || b(1), act: b(3), wheel: b(4), next: b(5), pause: b(9), back: b(1)
   };
   const went = (k) => now[k] && !padPrev[k];
+  if (Object.keys(now).some(went)) lastDevice = "pad";
   if (mode === "play" || mode === "fade") {
-    for (const k of ["left", "right", "up", "down", "jump", "run"]) {
+    for (const k of ["left", "right", "up", "down", "jump", "run", "act"]) {
       if (went(k)) press(k);
-      else if (!now[k] && padPrev[k]) held[k] = false;
+      else if (!now[k] && padPrev[k]) held[k] = [...keysDown].some((c) => KEYMAP[c] === k); // a key may still hold it
     }
     if (went("pause")) pause();
+    if (went("wheel")) openWheel();
+    if (went("next")) nextTool();
+  } else if (mode === "wheel") {
+    if (went("left") || went("up")) wheelMove(-1);
+    if (went("right") || went("down")) wheelMove(1);
+    if (went("jump") || went("wheel") || went("act")) closeWheel(true);
+    if (went("back") || went("pause")) closeWheel(false);
   } else {
     const el = document.activeElement, slider = el && el.type === "range";
+    if (mode === "help" && (went("up") || went("down"))) { helpScroll(went("up") ? -1 : 1); Object.assign(padPrev, now); return; }
     if (slider && (went("left") || went("right"))) nudgeSlider(el, went("right") ? 1 : -1);
     else {
       if (went("up") || went("left")) moveFocus(-1);
@@ -86,7 +138,7 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("settings").hidden ? $("settings") : !$("card").hidden ? $("card") : $("title");
+  const scr = !$("settings").hidden ? $("settings") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")];
 }
 function nudgeSlider(r, d) {
@@ -100,14 +152,16 @@ function moveFocus(d) {
   list[(i + d + list.length) % list.length].focus();
 }
 function menuKey(e) {
+  if (mode === "help" && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); helpScroll(e.key === "ArrowUp" ? -1 : 1); return; }
   // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
   if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
-  else if (e.key === "Escape") { e.preventDefault(); menuBack(); }
+  else if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) menuBack(); } // holding Escape does not flip pause on and off
 }
 function menuBack() {
   if (mode === "settings") closeSettings();
+  else if (mode === "help") closeHelp();
   else if (mode === "pause") resume();
   else if (mode === "card") toTitle();
 }
@@ -120,7 +174,55 @@ onHud = () => {
   $("hudGems").textContent = `💎 ${G.gems}/${G.total}`;
   $("hudKeys").innerHTML = "rgby".split("").map((k) => `<span class="slot${G.keys.has(k) ? " has" : ""}" style="--k:${KEY_COLOUR[k]}">${KEY_SVG}</span>`).join("");
   $("hudRoom").textContent = `${G.lv.name} · ${R.name}`;
+  const tb = $("hudTool");
+  tb.hidden = owned.size === 0;
+  tb.textContent = TOOLS[tool].icon;
+  tb.title = TOOLS[tool].name + " · " + T("Tab / Q: tool wheel", "Tab / Q: gereedschapswiel");
+  const tt = document.querySelector('#touch [data-k="act"]');
+  if (tt) { tt.hidden = owned.size === 0; tt.textContent = TOOLS[tool].icon; }
 };
+
+// ---------- the tool wheel (Tab or Q, LB on a controller, hold 🧰 on a touch screen) ----------
+let wheelPick = 0;
+function wheelList() { return TOOL_ORDER.filter((t) => t === "hands" || owned.has(t)); }
+function openWheel() {
+  if (mode !== "play" || owned.size === 0) return;
+  setScreen("wheel");
+  const list = wheelList();
+  wheelPick = Math.max(0, list.indexOf(tool));
+  const ring = $("wheelRing");
+  ring.innerHTML = "";
+  list.forEach((t, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / list.length, b = document.createElement("button");
+    b.type = "button"; b.className = "wtool"; b.dataset.tool = t;
+    b.style.left = `calc(50% + ${Math.cos(a) * 38}% )`; b.style.top = `calc(50% + ${Math.sin(a) * 38}%)`;
+    b.innerHTML = `<span class="wi">${TOOLS[t].icon}</span><span class="wn">${TOOLS[t].name}</span>`;
+    b.onclick = () => { wheelPick = i; closeWheel(true); };
+    b.onmouseenter = () => { wheelPick = i; wheelShow(); };
+    ring.appendChild(b);
+  });
+  $("wheelHint").textContent = T("← → choose · Enter, Tab or A: take it · Esc: back", "← → kiezen · Enter, Tab of A: pakken · Esc: terug");
+  wheelShow();
+}
+function wheelShow() {
+  const list = wheelList();
+  document.querySelectorAll("#wheelRing .wtool").forEach((b, i) => b.classList.toggle("sel", i === wheelPick));
+  $("wheelName").textContent = TOOLS[list[wheelPick]].name;
+  document.querySelectorAll("#wheelRing .wtool")[wheelPick]?.focus();
+}
+function wheelMove(d) { const n = wheelList().length; wheelPick = (wheelPick + d + n) % n; wheelShow(); }
+function closeWheel(take) {
+  if (take) setTool(wheelList()[wheelPick]);
+  setScreen("play");
+  document.activeElement?.blur?.();
+}
+function wheelKey(e) {
+  if (["ArrowLeft", "ArrowUp", "KeyA", "KeyW"].includes(e.code)) { e.preventDefault(); wheelMove(-1); }
+  else if (["ArrowRight", "ArrowDown", "KeyD", "KeyS"].includes(e.code)) { e.preventDefault(); wheelMove(1); }
+  else if (["Enter", "Space", "Tab", "KeyQ", "KeyC", "KeyE"].includes(e.code)) { e.preventDefault(); if (!e.repeat) closeWheel(true); } // a held key that opened the wheel does not close it
+  else if (e.code === "Escape") { e.preventDefault(); closeWheel(false); }
+  else if (/^Digit[1-9]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (i < wheelList().length) { wheelPick = i; closeWheel(true); } }
+}
 
 // ---------- screens ----------
 function setScreen(m) {
@@ -128,19 +230,18 @@ function setScreen(m) {
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
   $("settings").hidden = m !== "settings";
+  $("help").hidden = m !== "help";
   $("card").hidden = !(m === "card" || m === "pause");
-  $("hud").hidden = !(playing || m === "pause");
+  $("wheel").hidden = m !== "wheel";
+  $("hud").hidden = !(playing || m === "pause" || m === "wheel");
   $("touch").hidden = !(playing && touchOn);
   if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
+  else syncHeld();
   soundFollow();
 }
 
 function buildTitle() {
   $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
-  $("help").innerHTML = T(
-    "← → walk (tap twice and hold, or Shift: run) · Space/Z jump · ↑ door or ladder · ↓ while walking: slide, standing on a plank: drop through · Esc pause",
-    "← → lopen (twee keer tikken en vasthouden, of Shift: rennen) · Spatie/Z springen · ↑ deur of ladder · ↓ tijdens het lopen: glijden, stil op een plank: erdoor zakken · Esc pauze"
-  );
   const list = $("levelList");
   list.innerHTML = "";
   LEVELS.forEach((lv, i) => {
@@ -154,6 +255,9 @@ function buildTitle() {
   });
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
+  const hb = $("helpBtn");
+  hb.textContent = T("🎮 Controls", "🎮 Besturing");
+  hb.onclick = () => { unlockAudio(); openHelp("title"); };
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -196,6 +300,7 @@ function showPause() {
   showCard(T("Paused", "Pauze"), G.lv.name, [
     [T("Carry on", "Verder"), resume],
     [T("Start again", "Opnieuw"), () => play(G.li)],
+    [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("Menu", "Menu"), toTitle]
   ]);
@@ -224,6 +329,7 @@ finishLevel = () => {
 };
 
 $("pauseBtn").addEventListener("click", pause);
+$("hudTool").addEventListener("click", () => { unlockAudio(); openWheel(); });
 
 // ---------- the loop: a fixed step of 1/60 s, drawn with interpolation ----------
 const STEP = 1000 / 60;
@@ -240,6 +346,10 @@ function frame(now) {
 
 addEventListener("resize", resize);
 $("settingsBack").addEventListener("click", closeSettings);
+$("helpBack").addEventListener("click", closeHelp);
+// which device you use, so the controls screen shows that one first
+addEventListener("keydown", () => { lastDevice = "keys"; }, true);
+addEventListener("touchstart", () => { lastDevice = "touch"; }, { passive: true, capture: true });
 $("fps").hidden = !showFps;
 resize();
 bindTouch();

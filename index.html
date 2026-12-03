@@ -27,6 +27,7 @@
   <div class="box"><span id="hudHearts"></span></div>
   <div class="box"><span id="hudGems"></span></div>
   <div class="box" id="hudKeys"></div>
+  <button type="button" class="box tool" id="hudTool" aria-label="Tool wheel" hidden></button>
   <div class="box room"><span id="hudRoom"></span></div>
   <button type="button" id="pauseBtn" class="box" aria-label="Pause">❚❚</button>
 </div>
@@ -37,6 +38,7 @@
     <button type="button" data-k="right" aria-label="Right">▶</button>
   </div>
   <div class="pad right">
+    <button type="button" data-k="act" aria-label="Use tool (hold: tool wheel)" hidden>🧰</button>
     <button type="button" data-k="down" aria-label="Down">▼</button>
     <button type="button" data-k="up" aria-label="Door / up">▲</button>
     <button type="button" data-k="jump" class="big" aria-label="Jump">⤒</button>
@@ -48,8 +50,8 @@
     <h1>Tim<span>my</span></h1>
     <p id="tagline"></p>
     <div id="levelList"></div>
-    <p class="help" id="help"></p>
     <div class="row">
+      <button type="button" class="small" id="helpBtn"></button>
       <button type="button" class="small" id="settingsBtn"></button>
     </div>
     <p class="credits"><a href="https://github.com/w3nl/timmy" target="_blank" rel="noopener noreferrer" id="srcLink"></a> · <a href="https://github.com/w3nl/timmy/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" id="licLink"></a></p>
@@ -65,7 +67,23 @@
   </div>
 </div>
 
+<div id="help" class="screen" hidden>
+  <div class="panel helpp">
+    <h2 id="helpTitle"></h2>
+    <div id="helpBody"></div>
+    <div class="row"><button type="button" id="helpBack"></button></div>
+  </div>
+</div>
+
 <div id="fps" hidden></div>
+
+<div id="wheel" class="screen" hidden>
+  <div class="wheelbox">
+    <div id="wheelRing"></div>
+    <div id="wheelName"></div>
+  </div>
+  <p id="wheelHint"></p>
+</div>
 
 <div id="card" class="screen" hidden>
   <div class="panel">
@@ -84,6 +102,7 @@
 <script src="js/game.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/help.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

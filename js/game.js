@@ -17,11 +17,29 @@ const LOCK_NEED = {
 // Physics (the TripScouts feel): you jump just over 3 tiles up and about 4 across.
 // Walking is a bit slower than in TripScouts: the view shows fewer, bigger tiles, so the same speed looks hasty.
 // A belly slide (walking + ↓) shoots you ahead for a moment and knocks creatures over.
-const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, maxFall: 12, coyote: 7, buffer: 8 };
+const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, glide: 1.5, maxFall: 12, coyote: 7, buffer: 8 };
 
 // Input, filled by main.js: held keys and one-shot presses (edges) for the next step.
-const held = { left: false, right: false, up: false, down: false, jump: false, run: false };
-const edges = { jump: false, up: false, down: false };
+const held = { left: false, right: false, up: false, down: false, jump: false, run: false, act: false };
+const edges = { jump: false, up: false, down: false, act: false };
+
+// ---------- tools ----------
+// Timmy finds tools in the levels (map letters u and h) and keeps them for good (save.tools in main.js).
+// One tool is in his hand at a time (`tool`), chosen with the tool wheel; the tool button (C/E, Y, 🧰) uses it.
+//  - umbrella: hold jump (or the tool button) while falling and Timmy floats down slowly (PHYS.glide).
+//  - hook: aim at a ring (+ in the map) within HOOK_RANGE tiles, the rope flies there, Timmy is pulled up and
+//    hangs from it; jump to let go with a full jump, ↓ or the tool button to drop.
+const TOOLS = {
+  hands: { icon: "✋", name: T("Hands", "Handen") },
+  umbrella: { icon: "☂️", letter: "u", name: T("Umbrella", "Paraplu"),
+    found: T("An umbrella! Hold jump in the air to float down.", "Een paraplu! Houd springen vast in de lucht om te zweven.") },
+  hook: { icon: "🪝", letter: "h", name: T("Grappling hook", "Grijphaak"),
+    found: T("A grappling hook! Aim at a ring and press the tool button.", "Een grijphaak! Richt op een ring en druk op de gereedschapsknop.") }
+};
+const TOOL_ORDER = ["hands", "umbrella", "hook"];
+const HOOK_RANGE = 7;
+let owned = new Set();  // tools Timmy has found (filled from the save by main.js)
+let tool = "hands";     // the tool in his hand
 
 let G = null;      // the level being played
 let R = null;      // the room you are in
@@ -38,7 +56,7 @@ function buildRoom(id, def) {
   const grid = def.map.map((r) => r.padEnd(w, " ").split(""));
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
-    gems: [], items: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
+    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -46,12 +64,27 @@ function buildRoom(id, def) {
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
+    else if (c === "u" || c === "h") room.tools.push({ t: c === "u" ? "umbrella" : "hook", x, y, taken: owned.has(c === "u" ? "umbrella" : "hook") });
+    else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
+    else if (c === "*") { room.springs.push({ x, y, squash: 0 }); keep = true; }
+    else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
+    else if (c === "n") room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1,
+      say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
+    else if (c === "c") room.friends.push({ kind: "c", x: x * TS + 4, w: 26, h: 11, y: (y + 1) * TS - 11, vx: x % 2 ? 0.35 : -0.35, t: x * 13, col: (x * 7 + y) % 3, heart: 60 });
     else if (c === "@") room.start = { x, y };
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
     else keep = true;
     if (!keep) row[x] = " ";
   }));
+  // little birds sit on the grass in the forest, here and there
+  if (def.theme === "forest") {
+    grid.forEach((row, y) => row.forEach((c, x) => {
+      if (c === "#" && y > 0 && grid[y - 1][x] === " " && grid[y - 1][x - 1] === " " && grid[y - 1][x + 1] === " " &&
+          ((x * 92821 + y * 68917) % 97) < 5 && !room.doors.some((d) => Math.abs(d.x - x) < 3 && d.y === y - 1))
+        room.birds.push({ hx: x * TS + 16, hy: y * TS, x: x * TS + 16, y: y * TS, vx: 0, vy: 0, fly: 0, gone: 0, t: x * 11, col: (x + y) % 3, face: x % 2 ? 1 : -1 });
+    }));
+  }
   return room;
 }
 
@@ -60,7 +93,15 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y";
+const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*";
+
+// ---------- friends: cute, harmless, and some of them bouncy ----------
+// *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
+// j  a bouncy jelly: it hops up and down; land on it and it throws you up high, more when it is rising
+// c  a caterpillar: inches along; when you come close it looks up at you and hearts pop up
+// n  a little robot: always looks at you; when you come near it rolls up to you, waves and gives a tip (room.talk)
+// birds peck on the grass in the forest (no letter: they find their own places) and fly off when you come near
+const FRIENDS = { bounce: -12.5, bounceHeld: -15.5, hop: 110, hopHigh: 3 * TS };
 const isLadder = (x, y) => cell(x, y) === "|";
 // you can stand on a plank and on the top of a ladder
 const isLedge = (x, y) => cell(x, y) === "=" || (isLadder(x, y) && !isLadder(x, y - 1));
@@ -75,7 +116,7 @@ function startLevel(li) {
     G.total += room.gems.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
-    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99 };
+    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
   pops.length = parts.length = 0;
@@ -87,7 +128,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -191,7 +232,9 @@ function moveY(dy) {
       const ledge = isLedge(x, row) && prevFeet <= row * TS + 0.01 && P.drop <= 0;
       if (isSolid(c) || ledge) {
         if (isSolid(c)) touchLock(x, row);
-        P.y = row * TS - P.h; P.vy = 0; P.onGround = true; return;
+        P.y = row * TS - P.h; P.vy = 0; P.onGround = true;
+        if (c === "*" && !P.hook) bounce(R.springs.find((sp) => sp.x === x && sp.y === row), 0);
+        return;
       }
     }
   } else if (dy < 0) {
@@ -208,7 +251,7 @@ function hurt(fromX) {
   P.inv = 90;
   P.vy = -6;
   P.vx = (P.x + P.w / 2 < fromX ? -1 : 1) * 4;
-  P.climb = false; P.slide = 0;
+  P.climb = false; P.slide = 0; P.hook = null;
   onHud();
 }
 
@@ -245,11 +288,23 @@ function step() {
     if (d) { clearEdges(); return useDoor(d); }
   }
 
+  // the tool in your hand
+  if (edges.act && tool === "hook" && !P.hook) fireHook();
+  if (P.hook && P.hook.phase !== "miss" && P.hook.phase !== "catch") {
+    stepHook(ax);
+    stepWorld();
+    clearEdges();
+    const [hx, hy] = camTarget();
+    cam.x += (hx - cam.x) * 0.12; cam.y += (hy - cam.y) * 0.14;
+    return;
+  }
+  if (P.hook) stepHook(ax); // a rope that catches a creature or misses flies back while you walk on
+
   // ladders
   if (!P.climb) {
     if (held.up && ladderAtBody() && P.buffer === 0) P.climb = true;
     else if (held.down && P.onGround && isLadder(centreCol(), feetRow() + 1)) { P.climb = true; P.y += 4; }
-    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; }
+    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; }
   }
 
   if (P.climb) stepClimb(ax);
@@ -264,7 +319,7 @@ function step() {
   cam.y += (ty - cam.y) * 0.14;
 }
 
-function clearEdges() { edges.jump = edges.up = edges.down = false; }
+function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
 function stepClimb(ax) {
   const cx = centreCol();
@@ -290,8 +345,18 @@ function stepClimb(ax) {
   }
 }
 
+// A run-up: keep walking the same way on the ground and Timmy speeds up by himself, from walking to running in about
+// a second (RUNUP), on every device and without a run button. A jump keeps that speed, so it carries further.
+// Turning round, stopping, bumping into something, sliding, climbing or the hook start the run-up again.
+const RUNUP = { start: 25, full: 70 };
+function runFactor() { return Math.max(0, Math.min(1, (P.runup - RUNUP.start) / (RUNUP.full - RUNUP.start))); }
+
 function stepWalk(ax) {
-  const top = held.run || P.dash ? PHYS.run : PHYS.walk;
+  if (P.onGround) {
+    if (ax && ax === Math.sign(P.vx) && !P.slide) P.runup++;
+    else if (!ax || ax !== Math.sign(P.vx || ax)) P.runup = 0;
+  }
+  const top = held.run || P.dash ? PHYS.run : PHYS.walk + (PHYS.run - PHYS.walk) * runFactor();
   if (P.slide) { // sliding on your belly: ← → do nothing, you slow down by yourself
     P.vx *= P.onGround ? 0.984 : 0.99;
     if (--P.slide <= 0 || Math.abs(P.vx) < 0.9) P.slide = 0;
@@ -308,6 +373,10 @@ function stepWalk(ax) {
   }
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
+  // the umbrella: hold jump (or the tool button) while falling and you float down
+  const glide = tool === "umbrella" && !P.onGround && P.vy > 0 && (held.jump || held.act) && !P.slide;
+  if (glide) { P.vy = Math.min(P.vy, PHYS.glide); if (!P.glide) SFX.umbrella(); }
+  P.glide = glide;
   P.coyote = P.onGround ? PHYS.coyote : P.coyote - 1;
   // ↓ while walking: a belly slide; ↓ standing still on a plank: drop through it
   if (edges.down && P.onGround && !P.slide) {
@@ -323,10 +392,82 @@ function stepWalk(ax) {
     P.vy = PHYS.jump; P.buffer = 0; P.coyote = 0; P.onGround = false; SFX.jump();
   }
   moveX(P.vx);
+  if (P.vx === 0) P.runup = 0;
   if (P.slide && P.vx === 0) P.slide = 0; // bumped into a wall
+  // dust from Timmy's heels at full speed
+  if (P.onGround && !P.slide && Math.abs(P.vx) > PHYS.walk + 0.6 && G.time % 5 === 0)
+    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : "#cfc8d8" });
   P.onGround = false;
   moveY(P.vy);
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
+}
+
+// a bounce off a spring mushroom or a jelly: up high, higher when you hold jump
+function bounce(thing, extra) {
+  P.vy = (held.jump ? FRIENDS.bounceHeld : FRIENDS.bounce) + extra;
+  P.onGround = false; P.coyote = 0; P.slide = 0; P.runup = Math.max(P.runup, 0);
+  if (thing) thing.squash = 12;
+  SFX.boing();
+}
+
+function stepFriends(box) {
+  for (const sp of R.springs) if (sp.squash > 0) sp.squash--;
+  for (const f of R.friends) {
+    f.t++;
+    if (f.kind === "j") {
+      // hop: a moment squashed on the ground, then up and down in an arc
+      const prev = f.y, p = (f.t % FRIENDS.hop) / FRIENDS.hop;
+      f.y = f.base - f.h - (p < 0.15 ? 0 : FRIENDS.hopHigh * 4 * ((p - 0.15) / 0.85) * (1 - (p - 0.15) / 0.85));
+      f.vy = f.y - prev;
+      if (f.squash > 0) f.squash--;
+      if (p < 0.03 && f.t > 5) f.squash = Math.max(f.squash, 6);
+      if (!P.hook && overlap(box, f, 0)) {
+        if (P.vy >= f.vy && P.py + P.h <= prev + 8) { P.y = f.y - P.h; bounce(f, Math.min(0, f.vy) * 0.9); }
+        else { const left = P.x + P.w / 2 < f.x + f.w / 2; P.x = left ? f.x - P.w : f.x + f.w; P.vx = 0; } // a gentle push, never a hurt
+      }
+    } else if (f.kind === "n") {
+      const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h - (f.y + f.h);
+      const seen = Math.abs(dx) < 7 * TS && Math.abs(dy) < 2.5 * TS;
+      f.face = Math.sign(dx) || f.face;
+      f.near = Math.abs(dx) < 3 * TS && Math.abs(dy) < 2 * TS;
+      f.vx = seen && Math.abs(dx) > 1.6 * TS ? Math.sign(dx) * 0.8 : 0; // walks up to you, then stops to talk
+      if (f.vx) {
+        f.x += f.vx;
+        const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
+        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge
+        f.walk = (f.walk || 0) + Math.abs(f.vx);
+      }
+      if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
+      if (!seen && Math.abs(dx) > 9 * TS) f.said = false;
+    } else if (f.kind === "c") {
+      const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h - (f.y + f.h);
+      f.happy = Math.abs(dx) < 2.5 * TS && Math.abs(dy) < 1.5 * TS;
+      if (f.happy) {
+        f.face = Math.sign(dx) || 1;
+        if (--f.heart <= 0) { f.heart = 100; pops.push({ text: "❤", x: f.x + f.w / 2, y: f.y - 6, t: 50, col: "#ff6a8a" }); SFX.coo(); }
+      } else {
+        // inch along: it only moves while it stretches out
+        const step = f.vx * Math.max(0, Math.sin(f.t * 0.09)) * 2.2;
+        f.x += step; f.face = Math.sign(f.vx);
+        const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
+        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; }
+      }
+    }
+  }
+  for (const b of R.birds) {
+    b.t++;
+    if (b.gone > 0) { // away for a while; back home when you are not near
+      if (--b.gone <= 0) { if (Math.abs(P.x - b.hx) < 9 * TS) b.gone = 120; else { b.x = b.hx; b.y = b.hy; b.fly = 0; } }
+      continue;
+    }
+    if (b.fly) {
+      b.fly++; b.x += b.vx; b.y += b.vy; b.vy -= 0.03;
+      if (b.fly > 240) { b.gone = 600; b.fly = 0; }
+    } else if (Math.abs(P.x + P.w / 2 - b.x) < 3.5 * TS && Math.abs(P.y + P.h - b.y) < 3 * TS) {
+      b.fly = 1; b.face = P.x + P.w / 2 < b.x ? 1 : -1; b.vx = b.face * (1.6 + Math.random()); b.vy = -2.2 - Math.random();
+      if (G.time - (G.chirp ?? -99) > 30) { G.chirp = G.time; SFX.chirp(); }
+    }
+  }
 }
 
 function stepWorld() {
@@ -349,6 +490,14 @@ function stepWorld() {
     onHud();
   }
 
+  for (const t of R.tools) if (!t.taken && overlap(box, { x: t.x * TS + 2, y: t.y * TS + 2, w: 28, h: 28 })) {
+    t.taken = true; owned.add(t.t); tool = t.t;
+    SFX.key(); burst((t.x + 0.5) * TS, (t.y + 0.5) * TS, "#ffe08a", 24);
+    pops.push({ text: TOOLS[t.t].found, x: (t.x + 0.5) * TS, y: t.y * TS - 10, t: 200, col: "#ffe08a" });
+    if (typeof speak === "function") speak(TOOLS[t.t].found);
+    onToolFound(t.t);
+  }
+
   for (const e of R.enemies) {
     if (e.dead) { e.dead++; continue; }
     if (e.kind === "w") stepWalker(e); else stepBat(e);
@@ -361,6 +510,7 @@ function stepWorld() {
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
+  stepFriends(box);
 
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);
@@ -415,6 +565,113 @@ function stepBat(e) {
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 
+// ---------- the grappling hook ----------
+// is the line from (x1, y1) to (x2, y2) free of walls? (planks and ladders don't stop a rope)
+function clearLine(x1, y1, x2, y2) {
+  const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 6);
+  for (let i = 1; i < n - 1; i++) {
+    const x = x1 + ((x2 - x1) * i) / n, y = y1 + ((y2 - y1) * i) / n;
+    if (isSolid(cell(Math.floor(x / TS), Math.floor(y / TS)))) return false;
+  }
+  return true;
+}
+
+// the ring the hook would go to now: in range, not below your hand, not behind you, nothing in between
+function hookTarget() {
+  if (!P || !R) return null;
+  const hx = P.x + P.w / 2, hy = P.y + 12;
+  let best = null, bs = Infinity;
+  for (const r of R.rings) {
+    const dx = r.cx - hx, dy = r.cy - hy, d = Math.hypot(dx, dy);
+    if (d > HOOK_RANGE * TS || dy > 8 || dx * P.face < -TS || d < 8) continue;
+    const score = d - (dx * P.face > 0 ? TS : 0);
+    if (score < bs && clearLine(hx, hy, r.cx, r.cy)) { bs = score; best = r; }
+  }
+  return best;
+}
+
+// a creature the hook can catch: in front of you, within 5 tiles, about your height, nothing in between
+function catchTarget() {
+  if (!P || !R) return null;
+  const hx = P.x + P.w / 2, hy = P.y + 12;
+  let best = null, bd = Infinity;
+  for (const e of R.enemies) {
+    if (e.dead) continue;
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = ex - hx, dy = ey - hy, d = Math.hypot(dx, dy);
+    if (d > 5 * TS || dx * P.face <= 0 || Math.abs(dy) > 3 * TS) continue;
+    if (d < bd && clearLine(hx, hy, ex, ey)) { bd = d; best = e; }
+  }
+  return best;
+}
+
+// what the hook goes for: in the air or hanging always a ring if there is one (you need it to climb on);
+// on the ground the nearer of a creature in front of you (catch it) and a ring
+function hookAim() {
+  const r = hookTarget(), e = catchTarget();
+  if (r && (!P.onGround || P.hook)) return { r };
+  if (e && (!r || Math.hypot(e.x - P.x, e.y - P.y) < Math.hypot(r.cx - P.x, r.cy - P.y))) return { e };
+  return r ? { r } : null;
+}
+
+function fireHook() {
+  const aim = hookAim(), r = aim && aim.r;
+  P.climb = false; P.slide = 0;
+  if (aim && aim.e) { // lasso a creature: it gets dizzy and wanders off (never hurt)
+    P.hook = { phase: "catch", e: aim.e, len: 0, t: 0 };
+    SFX.hook();
+    return;
+  }
+  if (!r) { P.hook = { phase: "miss", dx: P.face * 0.72, dy: -0.7, len: 0, t: 0 }; SFX.hookMiss(); return; }
+  P.hook = { phase: "fly", ring: r, len: 0, t: 0, stuck: 0 };
+  P.runup = 0;
+  SFX.hook();
+}
+
+function stepHook(ax) {
+  const h = P.hook, hx = P.x + P.w / 2, hy = P.y + 12;
+  h.t++;
+  if (h.phase === "miss") { // the rope flies out, finds nothing and comes back
+    h.len += h.t <= 9 ? 18 : -22;
+    if (h.len <= 0) P.hook = null;
+    return;
+  }
+  if (h.phase === "catch") { // the rope flies to the creature, loops round it and comes back
+    const e = h.e, ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - hx, ey - hy) || 1;
+    h.len += 20;
+    if (e.dead) { P.hook = null; return; }
+    if (h.len >= d) {
+      e.dead = 1; e.caught = true; SFX.caught();
+      burst(ex, ey, "#ffe08a", 12);
+      P.hook = { phase: "miss", dx: (ex - hx) / d, dy: (ey - hy) / d, len: d, t: 10 };
+    }
+    return;
+  }
+  P.onGround = false; P.vx = 0; P.vy = 0;
+  if (ax) P.face = ax;
+  const r = h.ring;
+  if (h.phase === "fly") {
+    h.len += 20;
+    if (h.len >= Math.hypot(r.cx - hx, r.cy - hy)) { h.phase = "pull"; SFX.clink(); }
+    return;
+  }
+  if (h.phase === "pull") { // reel in: Timmy is pulled up until his hands are at the ring
+    const tx = r.cx - P.w / 2, ty = r.cy + 2, dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy);
+    if (d <= 8) { P.x = tx; P.y = ty; h.phase = "hang"; return; }
+    const ox = P.x, oy = P.y;
+    moveX((dx / d) * 8); moveY((dy / d) * 8);
+    P.onGround = false;
+    if (Math.hypot(P.x - ox, P.y - oy) < 0.5 && ++h.stuck > 6) P.hook = null; // something is in the way: let go
+    return;
+  }
+  // hanging: jump lets go with a full jump, ↓ or the tool button drops you
+  P.walk = 0;
+  if (P.buffer > 0) {
+    P.hook = null; P.buffer = 0; P.vy = PHYS.jump; P.vx = ax * PHYS.walk; SFX.jump();
+  } else if (edges.down || edges.act) {
+    P.hook = null; P.vy = 1;
+  }
+}
+
 // ---------- doors ----------
 function useDoor(d) {
   const to = partner(d);
@@ -436,4 +693,5 @@ function stepFade() {
 
 // hooks filled in by main.js
 let onHud = () => {};
+let onToolFound = () => {};
 let finishLevel = () => {};
