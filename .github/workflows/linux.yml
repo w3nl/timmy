@@ -71,14 +71,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="linux-v$SNAP_VERSION"
-          # A published release with the snap is done. A draft (an earlier try that stopped between creating and
-          # publishing) is removed and made again; a draft can still be deleted, a published release may not be changed.
+          # A published release is never touched (without timmy.snap it gets a warning). Only a draft (an earlier try that
+          # stopped between creating and publishing) is removed and made again.
           if STATE=$(gh release view "$TAG" --json isDraft,assets --jq '"\(.isDraft) \([.assets[].name] | index("timmy.snap") != null)"' 2>/dev/null); then
-            if [ "$STATE" = "false true" ]; then
-              echo "::notice::The release $TAG already exists; raise GAME_VERSION for a new one."
+            if [ "${STATE%% *}" = "false" ]; then
+              if [ "$STATE" = "false true" ]; then echo "::notice::The release $TAG already exists; raise GAME_VERSION for a new one."
+              else echo "::warning::The published release $TAG has no timmy.snap; it is left as it is."; fi
               exit 0
             fi
-            echo "::warning::The release $TAG was left unfinished ($STATE); making it again."
+            echo "::warning::The release $TAG is an unfinished draft; making it again."
             gh release delete "$TAG" --yes --cleanup-tag
           fi
           gh release create "$TAG" timmy.snap --target "$GITHUB_SHA" --latest --title "Linux app $SNAP_VERSION" \

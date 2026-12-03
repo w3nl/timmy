@@ -137,13 +137,15 @@ jobs:
         run: |
           V="1.$GITHUB_RUN_NUMBER"; G=$(grep -oP 'GAME_VERSION = \K[0-9]+' js/settings.js)
           TAG="android-v$V"
-          # A published release with the .apk is done; a draft left by an earlier try is removed and made again.
+          # A published release is never touched (without timmy.apk it gets a warning). Only a draft (an earlier try that
+          # stopped between creating and publishing) is removed and made again.
           if STATE=$(gh release view "$TAG" --json isDraft,assets --jq '"\(.isDraft) \([.assets[].name] | index("timmy.apk") != null)"' 2>/dev/null); then
-            if [ "$STATE" = "false true" ]; then
-              echo "::notice::The release $TAG already exists."
+            if [ "${STATE%% *}" = "false" ]; then
+              if [ "$STATE" = "false true" ]; then echo "::notice::The release $TAG already exists."
+              else echo "::warning::The published release $TAG has no timmy.apk; it is left as it is."; fi
               exit 0
             fi
-            echo "::warning::The release $TAG was left unfinished ($STATE); making it again."
+            echo "::warning::The release $TAG is an unfinished draft; making it again."
             gh release delete "$TAG" --yes --cleanup-tag
           fi
           gh release create "$TAG" timmy.apk --target "$GITHUB_SHA" --latest=false --title "Android app $V (game v$G)" \
