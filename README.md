@@ -87,6 +87,17 @@ npm run check
 
 Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) en met het gereedschap dat Timmy dan heeft of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
 
+**Plattegronden** van alle kamers per level staan in [`docs/level-maps/`](docs/level-maps/). Ze zijn schaalbare SVG-afbeeldingen; geheime plekken en verborgen inhoud zijn er bewust op te zien. Maak ze opnieuw na wijzigingen aan de levels met:
+
+- [Level 1](docs/level-maps/level-1.svg)
+- [Level 2](docs/level-maps/level-2.svg)
+- [Level 3](docs/level-maps/level-3.svg)
+- [Level 4](docs/level-maps/level-4.svg)
+
+```bash
+npm run maps
+```
+
 ## Lessen uit TripScouts
 
 Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscouts). Het deelt geen code, maar wel deze lessen:
