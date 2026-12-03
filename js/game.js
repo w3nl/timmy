@@ -647,6 +647,9 @@ function chase(e, rangeX, rangeY) {
   return near ? dy : null;
 }
 
+// a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
+const blocksCreature = (c) => isSolid(c) || c === "?";
+
 // walkers turn at walls, edges and spikes (or wait there while they chase you)
 function stepWalker(e) {
   chase(e, 6 * TS, 1.6 * TS);
@@ -659,7 +662,7 @@ function stepWalker(e) {
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
-  if (isSolid(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
 }
 
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
@@ -669,10 +672,10 @@ function stepBat(e) {
     const away = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1;
     e.vx = away * 2.4;
     const ny = e.y0 - 0.8, col = Math.floor((e.x + e.w / 2) / TS);
-    if (!isSolid(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
+    if (!blocksCreature(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
     e.x += e.vx;
     const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-    if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
+    if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
     e.y = e.y0 + Math.sin(e.t) * 6;
     if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
     return;
@@ -682,11 +685,11 @@ function stepBat(e) {
   if (dy !== null && Math.abs(dy) > 4) {
     const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor((e.x + e.w / 2) / TS);
     const edgeY = dy > 0 ? ny + e.h + 14 : ny - 14;
-    if (!isSolid(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
+    if (!blocksCreature(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
   }
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-  if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 

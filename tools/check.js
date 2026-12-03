@@ -64,6 +64,14 @@ function checkLevel(lv, li) {
     }));
   }
   function err(m) { console.log(`  ✗ level ${li + 1}: ${m}`); errors++; }
+  // a secret is a fake wall (or ceiling), never a fake floor: Timmy should not suddenly drop through the ground.
+  // So the cell above a ? may not be open air you can walk in.
+  for (const [id, g] of Object.entries(rooms)) g.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== "?" || y === 0) return;
+    const up = g[y - 1][x];
+    const hollowThing = "oH%".includes(up) && [[1, 0], [-1, 0], [0, -1]].some(([p, q]) => (g[y - 1 + q] || [])[x + p] === "_");
+    if (!("#T?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
+  }));
   if (!start) err("no start @");
   if (start && start.room !== lv.start) err(`start @ is in room "${start.room}", not in "${lv.start}"`);
   if (!exits.length) err("no exit X");
