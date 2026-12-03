@@ -18,6 +18,7 @@
 //   i  a lamp, off (I: already on)   s  a light switch: ↑ turns on every lamp in the room
 //   k  a lever: ↑ opens every gate Z in the level, in any room   Z  a gate of iron bars (solid until the lever)
 //   ?  a secret: a fake wall that looks solid (never a fake floor)   _  the hollow behind it (drawn as ground until found)   H  a heart
+//   !  a falling icicle: it hangs under the rock above it; walk underneath and it shakes, then falls (a heart less if it hits)
 //   ~  ice: a solid block you can stand on, but slippery (you slide on a bit, and turning takes a moment)
 // Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light)
 //
@@ -512,7 +513,7 @@ const LEVELS = [
         "#                                                oooo                         BB                       oo                                                                  #",
         "#                                oo            #######             w   1      BB  oo     o o                                oooo                                           #",
         "#                               ====           #######           ######################            o   ~~   o              ======                       oo                 #",
-        "#              o                                              o  ######################  ~~~  oo                                                                c     2    #",
+        "#              o                  !                 !         o  ######################  ~~~  oo                                                                c     2    #",
         "#             o o           o o                  o           ##########################           ~~~      ###                                     o   #####################",
         "#         oo               ====                           o  ##########################       ##                       o             o         #############################",
         "#            #####                                  o    ##############################                        ~~                              ?____########################",
@@ -573,7 +574,7 @@ const LEVELS = [
         "#  2    n                                                                   o   Y  oo  3   #",
         "#############                                                         ####|#################",
         "#############                                 v                       ####|#################",
-        "#                                                                         |                #",
+        "#                                                                         |           !    #",
         "#              o o                                                        |                #",
         "#             ~~~~~                  ooooooo                              |                #",
         "#                                    =======                              |                #",
@@ -583,7 +584,7 @@ const LEVELS = [
         "#                                              ~~~                        |                #",
         "#                             o     o   j  o                              |                #",
         "#                       o          ##########                             |                #",
-        "#              ~~~~~         ~~~                                          | ooo            #",
+        "#              ~~~~~         ~~~        !                                 | ooo            #",
         "#                      ~~~                                                |=====           #",
         "#                                                                         |                #",
         "#      o o o                                                              |                #",
@@ -621,13 +622,13 @@ const LEVELS = [
         "#                      #",
         "#          g oo        #",
         "#          ######      #",
-        "#     v                #",
+        "#     v     !          #",
         "#                    o #",
         "#                 ~~~~~#",
         "#                      #",
         "#             c        #",
         "#            #####     #",
-        "#                      #",
+        "#              !       #",
         "#                      #",
         "#      =====           #",
         "#                      #",
@@ -642,7 +643,7 @@ const LEVELS = [
         "#       v              #",
         "#                   ooo#",
         "#                  #####",
-        "#                      #",
+        "#                    ! #",
         "#                      #",
         "#             =====    #",
         "#        oo            #",
@@ -666,8 +667,8 @@ const LEVELS = [
         "#                                                                                ######                                                                ####                    #",
         "#                                                           v                    ?___##                                       v                        ####                    #",
         "#                                                                        o o o   ?ooH##                                                                ####                    #",
-        "#                                                                       ###############                                                                 GG              o  X   #",
-        "#                                                                                                                       oo      ooo                     GG            ##########",
+        "#                                                                       ###############                                                                !GG              o  X   #",
+        "#                                                                                  !                                    oo      ooo                     GG            ##########",
         "#                                                                                                                   oo                                  GG         o  ##########",
         "#                                                                                                                                              ooo      GG       ###############",
         "#                                                                                                                       ^^  w   ^^^    w             o  GG   oo  ###############",

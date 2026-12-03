@@ -10,7 +10,7 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
 - **Het donker:** in de donkere mijn (level 3) zie je alleen wat verlicht is. Met de **zaklamp** schijn je vooruit (↑ ↓ om te richten): in het licht verschijnen verborgen edelstenen en een verborgen deur, en vliegen vleermuizen weg. Lichtschakelaars zetten de lampen in een kamer aan, en een hendel opent een hek in een andere kamer.
-- **Sneeuw en ijs:** in de ijzige toppen (level 4) sneeuwt het. Op blauw **ijs** is het glad: Timmy glijdt nog even door als je loslaat, en omdraaien gaat langzaam. Met een berghut, een ijsgrot, een bevroren waterval en een lange bergkam naar de top.
+- **Sneeuw en ijs:** in de ijzige toppen (level 4) sneeuwt het. Op blauw **ijs** is het glad: Timmy glijdt nog even door als je loslaat, en omdraaien gaat langzaam. En net als in TripScouts kunnen **ijspegels** vallen: sta je eronder, dan trillen ze even en vallen dan (een hartje minder als je blijft staan). Met een berghut, een ijsgrot, een bevroren waterval en een lange bergkam naar de top.
 - **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur, met extra edelstenen of een hartje. Let op een klein scheurtje! De wereldkaart toont per level je beste score, zoals `🚩 Gehaald · 💎 29/36 · ✨ 1/3`.
 - **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
@@ -67,6 +67,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `?` / `_` / `H` | een geheime plek (een nepmuur waar je in loopt, nooit een nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 | `~` | ijs: vast, maar glad (je glijdt door en draait langzaam om) |
+| `!` | een vallende ijspegel: hangt onder het blok erboven, trilt als je eronder komt en valt dan |
 
 Thema's: `forest`, `castle` en `snow` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon`, `hall` en `ice` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, dennetjes, sneeuwpoppen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
 

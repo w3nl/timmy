@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: []
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: []
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -88,6 +88,7 @@ function buildRoom(id, def) {
     else if (c === "i" || c === "I") room.lamps.push({ x, y, on: c === "I", always: c === "I" });
     else if (c === "s" || c === "k") room.switches.push({ kind: c, x, y, on: false });
     else if (c === "H") room.hearts.push({ x, y, taken: false });
+    else if (c === "!") room.icicles.push({ x: (x + 0.5) * TS, y: y * TS - 2, top: y * TS - 2, len: 22 + ((x * 7 + y * 3) % 9), state: "hang", t: 0, vy: 0 });
     else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
@@ -622,6 +623,7 @@ function stepWorld() {
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
+  stepIcicles(box);
   stepFriends(box);
 
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
@@ -645,6 +647,37 @@ function chase(e, rangeX, rangeY) {
     e.vx = Math.abs(dx) < 4 ? 0 : Math.sign(dx) * e.spd * 1.4;
   } else if (e.chase) { e.chase = false; e.vx = (Math.sign(e.vx) || (Math.random() < 0.5 ? -1 : 1)) * e.spd; }
   return near ? dy : null;
+}
+
+// Falling icicles (! in the map, like in TripScouts): an icicle hangs under the rock. Walk underneath it and it
+// shakes for a moment (ICICLE.warn steps, with a crack), then falls. It costs a heart when it hits you (and pushes
+// you away, like a creature) and shatters on the ground, a plank or you. Gone is gone: it does not grow back.
+const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
+function stepIcicles(box) {
+  for (const ic of R.icicles) {
+    if (ic.state === "hang") {
+      const under = box.x < ic.x + ICICLE.reach && box.x + box.w > ic.x - ICICLE.reach && box.y + box.h > ic.top &&
+        clearLine(ic.x, ic.top + ic.len, box.x + box.w / 2, box.y + 6);
+      if (under) { ic.state = "shake"; ic.t = ICICLE.warn; SFX.crack(); }
+    } else if (ic.state === "shake") {
+      if (--ic.t <= 0) { ic.state = "fall"; ic.vy = 1; }
+    } else if (ic.state === "fall") {
+      ic.y += ic.vy;
+      ic.vy = Math.min(ICICLE.maxFall, ic.vy + ICICLE.grav);
+      const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
+      if (overlap(box, { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 })) {
+        shatter(ic);
+        if (P.inv <= 0) pop(T("Ouch, an icicle!", "Au, een ijspegel!"), P.x + P.w / 2, P.y - 12, "#bfe6ff");
+        hurt(ic.x);
+      } else if (isSolid(cell(tipX, tipY)) || isLedge(tipX, tipY) || ic.y > R.h * TS) shatter(ic);
+    }
+  }
+  if (R.icicles.some((ic) => ic.state === "gone")) R.icicles = R.icicles.filter((ic) => ic.state !== "gone");
+}
+function shatter(ic) {
+  ic.state = "gone"; SFX.shatter();
+  const by = Math.min(ic.y + ic.len, Math.floor((ic.y + ic.len) / TS) * TS);
+  for (let i = 0; i < 9; i++) parts.push({ x: ic.x + (Math.random() - 0.5) * 10, y: by - 2, vx: (Math.random() - 0.5) * 4, vy: -1.5 - Math.random() * 2.5, t: 22, col: i % 3 ? "#d4f0ff" : "#ffffff" });
 }
 
 // a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away

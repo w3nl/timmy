@@ -949,6 +949,18 @@ function drawSky(room, cx, cy, t) {
   });
 }
 
+// a falling icicle (! in the map): a long sharp spike of ice; it shakes with a crack before it falls
+function drawIcicle(ic, t) {
+  const x = Math.round(ic.x + (ic.state === "shake" ? Math.sin(t * 1.9) * 1.5 : 0)), y = Math.round(ic.y), len = ic.len, w = 6;
+  g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.lineTo(x + 2, y + len * 0.6); g.lineTo(x, y + len); g.lineTo(x - 2, y + len * 0.6); g.closePath();
+  g.lineJoin = "round"; g.strokeStyle = OL; g.lineWidth = 2; g.stroke();
+  g.fillStyle = "#9fd6f4"; g.fill();
+  g.fillStyle = "#e6f7ff"; g.beginPath(); g.moveTo(x - w + 2, y + 1); g.lineTo(x - 1, y + 1); g.lineTo(x - 1, y + len * 0.75); g.closePath(); g.fill();
+  g.fillStyle = "#ffffff"; g.fillRect(x - 3, y + 3, 1, Math.round(len * 0.35));
+  if (ic.state === "hang") { g.fillStyle = "#f4f9ff"; g.fillRect(x - w - 1, y - 2, w * 2 + 2, 3); } // a little snow where it hangs
+  if (ic.state === "shake") { g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y + 4); g.lineTo(x - 1, y + 7); g.lineTo(x - 3, y + 10); g.stroke(); }
+}
+
 // ---------- animated things in the room ----------
 function drawAnim(a, t) {
   if (a.k === "torch" || a.k === "candle" || a.k === "lantern") {
@@ -1602,6 +1614,7 @@ function render(alpha) {
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
   for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
+  for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
   const near = mode === "play" ? doorHere() : null;
   for (const d of R.doors) if (!d.hidden || d.seen) drawDoor(d, t, near === d);
   for (const l of R.lamps) if (inView(l.x * TS, l.y * TS)) drawLamp(l, t);
