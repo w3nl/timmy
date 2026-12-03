@@ -342,7 +342,8 @@ function moveY(dy) {
     }
     // a raft or a lift: land on it from above (it may have moved up to meet you), like a plank
     if (P.drop <= 0) for (const m of R.movers) {
-      if (P.x + P.w - 2 > m.x && P.x + 2 < m.x + m.w && P.vy >= 0 && prevFeet <= Math.max(m.y, m.y - m.dy) + 6 && P.y + P.h >= m.y) {
+      const head = Math.floor((m.y - P.h) / TS), headroom = [...Array(r - l + 1)].every((_, i) => !isSolid(cell(l + i, head)));
+      if (headroom && P.x + P.w - 2 > m.x && P.x + 2 < m.x + m.w && P.vy >= 0 && prevFeet <= Math.max(m.y, m.y - m.dy) + 6 && P.y + P.h >= m.y) {
         P.y = m.y - P.h; P.vy = 0; P.onGround = true; P.ride = m;
         return;
       }
@@ -439,6 +440,7 @@ function step() {
 function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
 function stepClimb(ax) {
+  P.ride = null; // on a ladder he no longer rides a raft or a lift
   const cx = centreCol();
   P.x += ((cx + 0.5) * TS - P.w / 2 - P.x) * 0.3;
   if (P.buffer > 0) { // jump off the ladder
@@ -748,8 +750,10 @@ function stepMovers() {
   const m = P.ride;
   if (m && P.onGround && !P.climb && !P.hook) {
     if (m.dx) moveX(m.dx);
-    P.y = m.y - P.h;
-    if (P.x + P.w - 2 <= m.x || P.x + 2 >= m.x + m.w) P.ride = null; // pushed off by a wall
+    const dy = m.y - P.h - P.y;
+    if (dy < 0) moveY(dy); else P.y += dy; // going up, a ceiling over his head stops him
+    if (P.y + P.h > m.y + 0.5) P.ride = null; // the lift went on without him: he drops off
+    else if (P.x + P.w - 2 <= m.x || P.x + 2 >= m.x + m.w) P.ride = null; // pushed off by a wall
   }
 }
 // deep water: the feet more than a third of a tile into a : cell

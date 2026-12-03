@@ -197,6 +197,37 @@ test("a lift carries Timmy up, and he can step off at the top", async ({ page })
   expect(r.ledge).toBe(true);
 });
 
+test("a lift never carries Timmy into a ceiling: he drops off instead", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena([
+      "#          #", "#          #", "#   ;      #", "#   ;      #", "#   ;#######", "#   ;      #",
+      "#   ;      #", "#   ;      #", "# @ ;      #", "####>>######"
+    ]);
+    run(30, () => { held.right = P.x < 4.6 * TS; });
+    held.right = false;
+    let top = P.y;
+    for (let i = 0; i < 300; i++) { step(); top = Math.min(top, P.y); }
+    return { under: top >= 5 * TS - 0.01, rode: !P.ride };
+  });
+  expect(r).toEqual({ under: true, rode: true });
+});
+
+test("climbing a ladder from a raft leaves the raft behind", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena([
+      "#            #", "#            #", "#     |      #", "#     |      #", "#     |      #", "#  @  |      #",
+      "# >>,,,,,,,, #", "##############"
+    ]);
+    for (let i = 0; i < 400 && !P.climb; i++) { held.up = P.x > 5.6 * TS; step(); }
+    const climbed = P.climb;
+    run(120, () => { held.up = true; });
+    held.up = false;
+    run(60);
+    return { climbed, ride: P.ride, high: P.y + P.h <= 3 * TS };
+  });
+  expect(r).toEqual({ climbed: true, ride: null, high: true });
+});
+
 test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");

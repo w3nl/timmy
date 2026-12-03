@@ -45,7 +45,7 @@ function parse(room) {
     for (let r = t; r <= u; r++) for (let i = x; i <= x1; i++) planks.push([i, r]);
   }));
   for (const row of g) row.forEach((c, x) => { if (c === "," || c === ";" || c === ">") row[x] = " "; });
-  for (const [x, y] of planks) g[y][x] = "=";
+  for (const [x, y] of planks) if (g[y][x] === " ") g[y][x] = "="; // never over a key, a door or a lock in its way
   return g;
 }
 
