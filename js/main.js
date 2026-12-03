@@ -189,10 +189,12 @@ function menuKey(e) {
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
   else if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) menuBack(); } // holding Escape does not flip pause on and off
 }
-// The Back button of the Android app: one step back. On the title screen it returns false, and the app closes.
+// The Back button of the Android app: one step back (the map goes to the title screen, like Escape). On the title
+// screen it returns false, and the app closes.
 window.appBack = () => {
   if (mode === "title") return false;
   if (mode === "play") pause();
+  else if (mode === "map") toTitle(); // like Escape or B on the map
   else if (mode === "wheel") closeWheel(false);
   else if (mode !== "fade") menuBack();
   return true;
