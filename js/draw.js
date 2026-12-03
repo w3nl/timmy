@@ -65,7 +65,7 @@ function roomCache(room) {
   // a secret (?) looks like solid ground until it is found
   const secretAt = new Map();
   for (const sc of room.secrets || []) for (const [sx, sy] of sc.cells) secretAt.set(`${sx},${sy}`, sc);
-  const fake = (cx, cy) => at(cx, cy) === "?" && !(secretAt.get(`${cx},${cy}`) || {}).found;
+  const fake = (cx, cy) => { const sc = secretAt.get(`${cx},${cy}`); return !!sc && !sc.found; }; // every cell of a secret not yet found
   const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T" || fake(cx, cy); };
   const solid = (cx, cy) => fake(cx, cy) || (at(cx, cy) !== "*" && at(cx, cy) !== "Z" && isSolid(at(cx, cy))); // spring mushrooms and gates are drawn per tile
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
@@ -83,11 +83,11 @@ function roomCache(room) {
   // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
   // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
   const lock = (c) => "RGBY".includes(c) && c !== " ";
-  const blocky = (c, cx, cy) => c === "#" || c === "T" || lock(c) || (c === "?" && fake(cx, cy));
+  const blocky = (c, cx, cy) => c === "#" || c === "T" || lock(c) || fake(cx, cy);
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
-      const t2 = t === "?" ? "#" : t;
+      const t2 = fake(cx, cy) ? "#" : t;
       const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1) && at(cx, cy - 1) !== "*";
       if (!blocky(at(cx + 1, cy), cx + 1, cy) && at(cx + 1, cy) !== "*") sideFace(x, th, t2, px, py, upOpen, !blocky(at(cx, cy + 1), cx, cy + 1));
       if (upOpen && cy > 0) topFace(x, th, t2, px, py, cx, cy, !blocky(at(cx - 1, cy), cx - 1, cy), !blocky(at(cx + 1, cy), cx + 1, cy));
@@ -97,7 +97,12 @@ function roomCache(room) {
   // 4. tiles
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
-    if (t === "#") solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
+    const sc = secretAt.get(`${cx},${cy}`);
+    if (sc && t !== "?") { // the hollow behind a secret (also where a gem lies): solid ground until found, then a dark little cave
+      if (!sc.found) solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
+      else { x.fillStyle = th.dark; x.fillRect(px, py, TS, TS); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(px, py, TS, TS); }
+    }
+    else if (t === "#") solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "?") {
       if (fake(cx, cy)) { // looks just like the ground around it, with only a tiny crack as a hint
         solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
@@ -119,8 +124,8 @@ function roomCache(room) {
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     if (!hard(cx, cy)) continue;
     const up = at(cx, cy - 1);
-    if (up === " " && !busy.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at);
-    if (at(cx, cy + 1) === " " && cy + 1 < room.h) hangDecor(x, th, cx, cy);
+    if (up === " " && !busy.has(`${cx},${cy - 1}`) && !secretAt.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at); // nothing grows in a secret hollow
+    if (at(cx, cy + 1) === " " && cy + 1 < room.h && !secretAt.has(`${cx},${cy + 1}`)) hangDecor(x, th, cx, cy);
   }
   room.cache = c; room.dirty = false;
   return c;
@@ -1437,9 +1442,9 @@ function render(alpha) {
   for (const l of R.lamps) if (inView(l.x * TS, l.y * TS)) drawLamp(l, t);
   const nearSw = mode === "play" && P.onGround ? switchHere() : null;
   for (const sw of R.switches) if (inView(sw.x * TS, sw.y * TS)) drawSwitch(sw, t, nearSw === sw);
-  for (const h of R.hearts) if (!h.taken) drawHeart(h, t);
+  for (const h of R.hearts) if (!h.taken && (!h.secret || h.secret.found)) drawHeart(h, t);
   for (const e of R.exits) drawExit(e, t, near === "exit");
-  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
+  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
   for (const it of R.items) if (!it.taken) {
     const kx = (it.x + 0.5) * TS, ky = (it.y + 0.5) * TS;
     g.globalCompositeOperation = "lighter";

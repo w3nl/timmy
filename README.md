@@ -54,7 +54,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `%` | een verborgen edelsteen (alleen zichtbaar in het licht van de zaklamp) |
 | `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
 | `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer) |
-| `?` / `H` | een geheime plek (nepmuur of nepvloer) / een hartje |
+| `?` / `_` / `H` | een geheime plek (nepmuur of nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 
 Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.

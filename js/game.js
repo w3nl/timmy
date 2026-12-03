@@ -88,7 +88,7 @@ function buildRoom(id, def) {
     else if (c === "i" || c === "I") room.lamps.push({ x, y, on: c === "I", always: c === "I" });
     else if (c === "s" || c === "k") room.switches.push({ kind: c, x, y, on: false });
     else if (c === "H") room.hearts.push({ x, y, taken: false });
-    else if (c === "?" || c === "Z") keep = true;
+    else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
@@ -107,19 +107,24 @@ function buildRoom(id, def) {
   }));
   // doors you only see (and can use) once the flashlight has found them
   for (const d of room.doors) if ((def.hiddenDoors || []).includes(d.n)) { d.hidden = true; d.seen = false; }
-  // secrets: groups of ? cells next to each other
-  const done = new Set();
+  // secrets: a fake wall or floor (?) with the hollow behind it (_), cells next to each other. Until it is found,
+  // the hollow is drawn as solid ground and what lies in it (gems, a heart) is hidden too.
+  // (a cell where a gem or heart lay, next to the hollow, belongs to it too: the hollow is closed all round)
+  const done = new Set(), nextToHollow = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (grid[y + b] || [])[x + a] === "_");
+  const inSecret = (x, y) => { const c = (grid[y] || [])[x]; return c === "?" || c === "_" || (c === " " && nextToHollow(x, y)); };
   grid.forEach((row, y) => row.forEach((c, x) => {
-    if (c !== "?" || done.has(`${x},${y}`)) return;
+    if ((c !== "?" && c !== "_") || done.has(`${x},${y}`)) return;
     const cells = [], todo = [[x, y]];
     while (todo.length) {
       const [cx, cy] = todo.pop(), k = `${cx},${cy}`;
-      if (done.has(k) || !grid[cy] || grid[cy][cx] !== "?") continue;
+      if (done.has(k) || !inSecret(cx, cy)) continue;
       done.add(k); cells.push([cx, cy]);
       todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
     room.secrets.push({ cells, found: false });
   }));
+  const secretOf = (x, y) => room.secrets.find((sc) => sc.cells.some(([a, b]) => a === x && b === y));
+  for (const thing of [...room.gems, ...room.hearts]) { const sc = secretOf(thing.x, thing.y); if (sc) thing.secret = sc; }
   // little birds sit on the grass in the forest, here and there
   if (def.theme === "forest") {
     grid.forEach((row, y) => row.forEach((c, x) => {
@@ -570,12 +575,12 @@ function stepWorld() {
     sc.found = true; R.dirty = true; G.secrets++; SFX.secret();
     pop(T("A secret place! ✨", "Een geheime plek! ✨"), P.x + P.w / 2, P.y - 12, "#ffe08a", true);
   }
-  for (const h of R.hearts) if (!h.taken && overlap(box, { x: h.x * TS + 6, y: h.y * TS + 6, w: 20, h: 20 })) {
+  for (const h of R.hearts) if (!h.taken && (!h.secret || h.secret.found) && overlap(box, { x: h.x * TS + 6, y: h.y * TS + 6, w: 20, h: 20 })) {
     h.taken = true; P.hearts = Math.min(3, P.hearts + 1); SFX.key(); burst((h.x + 0.5) * TS, (h.y + 0.5) * TS, "#ff6a8a", 14);
     pop("❤", (h.x + 0.5) * TS, h.y * TS - 6, "#ff6a8a"); onHud();
   }
 
-  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && overlap(box, { x: gm.x * TS + 8, y: gm.y * TS + 6, w: 16, h: 20 })) {
+  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && overlap(box, { x: gm.x * TS + 8, y: gm.y * TS + 6, w: 16, h: 20 })) {
     gm.taken = true; G.gems++; SFX.gem(); burst((gm.x + 0.5) * TS, (gm.y + 0.5) * TS, "#9ff3ff", 6); onHud();
   }
   for (const it of R.items) if (!it.taken && overlap(box, { x: it.x * TS + 4, y: it.y * TS + 4, w: 24, h: 24 })) {

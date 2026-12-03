@@ -175,10 +175,10 @@ function levelTotals(i) {
     const g = room.map.map((r) => r.split("")), seen = new Set();
     g.forEach((row, y) => row.forEach((c, x) => {
       if (c === "o" || c === "%") gems++;
-      if (c !== "?" || seen.has(`${x},${y}`)) return;
+      if ((c !== "?" && c !== "_") || seen.has(`${x},${y}`)) return;
       secrets++;
       const todo = [[x, y]];
-      while (todo.length) { const [a, b] = todo.pop(); if (seen.has(`${a},${b}`) || !g[b] || g[b][a] !== "?") continue; seen.add(`${a},${b}`); todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+      while (todo.length) { const [a, b] = todo.pop(); if (seen.has(`${a},${b}`) || !g[b] || !(g[b][a] === "?" || g[b][a] === "_" || ("oH%".includes(g[b][a]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => (g[b + q] || [])[a + p] === "_")))) continue; seen.add(`${a},${b}`); todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
     }));
   }
   return (TOTALS[i] = { gems, secrets });
