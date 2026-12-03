@@ -4259,7 +4259,7 @@
 <text x="28" y="2122" font-size="14">3: De ijsgrot ↔ De bevroren waterval</text>
 <text x="28" y="2144" font-size="14">4: De bevroren waterval ↔ De bergkam</text>
 <text x="28" y="2196" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2222" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   ~ ijs</text>
+<text x="28" y="2222" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   ~ ijs</text>
 <text x="28" y="2242" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
 <text x="28" y="2262" font-size="13">w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
 <text x="28" y="2282" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek</text>

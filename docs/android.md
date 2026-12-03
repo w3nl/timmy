@@ -72,7 +72,7 @@ On a Mac use `base64 -i timmy.jks | gh secret set …`. To use an existing key w
 ## Google Play
 
 1. Follow the copy, category, artwork and policy checklist in [`store-listings.md`](store-listings.md): name "Timmy", default language English (United Kingdom) with Dutch as a translation, **Game → Adventure**, **free**.
-2. Fill in the required questions truthfully. Progress is stored locally; the game has no account, ads, analytics or in-app purchases. Review target-audience and privacy-policy requirements in Play Console before a public release.
+2. Fill in the required questions truthfully. Progress is stored locally; the game has no account, ads, analytics or in-app purchases. Set the privacy-policy URL to `https://w3nl.github.io/timmy/privacy.html`, then review the current target-audience and data-safety requirements in Play Console before a public release.
 3. **Testing → Internal testing → Create new release:** upload `timmy.aab` from the artifact `timmy-google-play` (unpack the 7z with your password). Play App Signing is on by default: Google keeps the real signing key, you upload with your upload key.
 4. A new version: upload the new `.aab` in a new release. The version code goes up by itself (the GitHub build number).
 

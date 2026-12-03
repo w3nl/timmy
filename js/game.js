@@ -17,7 +17,7 @@ const LOCK_NEED = {
 // Physics (the TripScouts feel): you jump just over 3 tiles up and about 4 across.
 // Walking is a bit slower than in TripScouts: the view shows fewer, bigger tiles, so the same speed looks hasty.
 // A belly slide (walking + ↓) shoots you ahead for a moment and knocks creatures over.
-const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, glide: 1.5, maxFall: 12, coyote: 7, buffer: 8 };
+const PHYS = { grav: 0.55, gravCut: 1.1, jump: -11.6, walk: 3.3, run: 4.8, slide: 5.4, glide: 1.5, updraft: -2.8, maxFall: 12, coyote: 7, buffer: 8 };
 
 // Input, filled by main.js: held keys and one-shot presses (edges) for the next step.
 const held = { left: false, right: false, up: false, down: false, jump: false, run: false, act: false };
@@ -26,7 +26,7 @@ const edges = { jump: false, up: false, down: false, act: false };
 // ---------- tools ----------
 // Timmy finds tools in the levels (map letters u and h) and keeps them for good (save.tools in main.js).
 // One tool is in his hand at a time (`tool`), chosen with the tool wheel; the tool button (C/E, Y, 🧰) uses it.
-//  - umbrella: hold jump (or the tool button) while falling and Timmy floats down slowly (PHYS.glide).
+//  - umbrella: hold jump (or the tool button) while falling to float down; in rising air currents, it lifts Timmy.
 //  - hook: aim at a ring (+ in the map) within HOOK_RANGE tiles, the rope flies there, Timmy is pulled up and
 //    hangs from it; jump to let go with a full jump, ↓ or the tool button to drop.
 const TOOLS = {
@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: []
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: []
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -91,6 +91,11 @@ function buildRoom(id, def) {
     else if (c === "!") { // it hangs right against what is above it: the underside of a block, or of a (thinner) plank
       const top = grid[y - 1] && grid[y - 1][x] === "=" ? (y - 1) * TS + 9 : y * TS - 1;
       room.icicles.push({ x: (x + 0.5) * TS, y: top, top, len: 22 + ((x * 7 + y * 3) % 9), state: "hang", t: 0, vy: 0 });
+    }
+    else if (c === "W") {
+      let top = y;
+      while (top > 0 && !isSolid(grid[top - 1][x])) top--;
+      room.updrafts.push({ x, y, top });
     }
     else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
@@ -441,6 +446,11 @@ function onIce() {
   return cell(l, row) === "~" || cell(r, row) === "~";
 }
 
+function updraftAtPlayer() {
+  const x = Math.floor((P.x + P.w / 2) / TS), y = Math.floor((P.y + P.h / 2) / TS);
+  return R.updrafts.some((updraft) => x === updraft.x && y >= updraft.top && y <= updraft.y);
+}
+
 function stepWalk(ax) {
   const ice = onIce();
   if (P.onGround) {
@@ -465,10 +475,12 @@ function stepWalk(ax) {
   }
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
-  // the umbrella: hold jump (or the tool button) while falling and you float down
+  // The umbrella floats down normally, but an open umbrella catches a marked rising-air current.
   const glide = tool === "umbrella" && !P.onGround && P.vy > 0 && (held.jump || held.act) && !P.slide;
   if (glide) { P.vy = Math.min(P.vy, PHYS.glide); if (!P.glide) SFX.umbrella(); }
-  P.glide = glide;
+  const updraft = tool === "umbrella" && (held.jump || held.act) && !P.slide && updraftAtPlayer();
+  if (updraft) { P.vy = Math.min(P.vy, PHYS.updraft); if (!P.glide) SFX.umbrella(); }
+  P.glide = glide || updraft;
   P.coyote = P.onGround ? PHYS.coyote : P.coyote - 1;
   // ↓ while walking: a belly slide; ↓ standing still on a plank: drop through it
   if (edges.down && P.onGround && !P.slide) {
