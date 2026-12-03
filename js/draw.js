@@ -966,6 +966,29 @@ function drawIcicle(ic, t) {
   if (ic.state === "shake") { g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y + 4); g.lineTo(x - 1, y + 7); g.lineTo(x - 3, y + 10); g.stroke(); }
 }
 
+function drawUpdraft(updraft, t) {
+  const x = updraft.x * TS, top = updraft.top * TS, bottom = (updraft.y + 1) * TS;
+  const height = bottom - top, cx = x + TS / 2;
+  g.save();
+  g.globalAlpha = 0.24;
+  g.fillStyle = "#83e6d3";
+  g.fillRect(x + 8, top, TS - 16, height);
+  g.globalAlpha = 0.8;
+  g.strokeStyle = "#d5fff3";
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 0; i < Math.ceil(height / (TS * 2)); i++) {
+    const y = bottom - ((t * 1.2 + i * TS * 2) % (height + TS));
+    if (y < top + 8 || y > bottom - 5) continue;
+    const sway = Math.sin(t / 10 + i) * 4;
+    g.moveTo(cx + sway - 4, y + 4);
+    g.lineTo(cx + sway, y);
+    g.lineTo(cx + sway + 4, y + 4);
+  }
+  g.stroke();
+  g.restore();
+}
+
 // ---------- animated things in the room ----------
 function drawAnim(a, t) {
   if (a.k === "torch" || a.k === "candle" || a.k === "lantern") {
@@ -1636,6 +1659,8 @@ function render(alpha) {
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
   for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
+  for (const updraft of R.updrafts || []) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
+      updraft.y * TS > cy - 80 && updraft.top * TS < cy + vh + 80) drawUpdraft(updraft, t);
   for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
   const near = mode === "play" ? doorHere() : null;
   for (const d of R.doors) if (!d.hidden || d.seen) drawDoor(d, t, near === d);

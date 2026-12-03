@@ -13,7 +13,7 @@ const ROOMS_TOP = 100;
 const ROOM_HEADER = 38;
 const ROOM_GAP = 28;
 const LEGEND = [
-  "# muur/grond   T boomstam   = plank   | ladder   ^ stekels   ~ ijs",
+  "# muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   ~ ijs",
   "o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang",
   "w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje",
   "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek"
@@ -24,6 +24,7 @@ const COLORS = {
   "=": "#b88a4e",
   "|": "#9a7046",
   "^": "#df6276",
+  W: "#83e6d3",
   "~": "#79c4e7",
   o: "#66d9e8",
   r: "#e35d65",
@@ -59,7 +60,7 @@ const COLORS = {
   "!": "#bce4f2"
 };
 const NO_LABEL = new Set(["#"]);
-const LIGHT_TEXT = new Set(["T", "|", "R", "G", "B", "Y", "w", "v", "a", "?", "_", "i", "Z"]);
+const LIGHT_TEXT = new Set(["T", "|", "R", "G", "B", "Y", "w", "v", "a", "?", "_", "i", "Z", "W"]);
 const GRID_ID = "room-grid";
 
 function esc(value) {

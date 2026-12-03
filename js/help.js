@@ -57,7 +57,7 @@ function buildHelp() {
     [chip("❚❚"), T("Pause.", "Pauze.")]
   ])}</section>`;
   const tools = `<section data-dev="tools"><h3>🧰 ${T("Tools", "Gereedschap")}</h3>${helpRows([
-    ["☂️", T("Umbrella: hold jump in the air and Timmy floats down slowly, much further across.", "Paraplu: houd springen vast in de lucht en Timmy zweeft langzaam omlaag, veel verder.")],
+    ["☂️", T("Umbrella: hold jump in the air to float down. In rising air, hold jump to ride the current up.", "Paraplu: houd springen vast in de lucht om omlaag te zweven. In opstijgende lucht houd je springen vast om met de stroom omhoog te gaan.")],
     ["🪝", T("Grappling hook: aim at a ring (a dashed circle shows it) and use your tool. Timmy hangs from it: jump to let go, ↓ to drop. On the ground it can also catch a creature in front of you.", "Grijphaak: richt op een ring (een gestippelde cirkel laat zien welke) en gebruik je gereedschap. Timmy hangt eraan: springen laat los, ↓ laat je vallen. Op de grond vangt hij ook een dier voor je.")],
     ["🔦", T("Flashlight: in a dark room it lights the way ahead; hold ↑ or ↓ to aim it up or down. In its light hidden gems and doors show up, and bats fly off.", "Zaklamp: in een donkere kamer schijnt hij vooruit; houd ↑ of ↓ vast om omhoog of omlaag te schijnen. In zijn licht zie je verborgen edelstenen en deuren, en vliegen vleermuizen weg.")],
     ["💡 🕹️", T("Stand at a light switch and press ↑ to light the lamps in that room. A lever (↑) opens a gate, sometimes in another room.", "Sta bij een lichtschakelaar en druk ↑ om de lampen in die kamer aan te doen. Een hendel (↑) opent een hek, soms in een andere kamer.")],

@@ -5,9 +5,9 @@ name: Build the Chrome extension
 on:
   push:
     branches: [main]
-    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
+    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
   pull_request:
-    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
+    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
   workflow_dispatch:
 
 permissions:
