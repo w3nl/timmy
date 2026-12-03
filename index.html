@@ -52,6 +52,7 @@
     <div class="row"><button type="button" class="big" id="playBtn"></button></div>
     <div class="row">
       <button type="button" class="small" id="helpBtn"></button>
+      <button type="button" class="small" id="saveBtn"></button>
       <button type="button" class="small" id="settingsBtn"></button>
     </div>
     <p class="credits"><a href="https://github.com/w3nl/timmy" target="_blank" rel="noopener noreferrer" id="srcLink"></a> · <a href="https://github.com/w3nl/timmy/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" id="licLink"></a></p>
@@ -64,6 +65,33 @@
     <div id="settingsBody"></div>
     <div class="row"><button type="button" id="settingsBack"></button></div>
     <p class="credits" id="settingsVer"></p>
+  </div>
+</div>
+
+<div id="save" class="screen" hidden>
+  <div class="panel settings">
+    <h2 id="saveTitle"></h2>
+    <section>
+      <h3 id="saveExportTitle"></h3>
+      <p class="note" id="saveExportHelp"></p>
+      <textarea id="saveCodeOut" rows="2" readonly></textarea>
+      <div class="row">
+        <button type="button" id="saveCopy"></button>
+        <button type="button" id="saveDownload"></button>
+      </div>
+    </section>
+    <section>
+      <h3 id="saveImportTitle"></h3>
+      <p class="note" id="saveImportHelp"></p>
+      <textarea id="saveCodeIn" rows="2"></textarea>
+      <div class="row">
+        <input id="saveFile" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+        <button type="button" id="saveOpen"></button>
+        <button type="button" id="saveImport"></button>
+      </div>
+      <p class="note" id="saveFeedback" role="status" aria-live="polite"></p>
+    </section>
+    <div class="row"><button type="button" id="saveBack"></button></div>
   </div>
 </div>
 

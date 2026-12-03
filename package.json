@@ -6,6 +6,7 @@
   "description": "Timmy: a platform game in the browser. Find the keys, open the locks, explore every room (English and Dutch).",
   "scripts": {
     "start": "node tools/serve.js",
+    "watch": "node tools/serve.js --watch",
     "check": "node tools/check.js",
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",

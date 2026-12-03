@@ -104,6 +104,9 @@ body.touched #mapHint { display: none; }
 .panel.settings .row { justify-content: flex-start; align-items: center; margin-top: 6px; }
 .panel.settings > .row { justify-content: center; }
 .srow { display: grid; grid-template-columns: 9.5em 4.5em 1fr 3em; gap: 10px; align-items: center; margin: 6px 0; }
+.panel.settings textarea { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 2px solid var(--edge); border-radius: 8px;
+  color: #fff; background: #100d20; font: 12px/1.4 ui-monospace, monospace; resize: vertical; overflow-wrap: anywhere; }
+.panel.settings textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .lbl { font-weight: 700; min-width: 5em; }
 .tog { padding: 6px 10px !important; }
 .tog[aria-pressed="true"], .panel button[aria-pressed="true"] { border-color: var(--accent); background: #6fe3a133; }
