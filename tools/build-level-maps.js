@@ -13,7 +13,7 @@ const ROOMS_TOP = 100;
 const ROOM_HEADER = 38;
 const ROOM_GAP = 28;
 const LEGEND = [
-  "# muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   ~ ijs",
+  "# muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs",
   "o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang",
   "w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje",
   "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek"
@@ -22,6 +22,7 @@ const COLORS = {
   "#": "#596474",
   T: "#805736",
   "=": "#b88a4e",
+  "-": "#f1ecff",
   "|": "#9a7046",
   "^": "#df6276",
   W: "#83e6d3",

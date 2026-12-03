@@ -1,24 +1,31 @@
 // Timmy: the world map (mode "map"). Timmy walks along a path between the level entrances and chooses which level
-// to play, in any order (every level only needs the tools found in it). A finished level gets a flag.
+// to play, in any order within a land (every level only needs the tools found in it). A finished level gets a flag.
+// Lands are split by a gate (a node with `gate`: the levels to finish first), like in the classic platformers:
+// the old bridge over the gorge opens to the windy highlands once every level on this side has its flag.
 // The landscape is drawn once into a cache (MAP_CV); flags, water glints and Timmy are drawn every frame.
 // Loaded after help.js and before main.js; it only uses things from main.js when it runs, not while loading.
 
-const MW = 1280, MH = 640; // the size of the map in pixels
+const MW = 1760, MH = 640; // the size of the map in pixels
 // the places on the path: Timmy's home, then one entrance per level (lv: index in LEVELS)
 const MAP_NODES = [
   { x: 150, y: 452, lv: null },
   { x: 392, y: 338, lv: 0 },
   { x: 712, y: 432, lv: 1 },
   { x: 1040, y: 316, lv: 2 },
-  { x: 1196, y: 236, lv: 3 }
+  { x: 1196, y: 236, lv: 3 },
+  { x: 1262, y: 330, lv: null, gate: [0, 1, 2, 3] }, // the old bridge over the gorge: open when levels 1-4 are done
+  { x: 1520, y: 404, lv: 4 }
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
 const MAP_LEGS = [
   [[150, 452], [222, 462], [292, 398], [392, 338]],
   [[392, 338], [478, 336], [548, 408], [632, 450], [712, 432]],
   [[712, 432], [800, 414], [878, 336], [960, 308], [1040, 316]],
-  [[1040, 316], [1102, 322], [1150, 296], [1170, 262], [1196, 236]]
+  [[1040, 316], [1102, 322], [1150, 296], [1170, 262], [1196, 236]],
+  [[1196, 236], [1222, 262], [1236, 300], [1262, 330]],
+  [[1262, 330], [1300, 336], [1340, 334], [1400, 356], [1460, 404], [1520, 404]]
 ];
+const MAP_GORGE = [[1302, -10], [1288, 150], [1306, 300], [1294, 470], [1304, 660]];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
 const MAP_LAKE = { x: 150, y: 150, rx: 120, ry: 70 };
 
@@ -39,15 +46,19 @@ function smoothLine(pts) {
 }
 const LEG_PTS = MAP_LEGS.map(smoothLine);
 const RIVER_PTS = smoothLine(MAP_RIVER);
+const GORGE_PTS = smoothLine(MAP_GORGE);
+const HIGHLANDS = 1310; // east of the gorge: the windy highlands
 
 // what is where on the map, so trees never grow on the path, the water or a landmark
 function nearLine(pts, x, y, d) { return pts.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - y) < d && Math.hypot(a - x, b - y) < d); }
 function mapFree(x, y) {
   if (LEG_PTS.some((pts) => nearLine(pts, x, y, 34))) return false;
   if (nearLine(RIVER_PTS, x, y, 34)) return false;
+  if (nearLine(GORGE_PTS, x, y, 40)) return false;
   if (MAP_NODES.some((n) => Math.hypot(n.x - x, n.y - 40 - y) < 96)) return false;
   if (((x - MAP_LAKE.x) / (MAP_LAKE.rx + 26)) ** 2 + ((y - MAP_LAKE.y) / (MAP_LAKE.ry + 26)) ** 2 < 1) return false;
-  if (x > 880 && y < 250) return false; // the mountains
+  if (x > 880 && x < 1290 && y < 250) return false; // the mountains
+  if (Math.hypot(x - 1560, y - 230) < 120) return false; // the cloud isle above the highlands
   return true;
 }
 
@@ -77,6 +88,16 @@ function mapCache() {
     x.lineTo(mx + w * 0.06, my - h * 0.62); x.lineTo(mx - w * 0.04, my - h * 0.72); x.closePath(); x.fillStyle = "#f4f7ff"; x.fill();
   }
   x.fillStyle = "#5cb848"; x.fillRect(840, 250, 440, 16); // the foot of the mountains in the grass
+  // the windy highlands east of the gorge: golden fields in stripes
+  x.fillStyle = "#a8c858"; x.fillRect(HIGHLANDS, 0, MW - HIGHLANDS, MH);
+  for (let i = 0; i < 9; i++) {
+    x.fillStyle = i % 2 ? "#d8c060" : "#c2cf62";
+    x.beginPath(); x.moveTo(HIGHLANDS + 40 + i * 52, MH); x.lineTo(HIGHLANDS + 120 + i * 52, 470); x.lineTo(HIGHLANDS + 150 + i * 52, 470); x.lineTo(HIGHLANDS + 70 + i * 52, MH); x.closePath(); x.fill();
+  }
+  for (let i = 0; i < 400; i++) { const px = HIGHLANDS + hash(i, 5, 9) * (MW - HIGHLANDS), py = hash(i, 6, 9) * MH; x.fillStyle = "#8aa848"; x.fillRect(Math.round(px), Math.round(py), 1, 3); }
+  // the gorge: a deep crack with rocky sides
+  const gline = (w, col) => { x.beginPath(); GORGE_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
+  gline(48, "#7a6a5a"); gline(40, "#5a4a42"); gline(28, "#2a2030"); gline(10, "#140f1c");
   for (let i = 0; i < 40; i++) { x.fillStyle = "#53ab40"; x.beginPath(); x.arc(850 + i * 11, 252 + hash(i, 9) * 6, 9, 0, Math.PI * 2); x.fill(); }
   // the lake, with a sandy shore
   const L = MAP_LAKE;
@@ -122,6 +143,8 @@ function mapCache() {
   mapCastle(x, MAP_NODES[2]);
   mapMine(x, MAP_NODES[3]);
   mapPeak(x, MAP_NODES[4]);
+  mapBridge(x, MAP_NODES[5]);
+  mapMill(x, MAP_NODES[6]);
   return (MAP_CV = c);
 }
 
@@ -214,10 +237,44 @@ function mapPeak(x, n) {
   x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(bx - 26, by - 26); x.lineTo(bx + 2, by - 46); x.lineTo(bx + 30, by - 26); x.lineTo(bx + 2, by - 38); x.closePath(); x.fill(); // snow on the roof
 }
 
+// the old stone bridge over the gorge (its gate is drawn every frame: it opens)
+function mapBridge(x, n) {
+  x.save(); x.translate(1300, 334);
+  x.fillStyle = OL; x.fillRect(-36, -15, 72, 30);
+  x.fillStyle = "#a89c8a"; x.fillRect(-34, -13, 68, 26);
+  x.fillStyle = "#8a7e6e"; for (let k = -30; k < 34; k += 10) x.fillRect(k, -13, 1, 26);
+  x.fillStyle = "#c8bca8"; x.fillRect(-34, -15, 68, 4); x.fillRect(-34, 11, 68, 4);
+  x.restore();
+}
+// level 5: a windmill on a hill, with a floating cloud isle above the fields
+function mapMill(x, n) {
+  const bx = n.x, by = n.y - 14;
+  x.fillStyle = "#98bc50"; x.beginPath(); x.ellipse(bx, by + 8, 58, 20, 0, 0, Math.PI * 2); x.fill();
+  // the tower
+  x.beginPath(); x.moveTo(bx - 18, by + 4); x.lineTo(bx - 11, by - 56); x.lineTo(bx + 11, by - 56); x.lineTo(bx + 18, by + 4); x.closePath();
+  x.fillStyle = "#efe2c8"; x.fill(); x.lineWidth = 2; x.strokeStyle = OL; x.stroke();
+  x.beginPath(); x.moveTo(bx + 4, by - 56); x.lineTo(bx + 11, by - 56); x.lineTo(bx + 18, by + 4); x.lineTo(bx + 8, by + 4); x.closePath(); x.fillStyle = "#d4c4a4"; x.fill();
+  x.beginPath(); x.moveTo(bx - 15, by - 54); x.lineTo(bx, by - 74); x.lineTo(bx + 15, by - 54); x.closePath(); x.fillStyle = "#c0503e"; x.fill(); x.stroke();
+  x.fillStyle = "#3a2210"; x.beginPath(); x.moveTo(bx - 6, by + 4); x.lineTo(bx - 6, by - 8); x.arc(bx, by - 8, 6, Math.PI, 0); x.lineTo(bx + 6, by + 4); x.fill();
+  x.fillStyle = "#ffe08a"; x.fillRect(bx - 3, by - 34, 6, 7);
+  // a floating isle with a cloud under it, and a little island tree
+  const ix = 1560, iy = 222;
+  x.fillStyle = "rgba(0,0,0,.12)"; x.beginPath(); x.ellipse(ix + 6, iy + 150, 46, 10, 0, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(ix - 44, iy); x.lineTo(ix + 44, iy); x.lineTo(ix + 12, iy + 40); x.lineTo(ix - 14, iy + 30); x.closePath();
+  x.fillStyle = "#b8865e"; x.fill(); x.lineWidth = 2; x.strokeStyle = OL; x.stroke();
+  x.fillStyle = "#72cc52"; x.beginPath(); x.ellipse(ix, iy, 46, 9, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.fillStyle = "#ffffff"; for (const [dx, dy, r] of [[-40, 32, 14], [-22, 40, 16], [0, 44, 15], [22, 38, 14], [40, 30, 11]]) { x.beginPath(); x.arc(ix + dx, iy + dy, r, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#6a4426"; x.fillRect(ix + 14, iy - 22, 4, 20);
+  x.fillStyle = "#3c8a3c"; x.beginPath(); x.arc(ix + 16, iy - 26, 12, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#72cc52"; x.beginPath(); x.arc(ix + 13, iy - 29, 6, 0, Math.PI * 2); x.fill();
+}
+
 // ---------- walking on the map ----------
 let MAPP = null; // Timmy on the map: the stop he is at, or the leg he walks on
 let mapFlagNew = -1, mapFlagT = 0; // the level whose flag goes up now
 function mapNodeOf(li) { return MAP_NODES.findIndex((n) => n.lv === li); }
+const mapGateOpen = (n) => !n.gate || n.gate.every((li) => save.best[li]);
+let mapNews = ""; // a line for the panel, e.g. that a gate just opened
 
 function openMap(at) {
   if (at != null) save.at = at;
@@ -241,6 +298,12 @@ function mapCam() {
 function mapGo(d) {
   const to = MAPP.node + d;
   if (MAPP.leg >= 0 || to < 0 || to >= MAP_NODES.length) return;
+  const here = MAP_NODES[MAPP.node];
+  if (d > 0 && !mapGateOpen(here)) { // the gate is shut: a rattle, and the panel says why
+    if (!MAPP.bump) { SFX.locked(); MAPP.bump = 30; }
+    return;
+  }
+  mapNews = "";
   const leg = d > 0 ? MAPP.node : to;
   Object.assign(MAPP, { leg, dir: d, i: d > 0 ? 0 : LEG_PTS[leg].length - 1, node: -1, target: to });
   SFX.tool();
@@ -251,6 +314,7 @@ function stepMap() {
   const m = MAPP;
   m.px = m.x; m.py = m.y; m.pcx = m.cx; m.pcy = m.cy;
   if (mapFlagT > 0) mapFlagT--;
+  if (m.bump > 0) m.bump--;
   if (m.leg < 0) {
     if (held.right) mapGo(1);
     else if (held.left) mapGo(-1);
@@ -306,6 +370,7 @@ function drawMap(alpha) {
     if (save.best[n.lv]) drawMapFlag(n.x + 24, n.y + 2, t, n.lv === mapFlagNew ? 1 - mapFlagT / 60 : 1);
     else mapSign(n.x + 24, n.y, n.lv + 1);
   });
+  for (const n of MAP_NODES) if (n.gate) drawMapGate(n, t, m.node >= 0 && MAP_NODES[m.node] === n ? m.bump : 0);
   // Timmy, drawn with the game's own drawing of him
   const tx = m.px + (m.x - m.px) * alpha, ty = m.py + (m.y - m.py) * alpha;
   g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(tx, ty + 2, 12, 4, 0, 0, Math.PI * 2); g.fill();
@@ -338,6 +403,32 @@ function drawMapFlag(x, y, t, up) {
   g.closePath(); g.fillStyle = "#3fbf5a"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OL; g.stroke();
   g.fillStyle = "#ffffff"; g.font = "bold 9px sans-serif"; g.fillText("✓", x + 8, fy + 10 + Math.sin(t / 7 + 1.5) * 2);
 }
+// the gate at the bridge: shut, with a lamp per level to finish (lit when its flag is up), or swung open
+function drawMapGate(n, t, bump) {
+  const gx = n.x + 22, gy = n.y + 6, open = mapGateOpen(n), sh = bump ? Math.round(Math.sin(bump) * 2) : 0;
+  // a stone post
+  g.fillStyle = OL; g.fillRect(gx - 4, gy - 46, 10, 48); g.fillRect(gx - 4, gy - 4 - 2, 10, 4);
+  g.fillStyle = "#b8b0a0"; g.fillRect(gx - 3, gy - 45, 8, 46); g.fillStyle = "#d8d0c0"; g.fillRect(gx - 3, gy - 45, 8, 3);
+  const lamps = n.gate.length;
+  n.gate.forEach((li, i) => { // a little lamp per level on this side: lit when it is done
+    const lx = gx + 1, ly = gy - 40 + i * 9, on = !!save.best[li];
+    g.fillStyle = OL; g.beginPath(); g.arc(lx, ly, 3.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = on ? (Math.sin(t / 10 + i) > 0 ? "#ffe066" : "#ffd23f") : "#5a5466"; g.beginPath(); g.arc(lx, ly, 2.5, 0, Math.PI * 2); g.fill();
+  });
+  if (open) { // the gate stands open against the bridge rail
+    g.fillStyle = OL; g.fillRect(gx + 6, gy - 30, 22, 4); g.fillRect(gx + 6, gy - 12, 22, 4);
+    g.fillStyle = "#8a5a2a"; g.fillRect(gx + 7, gy - 29, 20, 2); g.fillRect(gx + 7, gy - 11, 20, 2);
+    if (lamps && t % 80 < 10) star(gx + 1, gy - 50, 3, "#fff");
+  } else { // shut across the path, with a padlock
+    const x0 = gx + 6 + sh;
+    g.fillStyle = OL; g.fillRect(x0, gy - 34, 5, 36); g.fillRect(x0 + 1, gy - 32, 30, 32); g.fillRect(x0 + 28, gy - 34, 5, 36);
+    g.fillStyle = "#9a6a3a"; for (let k = 0; k < 4; k++) g.fillRect(x0 + 3 + k * 7, gy - 30, 5, 28);
+    g.fillStyle = "#6a4426"; g.fillRect(x0 + 2, gy - 24, 28, 3); g.fillRect(x0 + 2, gy - 10, 28, 3);
+    g.fillStyle = OL; g.fillRect(x0 + 11, gy - 22, 10, 9); g.fillStyle = "#e8c040"; g.fillRect(x0 + 12, gy - 21, 8, 7);
+    g.strokeStyle = OL; g.lineWidth = 2; g.beginPath(); g.arc(x0 + 16, gy - 22, 3, Math.PI, 0); g.stroke();
+  }
+}
+
 // a wooden sign with the level number, at a level not finished yet
 function mapSign(x, y, num) {
   g.fillStyle = "#6a4426"; g.fillRect(x, y - 22, 3, 22);
@@ -351,11 +442,17 @@ function buildMapPanel() {
   let name, info;
   if (m.leg >= 0) {
     const to = MAP_NODES[m.target];
-    name = to.lv == null ? T("Timmy's home", "Het huis van Timmy") : `${to.lv + 1} · ${LEVELS[to.lv].name}`;
+    name = to.gate ? T("The old bridge", "De oude brug") : to.lv == null ? T("Timmy's home", "Het huis van Timmy") : `${to.lv + 1} · ${LEVELS[to.lv].name}`;
     info = T("On the way…", "Onderweg…");
+  } else if (n.gate) {
+    const done = n.gate.filter((li) => save.best[li]).length;
+    name = T("The old bridge", "De oude brug");
+    info = mapGateOpen(n)
+      ? T("The gate is open! Over the bridge lie the windy highlands.", "De poort is open! Over de brug liggen de winderige hooglanden.")
+      : T(`The gate opens when every level on this side has its flag: 🚩 ${done}/${n.gate.length}`, `De poort gaat open als elk level aan deze kant een vlag heeft: 🚩 ${done}/${n.gate.length}`);
   } else if (n.lv == null) {
     name = T("Timmy's home", "Het huis van Timmy");
-    info = T("Walk along the path (← →) to a level. You can play them in any order.", "Loop over het pad (← →) naar een level. Je mag ze in elke volgorde spelen.");
+    info = T("Walk along the path (← →) to a level. You can play them in any order; the gate at the bridge opens when all of them are done.", "Loop over het pad (← →) naar een level. Je mag ze in elke volgorde spelen; de poort bij de brug gaat open als ze allemaal gehaald zijn.");
   } else {
     const li = n.lv, best = save.best[li], tot = levelTotals(li), tl = mapLevelTool(li);
     name = `${li + 1} · ${LEVELS[li].name}`;
@@ -363,6 +460,7 @@ function buildMapPanel() {
       : `${T("Not played yet", "Nog niet gespeeld")} · 💎 ${tot.gems}` + (tot.secrets ? ` · ✨ ${tot.secrets}` : "");
     if (tl) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl].icon}`;
   }
+  if (mapNews && m.leg < 0) info = `${mapNews} ${info}`;
   $("mapName").textContent = name;
   $("mapInfo").textContent = info;
   const pb = $("mapPlay");
@@ -386,7 +484,10 @@ function mapLevelTool(li) {
 
 // a finished level: back on the map at its entrance, and its flag goes up the first time
 function mapAfterLevel(li, first) {
+  const gate = MAP_NODES.find((n) => n.gate && n.gate.includes(li));
+  mapNews = first && gate && mapGateOpen(gate) ? T("🔓 Clunk! The gate at the old bridge is open.", "🔓 Klonk! De poort bij de oude brug is open.") : "";
   openMap(mapNodeOf(li));
+  if (mapNews) setTimeout(() => { if (mode === "map") { burst(gate.x + 38, gate.y - 20, "#ffe066", 22); SFX.unlock(); } }, 1700);
   if (first) {
     mapFlagNew = li; mapFlagT = 60;
     const n = MAP_NODES[mapNodeOf(li)];

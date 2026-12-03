@@ -51,6 +51,8 @@ const THEMES = {
   dungeon: { kind: "brick", base: "#5f6b6e", dark: "#3e484b", light: "#86959a", cap: "slime", capC: ["#2c5a2a", "#5aa040", "#a8e070"], plank: ["#3e2814", "#7a5530", "#b08050"], spike: "iron", back: "darkbricks", deco: "dungeon" },
   hall:    { kind: "brick", base: "#a8927a", dark: "#7a6450", light: "#d0bca2", cap: "slab", capC: ["#6a5440", "#c8b498", "#f0e2cc"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "tapestry", deco: "hall" },
   snow:    { kind: "rock", base: "#7d88a6", dark: "#565f7c", light: "#a8b3cc", cap: "snow", capC: ["#9fb8d8", "#e6f0fc", "#ffffff"], plank: ["#5a3a22", "#9a6b3e", "#d0a070"], spike: "icicle", sky: "snow", deco: "snow" },
+  sky:     { kind: "earth", base: "#b8865e", dark: "#8a5c3e", light: "#dcac80", cap: "grass", capC: ["#3c8a3c", "#72cc52", "#bdf28e"], plank: ["#6e4420", "#b07a40", "#dca868"], spike: "thorn", sky: "sunset", deco: "sky" },
+  mill:    { kind: "plank", base: "#a8784a", dark: "#7a522e", light: "#d4a46c", cap: "wood", capC: ["#6a4220", "#b88450", "#ecc890"], plank: ["#5a3418", "#b07a40", "#e4b474"], spike: "thorn", back: "boards", deco: "mill" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -533,6 +535,11 @@ function backWall(x, kind, px, py, cx, cy) {
     x.beginPath(); x.moveTo(px + hash(cx, cy, 1) * 16, py); x.lineTo(px + TS, py + hash(cx, cy, 2) * 20); x.lineTo(px + 10 + hash(cx, cy, 3) * 16, py + TS); x.lineTo(px, py + 12 + hash(cx, cy, 4) * 16); x.closePath(); x.fill();
     x.fillStyle = "#30487a"; x.fillRect(px + Math.floor(hash(cx, cy, 5) * 26), py + Math.floor(hash(cx, cy, 6) * 26), 4, 1);
     if (hash(cx, cy, 7) < 0.12) { x.fillStyle = "#9fd8ff"; x.fillRect(px + 14, py + 10, 1, 1); }
+  } else if (kind === "boards") { // the whitewashed planks inside a windmill, with a beam now and then
+    x.fillStyle = "#d8c4a0"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#c4ae88"; for (let i = 0; i < 4; i++) x.fillRect(px + i * 8 + 7, py, 1, TS);
+    x.fillStyle = "#e6d6b6"; x.fillRect(px + Math.floor(hash(cx, 3) * 4) * 8 + 1, py + Math.floor(hash(cx, cy, 4) * 20), 4, 1);
+    if (cy % 6 === 0) { x.fillStyle = "#8a5c34"; x.fillRect(px, py + 10, TS, 8); x.fillStyle = "#a8784a"; x.fillRect(px, py + 10, TS, 2); x.fillStyle = "#6a4426"; x.fillRect(px, py + 17, TS, 1); }
   } else if (kind === "tapestry") {
     x.fillStyle = "#4e1e2a"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#5e2a36";
@@ -549,11 +556,18 @@ function wallDecor(x, room, th, at, hard, busy) {
     return true;
   };
   const take = (cx, cy, w, h) => { for (let i = -1; i <= w; i++) for (let j = 0; j < h; j++) used.add(`${cx + i},${cy + j}`); };
+  const windows = []; // drawn after the loop: there is only one moon (or sun) in the sky, so only one window shows it
   for (let cy = 1; cy < room.h - 1; cy++) for (let cx = 1; cx < room.w - 1; cx++) {
     const h = hash(cx, cy, 77);
     // windows with a view of the night sky
     if ((th.back === "bricks" || th.back === "tapestry") && h < 0.03 && free(cx, cy, 2, 3) && free(cx - 1, cy, 4, 3)) {
-      windowArch(x, cx * TS, cy * TS); take(cx, cy, 2, 3); continue;
+      windows.push([cx, cy]); take(cx, cy, 2, 3); continue;
+    }
+    // inside the windmill: round windows with the evening sky, big wooden cogs turning, sacks of flour
+    if (th.back === "boards") {
+      if (h < 0.035 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
+      if (h > 0.988 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", x: cx * TS + 16, y: cy * TS + 16, r: 26 + Math.floor(hash(cx, cy, 5) * 3) * 6, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
+      if (h > 0.86 && h < 0.92 && free(cx, cy, 1, 1) && hard(cx, cy + 1)) { sack(x, cx * TS + 16, (cy + 1) * TS - 7); take(cx, cy, 1, 1); continue; }
     }
     // torches above the floor
     if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
@@ -569,9 +583,38 @@ function wallDecor(x, room, th, at, hard, busy) {
       else if (th.back === "darkbricks") { chain(x, cx * TS + 16, cy * TS, 2 + Math.floor(hash(cx, cy) * 2)); take(cx, cy, 1, 3); }
     }
   }
+  // the moon (or the sun) is in the window nearest the top middle of the room; the other windows show only sky
+  let best = -1, bestD = Infinity;
+  windows.forEach(([cx, cy], i) => { const d = Math.abs(cx - room.w / 2) + cy * 3; if (d < bestD) { bestD = d; best = i; } });
+  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : windowArch)(x, cx * TS, cy * TS, i === best));
 }
 
-function windowArch(x, px, py) {
+// a round window in the windmill: the evening sky with a cloud, and the sun in only one of them
+function roundWindow(x, px, py, sun) {
+  const mx = px + TS, my = py + TS, r = 22;
+  x.fillStyle = OL; x.beginPath(); x.arc(mx, my, r + 3, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#8a5c34"; x.beginPath(); x.arc(mx, my, r + 1, 0, Math.PI * 2); x.fill();
+  x.save(); x.beginPath(); x.arc(mx, my, r - 4, 0, Math.PI * 2); x.clip();
+  const gr = x.createLinearGradient(0, my - r, 0, my + r);
+  gr.addColorStop(0, "#6a86d8"); gr.addColorStop(0.6, "#f0a8b8"); gr.addColorStop(1, "#ffd8a0");
+  x.fillStyle = gr; x.fillRect(mx - r, my - r, r * 2, r * 2);
+  if (sun) { x.fillStyle = "rgba(255,240,190,.5)"; x.beginPath(); x.arc(mx + 5, my + 4, 11, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff0b8"; x.beginPath(); x.arc(mx + 5, my + 4, 7, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#ffffff"; const o = hash(px, py) * 14 - 7;
+  for (const [dx, dy, rr2] of [[-8, 10, 6], [-1, 7, 7], [7, 11, 5]]) { x.beginPath(); x.arc(mx + dx + o, my + dy, rr2, 0, Math.PI * 2); x.fill(); }
+  x.restore();
+  x.fillStyle = OL; x.fillRect(mx - 1, my - r + 3, 2, 2 * r - 6); x.fillRect(mx - r + 3, my - 1, 2 * r - 6, 2);
+}
+
+// a sack of flour leaning against the wall
+function sack(x, sx, gy) {
+  x.beginPath(); x.moveTo(sx - 9, gy); x.quadraticCurveTo(sx - 12, gy - 14, sx - 4, gy - 18); x.lineTo(sx + 4, gy - 18); x.quadraticCurveTo(sx + 12, gy - 14, sx + 9, gy); x.closePath();
+  outlined(x, "#efe2c4", 1.5);
+  x.fillStyle = "#c8b48a"; x.fillRect(sx - 5, gy - 18, 10, 2);
+  x.fillStyle = "#d4c49e"; x.fillRect(sx + 2, gy - 12, 4, 10);
+  x.fillStyle = "#b8865e"; x.fillRect(sx - 3, gy - 11, 6, 1); x.fillRect(sx - 1, gy - 13, 2, 5);
+}
+
+function windowArch(x, px, py, moon) {
   const w = 2 * TS, h = 3 * TS - 12;
   x.fillStyle = OL; rr(x, px + 4, py + 6, w - 8, h, 26); x.fill();
   x.fillStyle = "#7a7090"; rr(x, px + 6, py + 8, w - 12, h - 4, 24); x.fill();
@@ -580,8 +623,10 @@ function windowArch(x, px, py) {
   x.fillStyle = gr; rr(x, px + 12, py + 14, w - 24, h - 14, 18); x.fill();
   x.fillStyle = "#fff";
   for (let i = 0; i < 6; i++) x.fillRect(px + 14 + hash(px, i) * (w - 30), py + 18 + hash(i, py) * (h - 30), 1, 1);
-  x.fillStyle = "#fff6c8"; x.beginPath(); x.arc(px + w - 24, py + 30, 5, 0, Math.PI * 2); x.fill();
-  x.fillStyle = "#3a3a78"; x.beginPath(); x.arc(px + w - 22, py + 28, 4, 0, Math.PI * 2); x.fill();
+  if (moon) {
+    x.fillStyle = "#fff6c8"; x.beginPath(); x.arc(px + w - 24, py + 30, 5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#1e2348"; x.beginPath(); x.arc(px + w - 22, py + 28, 4, 0, Math.PI * 2); x.fill();
+  }
   x.fillStyle = OL; x.fillRect(px + w / 2 - 1, py + 14, 2, h - 14); x.fillRect(px + 12, py + h / 2 + 6, w - 24, 2);
   x.fillStyle = "#9a90b0"; x.fillRect(px + 4, py + h + 2, w - 8, 4);
 }
@@ -642,6 +687,16 @@ function topDecor(x, room, th, cx, cy, at) {
     if (h < 0.08) barrel(x, px + 16, py);
     else if (h < 0.14) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
     else if (h < 0.22) rock(x, px + 16, py);
+  } else if (th.deco === "sky") {
+    if (h < 0.09) flower(x, px + 8 + hash(cx, cy, 1) * 14, py, ["#ff8ab0", "#ffd23f", "#ffffff"][Math.floor(hash(cx, cy, 2) * 3)]);
+    else if (h < 0.13) pinwheel(x, px + 16, py, hash(cx, cy, 3));
+    else if (h < 0.19) tufts(x, px, py);
+    else if (h < 0.23) rock(x, px + 16, py);
+    else if (h < 0.27) flower(x, px + 10, py, "#ffffff"), flower(x, px + 20, py, "#ff8ab0");
+  } else if (th.deco === "mill") {
+    if (h < 0.1) sack(x, px + 14, py);
+    else if (h < 0.15) barrel(x, px + 16, py);
+    else if (h < 0.2) acornPile(x, px + 16, py);
   } else if (th.deco === "tower" || th.deco === "hall") {
     if (h < 0.08) vase(x, px + 16, py);
     else if (h < 0.15) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
@@ -663,6 +718,19 @@ function hangDecor(x, th, cx, cy) {
   } else if (th.cap === "slime" && h < 0.25) {
     x.fillStyle = "#5aa040"; x.fillRect(px + 10, py - 2, 3, 6 + hash(cx, cy) * 6);
   }
+}
+
+// a little toy windmill on a stick, stuck in the grass of the cloud isles
+function pinwheel(x, wx, gy, k) {
+  x.fillStyle = OL; x.fillRect(wx - 1, gy - 22, 3, 22);
+  x.fillStyle = "#c8a070"; x.fillRect(wx, gy - 21, 1, 21);
+  const cols = k < 0.5 ? ["#ff6a8a", "#ffd23f"] : ["#5ab0ff", "#ffffff"];
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + k * 3;
+    x.beginPath(); x.moveTo(wx + 1, gy - 22); x.lineTo(wx + 1 + Math.cos(a) * 9, gy - 22 + Math.sin(a) * 9); x.lineTo(wx + 1 + Math.cos(a + 0.7) * 7, gy - 22 + Math.sin(a + 0.7) * 7); x.closePath();
+    outlined(x, cols[i % 2], 1);
+  }
+  x.fillStyle = "#ffd23f"; x.fillRect(wx, gy - 23, 2, 2);
 }
 
 function flower(x, fx, gy, col) {
@@ -804,6 +872,33 @@ function bgLayer(sky, which) {
       for (let i = 0; i < 10; i++) { const tx = (i * 83 + 30) % W; x.fillStyle = "#3a2a1a"; x.fillRect(tx, 215, 8, H - 215); x.fillStyle = "#2f1f12"; x.fillRect(tx + 6, 215, 2, H - 215); }
       x.fillStyle = "#1a4220"; x.fillRect(0, 250, W, H - 250);
     }
+  } else if (sky === "sunset") {
+    if (which === 0) { // far cloud banks, lit pink from below
+      for (let i = 0; i < 16; i++) {
+        const bx = (i * 53) % W, by = 140 + Math.sin(i * 1.7) * 26, r = 26 + (i % 4) * 10;
+        x.fillStyle = "#f2c4d8"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.arc(bx + W, by, r, 0, Math.PI * 2); x.arc(bx - W, by, r, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = "#f2c4d8"; x.fillRect(0, 150, W, H - 150);
+      x.fillStyle = "#fbd8e2"; for (let i = 0; i < 16; i++) { const bx = (i * 53) % W, by = 140 + Math.sin(i * 1.7) * 26, r = 26 + (i % 4) * 10; x.beginPath(); x.arc(bx - r * 0.25, by - r * 0.3, r * 0.5, 0, Math.PI * 2); x.fill(); }
+    } else if (which === 1) { // floating islands far away, with little windmills turning on them
+      for (const [ix, iy, iw] of [[90, 120, 110], [330, 90, 80], [520, 140, 140], [700, 100, 70]]) {
+        x.fillStyle = "#9a7aa8"; x.beginPath(); x.moveTo(ix - iw / 2, iy); x.lineTo(ix + iw / 2, iy); x.lineTo(ix + iw * 0.15, iy + iw * 0.45); x.lineTo(ix - iw * 0.2, iy + iw * 0.35); x.closePath(); x.fill();
+        x.fillStyle = "#7aa06a"; x.beginPath(); x.ellipse(ix, iy, iw / 2 + 2, 7, 0, 0, Math.PI * 2); x.fill();
+        if (iw > 90) { // a windmill
+          x.fillStyle = "#e8d8c0"; x.beginPath(); x.moveTo(ix - 9, iy - 2); x.lineTo(ix - 5, iy - 34); x.lineTo(ix + 5, iy - 34); x.lineTo(ix + 9, iy - 2); x.closePath(); x.fill();
+          x.fillStyle = "#b85a4a"; x.beginPath(); x.moveTo(ix - 7, iy - 33); x.lineTo(ix, iy - 42); x.lineTo(ix + 7, iy - 33); x.closePath(); x.fill();
+          x.strokeStyle = "#6a4a3a"; x.lineWidth = 2; x.beginPath();
+          for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + ix; x.moveTo(ix, iy - 34); x.lineTo(ix + Math.cos(a) * 20, iy - 34 + Math.sin(a) * 20); }
+          x.stroke();
+        } else { x.fillStyle = "#5a8a4a"; x.beginPath(); x.arc(ix - 8, iy - 8, 8, 0, Math.PI * 2); x.arc(ix + 6, iy - 6, 6, 0, Math.PI * 2); x.fill(); }
+      }
+    } else { // the sea of clouds below you
+      x.fillStyle = "#fbe6ee";
+      for (let i = 0; i <= W; i += 22) { x.beginPath(); x.arc(i, 236 + Math.sin(i / 37) * 8, 24 + Math.sin(i / 13) * 6, 0, Math.PI * 2); x.fill(); }
+      x.fillRect(0, 240, W, H - 240);
+      x.fillStyle = "#ffffff";
+      for (let i = 0; i <= W; i += 22) { x.beginPath(); x.arc(i - 6, 228 + Math.sin(i / 37) * 8, 10 + Math.sin(i / 13) * 3, 0, Math.PI * 2); x.fill(); }
+    }
   } else if (sky === "snow") {
     if (which === 0) { // high white peaks
       const pts = [];
@@ -896,22 +991,36 @@ function nightBlock(x, bx, top, w, H, cone) {
 }
 
 const CLOUDS = Array.from({ length: 7 }, (_, i) => ({ x: hash(i, 1) * 900, y: 20 + hash(i, 2) * 80, s: 0.7 + hash(i, 3) * 0.6 }));
-function cloud(x, y, s) {
-  g.fillStyle = "#ffffff";
+function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
+  g.fillStyle = col;
   for (const [dx, dy, r] of [[0, 0, 14], [14, -6, 16], [30, 0, 13], [44, 2, 10]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = "#dcecff"; g.fillRect(x - 12 * s, y + 6 * s, 66 * s, 6 * s);
+  g.fillStyle = under; g.fillRect(x - 12 * s, y + 6 * s, 66 * s, 6 * s);
 }
 
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
-  const day = th.sky === "day", snow = th.sky === "snow";
+  const day = th.sky === "day", snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
-  if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
+  if (sunset) { gr.addColorStop(0, "#4f6cc8"); gr.addColorStop(0.45, "#b48ad0"); gr.addColorStop(0.75, "#f6a6a8"); gr.addColorStop(1, "#ffd49a"); }
+  else if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
   else if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
   else { gr.addColorStop(0, "#0b0f2a"); gr.addColorStop(1, "#38357a"); }
   g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
-  if (snow) { // a pale winter sun behind thin clouds
+  if (sunset) { // one big low evening sun, with rosy clouds drifting past
+    const sx = vw * 0.66, sy = vh * 0.5;
+    const gl = g.createRadialGradient(sx, sy, 10, sx, sy, 110);
+    gl.addColorStop(0, "rgba(255,236,170,.55)"); gl.addColorStop(1, "rgba(255,200,150,0)");
+    g.fillStyle = gl; g.fillRect(sx - 110, sy - 110, 220, 220);
+    g.fillStyle = "#ffe6a0"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff4cc"; g.beginPath(); g.arc(sx - 6, sy - 6, 22, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.85;
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.08 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y), c.s, "#ffe4ec", "#f0b8cc");
+    }
+    g.globalAlpha = 1;
+  } else if (snow) { // a pale winter sun behind thin clouds
     const sx = vw * 0.7, sy = 54;
     g.fillStyle = "rgba(255,255,240,.3)"; g.beginPath(); g.arc(sx, sy, 30, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#fffbe8"; g.beginPath(); g.arc(sx, sy, 18, 0, Math.PI * 2); g.fill();
@@ -945,8 +1054,35 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (snow ? "#cfdcee" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (sunset ? "#fbe6ee" : snow ? "#cfdcee" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
+}
+
+// a puffy cloud you can stand on (- in the map): it wobbles when you stand on it, then puffs away and comes back
+function drawCloudPlat(c, t) {
+  const w = (c.x1 - c.x0 + 1) * TS, x0 = c.x0 * TS, y0 = c.y * TS;
+  let a = 1, dx = 0, s = 1;
+  if (c.state === "shake") { dx = Math.sin(t * 1.7) * 1.5; s = 0.92 + 0.08 * (c.t / CLOUD.warn); }
+  else if (c.state === "gone") { if (c.t > 40) return; a = (1 - c.t / 40) * 0.5; } // it comes back slowly, see-through
+  g.save(); g.globalAlpha = a;
+  const n = Math.max(2, Math.round(w / 18)), puffs = [];
+  for (let i = 0; i < n; i++) puffs.push([x0 + 6 + (w - 12) * (i / (n - 1)), y0 + 11 + (i % 2) * 2, (10 + (i % 2 ? 2 : 4)) * s]);
+  const bob = Math.round(Math.sin(t / 30 + c.x0) * 1);
+  g.fillStyle = OL;
+  for (const [px, py, r] of puffs) { g.beginPath(); g.arc(Math.round(px + dx), py + bob, r + 2, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = c.state === "shake" ? "#e4e4f0" : "#f4f2ff";
+  for (const [px, py, r] of puffs) { g.beginPath(); g.arc(Math.round(px + dx), py + bob, r, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = c.state === "shake" ? "#c8c8dc" : "#d8d4f4"; g.fillRect(Math.round(x0 + 2 + dx), y0 + 16 + bob, w - 4, 5);
+  g.fillStyle = "#ffffff";
+  for (const [px, py, r] of puffs) { g.beginPath(); g.arc(Math.round(px + dx - r * 0.3), py + bob - r * 0.35, r * 0.4, 0, Math.PI * 2); g.fill(); }
+  if (c.state === "on" || c.state === "shake") { // a sleepy little face in the middle
+    const fx = Math.round(x0 + w / 2 + dx), fy = y0 + 13 + bob;
+    g.fillStyle = OL;
+    if (c.state === "shake") { g.fillRect(fx - 6, fy - 2, 3, 3); g.fillRect(fx + 3, fy - 2, 3, 3); g.fillRect(fx - 2, fy + 3, 4, 3); }
+    else { g.fillRect(fx - 6, fy, 3, 1); g.fillRect(fx + 3, fy, 3, 1); g.fillRect(fx - 1, fy + 3, 2, 1); }
+    g.fillStyle = "#ffb0c8"; g.fillRect(fx - 9, fy + 2, 3, 2); g.fillRect(fx + 6, fy + 2, 3, 2);
+  }
+  g.restore();
 }
 
 // a falling icicle (! in the map): a long sharp spike of ice; it shakes with a crack before it falls
@@ -1008,6 +1144,17 @@ function drawAnim(a, t) {
     g.fillStyle = "#ff7a2a"; g.beginPath(); g.ellipse(a.x, a.y + 1, 5 * big + 1, 8 * big + fl * 0.6, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#ffd75a"; g.beginPath(); g.ellipse(a.x, a.y + 2, 3 * big + 0.5, 5 * big + fl * 0.4, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#fff6d0"; g.fillRect(a.x - 1, a.y + 2, 2, 3);
+  } else if (a.k === "cog") { // a big wooden cog inside the windmill, turning slowly
+    const r = a.r, n = Math.round(r / 4), ang = t * 0.012 * a.dir;
+    g.save(); g.translate(a.x, a.y); g.rotate(ang);
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const rr2 = i % 2 ? r - 5 : r; const a0 = (i / (n * 2)) * Math.PI * 2, a1 = ((i + 1) / (n * 2)) * Math.PI * 2; g.lineTo(Math.cos(a0) * rr2, Math.sin(a0) * rr2); g.lineTo(Math.cos(a1) * rr2, Math.sin(a1) * rr2); }
+    g.closePath(); outlined(g, "#9a6a3e", 2);
+    g.fillStyle = "#b8864e"; g.beginPath(); g.arc(0, 0, r - 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#7a522e"; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillRect(-2, 4, 4, r - 12); g.restore(); }
+    g.fillStyle = OL; g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#d4a46c"; g.beginPath(); g.arc(-1, -1, 3, 0, Math.PI * 2); g.fill();
+    g.restore();
   } else if (a.k === "glint") {
     const p = (t + a.x) % 120;
     if (p < 12) star(a.x + 4, a.y, 2 + (6 - Math.abs(p - 6)) * 0.6, "#ffffff");
@@ -1031,6 +1178,15 @@ function drawAmbient(room, cx, cy, t) {
       const x = ((hash(i, 21) * 1200 + Math.sin(t / 60 + i) * 18 + t * 0.25 * f - cx * f) % (vw + 20) + vw + 20) % (vw + 20) - 10;
       const y = ((hash(i, 22) * 900 + t * (0.5 + hash(i, 23) * 0.5) * f - cy * f) % (vh + 20) + vh + 20) % (vh + 20) - 10;
       g.fillStyle = near ? "#ffffff" : "rgba(255,255,255,.75)"; g.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
+    }
+    return;
+  }
+  if (th.deco === "sky") { // dandelion seeds drifting by on the wind
+    for (let i = 0; i < 14; i++) {
+      const x = ((hash(i, 41) * 1300 + t * (0.5 + hash(i, 42) * 0.6) - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+      const y = ((hash(i, 43) * 800 + Math.sin(t / 40 + i) * 14 - t * 0.12 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 1); g.fillRect(Math.round(x), Math.round(y) - 3, 1, 3);
     }
     return;
   }
@@ -1552,15 +1708,39 @@ function drawEnemy(e, t) {
 // Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
 function drawPlayer(px, py, t) {
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
-  if (P.slide) { // on his belly: the standing Timmy turned flat, head first, arms out in front
-    const f = P.face, fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h);
-    g.save();
-    g.translate(fx - f * 18, fy - 11);
-    g.rotate(f * Math.PI / 2);
-    const keep = { onGround: P.onGround, slide: P.slide };
-    P.onGround = false; P.slide = 0;
-    drawPlayer(-P.w / 2, -P.h + 4, t);
-    Object.assign(P, keep);
+  if (P.slide) { // on his belly, like a penguin: flat on the ground, head up and looking ahead, arms out in front
+    const fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h), skin = "#f4c9a0", k = Math.sin(t / 3);
+    g.save(); g.translate(fx, fy); g.scale(P.face, 1); // drawn facing right, mirrored when he slides left
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1; // speed lines behind him
+    for (let i = 0; i < 3; i++) { const lx = -30 - i * 5 - ((t * 2 + i * 7) % 8); g.beginPath(); g.moveTo(lx, -4 - i * 4); g.lineTo(lx - 8, -4 - i * 4); g.stroke(); }
+    // legs out behind, shoes up
+    limb(-6, -6, -22, -5 + k * 0.5, 5, "#2f4f98"); limb(-6, -4, -21, -2, 5, "#3a5fb0");
+    g.beginPath(); g.ellipse(-24, -7 + k * 0.5, 2.5, 4.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
+    g.beginPath(); g.ellipse(-23, -3, 2.5, 4.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
+    // the body flat on the ground, the backpack on top
+    rr(g, -10, -13, 20, 12, 5); outlined(g, "#3fa05a");
+    g.fillStyle = "#7ad08a"; g.fillRect(-6, -12, 8, 1);
+    rr(g, -9, -20, 12, 8, 3); outlined(g, "#f2c230");
+    g.fillStyle = "#c89a20"; g.fillRect(-7, -16, 8, 1);
+    // the arms stretched out in front, hands just above the ground
+    limb(6, -6, 27, -3, 4, "#2f8048"); limb(6, -9, 28, -6, 4, "#3fa05a");
+    g.beginPath(); g.arc(29, -3, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+    g.beginPath(); g.arc(30, -6, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+    // the head, lifted, looking ahead with a big grin
+    const hx = 0, hy = 0;
+    g.save(); g.translate(16, -21); g.rotate(-0.22); // chin up, so he looks where he is going
+    g.beginPath(); g.arc(hx, hy, 9.5, 0, Math.PI * 2); outlined(g, skin);
+    g.fillStyle = "#8a4a20"; g.fillRect(hx - 9, hy - 1, 4, 5);
+    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(hx + 4, hy + 1, 2.5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OL; g.fillRect(hx + 5, hy, 2, 3);
+    g.fillStyle = "#f08a7a"; g.fillRect(hx, hy + 4, 3, 2);
+    g.fillStyle = OL; g.beginPath(); g.arc(hx + 5, hy + 5, 2.5, 0.1, Math.PI - 0.1); g.fill(); // an open, happy mouth
+    // the beanie, its pompom flying back in the wind
+    g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+    g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
+    rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+    g.beginPath(); g.arc(hx - 11, hy - 9 + k, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
+    g.restore();
     g.restore();
     return;
   }
@@ -1662,6 +1842,7 @@ function render(alpha) {
   for (const updraft of R.updrafts || []) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
       updraft.y * TS > cy - 80 && updraft.top * TS < cy + vh + 80) drawUpdraft(updraft, t);
   for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
+  for (const c of R.clouds) if (inView(c.x0 * TS, c.y * TS, 80 + (c.x1 - c.x0) * TS)) drawCloudPlat(c, t);
   const near = mode === "play" ? doorHere() : null;
   for (const d of R.doors) if (!d.hidden || d.seen) drawDoor(d, t, near === d);
   for (const l of R.lamps) if (inView(l.x * TS, l.y * TS)) drawLamp(l, t);
