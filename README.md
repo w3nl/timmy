@@ -14,7 +14,7 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur, met extra edelstenen of een hartje. Let op een klein scheurtje! De wereldkaart toont per level je beste score, zoals `🚩 Gehaald · 💎 29/36 · ✨ 1/3`.
 - **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
-- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
+- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven; in de luchtstroom in de boomtoppen voert hij je omhoog) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
 - **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
 - Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`; via **💾 Savegames** kun je die kopiëren of downloaden en op een ander apparaat importeren. Op Android gebruik je de code.
 - Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
@@ -49,6 +49,7 @@ Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offlin
 
 De speluitgangspunten en afspraken voor pull requests staan in de [spelblauwdruk](docs/blueprint.md).
 Kopieerklare winkelteksten, categorieën en uploadbare afbeeldingen staan in [docs/store-listings.md](docs/store-listings.md).
+Het privacybeleid voor de website en apps staat op [w3nl.github.io/timmy/privacy.html](https://w3nl.github.io/timmy/privacy.html).
 
 ## Een level maken
 

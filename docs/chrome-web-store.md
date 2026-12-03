@@ -23,7 +23,7 @@ To try it first: open `chrome://extensions`, turn on **Developer mode**, choose 
 1. Sign in to the [Chrome Web Store developer dashboard](https://chromewebstore.google.com/devconsole) (a one-time registration fee applies).
 2. **New item** → drop `dist/timmy-chrome.zip`.
 3. **Store listing:** use the copy and assets in [`store-listings.md`](store-listings.md): category *Games*, the 128×128 `store-icon.png`, four 1280×800 screenshots and the 440×280 small promo tile. The optional 1400×560 marquee tile is there too.
-4. **Privacy:** use the single purpose "Play Timmy, an offline platform game, in a Chrome tab."; no permissions to justify; no data collected.
+4. **Privacy:** use the single purpose "Play Timmy, an offline platform game, in a Chrome tab."; no permissions to justify; no player data collected. Privacy policy: `https://w3nl.github.io/timmy/privacy.html`.
 5. **Distribution:** public, all regions. Submit for review.
 
 For an update: build again with a higher `GAME_VERSION`, then **Package → Upload new package** on the item in the dashboard.

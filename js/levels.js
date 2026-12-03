@@ -5,6 +5,7 @@
 //
 //   #  ground/wall        T  tree trunk (solid wood)   =  plank (stand on it from above, ↓ drops through)
 //   |  ladder             ^  spikes                     o  gem
+//   W  rising air current (hold jump with the umbrella to ride it up)
 //   r g b y  coloured keys  R G B Y  colour locks (solid until you hold the key)
 //   1-9  map markers linking door pairs; digits are not shown on the doors (↑ to go through)
 //   X  the exit           @  the start (once per level)
@@ -108,7 +109,7 @@ const LEVELS = [
       tops: {
         name: T("The Treetops", "De boomtoppen"),
         theme: "forest",
-        talk: [T("Up in the treetops the gaps are wide. Open your umbrella and float!", "In de boomtoppen zijn de gaten breed. Klap je paraplu open en zweef!")],
+        talk: [T("The rising air will lift your umbrella. Hold jump in the current to ride it up!", "De opstijgende lucht tilt je paraplu op. Houd springen vast in de luchtstroom om mee omhoog te gaan!")],
         map: [
         "###################################################################################################################",
         "#                                                                                                                 #",
@@ -120,10 +121,10 @@ const LEVELS = [
         "#                                                o  o o                                                    o      #",
         "#                         o  o o                        o o                o   o o                 o        6     #",
         "#                                o          o   TTT                 o     c        o                    TTTTTTT   #",
-        "#                   o   TTTT                    TTT                      TTTTT                o   TTT   TTTTTTT   #",
+        "#                   o   TTTT              n     TTT                  w   TTTTT                o   TTT   TTTTTTT   #",
         "#                       TTTT         o    TTTT  TTT          o    TTTT   TTTTT                    TTT   TTTTTTT   #",
         "#             o    TTT  TTTT              TTTT  TTT               TTTT   TTTTT         o    TTTT  TTT   TTTTTTT   #",
-        "#                  TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT              TTTT  TTT   TTTTTTT   #",
+        "#              c   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT              TTTT  TTT   TTTTTTT   #",
         "#      o    |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
         "#           |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
         "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
@@ -136,7 +137,7 @@ const LEVELS = [
         "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
         "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
         "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#  5 |TTT * |TTT c TTT  TTTT^^^^^^^|TTT   TTTT nTTT^^^^^^^^|TTT   TTTT  wTTTTT^^^^^^^|TTT   TTTT  TTT   TTTTTTT   #",
+        "#  5 |TTT * |TTT^^^TTT^^TTTT^^^^^^^|TTT^W^TTTT^^TTT^^^^^^^^|TTT^^^TTTT^^TTTTT^^^^^^^|TTT^^^TTTT^^TTT^^^TTTTTTT^^^#",
         "###################################################################################################################"
         ]
       },

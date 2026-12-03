@@ -71,7 +71,8 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
   - [`treetops-spring-ladder.png`](screenshots/treetops-spring-ladder.png)
   - [`spider-old-oak.png`](screenshots/spider-old-oak.png)
 - **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
-- **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. Timmy does not yet have a dedicated public privacy-policy page; confirm Play Console's current requirements and have an owner-approved policy and contact address ready before public release.
+- **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. Add it in Play Console and review the data-safety answers against the policy before release.
+- **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. The game keeps progress on the device; GitHub Pages may process technical visit data under GitHub's privacy statement.
 - **AAB:** build on `main` with the signing secrets configured, then use `timmy-google-play` from the Android workflow. See [`android.md`](android.md) for signing and upload steps.
 
 ## Chrome Web Store
@@ -82,7 +83,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Store icon:** [`docs/store-assets/chrome/store-icon.png`](store-assets/chrome/store-icon.png), exactly 128×128. It has 96×96 artwork with a 16 px transparent border. This is the listing image; the extension package separately uses `chrome/chrome-icons/icon-128.png`.
 - **Screenshots:** upload the four 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-treetops.jpg` and `screenshot-spider.jpg`.
 - **Promotional tiles:** `small-promo-tile.jpg` is 440×280; `marquee-promo-tile.jpg` is 1400×560 if the dashboard offers the optional large tile.
-- **Privacy:** the extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
+- **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
 - **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
 
 ## Snap Store (Linux)
@@ -93,6 +94,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Featured banner:** [`docs/store-assets/snap/featured-banner.png`](store-assets/snap/featured-banner.png), 720×240.
 - **Screenshots:** use the same English gameplay captures listed for Google Play; they are 1280×720.
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
+- **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
 
 ## Generate and maintain the artwork

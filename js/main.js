@@ -481,6 +481,7 @@ function buildTitle() {
   pb.onclick = () => { unlockAudio(); openMap(); };
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
+  $("privacyLink").textContent = T("Privacy policy", "Privacybeleid");
   const hb = $("helpBtn");
   hb.textContent = T("🎮 Controls", "🎮 Besturing");
   hb.onclick = () => { unlockAudio(); openHelp("title"); };

@@ -24,6 +24,7 @@ const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // Ice (~) is solid ground like any other: slippery in the game, but the jumps are the same.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
+// A rising-air marker (W) is an upward path only while the umbrella is available.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
 
@@ -136,6 +137,14 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     return false;
   };
   const ladder = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "|";
+  const updraft = (g, x, y) => {
+    if (!tools.has("umbrella") || y < 0 || y >= g.length) return false;
+    for (let sy = y; sy < g.length; sy++) {
+      if (g[sy][x] === "W") return true;
+      if (solid(g, x, sy)) return false;
+    }
+    return false;
+  };
   const floor = (g, x, y) => solid(g, x, y) || (y < g.length && g[y][x] === "=") || (ladder(g, x, y) && !ladder(g, x, y - 1));
   const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && g[y][x] === "^");
   const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || ladder(g, x, y));
@@ -181,6 +190,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
           if ((ladder(g, x, ny) || ladder(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
         }
       }
+      if (updraft(g, x, y) && updraft(g, x, y - 1) && free(g, x, y - 1)) add(room, x, y - 1);
       // drop through a plank
       if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
       // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
