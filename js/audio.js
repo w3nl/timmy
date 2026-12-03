@@ -109,6 +109,7 @@ const SFX = {
   reveal: () => { tone(1568, 0.1, "sine", 0.05); tone(2093, 0.18, "sine", 0.04, 0, 0.07); },
   secret: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, "triangle", 0.07, 0, i * 0.09)),
   // a cloud starts to wobble (0) or puffs away (1)
+  splash: () => (hiss(0.5, 900, 0.16, "effects", 0, 0.8), tone(320, 0.3, "sine", 0.05, -200)),
   puff: (k) => (k ? (hiss(0.4, 1300, 0.12, "effects", 0, 0.7), tone(500, 0.25, "sine", 0.03, -260)) : tone(700, 0.18, "sine", 0.03, 200)),
   tool: () => tone(660, 0.07, "triangle", 0.05, 120),
   crack: () => { hiss(0.12, 3200, 0.1, "effects", 0, 4); tone(1400, 0.05, "square", 0.02, -300, 0.06); },

@@ -25,13 +25,28 @@ const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
 // A puffy cloud (-) is a plank you can stand on for a moment: in the search it is a plank.
+// Deep water (:) is like spikes: you may not stand or fall into it. A raft or lift (>) is a plank all along its track.
 // A rising-air marker (W) can be entered during a jump and ridden upward only with the umbrella.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
 
 function parse(room) {
   const w = Math.max(...room.map.map((r) => r.length));
-  return room.map.map((r) => r.padEnd(w, " ").split(""));
+  const g = room.map.map((r) => r.padEnd(w, " ").split(""));
+  // Rafts and lifts (>, with a track of , or ;): you can wait for one anywhere along its track, so in the search every
+  // cell it passes is a plank: the whole row of a raft's track, every row of a lift's track.
+  const planks = [];
+  g.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== ">" || row[x - 1] === ">") return;
+    let x1 = x; while (row[x1 + 1] === ">") x1++;
+    let a = x, b = x1; while (row[a - 1] === ",") a--; while (row[b + 1] === ",") b++;
+    if (a < x || b > x1) { for (let i = a; i <= b; i++) planks.push([i, y]); return; }
+    let t = y, u = y; while (t > 0 && g[t - 1][x] === ";") t--; while (u + 1 < g.length && g[u + 1][x] === ";") u++;
+    for (let r = t; r <= u; r++) for (let i = x; i <= x1; i++) planks.push([i, r]);
+  }));
+  for (const row of g) row.forEach((c, x) => { if (c === "," || c === ";" || c === ">") row[x] = " "; });
+  for (const [x, y] of planks) g[y][x] = "=";
+  return g;
 }
 
 const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").split("").filter((c) => TOOL_LETTERS[c]).map((c) => TOOL_LETTERS[c]));
@@ -147,7 +162,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     return false;
   };
   const floor = (g, x, y) => solid(g, x, y) || (y < g.length && (g[y][x] === "=" || g[y][x] === "-")) || (ladder(g, x, y) && !ladder(g, x, y - 1));
-  const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && g[y][x] === "^");
+  const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && (g[y][x] === "^" || g[y][x] === ":")); // spikes and deep water
   const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || ladder(g, x, y));
   // falls straight down from (x, y) until it lands; null in a pit or spikes
   const fall = (g, x, y) => {

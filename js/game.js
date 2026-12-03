@@ -79,8 +79,26 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: []
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: [], movers: []
   };
+  // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
+  // below a lift (under its left end). They move along the track, wait a moment at each end, and carry you.
+  // Over deep water the track itself is water too: without the raft you fall in.
+  const wet = [];
+  grid.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== ">" || row[x - 1] === ">") return;
+    let x1 = x; while (row[x1 + 1] === ">") x1++;
+    const m = { x: x * TS, y: y * TS, w: (x1 - x + 1) * TS, dx: 0, dy: 0, px: x * TS, py: y * TS, wait: MOVER.wait, dir: 1, lift: false };
+    let a = x, b = x1; while (row[a - 1] === ",") a--; while (row[b + 1] === ",") b++;
+    if (a < x || b > x1) { m.min = a * TS; m.max = (b - (x1 - x)) * TS; m.dir = b > x1 ? 1 : -1; }
+    else {
+      let t = y, u = y; while (t > 0 && grid[t - 1][x] === ";") t--; while (u + 1 < grid.length && grid[u + 1][x] === ";") u++;
+      m.lift = true; m.min = t * TS; m.max = u * TS; m.dir = t < y ? -1 : 1;
+    }
+    room.movers.push(m);
+    if (!m.lift) for (let i = a; i <= b; i++) if ((grid[y + 1] || [])[i] === ":") wet.push([i, y]); // a raft floats in the water
+  }));
+  for (const [x, y] of wet) grid[y][x] = ":";
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
     if (c === "o") room.gems.push({ x, y, taken: false });
@@ -97,7 +115,8 @@ function buildRoom(id, def) {
       while (top > 0 && !isSolid(grid[top - 1][x])) top--;
       room.updrafts.push({ x, y, top });
     }
-    else if (c === "?" || c === "_" || c === "Z") keep = true;
+    else if (c === "?" || c === "_" || c === "Z" || c === ":") keep = true;
+    else if (c === ">" || c === "," || c === ";") {} // rafts and lifts (above): not in the grid
     else if (c === "-") { // a puffy cloud: one per run of - in a row
       keep = true;
       if (row[x - 1] !== "-") { let x1 = x; while (row[x1 + 1] === "-") x1++; room.clouds.push({ x0: x, x1, y, state: "on", t: 0 }); }
@@ -191,7 +210,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -321,6 +340,13 @@ function moveY(dy) {
         return;
       }
     }
+    // a raft or a lift: land on it from above (it may have moved up to meet you), like a plank
+    if (P.drop <= 0) for (const m of R.movers) {
+      if (P.x + P.w - 2 > m.x && P.x + 2 < m.x + m.w && P.vy >= 0 && prevFeet <= Math.max(m.y, m.y - m.dy) + 6 && P.y + P.h >= m.y) {
+        P.y = m.y - P.h; P.vy = 0; P.onGround = true; P.ride = m;
+        return;
+      }
+    }
   } else if (dy < 0) {
     const row = Math.floor(P.y / TS);
     for (let x = l; x <= r; x++) if (isSolid(cell(x, row))) { touchLock(x, row); P.y = (row + 1) * TS; P.vy = 0; return; }
@@ -357,6 +383,7 @@ function step() {
   P.px = P.x; P.py = P.y; cam.px = cam.x; cam.py = cam.y;
   if (P.inv > 0) P.inv--;
   if (P.drop > 0) P.drop--;
+  stepMovers();
   const ax = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   // tap a direction twice and hold it to run (works on every device, also without a run button)
   if (ax !== P.lastAx) {
@@ -492,7 +519,7 @@ function stepWalk(ax) {
     const onPlank = [l, r].every((x) => !isSolid(cell(x, row))) && [l, r].some((x) => cell(x, row) === "=" || cell(x, row) === "-");
     if (Math.abs(P.vx) > 1.5) {
       P.face = Math.sign(P.vx); P.vx = P.face * Math.max(PHYS.slide, Math.abs(P.vx) + 0.8); P.slide = 50; SFX.slide();
-    } else if (onPlank) { P.drop = 14; P.onGround = false; P.coyote = 0; }
+    } else if (onPlank || P.ride) { P.drop = 14; P.onGround = false; P.coyote = 0; P.ride = null; }
   }
   if (P.buffer > 0 && P.coyote > 0) {
     // jumping ends a slide, at your normal speed, so a slide never makes a jump longer
@@ -505,7 +532,7 @@ function stepWalk(ax) {
   // dust from Timmy's heels at full speed
   if (P.onGround && !P.slide && Math.abs(P.vx) > PHYS.walk + 0.6 && G.time % 5 === 0)
     parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : R.theme === "snow" || R.theme === "ice" ? "#f4fbff" : "#cfc8d8" });
-  P.onGround = false;
+  P.onGround = false; P.ride = null;
   moveY(P.vy);
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
 }
@@ -601,6 +628,13 @@ function stepWorld() {
     P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
+  // deep water (:): a big splash, and back to the last door, like a pit
+  if (inWater()) {
+    const sx = P.x + P.w / 2, sy = Math.floor((P.y + P.h) / TS) * TS;
+    for (let i = 0; i < 18; i++) parts.push({ x: sx + (Math.random() - 0.5) * 20, y: sy, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 4, t: 30, col: i % 3 ? "#8fd8f8" : "#ffffff" });
+    P.hearts--; SFX.splash();
+    return respawn(T("Splash!", "Plons!"));
+  }
 
   // the flashlight finds hidden gems and doors, and scares bats away
   const b = beam();
@@ -695,6 +729,36 @@ const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
 // CLOUD.warn steps, then puffs away (the whole cloud, every - of its run); CLOUD.back steps later it comes back,
 // once nobody is in its way. Keep moving and they carry you across.
 const CLOUD = { warn: 40, back: 170 };
+// Rafts and lifts (> in the map, with a track of , or ;): they glide along their track at MOVER.speed and wait
+// MOVER.wait steps at each end. Stand on one and it carries you (P.ride); ↓ standing still drops you through, as on a plank.
+const MOVER = { speed: 1.1, wait: 45 };
+function stepMovers() {
+  for (const m of R.movers) {
+    m.px = m.x; m.py = m.y;
+    const k = m.lift ? "y" : "x";
+    if (m.wait > 0) m.wait--;
+    else {
+      m[k] += m.dir * MOVER.speed;
+      if (m[k] >= m.max) { m[k] = m.max; m.dir = -1; m.wait = MOVER.wait; }
+      else if (m[k] <= m.min) { m[k] = m.min; m.dir = 1; m.wait = MOVER.wait; }
+    }
+    m.dx = m.x - m.px; m.dy = m.y - m.py;
+  }
+  // carried along: sideways as far as walls allow, and up or down with it
+  const m = P.ride;
+  if (m && P.onGround && !P.climb && !P.hook) {
+    if (m.dx) moveX(m.dx);
+    P.y = m.y - P.h;
+    if (P.x + P.w - 2 <= m.x || P.x + 2 >= m.x + m.w) P.ride = null; // pushed off by a wall
+  }
+}
+// deep water: the feet more than a third of a tile into a : cell
+function inWater() {
+  const l = Math.floor((P.x + 3) / TS), r = Math.floor((P.x + P.w - 3) / TS), row = Math.floor((P.y + P.h - 10) / TS);
+  for (let x = l; x <= r; x++) if (cell(x, row) === ":") return true;
+  return false;
+}
+
 function stepClouds(box) {
   for (const c of R.clouds) {
     if (c.state === "on") {

@@ -166,6 +166,47 @@ test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
   expect(r.y).toBeLessThan(3 * TS);
 });
 
+test("a raft carries Timmy across the water", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                  #", "#                  #", "#                  #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");
+    run(30, () => { held.right = P.x < 4.2 * TS; }); // step onto the raft and stand still
+    held.right = false;
+    const x0 = P.x, m = R.movers[0];
+    run(300);
+    return { moved: P.x - x0, riding: P.ride === m, hearts: P.hearts, raftAt: m.x / TS };
+  });
+  expect(r.riding).toBe(true);
+  expect(r.moved).toBeGreaterThan(5 * TS);
+  expect(r.hearts).toBe(3);
+});
+
+test("a lift carries Timmy up, and he can step off at the top", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena([
+      "#          #", "#          #", "#   ; ######", "#   ;      #", "#   ;      #", "#   ;      #",
+      "#   ;      #", "#   ;      #", "# @ ;      #", "####>>######"
+    ]);
+    run(25, () => { held.right = P.x < 4.2 * TS; });
+    held.right = false;
+    let top = P.y;
+    for (let i = 0; i < 400 && R.movers[0].y > R.movers[0].min; i++) { step(); top = Math.min(top, P.y); }
+    run(60, () => { held.right = true; }); // step off onto the ledge at the top while the lift waits
+    return { rose: (9 * TS - 40 - top) / TS, ledge: P.onGround && !P.ride && P.y + P.h === 2 * TS };
+  });
+  expect(r.rose).toBeGreaterThan(6.5);
+  expect(r.ledge).toBe(true);
+});
+
+test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");
+    const x0 = P.x;
+    run(120, () => { held.right = P.hearts === 3 && P.x < 4 * TS; });
+    return { hearts: P.hearts, back: Math.abs(P.x - x0) < 4 };
+  });
+  expect(r).toEqual({ hearts: 2, back: true });
+});
+
 test("reaching the exit finishes the level", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#          #", "# @     X  #", "############"]);
