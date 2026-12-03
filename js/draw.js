@@ -1423,6 +1423,7 @@ function drawPlayer(px, py, t) {
 // ---------- one frame ----------
 function render(alpha) {
   tick++;
+  if (mode === "map" && MAPP) return drawMap(alpha);
   const { vw, vh } = view();
   if (!G || !R) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); present(); return; }
   const t = mode === "title" ? tick : G.time;

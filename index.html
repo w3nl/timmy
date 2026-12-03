@@ -49,7 +49,7 @@
   <div class="panel">
     <h1>Tim<span>my</span></h1>
     <p id="tagline"></p>
-    <div id="levelList"></div>
+    <div class="row"><button type="button" class="big" id="playBtn"></button></div>
     <div class="row">
       <button type="button" class="small" id="helpBtn"></button>
       <button type="button" class="small" id="settingsBtn"></button>
@@ -85,6 +85,17 @@
   <p id="wheelHint"></p>
 </div>
 
+<div id="map" hidden>
+  <div class="mappanel">
+    <button type="button" id="mapPrev" class="arrow">◀</button>
+    <div class="where"><b id="mapName"></b><span id="mapInfo"></span></div>
+    <button type="button" id="mapNext" class="arrow">▶</button>
+    <button type="button" id="mapPlay"></button>
+    <button type="button" id="mapMenu" class="small"></button>
+  </div>
+  <p id="mapHint"></p>
+</div>
+
 <div id="card" class="screen" hidden>
   <div class="panel">
     <h2 id="cardTitle"></h2>
@@ -103,6 +114,7 @@
 <script src="js/draw.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/help.js"></script>
+<script src="js/map.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
