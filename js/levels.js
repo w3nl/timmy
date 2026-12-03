@@ -17,7 +17,7 @@
 //   l  the flashlight (a tool)   %  a hidden gem: you only see it (and can pick it up) once your flashlight finds it
 //   i  a lamp, off (I: already on)   s  a light switch: ↑ turns on every lamp in the room
 //   k  a lever: ↑ opens every gate Z in the level, in any room   Z  a gate of iron bars (solid until the lever)
-//   ?  a secret: a fake wall or floor that looks solid   _  the hollow behind it (drawn as ground until found)   H  a heart
+//   ?  a secret: a fake wall that looks solid (never a fake floor)   _  the hollow behind it (drawn as ground until found)   H  a heart
 //   ~  ice: a solid block you can stand on, but slippery (you slide on a bit, and turning takes a moment)
 // Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light)
 //

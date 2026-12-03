@@ -64,7 +64,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `%` | een verborgen edelsteen: onzichtbaar tot de zaklamp er een keer op schijnt, daarna blijft hij zichtbaar en kun je hem pakken |
 | `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
 | `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer) |
-| `?` / `_` / `H` | een geheime plek (nepmuur of nepvloer) / de holte erachter / een hartje |
+| `?` / `_` / `H` | een geheime plek (een nepmuur waar je in loopt, nooit een nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 | `~` | ijs: vast, maar glad (je glijdt door en draait langzaam om) |
 
