@@ -65,7 +65,7 @@ function buildHelp() {
     ["✨", T("Secret places: some walls are not as solid as they look. Look for a tiny crack!", "Geheime plekken: sommige muren zijn minder stevig dan ze lijken. Let op een klein scheurtje!")],
     ["🍄 🟢", T("Spring mushrooms and bouncy jellies throw you up high: land on them, and hold jump to go even higher.", "Springpaddenstoelen en stuiterdrilletjes gooien je hoog op: land erop, en houd springen vast om nog hoger te gaan.")],
     ["🐛 🐦 🤖", T("Caterpillars, birds and little robots are friends. A robot rolls up to you with a tip.", "Rupsjes, vogeltjes en robotjes zijn vrienden. Een robotje rolt naar je toe met een tip.")],
-    ["🧊", T("Blue ice is slippery: you slide on a bit. An icicle that shakes is about to fall: keep walking!", "Blauw ijs is glad: je glijdt nog even door. Een ijspegel die trilt, valt zo naar beneden: doorlopen!")],
+    ["🧊", T("Blue ice is slippery: you slide on a bit. An icicle that shakes is about to fall: keep walking! It also knocks out a creature it lands on.", "Blauw ijs is glad: je glijdt nog even door. Een ijspegel die trilt, valt zo naar beneden: doorlopen! Valt hij op een dier, dan is dat dier verslagen.")],
     ["🐞 🦇", T("Creatures that see you come for you. Jump on them, slide into them, or catch them with the hook. Keys stay yours, so you can never get stuck.", "Dieren die je zien, komen op je af. Spring erop, glij erin, of vang ze met de grijphaak. Sleutels houd je, dus je loopt nooit vast.")]
   ])}<p class="note">${T("You find tools in the levels and keep them for good.", "Gereedschap vind je in de levels en houd je voorgoed.")}</p></section>`;
   const order = { keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch];

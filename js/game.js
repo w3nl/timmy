@@ -654,7 +654,8 @@ function chase(e, rangeX, rangeY) {
 
 // Falling icicles (! in the map, like in TripScouts): an icicle hangs under the rock. Walk underneath it and it
 // shakes for a moment (ICICLE.warn steps, with a crack), then falls. It costs a heart when it hits you (and pushes
-// you away, like a creature) and shatters on the ground, a plank or you. Gone is gone: it does not grow back.
+// you away, like a creature) and shatters on the ground, a plank or you. A creature it lands on is knocked out, as when
+// you jump on it. Gone is gone: it does not grow back.
 const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
 function stepIcicles(box) {
   for (const ic of R.icicles) {
@@ -668,7 +669,12 @@ function stepIcicles(box) {
       ic.y += ic.vy;
       ic.vy = Math.min(ICICLE.maxFall, ic.vy + ICICLE.grav);
       const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
-      if (overlap(box, { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 })) {
+      const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
+      const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
+      if (hit) { // it lands on a creature: knocked out, just like when you jump on it
+        hit.dead = 1; SFX.stomp(); burst(hit.x + hit.w / 2, hit.y + hit.h / 2, hit.kind === "w" ? "#c79cff" : "#a58ad8", 10);
+        shatter(ic);
+      } else if (overlap(box, spike)) {
         shatter(ic);
         if (P.inv <= 0) pop(T("Ouch, an icicle!", "Au, een ijspegel!"), P.x + P.w / 2, P.y - 12, "#bfe6ff");
         hurt(ic.x);
