@@ -53,6 +53,14 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (mode === "wheel") return wheelKey(e);
+  if (mode === "map") { // the world map: walk with the game's keys, Enter plays, Escape goes to the menu
+    const k = KEYMAP[e.code];
+    if (k === "jump" && e.code === "Space" && document.activeElement?.tagName === "BUTTON") return; // Space presses a focused button, like Enter
+    if (k) { e.preventDefault(); if (!e.repeat) { press(k); if (k === "left" || k === "right") mapGo(k === "right" ? 1 : -1); } return; } // a short tap walks too
+    if (e.code === "Enter" || e.code === "NumpadEnter") { if (document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mapEnter(); } return; }
+    if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) toTitle(); }
+    return;
+  }
   menuKey(e);
 });
 addEventListener("keyup", (e) => {
@@ -76,7 +84,7 @@ function press(k) {
 
 // ---------- touch buttons ----------
 function bindTouch() {
-  const show = () => { $("touch").hidden = !(mode === "play" || mode === "fade"); };
+  const show = () => { $("touch").hidden = !(mode === "play" || mode === "fade" || mode === "map"); };
   addEventListener("touchstart", () => { document.body.classList.add("touched"); touchOn = true; show(); }, { passive: true });
   document.querySelectorAll("#touch button").forEach((b) => {
     const k = b.dataset.k;
@@ -117,6 +125,13 @@ function pollPad() {
     if (went("pause")) pause();
     if (went("wheel")) openWheel();
     if (went("next")) nextTool();
+  } else if (mode === "map") {
+    for (const k of ["left", "right", "up", "down", "jump", "act"]) {
+      if (went(k)) press(k);
+      else if (!now[k] && padPrev[k]) held[k] = [...keysDown].some((c) => KEYMAP[c] === k);
+    }
+    if (went("left") || went("right")) mapGo(went("right") ? 1 : -1);
+    if (went("back") || went("pause")) toTitle();
   } else if (mode === "wheel") {
     if (went("left") || went("up")) wheelMove(-1);
     if (went("right") || went("down")) wheelMove(1);
@@ -163,7 +178,7 @@ function menuBack() {
   if (mode === "settings") closeSettings();
   else if (mode === "help") closeHelp();
   else if (mode === "pause") resume();
-  else if (mode === "card") toTitle();
+  else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
 }
 
 // how many gems and secret places a level has (from its maps, so it is right also for older saves)
@@ -252,7 +267,8 @@ function setScreen(m) {
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
-  $("touch").hidden = !(playing && touchOn);
+  $("map").hidden = m !== "map";
+  $("touch").hidden = !((playing || m === "map") && touchOn);
   if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
   else syncHeld();
   soundFollow();
@@ -260,19 +276,11 @@ function setScreen(m) {
 
 function buildTitle() {
   $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
-  const list = $("levelList");
-  list.innerHTML = "";
-  LEVELS.forEach((lv, i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "lvl";
-    const best = save.best[i], tot = levelTotals(i);
-    const score = best ? `✓ 💎 ${Math.min(best.gems, tot.gems)}/${tot.gems}` + (tot.secrets ? ` · ✨ ${Math.min(best.secrets || 0, tot.secrets)}/${tot.secrets}` : "") : "";
-    b.innerHTML = `<span>${i + 1} · ${lv.name}</span><small>${best ? score : i < save.unlocked ? "" : "🔒"}</small>`;
-    if (best) b.setAttribute("aria-label", `${lv.name}: ${T("gems", "edelstenen")} ${best.gems}/${tot.gems}` + (tot.secrets ? `, ${T("secret places", "geheime plekken")} ${best.secrets || 0}/${tot.secrets}` : ""));
-    b.disabled = i >= save.unlocked;
-    b.onclick = () => { unlockAudio(); play(i); };
-    list.appendChild(b);
-  });
+  const pb = $("playBtn");
+  const done = LEVELS.filter((_, i) => save.best[i]).length;
+  pb.innerHTML = `${T("▶ Play", "▶ Spelen")}<small>🚩 ${done}/${LEVELS.length}</small>`;
+  pb.setAttribute("aria-label", T(`Play: the world map, ${done} of ${LEVELS.length} levels done`, `Spelen: de wereldkaart, ${done} van ${LEVELS.length} levels gehaald`));
+  pb.onclick = () => { unlockAudio(); openMap(); };
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const hb = $("helpBtn");
@@ -287,8 +295,7 @@ function toTitle() {
   buildTitle();
   startLevel(0); // the first room slowly scrolls by behind the menu
   setScreen("title");
-  const first = menuButtons().find((b) => b.classList.contains("lvl"));
-  first?.focus();
+  $("playBtn").focus();
 }
 
 function play(i) {
@@ -322,7 +329,7 @@ function showPause() {
     [T("Start again", "Opnieuw"), () => play(G.li)],
     [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
-    [T("Menu", "Menu"), toTitle]
+    [T("🗺️ World map", "🗺️ Wereldkaart"), () => openMap(mapNodeOf(G.li))]
   ]);
 }
 function resume() { setScreen("play"); document.activeElement?.blur?.(); }
@@ -332,20 +339,20 @@ finishLevel = () => {
   speak(T("Yes! I did it!", "Ja! Gelukt!"));
   const li = G.li, secs = Math.round(G.time / 60);
   // the best of each, kept apart: the most gems and the most secret places found in one go
+  const first = !save.best[li];
   const prev = save.best[li] || { gems: 0, secrets: 0 };
   save.best[li] = { gems: Math.max(prev.gems || 0, G.gems), total: G.total, secrets: Math.max(prev.secrets || 0, G.secrets), secretsTotal: G.secretsTotal };
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, li + 2));
   persist();
   setScreen("card");
-  const last = li + 1 >= LEVELS.length;
+  const all = LEVELS.every((_, i) => save.best[i]);
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("A flag at every level: you have finished them all. More soon!", "Een vlag bij elk level: je hebt ze allemaal gehaald. Binnenkort meer!") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
   showCard(T("Level complete!", "Level gehaald!"), text, [
-    ...(last ? [] : [[T("Next level", "Volgend level"), () => play(li + 1)]]),
-    [T("Play again", "Nog een keer"), () => play(li)],
-    [T("Menu", "Menu"), toTitle]
+    [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
+    [T("Play again", "Nog een keer"), () => play(li)]
   ]);
 };
 
