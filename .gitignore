@@ -14,3 +14,7 @@ _site/
 # Linux app (snap): the game is copied in by the workflow, the build goes to dist/
 /linux/game/
 /linux/dist/
+
+# automatic tests (npm test)
+/test-results/
+/playwright-report/

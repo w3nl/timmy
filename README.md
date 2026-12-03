@@ -94,6 +94,14 @@ npm run check
 
 Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) en met het gereedschap dat Timmy dan heeft of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
 
+**Automatische tests** spelen het spel in Chromium met Playwright, net als bij TripScouts: lopen, springen, glijden, sleutels en sloten, deuren, gereedschap, wolkjes, ijspegels, geheime plekken, elke kamer van elk level, de wereldkaart met de poort, opslaan en savecodes, de menu's in beide talen, offline spelen en een telefoon met touchknoppen. Ze draaien bij elke pull request (*Play the game*). Zelf draaien:
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
 **Plattegronden** van alle kamers per level staan in [`docs/level-maps/`](docs/level-maps/). Ze zijn schaalbare SVG-afbeeldingen; geheime plekken en verborgen inhoud zijn er bewust op te zien. Maak ze opnieuw na wijzigingen aan de levels met:
 
 - [Level 1](docs/level-maps/level-1.svg)
