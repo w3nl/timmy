@@ -1222,6 +1222,18 @@ function drawHeart(h, t) {
 // The darkness: a dark layer over the room with holes where there is light. Lights are added with a soft edge
 // ("destination-out"), then the layer is put over the world; the beam also gets a faint warm glow on top.
 const DARK_CV = document.createElement("canvas");
+// the outline of the beam: rays that stop at the first wall, so the light never shows behind a wall or a gate
+// (the same rule as inBeam(), which finds hidden things and scares bats)
+function beamPath(c, b) {
+  c.beginPath(); c.moveTo(b.x, b.y);
+  for (let i = 0; i <= 24; i++) {
+    const a = b.ang - BEAM.half + (2 * BEAM.half * i) / 24, dx = Math.cos(a), dy = Math.sin(a);
+    let r = 6;
+    while (r < BEAM.len && !isSolid(cell(Math.floor((b.x + dx * r) / TS), Math.floor((b.y + dy * r) / TS)))) r += 4;
+    c.lineTo(b.x + dx * (r + 6), b.y + dy * (r + 6)); // a little into the wall, so its face is lit
+  }
+  c.closePath();
+}
 function drawDarkness(cx, cy, t) {
   const { vw, vh } = view();
   if (DARK_CV.width !== vw || DARK_CV.height !== vh) { DARK_CV.width = vw; DARK_CV.height = vh; }
@@ -1247,9 +1259,7 @@ function drawDarkness(cx, cy, t) {
   const b = mode === "title" ? null : beam();
   if (b) {
     d.save();
-    d.beginPath(); d.moveTo(b.x, b.y);
-    for (let i = 0; i <= 12; i++) { const a = b.ang - BEAM.half + (2 * BEAM.half * i) / 12; d.lineTo(b.x + Math.cos(a) * BEAM.len, b.y + Math.sin(a) * BEAM.len); }
-    d.closePath(); d.clip();
+    beamPath(d, b); d.clip();
     const gr = d.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
     gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.7, "rgba(0,0,0,.92)"); gr.addColorStop(1, "rgba(0,0,0,0)");
     d.fillStyle = gr; d.fillRect(b.x - BEAM.len, b.y - BEAM.len, BEAM.len * 2, BEAM.len * 2);
@@ -1258,9 +1268,7 @@ function drawDarkness(cx, cy, t) {
   g.drawImage(DARK_CV, 0, 0);
   if (b) { // a faint warm glow in the beam
     g.save(); g.translate(-cx, -cy - 6); g.globalCompositeOperation = "lighter";
-    g.beginPath(); g.moveTo(b.x, b.y);
-    for (let i = 0; i <= 12; i++) { const a = b.ang - BEAM.half + (2 * BEAM.half * i) / 12; g.lineTo(b.x + Math.cos(a) * BEAM.len, b.y + Math.sin(a) * BEAM.len); }
-    g.closePath();
+    beamPath(g, b);
     const gr = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
     gr.addColorStop(0, "rgba(255,230,160,.22)"); gr.addColorStop(1, "rgba(255,230,160,0)");
     g.fillStyle = gr; g.fill(); g.restore();

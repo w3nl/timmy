@@ -36,7 +36,7 @@ const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").sp
 function checkLevel(lv, li) {
   const rooms = {};
   const doors = {};
-  let start = null, exits = [], keysAt = {}, toolsAt = {}, gems = [], secrets = 0;
+  let start = null, exits = [], keysAt = {}, leversAt = [], toolsAt = {}, gems = [], secrets = 0;
   for (const [id, r] of Object.entries(lv.rooms)) {
     const g = parse(r);
     rooms[id] = g;
@@ -44,8 +44,9 @@ function checkLevel(lv, li) {
       if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y, hidden: (lv.rooms[id].hiddenDoors || []).includes(c) });
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
-      if (/[rgbyk]/.test(c)) keysAt[c] = { room: id, x, y };
-      if (c === "%") gems.push({ room: id, x, y });
+      if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };
+      if (c === "k") leversAt.push({ room: id, x, y }); // any lever opens every gate
+      if (c === "%") gems.push({ room: id, x, y, hidden: true }); // only to be had once the flashlight found it
       if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
 
@@ -67,7 +68,7 @@ function checkLevel(lv, li) {
   if (!exits.length) err("no exit X");
   for (const [d, list] of Object.entries(doors)) if (list.length !== 2) err(`door ${d} appears ${list.length}×, needs exactly 2`);
   for (const [k] of Object.entries(keysAt)) {
-    const L = k === "k" ? "Z" : k.toUpperCase();
+    const L = k.toUpperCase();
     if (!Object.values(rooms).some((g) => g.some((row) => row.includes(L)))) console.log(`  · level ${li + 1}: key ${k} opens nothing`);
   }
   if (!start) return;
@@ -82,6 +83,7 @@ function checkLevel(lv, li) {
     for (;;) {
       reach = search(rooms, doors, start, keys, tools, banned, generous);
       const k2 = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
+      if (!keys.has("k") && leversAt.some((p) => reach.has(`${p.room}:${p.x},${p.y}`))) k2.push(["k"]);
       const t2 = Object.entries(toolsAt).filter(([t, p]) => t !== banned && !tools.has(t) && reach.touched.has(`${p.room}:${p.x},${p.y}`));
       if (!k2.length && !t2.length) break;
       k2.forEach(([k]) => keys.add(k));
@@ -93,7 +95,9 @@ function checkLevel(lv, li) {
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   for (const [t, p] of Object.entries(toolsAt)) if (!tools.has(t)) err(`tool ${t} in "${p.room}" (${p.x},${p.y}) is unreachable`);
-  const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`));
+  const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`) || (p.hidden && !tools.has("lamp")));
+  if (leversAt.length && !keys.has("k")) err("no lever (k) can be reached");
+  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
   for (const p of lost) console.log(`  · level ${li + 1}: gem in "${p.room}" (${p.x},${p.y}) unreachable`);
   // which tools does the level really need?
   const needs = [...tools].filter((t) => {
@@ -217,8 +221,9 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
       }
       // doors
       const c = g[y][x];
-      const usable = (d) => !d.hidden || tools.has("lamp");
-      if (/[1-9]/.test(c) && (doors[c] || []).every(usable)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
+      // like the game: only the door you stand at has to be found (a hidden one needs the flashlight), not its partner
+      const here = (doors[c] || []).find((p) => p.room === room && p.x === x && p.y === y);
+      if (/[1-9]/.test(c) && here && (!here.hidden || tools.has("lamp"))) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
     }
     // found a tool? search again from everything reached so far
     if (!grab()) break;

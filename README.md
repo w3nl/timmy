@@ -51,7 +51,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `+` | een ring voor de grijphaak |
 | `*` / `j` | een springpaddenstoel / een stuiterdrilletje (gooit je hoog op) |
 | `l` | de zaklamp (gereedschap) |
-| `%` | een verborgen edelsteen (alleen zichtbaar in het licht van de zaklamp) |
+| `%` | een verborgen edelsteen: onzichtbaar tot de zaklamp er een keer op schijnt, daarna blijft hij zichtbaar en kun je hem pakken |
 | `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
 | `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer) |
 | `?` / `_` / `H` | een geheime plek (nepmuur of nepvloer) / de holte erachter / een hartje |
