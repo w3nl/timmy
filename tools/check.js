@@ -156,12 +156,19 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     }
     return null;
   };
-  const seen = new Set(), q = [], touched = new Set();
+  // Keep airborne and grounded positions separate so an updraft cannot grant a fresh ground jump.
+  const seen = new Set(), q = [], touched = new Set(), states = new Map();
   const touch = (room, x, y) => { touched.add(`${room}:${x},${y}`); touched.add(`${room}:${x},${y - 1}`); };
-  const add = (room, x, y) => {
+  const add = (room, x, y, airborne = false) => {
     const k = `${room}:${x},${y}`;
     touch(room, x, y);
-    if (!seen.has(k)) { seen.add(k); q.push([room, x, y]); }
+    seen.add(k);
+    const stateKey = `${k}:${airborne ? "air" : "ground"}`;
+    if (!states.has(stateKey)) {
+      const state = [room, x, y, airborne];
+      states.set(stateKey, state);
+      q.push(state);
+    }
   };
   // a line of sight between two cell centres, through anything that is not solid
   const sight = (g, x1, y1, x2, y2) => {
@@ -181,7 +188,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
   add(start.room, start.x, start.y);
   for (;;) {
     while (q.length) {
-      const [room, x, y] = q.shift();
+      const [room, x, y, airborne] = q.shift();
       const g = rooms[room];
       // ladders: up and down
       if (ladder(g, x, y) || ladder(g, x, y + 1)) {
@@ -190,48 +197,65 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
           if ((ladder(g, x, ny) || ladder(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
         }
       }
-      if (updraft(g, x, y) && updraft(g, x, y - 1) && free(g, x, y - 1)) add(room, x, y - 1);
-      // drop through a plank
-      if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
-      // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
-      const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
-      for (let r = 0; r <= up; r++) {
-        if (!free(g, x, y - r)) break;
-        touch(room, x, y - r);
-        for (const dir of [-1, 1]) {
-          let d = 1;
-          const across = ACROSS[r] ?? 2;
-          for (; d <= across; d++) {
-            const nx = x + dir * d;
-            if (!free(g, nx, y - r)) break;
-            touch(room, nx, y - r);
-            if (updraft(g, nx, y - r)) add(room, nx, y - r);
-            const ly = fall(g, nx, y - r);
-            if (ly != null) add(room, nx, ly);
+      const inUpdraft = updraft(g, x, y);
+      if (inUpdraft && updraft(g, x, y - 1) && free(g, x, y - 1)) add(room, x, y - 1, true);
+      if (airborne) {
+        const ly = fall(g, x, y);
+        if (ly != null) add(room, x, ly);
+        if (inUpdraft) for (const dir of [-1, 1]) {
+          for (let k = 1; k <= GLIDE_MAX; k++) {
+            const nx = x + dir * k, fy = Math.floor(y + k * GLIDE_ROWS_PER_COL);
+            if (fy >= g.length || !free(g, nx, fy)) break;
+            touch(room, nx, fy);
+            if (updraft(g, nx, fy)) add(room, nx, fy, true);
+            if (stand(g, nx, fy)) { add(room, nx, fy); break; }
+            const landing = fall(g, nx, fy);
+            if (landing != null) add(room, nx, landing);
           }
-          if (tools.has("umbrella") && d > across) { // went all the way across: float on
-            for (let k = 1; k <= GLIDE_MAX; k++) {
-              const nx = x + dir * (across + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
-              if (fy >= g.length || !free(g, nx, fy)) break;
-              touch(room, nx, fy);
-              if (updraft(g, nx, fy)) add(room, nx, fy);
-              if (stand(g, nx, fy)) { add(room, nx, fy); break; }
-              const ly = fall(g, nx, fy);
+        }
+      } else {
+        // drop through a plank
+        if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
+        // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
+        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
+        for (let r = 0; r <= up; r++) {
+          if (!free(g, x, y - r)) break;
+          touch(room, x, y - r);
+          for (const dir of [-1, 1]) {
+            let d = 1;
+            const across = ACROSS[r] ?? 2;
+            for (; d <= across; d++) {
+              const nx = x + dir * d;
+              if (!free(g, nx, y - r)) break;
+              touch(room, nx, y - r);
+              if (updraft(g, nx, y - r)) add(room, nx, y - r, true);
+              const ly = fall(g, nx, y - r);
               if (ly != null) add(room, nx, ly);
+            }
+            if (tools.has("umbrella") && d > across) { // went all the way across: float on
+              for (let k = 1; k <= GLIDE_MAX; k++) {
+                const nx = x + dir * (across + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
+                if (fy >= g.length || !free(g, nx, fy)) break;
+                touch(room, nx, fy);
+                if (updraft(g, nx, fy)) add(room, nx, fy, true);
+                if (stand(g, nx, fy)) { add(room, nx, fy); break; }
+                const ly = fall(g, nx, fy);
+                if (ly != null) add(room, nx, ly);
+              }
             }
           }
         }
-      }
-      // a skilled player: a running jump that falls a long way gets further across
-      if (generous) {
-        for (const dir of [-1, 1]) for (let d = 1; d <= 16; d++) {
-          const nx = x + dir * d;
-          if (nx < 0 || nx >= g[0].length) break;
-          for (let ty = Math.max(1, y - UP); ty < g.length; ty++) {
-            if (!stand(g, nx, ty)) continue;
-            const drop = (ty - y) * 32, t = (11.6 + Math.sqrt(Math.max(0, 134.56 + 1.1 * drop))) / 0.55;
-            if (d * 32 <= t * 4.8 + 30 && sight(g, x, y - 2, nx, ty - 1)) add(room, nx, ty);
-            break;
+        // a skilled player: a running jump that falls a long way gets further across
+        if (generous) {
+          for (const dir of [-1, 1]) for (let d = 1; d <= 16; d++) {
+            const nx = x + dir * d;
+            if (nx < 0 || nx >= g[0].length) break;
+            for (let ty = Math.max(1, y - UP); ty < g.length; ty++) {
+              if (!stand(g, nx, ty)) continue;
+              const drop = (ty - y) * 32, t = (11.6 + Math.sqrt(Math.max(0, 134.56 + 1.1 * drop))) / 0.55;
+              if (d * 32 <= t * 4.8 + 30 && sight(g, x, y - 2, nx, ty - 1)) add(room, nx, ty);
+              break;
+            }
           }
         }
       }
@@ -252,7 +276,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     }
     // found a tool? search again from everything reached so far
     if (!grab()) break;
-    for (const k of seen) { const [room, xy] = k.split(":"); const [x, y] = xy.split(",").map(Number); q.push([room, x, y]); }
+    for (const state of states.values()) q.push(state);
   }
   seen.touched = touched;
   return seen;
@@ -261,8 +285,8 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
 function checkUpdraftMidairEntry() {
   const rooms = { wind: parse({ map: [
     "#           #",
-    "#           #",
-    "# @         #",
+    "#         X #",
+    "# @       # #",
     "###         #",
     "###   W     #",
     "###   ^     #",
@@ -271,8 +295,9 @@ function checkUpdraftMidairEntry() {
   const start = { room: "wind", x: 2, y: 2 };
   const reachableWithUmbrella = search(rooms, {}, start, new Set(), new Set(["umbrella"]));
   const reachableWithoutUmbrella = search(rooms, {}, start, new Set(), new Set());
-  if (!reachableWithUmbrella.has("wind:6,1") || reachableWithoutUmbrella.has("wind:6,1")) {
-    console.log("  ✗ level checker cannot model entering an updraft mid-jump");
+  if (!reachableWithUmbrella.has("wind:6,1") || reachableWithUmbrella.has("wind:10,1") ||
+      reachableWithoutUmbrella.has("wind:6,1")) {
+    console.log("  ✗ level checker updraft ground/air state regression");
     errors++;
   }
 }
