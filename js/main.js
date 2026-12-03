@@ -166,6 +166,24 @@ function menuBack() {
   else if (mode === "card") toTitle();
 }
 
+// how many gems and secret places a level has (from its maps, so it is right also for older saves)
+const TOTALS = {};
+function levelTotals(i) {
+  if (TOTALS[i]) return TOTALS[i];
+  let gems = 0, secrets = 0;
+  for (const room of Object.values(LEVELS[i].rooms)) {
+    const g = room.map.map((r) => r.split("")), seen = new Set();
+    g.forEach((row, y) => row.forEach((c, x) => {
+      if (c === "o" || c === "%") gems++;
+      if ((c !== "?" && c !== "_") || seen.has(`${x},${y}`)) return;
+      secrets++;
+      const todo = [[x, y]];
+      while (todo.length) { const [a, b] = todo.pop(); if (seen.has(`${a},${b}`) || !g[b] || !(g[b][a] === "?" || g[b][a] === "_" || ("oH%".includes(g[b][a]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => (g[b + q] || [])[a + p] === "_")))) continue; seen.add(`${a},${b}`); todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+    }));
+  }
+  return (TOTALS[i] = { gems, secrets });
+}
+
 // ---------- the top bar ----------
 const KEY_SVG = '<svg viewBox="0 0 24 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="M10 4.5h12v3h-2v3h-2.5v-3h-2v2h-2.5v-2H10z"/></svg>';
 onHud = () => {
@@ -247,8 +265,10 @@ function buildTitle() {
   LEVELS.forEach((lv, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "lvl";
-    const best = save.best[i];
-    b.innerHTML = `<span>${i + 1} · ${lv.name}</span><small>${best ? `✓ 💎 ${best.gems}/${best.total}` : i < save.unlocked ? "" : "🔒"}</small>`;
+    const best = save.best[i], tot = levelTotals(i);
+    const score = best ? `✓ 💎 ${Math.min(best.gems, tot.gems)}/${tot.gems}` + (tot.secrets ? ` · ✨ ${Math.min(best.secrets || 0, tot.secrets)}/${tot.secrets}` : "") : "";
+    b.innerHTML = `<span>${i + 1} · ${lv.name}</span><small>${best ? score : i < save.unlocked ? "" : "🔒"}</small>`;
+    if (best) b.setAttribute("aria-label", `${lv.name}: ${T("gems", "edelstenen")} ${best.gems}/${tot.gems}` + (tot.secrets ? `, ${T("secret places", "geheime plekken")} ${best.secrets || 0}/${tot.secrets}` : ""));
     b.disabled = i >= save.unlocked;
     b.onclick = () => { unlockAudio(); play(i); };
     list.appendChild(b);
@@ -311,8 +331,9 @@ finishLevel = () => {
   SFX.win();
   speak(T("Yes! I did it!", "Ja! Gelukt!"));
   const li = G.li, secs = Math.round(G.time / 60);
-  const prev = save.best[li];
-  if (!prev || G.gems > prev.gems) save.best[li] = { gems: G.gems, total: G.total };
+  // the best of each, kept apart: the most gems and the most secret places found in one go
+  const prev = save.best[li] || { gems: 0, secrets: 0 };
+  save.best[li] = { gems: Math.max(prev.gems || 0, G.gems), total: G.total, secrets: Math.max(prev.secrets || 0, G.secrets), secretsTotal: G.secretsTotal };
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, li + 2));
   persist();
   setScreen("card");
@@ -320,7 +341,7 @@ finishLevel = () => {
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
   showCard(T("Level complete!", "Level gehaald!"), text, [
     ...(last ? [] : [[T("Next level", "Volgend level"), () => play(li + 1)]]),
     [T("Play again", "Nog een keer"), () => play(li)],

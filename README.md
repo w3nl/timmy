@@ -8,6 +8,8 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
+- **Het donker:** in de donkere mijn (level 3) zie je alleen wat verlicht is. Met de **zaklamp** schijn je vooruit (↑ ↓ om te richten): in het licht verschijnen verborgen edelstenen en een verborgen deur, en vliegen vleermuizen weg. Lichtschakelaars zetten de lampen in een kamer aan, en een hendel opent een hek in een andere kamer.
+- **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur of onder een nepvloer, met extra edelstenen of een hartje. Let op een klein scheurtje! Het titelscherm toont per level je beste score, zoals `✓ 💎 29/36 · ✨ 1/3`.
 - **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
 - **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
@@ -48,6 +50,11 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `u` / `h` | de paraplu / de grijphaak (gereedschap, Timmy houdt het) |
 | `+` | een ring voor de grijphaak |
 | `*` / `j` | een springpaddenstoel / een stuiterdrilletje (gooit je hoog op) |
+| `l` | de zaklamp (gereedschap) |
+| `%` | een verborgen edelsteen: onzichtbaar tot de zaklamp er een keer op schijnt, daarna blijft hij zichtbaar en kun je hem pakken |
+| `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
+| `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer) |
+| `?` / `_` / `H` | een geheime plek (nepmuur of nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 
 Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
@@ -75,7 +82,6 @@ Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscou
 
 - Bewegende platforms en liften in hoge kamers.
 - Schakelaars die een deur ver weg openen.
-- De zaklamp, voor donkere kamers.
 - Een kaart van het level die laat zien welke kamers je al hebt bezocht.
 - Meer vijanden: een springer, of een vijand die aan het plafond hangt.
 - Water om in te zwemmen, of een glijbaan.

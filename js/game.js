@@ -34,9 +34,31 @@ const TOOLS = {
   umbrella: { icon: "☂️", letter: "u", name: T("Umbrella", "Paraplu"),
     found: T("An umbrella! Hold jump in the air to float down.", "Een paraplu! Houd springen vast in de lucht om te zweven.") },
   hook: { icon: "🪝", letter: "h", name: T("Grappling hook", "Grijphaak"),
-    found: T("A grappling hook! Aim at a ring and press the tool button.", "Een grijphaak! Richt op een ring en druk op de gereedschapsknop.") }
+    found: T("A grappling hook! Aim at a ring and press the tool button.", "Een grijphaak! Richt op een ring en druk op de gereedschapsknop.") },
+  lamp: { icon: "🔦", letter: "l", name: T("Flashlight", "Zaklamp"),
+    found: T("A flashlight! Shine it into the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Schijn ermee in het donker. Houd ↑ of ↓ vast om te richten.") }
 };
-const TOOL_ORDER = ["hands", "umbrella", "hook"];
+const TOOL_ORDER = ["hands", "umbrella", "hook", "lamp"];
+
+// ---------- the dark, the flashlight, switches, levers and secrets ----------
+// A room with dark: true is pitch dark: you see a little glow around Timmy, lit lamps, torches and candles, and what
+// the flashlight shines on (a beam ahead, aimed up or down with ↑ / ↓). In the beam a bat flies off scared, and hidden
+// gems (%) and hidden doors (the room's hiddenDoors) show up for good. A light switch (s) turns on every lamp (i) in
+// its room; a lever (k) opens every gate (Z) in the level, also in other rooms. A secret (?) looks like solid ground
+// but you can go through it; inside it shows itself, with extras (gems, a heart H).
+const BEAM = { len: 7 * TS, half: 0.36 };
+function beam() {
+  if (tool !== "lamp" || !P || P.hook || P.climb) return null;
+  return { x: P.x + P.w / 2 + P.face * 8, y: P.y + 17, ang: (P.face > 0 ? 0 : Math.PI) + P.face * (P.tilt || 0) };
+}
+function inBeam(b, x, y) {
+  if (!b) return false;
+  const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy);
+  if (d > BEAM.len || d < 4) return d < 4;
+  let a = Math.atan2(dy, dx) - b.ang;
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  return Math.abs(a) < BEAM.half && clearLine(b.x, b.y, x, y);
+}
 const HOOK_RANGE = 7;
 let owned = new Set();  // tools Timmy has found (filled from the save by main.js)
 let tool = "hands";     // the tool in his hand
@@ -56,15 +78,21 @@ function buildRoom(id, def) {
   const grid = def.map.map((r) => r.padEnd(w, " ").split(""));
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
-    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true
+    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: []
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
     if (c === "o") room.gems.push({ x, y, taken: false });
+    else if (c === "%") room.gems.push({ x, y, taken: false, hidden: true, seen: false });
+    else if (c === "i" || c === "I") room.lamps.push({ x, y, on: c === "I", always: c === "I" });
+    else if (c === "s" || c === "k") room.switches.push({ kind: c, x, y, on: false });
+    else if (c === "H") room.hearts.push({ x, y, taken: false });
+    else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
-    else if (c === "u" || c === "h") room.tools.push({ t: c === "u" ? "umbrella" : "hook", x, y, taken: owned.has(c === "u" ? "umbrella" : "hook") });
+    else if (c === "u" || c === "h" || c === "l") { const t = { u: "umbrella", h: "hook", l: "lamp" }[c]; room.tools.push({ t, x, y, taken: owned.has(t) }); }
     else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
     else if (c === "*") { room.springs.push({ x, y, squash: 0 }); keep = true; }
     else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
@@ -77,6 +105,26 @@ function buildRoom(id, def) {
     else keep = true;
     if (!keep) row[x] = " ";
   }));
+  // doors you only see (and can use) once the flashlight has found them
+  for (const d of room.doors) if ((def.hiddenDoors || []).includes(d.n)) { d.hidden = true; d.seen = false; }
+  // secrets: a fake wall or floor (?) with the hollow behind it (_), cells next to each other. Until it is found,
+  // the hollow is drawn as solid ground and what lies in it (gems, a heart) is hidden too.
+  // (a cell where a gem or heart lay, next to the hollow, belongs to it too: the hollow is closed all round)
+  const done = new Set(), nextToHollow = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (grid[y + b] || [])[x + a] === "_");
+  const inSecret = (x, y) => { const c = (grid[y] || [])[x]; return c === "?" || c === "_" || (c === " " && nextToHollow(x, y)); };
+  grid.forEach((row, y) => row.forEach((c, x) => {
+    if ((c !== "?" && c !== "_") || done.has(`${x},${y}`)) return;
+    const cells = [], todo = [[x, y]];
+    while (todo.length) {
+      const [cx, cy] = todo.pop(), k = `${cx},${cy}`;
+      if (done.has(k) || !inSecret(cx, cy)) continue;
+      done.add(k); cells.push([cx, cy]);
+      todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    }
+    room.secrets.push({ cells, found: false });
+  }));
+  const secretOf = (x, y) => room.secrets.find((sc) => sc.cells.some(([a, b]) => a === x && b === y));
+  for (const thing of [...room.gems, ...room.hearts]) { const sc = secretOf(thing.x, thing.y); if (sc) thing.secret = sc; }
   // little birds sit on the grass in the forest, here and there
   if (def.theme === "forest") {
     grid.forEach((row, y) => row.forEach((c, x) => {
@@ -93,7 +141,7 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*";
+const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
 
 // ---------- friends: cute, harmless, and some of them bouncy ----------
 // *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
@@ -109,11 +157,12 @@ const isLedge = (x, y) => cell(x, y) === "=" || (isLadder(x, y) && !isLadder(x, 
 // ---------- levels ----------
 function startLevel(li) {
   const lv = LEVELS[li];
-  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0 };
+  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0 };
   for (const [id, def] of Object.entries(lv.rooms)) {
     const room = buildRoom(id, def);
     G.rooms[id] = room;
     G.total += room.gems.length;
+    G.secretsTotal += room.secrets.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
     inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
@@ -181,7 +230,28 @@ function doorHere() {
   if (!P.onGround) return null;
   const mx = P.x + P.w / 2, feet = P.y + P.h;
   const near = (d) => Math.abs(mx - (d.x + 0.5) * TS) < 14 && Math.abs(feet - (d.y + 1) * TS) < 3;
-  return R.doors.find(near) || (R.exits.find(near) ? "exit" : null);
+  return R.doors.find((d) => near(d) && (!d.hidden || d.seen)) || (R.exits.find(near) ? "exit" : null);
+}
+
+// a light switch or a lever in front of you
+function switchHere() {
+  const mx = P.x + P.w / 2, feet = P.y + P.h;
+  return R.switches.find((s) => Math.abs(mx - (s.x + 0.5) * TS) < 18 && Math.abs(feet - (s.y + 1) * TS) < 6);
+}
+
+function useSwitch(sw) {
+  if (sw.kind === "s") {
+    sw.on = !sw.on;
+    for (const l of R.lamps) l.on = sw.on || l.always;
+    SFX.click();
+    pop(sw.on ? T("Lights on!", "Licht aan!") : T("Lights off.", "Licht uit."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a");
+  } else if (!sw.on) {
+    sw.on = true; SFX.lever();
+    let opened = 0;
+    for (const room of Object.values(G.rooms)) room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z") { row[x] = " "; room.dirty = true; opened++; } }));
+    if (opened) setTimeout(() => SFX.gate(), 300);
+    pop(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a", true);
+  }
 }
 
 function touchLock(x, y) {
@@ -286,7 +356,12 @@ function step() {
     const d = doorHere();
     if (d === "exit") { clearEdges(); return finishLevel(); }
     if (d) { clearEdges(); return useDoor(d); }
+    const sw = switchHere();
+    if (sw && P.onGround) { edges.up = false; useSwitch(sw); }
   }
+  // aim the flashlight: ↑ / ↓ tilt it up or down (slowly back to straight ahead when you let go)
+  const tiltTo = tool === "lamp" ? (held.up ? -0.6 : held.down ? 0.55 : 0) : 0;
+  P.tilt = (P.tilt || 0) + (tiltTo - (P.tilt || 0)) * 0.15;
 
   // the tool in your hand
   if (edges.act && tool === "hook" && !P.hook) fireHook();
@@ -480,7 +555,32 @@ function stepWorld() {
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
 
-  for (const gm of R.gems) if (!gm.taken && overlap(box, { x: gm.x * TS + 8, y: gm.y * TS + 6, w: 16, h: 20 })) {
+  // the flashlight finds hidden gems and doors, and scares bats away
+  const b = beam();
+  if (b) {
+    for (const gm of R.gems) if (gm.hidden && !gm.seen && !gm.taken && inBeam(b, (gm.x + 0.5) * TS, (gm.y + 0.5) * TS)) {
+      gm.seen = true; SFX.reveal(); burst((gm.x + 0.5) * TS, (gm.y + 0.5) * TS, "#ffffff", 8);
+    }
+    for (const d of R.doors) if (d.hidden && !d.seen && inBeam(b, (d.x + 0.5) * TS, d.y * TS)) {
+      d.seen = true; SFX.reveal(); burst((d.x + 0.5) * TS, d.y * TS, "#ffe08a", 16);
+      pop(T("A hidden door!", "Een verborgen deur!"), (d.x + 0.5) * TS, (d.y - 2) * TS, "#ffe08a", true);
+    }
+    for (const e of R.enemies) if (e.kind === "v" && !e.dead && inBeam(b, e.x + e.w / 2, e.y + e.h / 2)) {
+      if (!e.scared) SFX.spot("v", 0.8);
+      e.scared = 150;
+    }
+  }
+  // secrets show themselves when you step into them
+  for (const sc of R.secrets) if (!sc.found && sc.cells.some(([x, y]) => overlap(box, { x: x * TS, y: y * TS, w: TS, h: TS }, 2))) {
+    sc.found = true; R.dirty = true; G.secrets++; SFX.secret();
+    pop(T("A secret place! ✨", "Een geheime plek! ✨"), P.x + P.w / 2, P.y - 12, "#ffe08a", true);
+  }
+  for (const h of R.hearts) if (!h.taken && (!h.secret || h.secret.found) && overlap(box, { x: h.x * TS + 6, y: h.y * TS + 6, w: 20, h: 20 })) {
+    h.taken = true; P.hearts = Math.min(3, P.hearts + 1); SFX.key(); burst((h.x + 0.5) * TS, (h.y + 0.5) * TS, "#ff6a8a", 14);
+    pop("❤", (h.x + 0.5) * TS, h.y * TS - 6, "#ff6a8a"); onHud();
+  }
+
+  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && overlap(box, { x: gm.x * TS + 8, y: gm.y * TS + 6, w: 16, h: 20 })) {
     gm.taken = true; G.gems++; SFX.gem(); burst((gm.x + 0.5) * TS, (gm.y + 0.5) * TS, "#9ff3ff", 6); onHud();
   }
   for (const it of R.items) if (!it.taken && overlap(box, { x: it.x * TS + 4, y: it.y * TS + 4, w: 24, h: 24 })) {
@@ -552,6 +652,19 @@ function stepWalker(e) {
 
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
 function stepBat(e) {
+  if (e.scared > 0) { // caught in the light: it flutters away from Timmy, up and off, and calms down after a while
+    e.scared--; e.chase = false; e.t += 0.08;
+    const away = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1;
+    e.vx = away * 2.4;
+    const ny = e.y0 - 0.8, col = Math.floor((e.x + e.w / 2) / TS);
+    if (!isSolid(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
+    e.x += e.vx;
+    const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
+    if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
+    e.y = e.y0 + Math.sin(e.t) * 6;
+    if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
+    return;
+  }
   const dy = chase(e, 6 * TS, 5 * TS);
   e.t += 0.05;
   if (dy !== null && Math.abs(dy) > 4) {

@@ -103,6 +103,11 @@ const SFX = {
   boing: () => { tone(180, 0.28, "sine", 0.09, 420); tone(360, 0.2, "triangle", 0.04, 500, 0.04); },
   chirp: () => [0, 0.09, 0.2].forEach((d, i) => tone(2600 + i * 300, 0.07, "sine", 0.03, 700, d)),
   coo: () => { tone(880, 0.1, "sine", 0.03, 200); tone(1175, 0.14, "sine", 0.025, 0, 0.09); },
+  click: () => { tone(1200, 0.03, "square", 0.05); tone(700, 0.04, "square", 0.04, 0, 0.03); },
+  lever: () => { tone(160, 0.2, "square", 0.06, -60); hiss(0.15, 900, 0.1, "effects", 0.05, 2); },
+  gate: () => { for (let i = 0; i < 6; i++) tone(220 - i * 12, 0.12, "sawtooth", 0.035, -20, i * 0.12); },
+  reveal: () => { tone(1568, 0.1, "sine", 0.05); tone(2093, 0.18, "sine", 0.04, 0, 0.07); },
+  secret: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, "triangle", 0.07, 0, i * 0.09)),
   tool: () => tone(660, 0.07, "triangle", 0.05, 120),
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };

@@ -18,7 +18,9 @@ const UP = 3, ACROSS = [4, 4, 3, 2];
 // The umbrella: floating at 1.5 px down for 3.3 across, about 0.45 rows down for every tile across. The hook: a ring within 6.5 tiles (the game allows 7),
 // above your hands, with nothing in between; you hang below it and can jump from there.
 const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
-const TOOL_LETTERS = { u: "umbrella", h: "hook" };
+const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
+// A lever (k) works like a key for the gates (Z), in every room. A hidden door (a room's hiddenDoors) can only be
+// found, and used, with the flashlight. Darkness itself changes nothing here: you can always see a little around you.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
@@ -34,17 +36,30 @@ const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").sp
 function checkLevel(lv, li) {
   const rooms = {};
   const doors = {};
-  let start = null, exits = [], keysAt = {}, toolsAt = {}, gems = [];
+  let start = null, exits = [], keysAt = {}, leversAt = [], toolsAt = {}, gems = [], secrets = 0;
   for (const [id, r] of Object.entries(lv.rooms)) {
     const g = parse(r);
     rooms[id] = g;
     g.forEach((row, y) => row.forEach((c, x) => {
-      if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y });
+      if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y, hidden: (lv.rooms[id].hiddenDoors || []).includes(c) });
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
       if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };
+      if (c === "k") leversAt.push({ room: id, x, y }); // any lever opens every gate
+      if (c === "%") gems.push({ room: id, x, y, hidden: true }); // only to be had once the flashlight found it
       if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
+
+    }));
+  }
+  // secret places: groups of ? cells next to each other
+  for (const g of Object.values(rooms)) {
+    const seenQ = new Set();
+    g.forEach((row, y) => row.forEach((c, x) => {
+      if ((c !== "?" && c !== "_") || seenQ.has(`${x},${y}`)) return;
+      secrets++;
+      const todo = [[x, y]];
+      while (todo.length) { const [a, b] = todo.pop(); if (seenQ.has(`${a},${b}`) || !g[b] || !(g[b][a] === "?" || g[b][a] === "_" || ("oH%".includes(g[b][a]) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => (g[b + q] || [])[a + p] === "_")))) continue; seenQ.add(`${a},${b}`); todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
     }));
   }
   function err(m) { console.log(`  ✗ level ${li + 1}: ${m}`); errors++; }
@@ -68,6 +83,7 @@ function checkLevel(lv, li) {
     for (;;) {
       reach = search(rooms, doors, start, keys, tools, banned, generous);
       const k2 = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
+      if (!keys.has("k") && leversAt.some((p) => reach.has(`${p.room}:${p.x},${p.y}`))) k2.push(["k"]);
       const t2 = Object.entries(toolsAt).filter(([t, p]) => t !== banned && !tools.has(t) && reach.touched.has(`${p.room}:${p.x},${p.y}`));
       if (!k2.length && !t2.length) break;
       k2.forEach(([k]) => keys.add(k));
@@ -79,14 +95,17 @@ function checkLevel(lv, li) {
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   for (const [t, p] of Object.entries(toolsAt)) if (!tools.has(t)) err(`tool ${t} in "${p.room}" (${p.x},${p.y}) is unreachable`);
-  const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`));
+  if (secrets > 3) err(`${secrets} secret places: at most 3 per level, keep the nicest`);
+  const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`) || (p.hidden && !tools.has("lamp")));
+  if (leversAt.length && !keys.has("k")) err("no lever (k) can be reached");
+  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
   for (const p of lost) console.log(`  · level ${li + 1}: gem in "${p.room}" (${p.x},${p.y}) unreachable`);
   // which tools does the level really need?
   const needs = [...tools].filter((t) => {
     const r = run([...before].filter((b) => b !== t), t, true).reach;
     return !exits.every((e) => r.has(`${e.room}:${e.x},${e.y}`));
   });
-  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${reach.size} cells reachable`);
+  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${secrets} secret places, ${reach.size} cells reachable`);
 }
 
 // A cell is where the player's feet are; the head is the cell above.
@@ -101,6 +120,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     const c = g[y][x];
     if (c === "#" || c === "T" || BOUNCERS.includes(c)) return true;
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
+    if (c === "Z") return !keys.has("k");
     return false;
   };
   const ladder = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "|";
@@ -202,7 +222,9 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
       }
       // doors
       const c = g[y][x];
-      if (/[1-9]/.test(c)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
+      // like the game: only the door you stand at has to be found (a hidden one needs the flashlight), not its partner
+      const here = (doors[c] || []).find((p) => p.room === room && p.x === x && p.y === y);
+      if (/[1-9]/.test(c) && here && (!here.hidden || tools.has("lamp"))) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
     }
     // found a tool? search again from everything reached so far
     if (!grab()) break;
