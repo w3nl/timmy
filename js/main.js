@@ -55,6 +55,7 @@ addEventListener("keydown", (e) => {
   if (mode === "wheel") return wheelKey(e);
   if (mode === "map") { // the world map: walk with the game's keys, Enter plays, Escape goes to the menu
     const k = KEYMAP[e.code];
+    if (k === "jump" && e.code === "Space" && document.activeElement?.tagName === "BUTTON") return; // Space presses a focused button, like Enter
     if (k) { e.preventDefault(); if (!e.repeat) { press(k); if (k === "left" || k === "right") mapGo(k === "right" ? 1 : -1); } return; } // a short tap walks too
     if (e.code === "Enter" || e.code === "NumpadEnter") { if (document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mapEnter(); } return; }
     if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) toTitle(); }
