@@ -572,8 +572,9 @@ function stepWorld() {
     break;
   }
   if (onSpikes) {
-    if (++P.spikeTime >= 60) {
-      P.spikeTime = 0;
+    if (P.spikeTime > 0) P.spikeTime--;
+    if (P.spikeTime === 0) {
+      P.spikeTime = 60;
       P.hearts--;
       SFX.hurt();
       if (P.hearts <= 0) return respawn(T("Ouch! Try again.", "Au! Probeer het nog eens."));
