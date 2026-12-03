@@ -3,7 +3,7 @@
 // zoom (how many rows you see) and an FPS counter. Install: as an app (a web app with a service worker).
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 4; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 5; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
