@@ -62,8 +62,12 @@ function roomCache(room) {
   x.clearRect(0, 0, c.width, c.height);
   const th = themeOf(room);
   const at = (cx, cy) => (cx < 0 || cx >= room.w || cy < 0 ? "#" : cy >= room.h ? " " : room.grid[cy][cx]);
-  const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T"; };
-  const solid = (cx, cy) => at(cx, cy) !== "*" && isSolid(at(cx, cy)); // spring mushrooms are drawn per frame
+  // a secret (?) looks like solid ground until it is found
+  const secretAt = new Map();
+  for (const sc of room.secrets || []) for (const [sx, sy] of sc.cells) secretAt.set(`${sx},${sy}`, sc);
+  const fake = (cx, cy) => at(cx, cy) === "?" && !(secretAt.get(`${cx},${cy}`) || {}).found;
+  const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T" || fake(cx, cy); };
+  const solid = (cx, cy) => fake(cx, cy) || (at(cx, cy) !== "*" && at(cx, cy) !== "Z" && isSolid(at(cx, cy))); // spring mushrooms and gates are drawn per tile
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
   for (const d of room.doors) { busy.add(`${d.x},${d.y}`); busy.add(`${d.x},${d.y - 1}`); }
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
@@ -79,13 +83,14 @@ function roomCache(room) {
   // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
   // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
   const lock = (c) => "RGBY".includes(c) && c !== " ";
-  const blocky = (c) => c === "#" || c === "T" || lock(c);
+  const blocky = (c, cx, cy) => c === "#" || c === "T" || lock(c) || (c === "?" && fake(cx, cy));
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
-    if (blocky(t)) {
-      const upOpen = !blocky(at(cx, cy - 1)) && at(cx, cy - 1) !== "*";
-      if (!blocky(at(cx + 1, cy)) && at(cx + 1, cy) !== "*") sideFace(x, th, t, px, py, upOpen, !blocky(at(cx, cy + 1)));
-      if (upOpen && cy > 0) topFace(x, th, t, px, py, cx, cy, !blocky(at(cx - 1, cy)), !blocky(at(cx + 1, cy)));
+    if (blocky(t, cx, cy)) {
+      const t2 = t === "?" ? "#" : t;
+      const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1) && at(cx, cy - 1) !== "*";
+      if (!blocky(at(cx + 1, cy), cx + 1, cy) && at(cx + 1, cy) !== "*") sideFace(x, th, t2, px, py, upOpen, !blocky(at(cx, cy + 1), cx, cy + 1));
+      if (upOpen && cy > 0) topFace(x, th, t2, px, py, cx, cy, !blocky(at(cx - 1, cy), cx - 1, cy), !blocky(at(cx + 1, cy), cx + 1, cy));
     } else if (t === "=") plankFace(x, th, px, py, at(cx + 1, cy) !== "=");
   }
 
@@ -93,6 +98,16 @@ function roomCache(room) {
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (t === "#") solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
+    else if (t === "?") {
+      if (fake(cx, cy)) { // looks just like the ground around it, with only a tiny crack as a hint
+        solidTile(x, th, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
+        x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 10, py + 9); x.lineTo(px + 14, py + 15); x.lineTo(px + 12, py + 20); x.stroke();
+      } else { // found: a ghost of the wall, so you see the secret place
+        x.globalAlpha = 0.28; solidTile(x, th, px, py, cx, cy, false, false, false, false); x.globalAlpha = 1;
+        x.strokeStyle = "rgba(255,224,138,.5)"; x.setLineDash([3, 3]); x.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); x.setLineDash([]);
+      }
+    }
+    else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
     else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
     else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
@@ -384,6 +399,20 @@ function spikes(x, th, px, py, cx) {
       x.fillStyle = "#ffffff"; x.fillRect(sx + 3, py + 13, 1, 8);
     }
   }
+}
+
+// a gate of iron bars (opened by a lever somewhere)
+function gateTile(x, px, py, top, bottom) {
+  x.fillStyle = "rgba(20,16,30,.55)"; x.fillRect(px, py, TS, TS);
+  for (const bx of [4, 13, 22]) {
+    x.fillStyle = OL; x.fillRect(px + bx - 1, py, 6, TS);
+    x.fillStyle = "#7a7e92"; x.fillRect(px + bx, py, 4, TS);
+    x.fillStyle = "#b8bccb"; x.fillRect(px + bx, py, 1, TS);
+  }
+  x.fillStyle = OL; x.fillRect(px, py + 12, TS, 6);
+  x.fillStyle = "#6a6e80"; x.fillRect(px, py + 13, TS, 4);
+  if (top) { x.fillStyle = OL; x.fillRect(px, py, TS, 4); x.fillStyle = "#8a8ea0"; x.fillRect(px, py + 1, TS, 2); }
+  if (bottom) for (const bx of [4, 13, 22]) { x.fillStyle = OL; x.beginPath(); x.moveTo(px + bx - 1, py + TS - 4); x.lineTo(px + bx + 2, py + TS + 2); x.lineTo(px + bx + 5, py + TS - 4); x.fill(); }
 }
 
 // a ring for the grappling hook: on a bracket in the ceiling or on a plate on the wall
@@ -947,7 +976,7 @@ function drawToolItem(t, time) {
   gl.addColorStop(0, "rgba(255,224,138,.6)"); gl.addColorStop(1, "rgba(255,224,138,0)");
   g.fillStyle = gl; g.fillRect(x - 30, y - 30, 60, 60);
   g.globalCompositeOperation = "source-over";
-  if (t.t === "umbrella") drawUmbrellaItem(x, y, 1.3); else drawHookItem(x, y, 1.2);
+  if (t.t === "umbrella") drawUmbrellaItem(x, y, 1.3); else if (t.t === "hook") drawHookItem(x, y, 1.2); else drawFlashlight(x, y, -0.3, 1.4, false);
   if (time % 50 < 10) star(x + 12, y - 12, 3, "#fff");
 }
 
@@ -1103,8 +1132,9 @@ function drawOverlay(cx, cy, alpha) {
     if (o.kind === "pop") {
       c.font = "800 12px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.globalAlpha = alpha * o.a;
-      c.strokeStyle = OL; c.lineWidth = 3.5; c.strokeText(o.text, o.x, o.y);
-      c.fillStyle = o.col; c.fillText(o.text, o.x, o.y);
+      const half = c.measureText(o.text).width / 2 + 4, px = Math.max(cx + half, Math.min(cx + vw - half, o.x)); // keep it on screen
+      c.strokeStyle = OL; c.lineWidth = 3.5; c.strokeText(o.text, px, o.y);
+      c.fillStyle = o.col; c.fillText(o.text, px, o.y);
       c.globalAlpha = alpha;
       continue;
     }
@@ -1137,6 +1167,99 @@ function drawBird(b, t) {
   g.beginPath(); g.ellipse(x - f * 1, y - 8 - flap, 4, 2.5, f * (b.fly ? -0.6 : 0.3), 0, Math.PI * 2); outlined(g, BIRD_COL[b.col], 1.2);
   g.fillStyle = "#ffb02e"; g.beginPath(); g.moveTo(x + f * 5, y - 9 + peck); g.lineTo(x + f * 9, y - 8 + peck); g.lineTo(x + f * 5, y - 7 + peck); g.closePath(); g.fill();
   g.fillStyle = OL; g.fillRect(x + f * 3 - 0.5, y - 10 + peck / 2, 1.5, 1.5);
+}
+
+// ---------- the dark: lamps, switches, hearts, the flashlight and the darkness itself ----------
+function drawFlashlight(x, y, ang, s, on) {
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(ang); g.scale(s, s);
+  rr(g, -8, -3, 11, 6, 2); outlined(g, "#e0453a", 1.5);
+  g.beginPath(); g.moveTo(3, -4); g.lineTo(8, -5); g.lineTo(8, 5); g.lineTo(3, 4); g.closePath(); outlined(g, "#c8ccd8", 1.5);
+  g.fillStyle = on ? "#fff6c0" : "#8a90a8"; g.fillRect(7, -4, 1.5, 8);
+  g.fillStyle = "#ffd23f"; g.fillRect(-4, -4, 2, 2);
+  g.restore();
+}
+
+function drawLamp(l, t) { // a wall lamp: a little cage with a bulb
+  const x = (l.x + 0.5) * TS, y = l.y * TS + 10;
+  g.fillStyle = OL; g.fillRect(x - 1, y - 10, 2, 6);
+  g.beginPath(); g.arc(x, y + 2, 7, 0, Math.PI * 2); outlined(g, l.on ? "#fff2a8" : "#4a4660", 1.5);
+  if (l.on) { g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(x - 2, y, 2.5, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = OL; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 7, y + 2); g.lineTo(x + 7, y + 2); g.moveTo(x, y - 5); g.lineTo(x, y + 9); g.stroke();
+  rr(g, x - 4, y - 6, 8, 3, 1); outlined(g, "#8a8ca0", 1.2);
+}
+
+function drawSwitch(sw, t, near) {
+  const x = (sw.x + 0.5) * TS, gy = (sw.y + 1) * TS;
+  if (sw.kind === "s") { // a light switch on a little post
+    g.fillStyle = OL; g.fillRect(x - 2, gy - 18, 4, 18);
+    rr(g, x - 7, gy - 32, 14, 16, 3); outlined(g, "#e8e4d8");
+    rr(g, x - 3, gy - 29, 6, 10, 2); outlined(g, "#c8c4b8", 1.2);
+    g.fillStyle = sw.on ? "#57d36b" : "#ff5a5a"; g.fillRect(x - 2, sw.on ? gy - 28 : gy - 23, 4, 4);
+    g.fillStyle = "#ffd23f"; g.font = "bold 7px system-ui"; g.textAlign = "center"; g.fillText("💡", x, gy - 35);
+  } else { // a big lever on a block, with a red knob
+    rr(g, x - 9, gy - 10, 18, 10, 2); outlined(g, "#6a6e80");
+    const a = sw.on ? 0.7 : -0.7;
+    limb(x, gy - 8, x + Math.sin(a) * 16, gy - 8 - Math.cos(a) * 16, 3, "#8a8ca0");
+    g.beginPath(); g.arc(x + Math.sin(a) * 16, gy - 8 - Math.cos(a) * 16, 4, 0, Math.PI * 2); outlined(g, "#e8453c", 1.5);
+  }
+  if (near) hint(x, gy - 46, t);
+}
+
+function drawHeart(h, t) {
+  const x = (h.x + 0.5) * TS, y = (h.y + 0.5) * TS + Math.sin(t / 10) * 3, s = 1 + Math.sin(t / 8) * 0.06;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(-14, -2, -8, -12, 0, -5); g.bezierCurveTo(8, -12, 14, -2, 0, 8); g.closePath();
+  outlined(g, "#ff5a7a");
+  g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(-6, -5, 3, 2);
+  g.restore();
+}
+
+// The darkness: a dark layer over the room with holes where there is light. Lights are added with a soft edge
+// ("destination-out"), then the layer is put over the world; the beam also gets a faint warm glow on top.
+const DARK_CV = document.createElement("canvas");
+function drawDarkness(cx, cy, t) {
+  const { vw, vh } = view();
+  if (DARK_CV.width !== vw || DARK_CV.height !== vh) { DARK_CV.width = vw; DARK_CV.height = vh; }
+  const d = DARK_CV.getContext("2d");
+  d.setTransform(1, 0, 0, 1, 0, 0);
+  d.globalCompositeOperation = "source-over";
+  d.fillStyle = "rgba(6,4,14,.96)"; d.fillRect(0, 0, vw, vh);
+  d.setTransform(1, 0, 0, 1, -cx, -cy - 6);
+  d.globalCompositeOperation = "destination-out";
+  const light = (x, y, r, a = 1) => {
+    const gr = d.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.55, `rgba(0,0,0,${a * 0.8})`); gr.addColorStop(1, "rgba(0,0,0,0)");
+    d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  if (mode !== "title") light(P.x + P.w / 2, P.y + P.h / 2, 46, 0.85); // a little glow around Timmy, always
+  for (const l of R.lamps) if (l.on) light((l.x + 0.5) * TS, l.y * TS + 12, 120 + Math.sin(t / 20 + l.x) * 3);
+  for (const a of R.anim) light(a.x, a.y, a.k === "torch" ? 80 : a.k === "glow" ? 26 : a.k === "glint" ? 18 : 55, a.k === "glint" ? 0.5 : 1);
+  for (const e of R.exits) light((e.x + 0.5) * TS, e.y * TS, 64, 0.9);
+  for (const it of R.items) if (!it.taken) light((it.x + 0.5) * TS, (it.y + 0.5) * TS, 22, 0.7);
+  for (const tl of R.tools) if (!tl.taken) light((tl.x + 0.5) * TS, (tl.y + 0.5) * TS, 30, 0.8);
+  for (const sw of R.switches) light((sw.x + 0.5) * TS, sw.y * TS + 6, 18, 0.6);
+  // the flashlight beam
+  const b = mode === "title" ? null : beam();
+  if (b) {
+    d.save();
+    d.beginPath(); d.moveTo(b.x, b.y);
+    for (let i = 0; i <= 12; i++) { const a = b.ang - BEAM.half + (2 * BEAM.half * i) / 12; d.lineTo(b.x + Math.cos(a) * BEAM.len, b.y + Math.sin(a) * BEAM.len); }
+    d.closePath(); d.clip();
+    const gr = d.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
+    gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.7, "rgba(0,0,0,.92)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    d.fillStyle = gr; d.fillRect(b.x - BEAM.len, b.y - BEAM.len, BEAM.len * 2, BEAM.len * 2);
+    d.restore();
+  }
+  g.drawImage(DARK_CV, 0, 0);
+  if (b) { // a faint warm glow in the beam
+    g.save(); g.translate(-cx, -cy - 6); g.globalCompositeOperation = "lighter";
+    g.beginPath(); g.moveTo(b.x, b.y);
+    for (let i = 0; i <= 12; i++) { const a = b.ang - BEAM.half + (2 * BEAM.half * i) / 12; g.lineTo(b.x + Math.cos(a) * BEAM.len, b.y + Math.sin(a) * BEAM.len); }
+    g.closePath();
+    const gr = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
+    gr.addColorStop(0, "rgba(255,230,160,.22)"); gr.addColorStop(1, "rgba(255,230,160,0)");
+    g.fillStyle = gr; g.fill(); g.restore();
+  }
 }
 
 // ---------- creatures ----------
@@ -1239,6 +1362,7 @@ function drawPlayer(px, py, t) {
   g.save();
   if (lean > 0) { g.translate(cx, yy + 38); g.rotate(f * 0.14 * lean); g.translate(-cx, -(yy + 38)); }
   if (P.glide) drawOpenUmbrella(cx, yy, t);
+  else if (tool === "lamp" && !P.hook && !P.climb) drawFlashlight(cx + f * 10, yy + 18 + (P.tilt || 0) * 8, f > 0 ? (P.tilt || 0) : Math.PI - (P.tilt || 0), 1, true);
   else if (tool === "umbrella" && !P.hook) { // the closed umbrella sticks out of the backpack
     g.save(); g.translate(cx - f * 10, yy + 14); g.rotate(-f * 0.35); limb(0, 0, 0, -14, 3, "#e8453c"); g.fillStyle = OL; g.fillRect(-1, -18, 2, 4); g.restore();
   }
@@ -1309,9 +1433,13 @@ function render(alpha) {
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
   for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
   const near = mode === "play" ? doorHere() : null;
-  for (const d of R.doors) drawDoor(d, t, near === d);
+  for (const d of R.doors) if (!d.hidden || d.seen) drawDoor(d, t, near === d);
+  for (const l of R.lamps) if (inView(l.x * TS, l.y * TS)) drawLamp(l, t);
+  const nearSw = mode === "play" && P.onGround ? switchHere() : null;
+  for (const sw of R.switches) if (inView(sw.x * TS, sw.y * TS)) drawSwitch(sw, t, nearSw === sw);
+  for (const h of R.hearts) if (!h.taken) drawHeart(h, t);
   for (const e of R.exits) drawExit(e, t, near === "exit");
-  for (const gm of R.gems) if (!gm.taken && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
+  for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
   for (const it of R.items) if (!it.taken) {
     const kx = (it.x + 0.5) * TS, ky = (it.y + 0.5) * TS;
     g.globalCompositeOperation = "lighter";
@@ -1334,6 +1462,7 @@ function render(alpha) {
   // floating texts go to the sharp overlay too
   for (const p of pops) OVERLAY.push({ kind: "pop", text: p.text, x: p.x, y: p.y, col: p.col, a: Math.min(1, p.t / 20) });
   g.restore();
+  if (R.dark) drawDarkness(cx, cy, t);
   drawAmbient(R, cx, cy, t);
 
   let dim = 0;

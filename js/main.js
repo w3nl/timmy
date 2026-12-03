@@ -320,7 +320,7 @@ finishLevel = () => {
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (last ? "<br>" + T("You have finished every level. More soon!", "Je hebt alle levels gehaald. Binnenkort meer!") : "");
   showCard(T("Level complete!", "Level gehaald!"), text, [
     ...(last ? [] : [[T("Next level", "Volgend level"), () => play(li + 1)]]),
     [T("Play again", "Nog een keer"), () => play(li)],

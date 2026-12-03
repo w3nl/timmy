@@ -18,7 +18,9 @@ const UP = 3, ACROSS = [4, 4, 3, 2];
 // The umbrella: floating at 1.5 px down for 3.3 across, about 0.45 rows down for every tile across. The hook: a ring within 6.5 tiles (the game allows 7),
 // above your hands, with nothing in between; you hang below it and can jump from there.
 const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
-const TOOL_LETTERS = { u: "umbrella", h: "hook" };
+const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
+// A lever (k) works like a key for the gates (Z), in every room. A hidden door (a room's hiddenDoors) can only be
+// found, and used, with the flashlight. Darkness itself changes nothing here: you can always see a little around you.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
@@ -34,17 +36,29 @@ const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").sp
 function checkLevel(lv, li) {
   const rooms = {};
   const doors = {};
-  let start = null, exits = [], keysAt = {}, toolsAt = {}, gems = [];
+  let start = null, exits = [], keysAt = {}, toolsAt = {}, gems = [], secrets = 0;
   for (const [id, r] of Object.entries(lv.rooms)) {
     const g = parse(r);
     rooms[id] = g;
     g.forEach((row, y) => row.forEach((c, x) => {
-      if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y });
+      if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y, hidden: (lv.rooms[id].hiddenDoors || []).includes(c) });
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
-      if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };
+      if (/[rgbyk]/.test(c)) keysAt[c] = { room: id, x, y };
+      if (c === "%") gems.push({ room: id, x, y });
       if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
+
+    }));
+  }
+  // secret places: groups of ? cells next to each other
+  for (const g of Object.values(rooms)) {
+    const seenQ = new Set();
+    g.forEach((row, y) => row.forEach((c, x) => {
+      if (c !== "?" || seenQ.has(`${x},${y}`)) return;
+      secrets++;
+      const todo = [[x, y]];
+      while (todo.length) { const [a, b] = todo.pop(); if (seenQ.has(`${a},${b}`) || !g[b] || g[b][a] !== "?") continue; seenQ.add(`${a},${b}`); todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
     }));
   }
   function err(m) { console.log(`  ✗ level ${li + 1}: ${m}`); errors++; }
@@ -53,7 +67,7 @@ function checkLevel(lv, li) {
   if (!exits.length) err("no exit X");
   for (const [d, list] of Object.entries(doors)) if (list.length !== 2) err(`door ${d} appears ${list.length}×, needs exactly 2`);
   for (const [k] of Object.entries(keysAt)) {
-    const L = k.toUpperCase();
+    const L = k === "k" ? "Z" : k.toUpperCase();
     if (!Object.values(rooms).some((g) => g.some((row) => row.includes(L)))) console.log(`  · level ${li + 1}: key ${k} opens nothing`);
   }
   if (!start) return;
@@ -86,7 +100,7 @@ function checkLevel(lv, li) {
     const r = run([...before].filter((b) => b !== t), t, true).reach;
     return !exits.every((e) => r.has(`${e.room}:${e.x},${e.y}`));
   });
-  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${reach.size} cells reachable`);
+  console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${secrets} secret places, ${reach.size} cells reachable`);
 }
 
 // A cell is where the player's feet are; the head is the cell above.
@@ -101,6 +115,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     const c = g[y][x];
     if (c === "#" || c === "T" || BOUNCERS.includes(c)) return true;
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
+    if (c === "Z") return !keys.has("k");
     return false;
   };
   const ladder = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "|";
@@ -202,7 +217,8 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
       }
       // doors
       const c = g[y][x];
-      if (/[1-9]/.test(c)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
+      const usable = (d) => !d.hidden || tools.has("lamp");
+      if (/[1-9]/.test(c) && (doors[c] || []).every(usable)) for (const p of doors[c] || []) if (p.room !== room || p.x !== x || p.y !== y) add(p.room, p.x, p.y);
     }
     // found a tool? search again from everything reached so far
     if (!grab()) break;
