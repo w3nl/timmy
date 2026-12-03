@@ -70,7 +70,7 @@ function checkLevel(lv, li) {
     if (c !== "?" || y === 0) return;
     const up = g[y - 1][x];
     const hollowThing = "oH%".includes(up) && [[1, 0], [-1, 0], [0, -1]].some(([p, q]) => (g[y - 1 + q] || [])[x + p] === "_");
-    if (!("#T?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
+    if (!("#T~?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
   }));
   if (!start) err("no start @");
   if (start && start.room !== lv.start) err(`start @ is in room "${start.room}", not in "${lv.start}"`);
