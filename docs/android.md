@@ -1,0 +1,65 @@
+# Timmy for Android
+
+The Android app (phone, tablet and Chromebooks that run Android apps) is a small wrapper around the same game files as the website:
+
+- `android/` is an Android app (Java) with one WebView. The workflow puts the game in it (`assets/game`), and it is loaded from `https://appassets.androidplatform.net/…`, so saving works and no internet is needed. Progress is saved in the app, separate from the website.
+- **Controller:** the WebView does not pass on the Gamepad API on every device, so the app passes the controller on itself as `window.__nativePad` (standard layout, at most once per frame, with a press counter per button so a quick tap always counts). `pollPad()` in `js/main.js` reads it.
+- **Back button:** calls `window.appBack()` (one step back: pause, close the wheel or a menu); on the title screen the app closes.
+- **Links** (source code, licence) open in the browser. Another app in front: the game pauses and the sound stops.
+- Package name `nl.w3nl.timmy`: fixed forever after the first upload to Google Play.
+
+## Building
+
+The workflow **Build the Android app** (`.github/workflows/android.yml`) builds the app on every pull request that changes the game or `android/`, and on `main`:
+
+- The `.apk` is kept as the artifact `timmy-android` for 30 days.
+- On `main` every build gets its own release, **android-v1.&lt;build&gt;** (the app's version; the build number is the version code), with `timmy.apk`. It is never marked as the latest release: that is the Linux snap.
+- With a fixed key in the secrets (below) it also builds `timmy.aab` for Google Play. That bundle is **not public**: only in the artifact `timmy-google-play`, as a 7z file with your `ANDROID_KEYSTORE_PASSWORD` as password.
+
+To build it yourself you need the Android SDK, Java 17 or newer and Gradle:
+
+```bash
+node tools/build-site.js && rm -rf android/app/src/main/assets && mkdir -p android/app/src/main/assets && cp -r _site android/app/src/main/assets/game
+```
+
+```bash
+gradle -p android assembleDebug
+```
+
+## Installing the .apk
+
+1. Download `timmy.apk` from the newest **Android app** release on GitHub, on the phone or tablet.
+2. Open it. Android asks to allow installing from this source (your browser or file manager): allow it, then **Install**.
+
+Without a fixed key GitHub signs every build with a different key: remove the old app first (your progress goes too). With the key below, an update installs over the old app.
+
+## A fixed (upload) key
+
+The key signs the app. With it, updates install over the old app, and Google Play accepts the bundle. Make it once on your own computer (with Java's `keytool`), outside any repository:
+
+```bash
+keytool -genkeypair -v -keystore timmy.jks -alias timmy -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Choose a strong password (press Enter or type the same one when it asks for a key password). Keep `timmy.jks` and the password safe, for example in a password manager; **never** put them in the repository. Without this key you cannot update the app in Google Play.
+
+Put it in GitHub as two secrets (Settings → Secrets and variables → Actions):
+
+```bash
+base64 -w0 timmy.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo w3nl/timmy
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo w3nl/timmy
+```
+
+On a Mac use `base64 -i timmy.jks | gh secret set …`. To use an existing key with another alias, set the repository variable `ANDROID_KEY_ALIAS`.
+
+## Google Play
+
+1. **Play Console → Create app:** name "Timmy", default language English (United Kingdom) (add Dutch as a translation), **Game**, **free**.
+2. Fill in the required questions: content rating, target audience, data safety (Timmy collects no data), store listing (icon `icons/icon-512.png`, screenshots from the game).
+3. **Testing → Internal testing → Create new release:** upload `timmy.aab` from the artifact `timmy-google-play` (unpack the 7z with your password). Play App Signing is on by default: Google keeps the real signing key, you upload with your upload key.
+4. A new version: upload the new `.aab` in a new release. The version code goes up by itself (the GitHub build number).
+
+Good to know: Google Play raises the required Android version every year. The app targets API 36; if Play Console asks for more, raise `compileSdk` and `targetSdk` in `android/app/build.gradle.kts`. A public release on a new personal account first needs a closed test with at least 12 testers for 14 days.

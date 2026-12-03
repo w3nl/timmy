@@ -1,0 +1,38 @@
+# Builds the Chrome extension (dist/timmy-chrome.zip, to upload to the Chrome Web Store) on every change to the game.
+# The zip is kept as the artifact "timmy-chrome". See docs/chrome-web-store.md.
+name: Build the Chrome extension
+
+on:
+  push:
+    branches: [main]
+    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
+  pull_request:
+    paths: ["chrome/**", "tools/build-chrome.js", "index.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/chrome.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Chrome extension
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check the levels
+        run: node tools/check.js
+
+      - name: Build the extension
+        run: node tools/build-chrome.js
+
+      - name: Keep the extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: timmy-chrome
+          path: dist/timmy-chrome.zip
+          retention-days: 30

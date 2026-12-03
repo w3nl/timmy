@@ -105,9 +105,22 @@ let touchOn = false;
 
 // ---------- controller (standard layout) ----------
 const padPrev = {};
+// The Android app passes a controller on itself as window.__nativePad (standard layout, with a press counter per button,
+// so a tap shorter than a frame still counts, also a new press of a button that was already held at the last look),
+// because the WebView does not pass on the Gamepad API on every device.
+let nativePresses = [];
+function nativePad() {
+  const n = window.__nativePad;
+  if (!n) return null;
+  const pr = n.presses || [];
+  const fresh = n.buttons.map((v, i) => (pr[i] || 0) !== (nativePresses[i] || 0));
+  const pad = { buttons: n.buttons.map((v, i) => ({ pressed: !!v || fresh[i] })), axes: n.axes || [], fresh };
+  nativePresses = pr.slice();
+  return pad;
+}
 function pollPad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const p = [...pads].find(Boolean);
+  const p = nativePad() || [...pads].find(Boolean);
   if (!p) return;
   const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
@@ -115,7 +128,9 @@ function pollPad() {
     left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.6, down: b(13) || ay > 0.6,
     jump: b(0), run: b(2) || b(1), act: b(3), wheel: b(4), next: b(5), pause: b(9), back: b(1)
   };
-  const went = (k) => now[k] && !padPrev[k];
+  const f = (i) => !!(p.fresh && p.fresh[i]); // pressed again since the last look (the Android app only)
+  const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1) };
+  const went = (k) => now[k] && (!padPrev[k] || tap[k]);
   if (Object.keys(now).some(went)) lastDevice = "pad";
   if (mode === "play" || mode === "fade") {
     for (const k of ["left", "right", "up", "down", "jump", "run", "act"]) {
@@ -174,6 +189,16 @@ function menuKey(e) {
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
   else if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) menuBack(); } // holding Escape does not flip pause on and off
 }
+// The Back button of the Android app: one step back (the map goes to the title screen, like Escape). On the title
+// screen it returns false, and the app closes.
+window.appBack = () => {
+  if (mode === "title") return false;
+  if (mode === "play") pause();
+  else if (mode === "map") toTitle(); // like Escape or B on the map
+  else if (mode === "wheel") closeWheel(false);
+  else if (mode !== "fade") menuBack();
+  return true;
+};
 function menuBack() {
   if (mode === "settings") closeSettings();
   else if (mode === "help") closeHelp();

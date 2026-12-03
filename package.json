@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node tools/serve.js",
     "check": "node tools/check.js",
-    "build": "node tools/build-site.js"
+    "build": "node tools/build-site.js",
+    "build:chrome": "node tools/build-chrome.js",
+    "icons": "node tools/icons.js"
   }
 }

@@ -3,18 +3,20 @@
 // zoom (how many rows you see) and an FPS counter. Install: as an app (a web app with a service worker).
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 6; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 7; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
 
 // ---------- installing as an app ----------
 let installEvt = null;
-const STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// In the Android app (a WebView), the Linux app (Electron, app://) or the Chrome extension, Timmy already is an app.
+const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension):$/.test(location.protocol);
+const STANDALONE = () => IN_APP || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (mode === "settings") buildSettings(); });
 addEventListener("appinstalled", () => { installEvt = null; if (mode === "settings") buildSettings(); });
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !IN_APP) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 
@@ -121,7 +123,8 @@ function soundFollow() {
   ambFollow();
   if (!SOUND.voices.on) stopSpeaking();
 }
-addEventListener("visibilitychange", () => { soundFollow(); if (document.hidden) stopSpeaking(); });
+// hidden (another tab, another app on a phone): the sound stops and a game in progress pauses
+addEventListener("visibilitychange", () => { soundFollow(); if (document.hidden) { stopSpeaking(); if (fade) fade.pause = true; else pause(); } });
 
 // ---------- frames per second ----------
 const FPS = { n: 0, since: 0 };

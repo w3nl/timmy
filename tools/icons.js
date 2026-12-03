@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Makes the app icons in icons/ from the game's own drawing of Timmy: node tools/icons.js
+// Makes the app icons from the game's own drawing of Timmy: node tools/icons.js
+// icons/ (the website), chrome/chrome-icons/ (the Chrome extension) and the launcher icons of the Android app.
 // Needs Playwright with Chromium (npx playwright install chromium), only for this tool.
 const path = require("path");
 const fs = require("fs");
@@ -7,7 +8,13 @@ const http = require("http");
 const { chromium } = require("playwright");
 
 const root = path.join(__dirname, "..");
-const SIZES = [["icon-32.png", 32, false], ["apple-touch-icon.png", 180, false], ["icon-192.png", 192, false], ["icon-512.png", 512, false], ["icon-maskable-512.png", 512, true]];
+const RES = "android/app/src/main/res";
+const SIZES = [
+  ["icons/icon-32.png", 32, false], ["icons/apple-touch-icon.png", 180, false], ["icons/icon-192.png", 192, false],
+  ["icons/icon-512.png", 512, false], ["icons/icon-maskable-512.png", 512, true],
+  ...[16, 32, 48, 128].map((s) => [`chrome/chrome-icons/icon-${s}.png`, s, false]),
+  [`${RES}/mipmap-xhdpi/ic_launcher.png`, 96, false], [`${RES}/mipmap-xxxhdpi/ic_launcher.png`, 192, false]
+];
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -19,7 +26,6 @@ const SIZES = [["icon-32.png", 32, false], ["apple-touch-icon.png", 180, false],
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${port}/index.html?lang=en`);
   await page.waitForFunction(() => window.__game);
-  fs.mkdirSync(path.join(root, "icons"), { recursive: true });
   for (const [name, size, mask] of SIZES) {
     const data = await page.evaluate(([size, mask]) => {
       const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -39,8 +45,9 @@ const SIZES = [["icon-32.png", 32, false], ["apple-touch-icon.png", 180, false],
       const x = out.getContext("2d"); x.imageSmoothingEnabled = size < 64; x.drawImage(c, 0, 0, size, size);
       return out.toDataURL("image/png");
     }, [size, mask]);
-    fs.writeFileSync(path.join(root, "icons", name), Buffer.from(data.split(",")[1], "base64"));
-    console.log("icons/" + name);
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), Buffer.from(data.split(",")[1], "base64"));
+    console.log(name);
   }
   await browser.close();
   server.close();
