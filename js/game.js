@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: []
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: []
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -98,6 +98,10 @@ function buildRoom(id, def) {
       room.updrafts.push({ x, y, top });
     }
     else if (c === "?" || c === "_" || c === "Z") keep = true;
+    else if (c === "-") { // a puffy cloud: one per run of - in a row
+      keep = true;
+      if (row[x - 1] !== "-") { let x1 = x; while (row[x1 + 1] === "-") x1++; room.clouds.push({ x0: x, x1, y, state: "on", t: 0 }); }
+    }
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
@@ -162,7 +166,7 @@ const isSolid = (c) => c === "#" || c === "T" || c === "~" || c === "R" || c ===
 const FRIENDS = { bounce: -12.5, bounceHeld: -15.5, hop: 110, hopHigh: 3 * TS };
 const isLadder = (x, y) => cell(x, y) === "|";
 // you can stand on a plank and on the top of a ladder
-const isLedge = (x, y) => cell(x, y) === "=" || (isLadder(x, y) && !isLadder(x, y - 1));
+const isLedge = (x, y) => cell(x, y) === "=" || cell(x, y) === "-" || (isLadder(x, y) && !isLadder(x, y - 1));
 
 // ---------- levels ----------
 function startLevel(li) {
@@ -485,7 +489,7 @@ function stepWalk(ax) {
   // ↓ while walking: a belly slide; ↓ standing still on a plank: drop through it
   if (edges.down && P.onGround && !P.slide) {
     const l = Math.floor((P.x + 1) / TS), r = Math.floor((P.x + P.w - 1) / TS), row = feetRow() + 1;
-    const onPlank = [l, r].every((x) => !isSolid(cell(x, row))) && [l, r].some((x) => cell(x, row) === "=");
+    const onPlank = [l, r].every((x) => !isSolid(cell(x, row))) && [l, r].some((x) => cell(x, row) === "=" || cell(x, row) === "-");
     if (Math.abs(P.vx) > 1.5) {
       P.face = Math.sign(P.vx); P.vx = P.face * Math.max(PHYS.slide, Math.abs(P.vx) + 0.8); P.slide = 50; SFX.slide();
     } else if (onPlank) { P.drop = 14; P.onGround = false; P.coyote = 0; }
@@ -656,6 +660,7 @@ function stepWorld() {
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
   stepIcicles(box);
+  stepClouds(box);
   stepFriends(box);
 
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
@@ -686,6 +691,29 @@ function chase(e, rangeX, rangeY) {
 // you away, like a creature) and shatters on the ground, a plank or you. A creature it lands on is knocked out, as when
 // you jump on it. Gone is gone: it does not grow back.
 const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
+// Puffy clouds (- in the map): you stand on them like a plank, but not for long. Stand on one and it wobbles for
+// CLOUD.warn steps, then puffs away (the whole cloud, every - of its run); CLOUD.back steps later it comes back,
+// once nobody is in its way. Keep moving and they carry you across.
+const CLOUD = { warn: 40, back: 170 };
+function stepClouds(box) {
+  for (const c of R.clouds) {
+    if (c.state === "on") {
+      const feet = P.y + P.h, onIt = P.onGround && Math.abs(feet - c.y * TS) < 2 && P.x + P.w - 2 > c.x0 * TS && P.x + 2 < (c.x1 + 1) * TS;
+      if (onIt) { c.state = "shake"; c.t = CLOUD.warn; SFX.puff(0); }
+    } else if (c.state === "shake") {
+      if (--c.t <= 0) {
+        c.state = "gone"; c.t = CLOUD.back;
+        for (let x = c.x0; x <= c.x1; x++) { R.grid[c.y][x] = " "; burst((x + 0.5) * TS, (c.y + 0.4) * TS, "#ffffff", 5); }
+        SFX.puff(1);
+      }
+    } else if (c.state === "gone" && --c.t <= 0) {
+      if (overlap(box, { x: c.x0 * TS, y: c.y * TS - 4, w: (c.x1 - c.x0 + 1) * TS, h: TS })) { c.t = 10; continue; } // wait until you are out of the way
+      c.state = "on"; c.t = 0;
+      for (let x = c.x0; x <= c.x1; x++) R.grid[c.y][x] = "-";
+    }
+  }
+}
+
 function stepIcicles(box) {
   for (const ic of R.icicles) {
     if (ic.state === "hang") {

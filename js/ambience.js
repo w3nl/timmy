@@ -12,6 +12,8 @@ const AMB = {
   dungeon: { bed: [140, 1.4, 0.07], events: ["drip", "chain", "crackle", "drip"], every: [1.5, 4] },
   hall:    { bed: [260, 0.9, 0.04], events: ["crackle", "crackle", "bell"], every: [2, 5] },
   snow:    { bed: [700, 0.6, 0.1], events: ["gust", "gust", "tinkle", "bird"], every: [2, 5] },
+  sky:     { bed: [650, 0.5, 0.11], events: ["gust", "bird", "chime", "gust"], every: [1.5, 4.5] },
+  mill:    { bed: [240, 0.8, 0.05], events: ["creak", "creak", "clatter", "gust"], every: [2, 5] },
   ice:     { bed: [200, 1.3, 0.07], events: ["drip", "tinkle", "tinkle", "crack"], every: [1.5, 4] }
 };
 
@@ -74,5 +76,7 @@ function ambEvent(k) {
   else if (k === "gust") hiss(0.95, 900 + r() * 500, 0.12, "ambience", 0, 0.6);
   else if (k === "tinkle") { const n = 3 + Math.floor(r() * 3); for (let i = 0; i < n; i++) ambTone(2600 + r() * 1800, 0.25, "sine", 0.018, 0, i * 0.09); }
   else if (k === "crack") { hiss(0.08, 3000, 0.1, "ambience", 0, 3); ambTone(110, 0.6, "sine", 0.03, -40, 0.05); }
+  else if (k === "chime") { const n = 4 + Math.floor(r() * 3), base = [880, 988, 1175, 1319, 1568]; for (let i = 0; i < n; i++) ambTone(base[Math.floor(r() * 5)], 0.6, "sine", 0.02, 0, i * 0.14); } // a wind chime
+  else if (k === "clatter") for (let i = 0; i < 6; i++) ambTone(150 + r() * 40, 0.08, "square", 0.012, -30, i * 0.1); // the millstone
   else if (k === "bell") { ambTone(392, 2.2, "sine", 0.04); ambTone(784, 1.5, "sine", 0.015); ambTone(1176, 1, "sine", 0.008); }
 }

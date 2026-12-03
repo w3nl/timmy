@@ -24,6 +24,7 @@ const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // Ice (~) is solid ground like any other: slippery in the game, but the jumps are the same.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
+// A puffy cloud (-) is a plank you can stand on for a moment: in the search it is a plank.
 // A rising-air marker (W) can be entered during a jump and ridden upward only with the umbrella.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
@@ -145,7 +146,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     }
     return false;
   };
-  const floor = (g, x, y) => solid(g, x, y) || (y < g.length && g[y][x] === "=") || (ladder(g, x, y) && !ladder(g, x, y - 1));
+  const floor = (g, x, y) => solid(g, x, y) || (y < g.length && (g[y][x] === "=" || g[y][x] === "-")) || (ladder(g, x, y) && !ladder(g, x, y - 1));
   const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && g[y][x] === "^");
   const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || ladder(g, x, y));
   // falls straight down from (x, y) until it lands; null in a pit or spikes
@@ -215,7 +216,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         }
       } else {
         // drop through a plank
-        if (y + 1 < g.length && g[y + 1][x] === "=") { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
+        if (y + 1 < g.length && (g[y + 1][x] === "=" || g[y + 1][x] === "-")) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
         // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
         const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
         for (let r = 0; r <= up; r++) {

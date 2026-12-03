@@ -4305,7 +4305,7 @@
 <text x="28" y="1702" font-size="14">6: Het bos ↔ De boomtoppen</text>
 <text x="28" y="1724" font-size="14">7: De gloeigrot ↔ De gloeigrot</text>
 <text x="28" y="1776" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="1802" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   ~ ijs</text>
+<text x="28" y="1802" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs</text>
 <text x="28" y="1822" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
 <text x="28" y="1842" font-size="13">w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
 <text x="28" y="1862" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek</text>
