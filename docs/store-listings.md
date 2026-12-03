@@ -1,0 +1,113 @@
+# Store listings and artwork
+
+This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store and Snap Store pages. The game and
+store artwork are original Timmy material. Use English (United Kingdom) as the primary language and Dutch
+(Netherlands) as a translation where the store supports it.
+
+## Copy-ready description
+
+### English (en-GB)
+
+**Name**
+
+```text
+Timmy
+```
+
+**Short description** (Google Play limit: 80 characters; also suitable for Chrome and Snap)
+
+```text
+Find coloured keys, open matching locks and explore Timmy's world.
+```
+
+**Full description**
+
+```text
+Help Timmy explore a colourful platform world. Find coloured keys, open matching locks and discover connected rooms. Jump, climb and slide through four big levels, collect gems, meet friendly creatures and find secret places.
+
+Find an umbrella, a grappling hook and a flashlight. Use them to cross long gaps, reach high ledges and reveal hidden doors and gems. Pick any level from the world map and explore at your own pace.
+
+Play offline with crisp, code-drawn pixel art, original music and sound, and English or Dutch text. Use touch controls, a keyboard or a game controller.
+
+No ads, in-app purchases or account required. Progress stays on your device.
+```
+
+### Nederlands (nl-NL)
+
+**Naam**
+
+```text
+Timmy
+```
+
+**Korte beschrijving**
+
+```text
+Zoek gekleurde sleutels, open sloten en ontdek Timmys wereld.
+```
+
+**Volledige beschrijving**
+
+```text
+Help Timmy een kleurrijke platformwereld ontdekken. Zoek gekleurde sleutels, open bijpassende sloten en ontdek verbonden kamers. Spring, klim en glijd door vier grote levels, verzamel edelstenen, ontmoet vriendelijke wezens en vind geheime plekken.
+
+Vind een paraplu, grijphaak en zaklamp. Gebruik ze om grote afstanden te overbruggen, hoge richels te bereiken en verborgen deuren en edelstenen te ontdekken. Kies zelf een level op de wereldkaart en verken op je eigen tempo.
+
+Speel offline met scherpe, in code getekende pixelkunst, eigen muziek en geluid, en Engelse of Nederlandse teksten. Gebruik aanraakbediening, een toetsenbord of controller.
+
+Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op je apparaat.
+```
+
+## Google Play (Android)
+
+- **Create app:** name `Timmy`, default language English (United Kingdom), app type **Game**, free.
+- **Category:** **Game → Adventure** (choose the closest available category in Play Console).
+- **Short and full descriptions:** use the copy above. Add the Dutch translation under **Manage translations**.
+- **App icon:** [`icons/icon-512.png`](../icons/icon-512.png), 512×512.
+- **Feature graphic:** [`docs/store-assets/play/feature-graphic.png`](store-assets/play/feature-graphic.png), 1024×500.
+- **Phone screenshots:** upload at least two gameplay captures. These English captures are 1280×720 and have no browser chrome:
+  - [`store-title-en.png`](screenshots/store-title-en.png)
+  - [`store-world-map-en.png`](screenshots/store-world-map-en.png)
+  - [`treetops-spring-ladder.png`](screenshots/treetops-spring-ladder.png)
+  - [`spider-old-oak.png`](screenshots/spider-old-oak.png)
+- **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
+- **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. Timmy does not yet have a dedicated public privacy-policy page; confirm Play Console's current requirements and have an owner-approved policy and contact address ready before public release.
+- **AAB:** build on `main` with the signing secrets configured, then use `timmy-google-play` from the Android workflow. See [`android.md`](android.md) for signing and upload steps.
+
+## Chrome Web Store
+
+- **Item name:** `Timmy`; **category:** **Games**; primary language English (United Kingdom), with Dutch listing text where available.
+- **Summary / description:** the short description above. The full description can also be used if the dashboard allows a longer listing.
+- **Single purpose:** `Play Timmy, an offline platform game, in a Chrome tab.`
+- **Store icon:** [`docs/store-assets/chrome/store-icon.png`](store-assets/chrome/store-icon.png), exactly 128×128. It has 96×96 artwork with a 16 px transparent border. This is the listing image; the extension package separately uses `chrome/chrome-icons/icon-128.png`.
+- **Screenshots:** upload the four 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-treetops.jpg` and `screenshot-spider.jpg`.
+- **Promotional tiles:** `small-promo-tile.jpg` is 440×280; `marquee-promo-tile.jpg` is 1400×560 if the dashboard offers the optional large tile.
+- **Privacy:** the extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
+- **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
+
+## Snap Store (Linux)
+
+- **Title:** `Timmy`; **category:** **Games** (the Electron package category is `Game`).
+- **Summary and full description:** use the English copy above. The Dutch description can be added in the Store listing if localization is available.
+- **Icon:** [`icons/icon-512.png`](../icons/icon-512.png), 512×512.
+- **Featured banner:** [`docs/store-assets/snap/featured-banner.png`](store-assets/snap/featured-banner.png), 720×240.
+- **Screenshots:** use the same English gameplay captures listed for Google Play; they are 1280×720.
+- **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
+- **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
+
+## Generate and maintain the artwork
+
+Run:
+
+```bash
+npm run store
+```
+
+This uses Playwright (the same optional tool as `npm run icons`) and Timmy's existing screenshots and icon. It creates
+the feature graphic, Chrome store icon, Chrome screenshots and promotional tiles, and Snap featured banner in
+`docs/store-assets/`. Run it again after changing the icon or the source screenshots. The English screenshots remain
+in `docs/screenshots/` and are reused for the Play and Snap listings.
+
+Store listing fields are entered in each vendor's dashboard; building the app package does not submit or update the
+store page. Before a public release, verify current console dimensions, privacy disclosures, contact details, and
+target-audience requirements.

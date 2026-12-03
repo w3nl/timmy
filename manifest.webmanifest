@@ -1,7 +1,7 @@
 {
   "name": "Timmy",
   "short_name": "Timmy",
-  "description": "Help Timmy find the keys, open the locks and explore every room.",
+  "description": "Find coloured keys, open matching locks and explore Timmy's world.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

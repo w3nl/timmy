@@ -15,7 +15,7 @@ The workflow **Build the Linux app** (`.github/workflows/linux.yml`) builds the 
 - On `main` every new version gets its own release, `linux-v1.<GAME_VERSION>.0`, with the snap, marked as the latest release. The newest snap is always at `https://github.com/w3nl/timmy/releases/latest/download/timmy.snap`. Building the same game version again leaves its release as it is.
 - With the secret `SNAPCRAFT_STORE_CREDENTIALS` every new version on `main` is uploaded to the Snap Store, in the channel **edge** (or the repository variable `SNAP_CHANNEL`).
 
-The snap's version follows the game: `GAME_VERSION` 5 becomes `1.5.0`.
+The snap's version follows the game: `GAME_VERSION` N becomes `1.N.0`.
 
 To build it yourself on Linux:
 
@@ -63,11 +63,12 @@ sudo snap install --dangerous ./timmy.snap
    ```bash
    snapcraft export-login --snaps=timmy --channels=edge,stable - | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy
    ```
+   Save the raw output as the secret; do not base64-encode it yourself. The GitHub workflow base64-encodes it when passing it to Snapcraft, which expects encoded credentials in `SNAPCRAFT_STORE_CREDENTIALS`.
 4. **The first upload:** run the workflow *Build the Linux app* on `main` (Actions → Run workflow), then test it:
    ```bash
    sudo snap install timmy --edge
    ```
-5. **The store page** (snapcraft.io → *My snaps* → timmy → *Listing*): title *Timmy*, category *Games*, icon `icons/icon-512.png`, screenshots of 1280×720, source code `https://github.com/w3nl/timmy`, licence GPL-3.0.
+5. **The store page** (snapcraft.io → *My snaps* → timmy → *Listing*): use the ready-to-copy description and fields in [`store-listings.md`](store-listings.md). Upload `icons/icon-512.png`, `docs/store-assets/snap/featured-banner.png` (720×240) and gameplay screenshots from `docs/screenshots/` (1280×720). Set category *Games*, source code `https://github.com/w3nl/timmy` and licence GPL-3.0.
 6. **Release:** when the edge version works, promote it from *edge* to *stable* in *Releases*. Then it is in the App Center for everyone.
 
 Good to know: the snap is about 100 MB, because Electron brings its own browser, and it is only for amd64 (normal laptops and PCs).

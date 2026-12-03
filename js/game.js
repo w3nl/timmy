@@ -564,7 +564,7 @@ function stepFriends(box) {
 
 function stepWorld() {
   const box = { x: P.x, y: P.y, w: P.w, h: P.h };
-  // Spikes take one heart per second of continuous contact.
+  // Spikes take one heart every half-second of continuous contact.
   const l = Math.floor((P.x + 2) / TS), r = Math.floor((P.x + P.w - 2) / TS), fr = Math.floor((P.y + P.h - 2) / TS);
   let onSpikes = false;
   for (let x = l; x <= r; x++) if (cell(x, fr) === "^" && P.y + P.h > fr * TS + 12) {
@@ -574,7 +574,7 @@ function stepWorld() {
   if (onSpikes) {
     if (P.spikeTime > 0) P.spikeTime--;
     if (P.spikeTime === 0) {
-      P.spikeTime = 60;
+      P.spikeTime = 30;
       P.hearts--;
       SFX.hurt();
       if (P.hearts <= 0) return respawn(T("Ouch! Try again.", "Au! Probeer het nog eens."));

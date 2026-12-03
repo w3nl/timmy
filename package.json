@@ -11,6 +11,7 @@
     "maps": "node tools/build-level-maps.js",
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",
-    "icons": "node tools/icons.js"
+    "icons": "node tools/icons.js",
+    "store": "node tools/store-assets.js"
   }
 }

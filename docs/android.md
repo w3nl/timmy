@@ -16,6 +16,14 @@ The workflow **Build the Android app** (`.github/workflows/android.yml`) builds 
 - On `main` every build gets its own release, **android-v1.&lt;build&gt;** (the app's version; the build number is the version code), with `timmy.apk`. It is never marked as the latest release: that is the Linux snap.
 - With a fixed key in the secrets (below) it also builds `timmy.aab` for Google Play. That bundle is **not public**: only in the artifact `timmy-google-play`, as a 7z file with your `ANDROID_KEYSTORE_PASSWORD` as password.
 
+There is no root `npm run build:aab` alias: the Android workflow runs Gradle's `bundleRelease` directly so it can set a unique Play version code and keep the signed bundle encrypted. A signed `.aab` is required for Google Play releases; the `.apk` is enough for installing directly on a device. For a local release build, after copying the game assets as below and setting up the fixed key:
+
+```bash
+gradle -p android bundleRelease
+```
+
+The local Gradle default version code is `1`; use the workflow artifact for Play uploads so each release gets its own increasing version code.
+
 To build it yourself you need the Android SDK, Java 17 or newer and Gradle:
 
 ```bash
@@ -57,8 +65,8 @@ On a Mac use `base64 -i timmy.jks | gh secret set …`. To use an existing key w
 
 ## Google Play
 
-1. **Play Console → Create app:** name "Timmy", default language English (United Kingdom) (add Dutch as a translation), **Game**, **free**.
-2. Fill in the required questions: content rating, target audience, data safety (Timmy collects no data), store listing (icon `icons/icon-512.png`, screenshots from the game).
+1. Follow the copy, category, artwork and policy checklist in [`store-listings.md`](store-listings.md): name "Timmy", default language English (United Kingdom) with Dutch as a translation, **Game → Adventure**, **free**.
+2. Fill in the required questions truthfully. Progress is stored locally; the game has no account, ads, analytics or in-app purchases. Review target-audience and privacy-policy requirements in Play Console before a public release.
 3. **Testing → Internal testing → Create new release:** upload `timmy.aab` from the artifact `timmy-google-play` (unpack the 7z with your password). Play App Signing is on by default: Google keeps the real signing key, you upload with your upload key.
 4. A new version: upload the new `.aab` in a new release. The version code goes up by itself (the GitHub build number).
 

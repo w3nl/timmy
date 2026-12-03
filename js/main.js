@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 let save = { unlocked: 1, best: {}, tools: [], tool: "hands" };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
 function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
+const MAX_SAVE_INPUT_LENGTH = 16_384;
 
 function cleanProgress(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
@@ -46,7 +47,8 @@ function encodeSave(data) {
 }
 
 function decodeSave(text) {
-  const match = String(text).match(/TM1\.([A-Za-z0-9_-]+)/);
+  if (typeof text !== "string" || text.length > MAX_SAVE_INPUT_LENGTH) return null;
+  const match = text.match(/TM1\.([A-Za-z0-9_-]+)/);
   if (!match) return null;
   try {
     const base64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -94,6 +96,10 @@ async function readSaveFile(e) {
   const input = e.target, file = input.files?.[0];
   input.value = "";
   if (!file) return;
+  if (file.size > MAX_SAVE_INPUT_LENGTH) {
+    $("saveFeedback").textContent = T("This save file is too large.", "Dit savebestand is te groot.");
+    return;
+  }
   try {
     $("saveCodeIn").value = await file.text();
     $("saveFeedback").textContent = T("File opened. Press Import save to use it.", "Bestand geopend. Druk op Save importeren om het te gebruiken.");
@@ -103,7 +109,12 @@ async function readSaveFile(e) {
 }
 
 function importSaveCode() {
-  const data = decodeSave($("saveCodeIn").value);
+  const code = $("saveCodeIn").value;
+  if (code.length > MAX_SAVE_INPUT_LENGTH) {
+    $("saveFeedback").textContent = T("This save code is too large.", "Deze savecode is te groot.");
+    return;
+  }
+  const data = decodeSave(code);
   if (!data) {
     $("saveFeedback").textContent = T("That is not a valid Timmy save code.", "Dat is geen geldige Timmy-savecode.");
     return;
@@ -324,7 +335,8 @@ function pollPad() {
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
   const scr = !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
-  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")];
+  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
+    .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
 function nudgeSlider(r, d) {
   r.value = Math.max(0, Math.min(100, Number(r.value) + d * 5));

@@ -3,7 +3,7 @@
   "productName": "Timmy",
   "version": "1.0.0",
   "private": true,
-  "description": "Help Timmy find coloured keys, open the locks of the same colour and explore every room. A platform game in English and Dutch.",
+  "description": "Help Timmy explore a colourful platform world. Find coloured keys, open matching locks and discover four big levels with secret places. English and Dutch, offline play.",
   "homepage": "https://github.com/w3nl/timmy",
   "license": "GPL-3.0",
   "author": {
@@ -41,18 +41,18 @@
       "category": "Game",
       "executableName": "timmy",
       "icon": "game/icons/icon-512.png",
-      "synopsis": "Find the keys, open the locks and explore every room in a platform game",
+      "synopsis": "Find coloured keys, open matching locks and explore Timmy's world",
       "desktop": {
         "entry": {
           "Name": "Timmy",
-          "Comment": "Find the keys, open the locks, explore every room",
+          "Comment": "Find coloured keys, open matching locks and explore",
           "Keywords": "game;platform;keys;adventure;"
         }
       },
       "syncDesktopName": true
     },
     "snap": {
-      "summary": "Find the keys, open the locks and explore every room",
+      "summary": "Find coloured keys, open matching locks and explore Timmy's world",
       "grade": "stable",
       "confinement": "strict",
       "plugs": [
