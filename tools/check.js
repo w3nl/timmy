@@ -74,7 +74,7 @@ function checkLevel(lv, li) {
   if (!start) return;
 
   // tools from earlier levels Timmy already has (levels unlock one after the other)
-  const before = new Set(LEVELS.slice(0, li).flatMap(toolsIn));
+  const before = new Set(process.env.ORDERED ? LEVELS.slice(0, li).flatMap(toolsIn) : []); // levels can be played in any order: only tools found in this level
 
   // reachability, growing the set of keys and tools until nothing changes
   const run = (startTools, banned = null, generous = false) => {
@@ -93,6 +93,8 @@ function checkLevel(lv, li) {
   };
   const { reach, keys, tools } = run(before);
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
+  // MAP=room: print that room with the cells you can stand on marked (·), to see where a level gets stuck
+  if (process.env.MAP && rooms[process.env.MAP]) rooms[process.env.MAP].forEach((row, y) => console.log(String(y).padStart(3) + " " + row.map((c, x) => (c === " " && reach.has(`${process.env.MAP}:${x},${y}`) ? "·" : c)).join("")));
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   for (const [t, p] of Object.entries(toolsAt)) if (!tools.has(t)) err(`tool ${t} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   if (secrets > 3) err(`${secrets} secret places: at most 3 per level, keep the nicest`);

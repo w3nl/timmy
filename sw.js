@@ -1,11 +1,11 @@
 // Timmy: the service worker, so the game installs as an app and plays offline.
 // Network first (you always get the newest version when online), the cache when offline.
 // Raise CACHE together with GAME_VERSION in js/settings.js on every change to the game, and put new files in CORE.
-const CACHE = "timmy-v5";
+const CACHE = "timmy-v6";
 const CORE = [
   "./", "index.html", "manifest.webmanifest", "css/game.css",
   "js/i18n.js", "js/levels.js", "js/audio.js", "js/music.js", "js/ambience.js", "js/voice.js",
-  "js/game.js", "js/draw.js", "js/settings.js", "js/help.js", "js/main.js",
+  "js/game.js", "js/draw.js", "js/settings.js", "js/help.js", "js/map.js", "js/main.js",
   "icons/icon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
 ];
 

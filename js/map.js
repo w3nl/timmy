@@ -1,0 +1,376 @@
+// Timmy: the world map (mode "map"). Timmy walks along a path between the level entrances and chooses which level
+// to play, in any order (every level only needs the tools found in it). A finished level gets a flag.
+// The landscape is drawn once into a cache (MAP_CV); flags, water glints and Timmy are drawn every frame.
+// Loaded after help.js and before main.js; it only uses things from main.js when it runs, not while loading.
+
+const MW = 1280, MH = 640; // the size of the map in pixels
+// the places on the path: Timmy's home, then one entrance per level (lv: index in LEVELS)
+const MAP_NODES = [
+  { x: 150, y: 452, lv: null },
+  { x: 392, y: 338, lv: 0 },
+  { x: 712, y: 432, lv: 1 },
+  { x: 1040, y: 316, lv: 2 }
+];
+// the path between node i and node i + 1: control points, smoothed into a dense line
+const MAP_LEGS = [
+  [[150, 452], [222, 462], [292, 398], [392, 338]],
+  [[392, 338], [478, 336], [548, 408], [632, 450], [712, 432]],
+  [[712, 432], [800, 414], [878, 336], [960, 308], [1040, 316]]
+];
+const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
+const MAP_LAKE = { x: 150, y: 150, rx: 120, ry: 70 };
+
+// a Catmull-Rom curve through the points, sampled about every 2 px
+function smoothLine(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+const LEG_PTS = MAP_LEGS.map(smoothLine);
+const RIVER_PTS = smoothLine(MAP_RIVER);
+
+// what is where on the map, so trees never grow on the path, the water or a landmark
+function nearLine(pts, x, y, d) { return pts.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - y) < d && Math.hypot(a - x, b - y) < d); }
+function mapFree(x, y) {
+  if (LEG_PTS.some((pts) => nearLine(pts, x, y, 34))) return false;
+  if (nearLine(RIVER_PTS, x, y, 34)) return false;
+  if (MAP_NODES.some((n) => Math.hypot(n.x - x, n.y - 40 - y) < 96)) return false;
+  if (((x - MAP_LAKE.x) / (MAP_LAKE.rx + 26)) ** 2 + ((y - MAP_LAKE.y) / (MAP_LAKE.ry + 26)) ** 2 < 1) return false;
+  if (x > 880 && y < 250) return false; // the mountains
+  return true;
+}
+
+// ---------- the landscape, drawn once ----------
+let MAP_CV = null;
+function mapCache() {
+  if (MAP_CV) return MAP_CV;
+  const c = document.createElement("canvas");
+  c.width = MW; c.height = MH;
+  const x = c.getContext("2d");
+  // grass with lighter and darker patches
+  x.fillStyle = "#5cb848"; x.fillRect(0, 0, MW, MH);
+  for (let i = 0; i < 260; i++) {
+    const px = hash(i, 1, 7) * MW, py = hash(i, 2, 7) * MH, r = 12 + hash(i, 3, 7) * 40;
+    x.fillStyle = hash(i, 4, 7) < 0.5 ? "#53ab40" : "#68c452"; x.beginPath(); x.ellipse(px, py, r, r * 0.6, 0, 0, Math.PI * 2); x.fill();
+  }
+  for (let i = 0; i < 900; i++) { // tufts
+    const px = Math.round(hash(i, 5, 7) * MW), py = Math.round(hash(i, 6, 7) * MH);
+    x.fillStyle = "#3f8f32"; x.fillRect(px, py, 1, 3); x.fillRect(px + 2, py + 1, 1, 2);
+  }
+  // the mountains behind the mine
+  for (const [mx, my, w, h] of [[900, 250, 200, 190], [1010, 240, 230, 230], [1140, 255, 210, 200], [1240, 245, 180, 170], [960, 140, 160, 120]]) {
+    x.beginPath(); x.moveTo(mx - w / 2, my); x.lineTo(mx, my - h); x.lineTo(mx + w / 2, my); x.closePath();
+    x.fillStyle = "#8a8f9e"; x.fill(); x.lineWidth = 2; x.strokeStyle = OL; x.stroke();
+    x.beginPath(); x.moveTo(mx, my - h); x.lineTo(mx + w / 2, my); x.lineTo(mx + w * 0.12, my); x.closePath(); x.fillStyle = "#6b6f80"; x.fill();
+    x.beginPath(); x.moveTo(mx - w * 0.16, my - h * 0.68); x.lineTo(mx, my - h); x.lineTo(mx + w * 0.16, my - h * 0.68);
+    x.lineTo(mx + w * 0.06, my - h * 0.62); x.lineTo(mx - w * 0.04, my - h * 0.72); x.closePath(); x.fillStyle = "#f4f7ff"; x.fill();
+  }
+  x.fillStyle = "#5cb848"; x.fillRect(840, 250, 440, 16); // the foot of the mountains in the grass
+  for (let i = 0; i < 40; i++) { x.fillStyle = "#53ab40"; x.beginPath(); x.arc(850 + i * 11, 252 + hash(i, 9) * 6, 9, 0, Math.PI * 2); x.fill(); }
+  // the lake, with a sandy shore
+  const L = MAP_LAKE;
+  x.fillStyle = "#e7d39a"; x.beginPath(); x.ellipse(L.x, L.y, L.rx + 10, L.ry + 9, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#3b8fd0"; x.beginPath(); x.ellipse(L.x, L.y, L.rx, L.ry, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#57aee6"; x.beginPath(); x.ellipse(L.x - 10, L.y - 8, L.rx - 18, L.ry - 16, 0, 0, Math.PI * 2); x.fill();
+  // the river
+  x.lineCap = "round"; x.lineJoin = "round";
+  const line = (pts, w, col) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.stroke(); };
+  line(RIVER_PTS, 34, "#e7d39a"); line(RIVER_PTS, 26, "#3b8fd0"); line(RIVER_PTS, 14, "#57aee6");
+  // the path: an outline, sand, then little pebbles
+  for (const pts of LEG_PTS) line(pts, 22, "#9a7444");
+  for (const pts of LEG_PTS) line(pts, 18, "#e4c68c");
+  for (const pts of LEG_PTS) for (let i = 4; i < pts.length; i += 9) { const [a, b] = pts[i]; x.fillStyle = "#c9a468"; x.fillRect(Math.round(a + (hash(i, 1) - 0.5) * 10), Math.round(b + (hash(i, 2) - 0.5) * 8), 2, 2); }
+  // a wooden bridge where the path crosses the river
+  const cross = LEG_PTS[1].reduce((best, p) => { const d = Math.min(...RIVER_PTS.map(([a, b]) => Math.hypot(a - p[0], b - p[1]))); return d < best.d ? { d, p } : best; }, { d: 1e9, p: null }).p;
+  x.save(); x.translate(cross[0], cross[1]); x.rotate(0.45);
+  x.fillStyle = "#7a4a28"; x.fillRect(-26, -13, 52, 26); x.strokeStyle = OL; x.lineWidth = 2; x.strokeRect(-26, -13, 52, 26);
+  x.fillStyle = "#b07a44"; for (let k = -24; k < 24; k += 6) x.fillRect(k, -11, 4, 22);
+  x.fillStyle = "#5a361c"; x.fillRect(-26, -15, 52, 3); x.fillRect(-26, 12, 52, 3);
+  x.restore();
+  // trees and flowers wherever there is room
+  const trees = [];
+  for (let i = 0; i < 520; i++) {
+    const px = 20 + hash(i, 11) * (MW - 40), py = 30 + hash(i, 12) * (MH - 50);
+    if (mapFree(px, py) && !trees.some(([a, b]) => Math.hypot(a - px, b - py) < 26)) trees.push([px, py, hash(i, 13)]);
+  }
+  trees.sort((a, b) => a[1] - b[1]).forEach(([px, py, k]) => mapTree(x, px, py, k));
+  for (let i = 0; i < 160; i++) {
+    const px = hash(i, 21) * MW, py = hash(i, 22) * MH;
+    if (!mapFree(px, py)) continue;
+    x.fillStyle = ["#ffe066", "#ffffff", "#ff8ab0", "#b79cff"][i % 4]; x.fillRect(Math.round(px), Math.round(py), 3, 3);
+    x.fillStyle = "#f2a33a"; x.fillRect(Math.round(px) + 1, Math.round(py) + 1, 1, 1);
+  }
+  // the landmarks, and a stone pad at every stop on the path
+  for (const n of MAP_NODES) {
+    x.fillStyle = OL; x.beginPath(); x.ellipse(n.x, n.y + 4, 21, 9, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#b9b4a6"; x.beginPath(); x.ellipse(n.x, n.y + 3, 19, 8, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#d8d3c4"; x.beginPath(); x.ellipse(n.x - 2, n.y + 1, 13, 5, 0, 0, Math.PI * 2); x.fill();
+  }
+  mapHome(x, MAP_NODES[0]);
+  mapOak(x, MAP_NODES[1]);
+  mapCastle(x, MAP_NODES[2]);
+  mapMine(x, MAP_NODES[3]);
+  return (MAP_CV = c);
+}
+
+function mapTree(x, px, py, k) {
+  x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(px + 4, py + 4, 13, 5, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#6a4426"; x.fillRect(px - 2, py - 8, 5, 11);
+  if (k < 0.3) { // a pine
+    x.beginPath(); x.moveTo(px - 11, py - 6); x.lineTo(px, py - 34); x.lineTo(px + 11, py - 6); x.closePath();
+    x.fillStyle = "#2f7a3a"; x.fill(); x.lineWidth = 1.5; x.strokeStyle = OL; x.stroke();
+    x.beginPath(); x.moveTo(px, py - 34); x.lineTo(px + 11, py - 6); x.lineTo(px + 3, py - 6); x.closePath(); x.fillStyle = "#24603a"; x.fill();
+  } else { // a round tree
+    x.fillStyle = OL; x.beginPath(); x.arc(px, py - 16, 13, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#2a7a22"; x.beginPath(); x.arc(px, py - 16, 11.5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#4fb236"; x.beginPath(); x.arc(px - 2, py - 18, 8, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#86dc5a"; x.beginPath(); x.arc(px - 4, py - 21, 3.5, 0, Math.PI * 2); x.fill();
+    if (k > 0.8) { x.fillStyle = "#e8453c"; x.fillRect(px + 4, py - 20, 3, 3); x.fillRect(px - 6, py - 12, 3, 3); }
+  }
+}
+
+// Timmy's home: the start of the path
+function mapHome(x, n) {
+  cottage(x, n.x - 4, n.y - 16, 1.6, 0);
+  x.fillStyle = "#8a5a2a"; for (let i = 0; i < 5; i++) x.fillRect(n.x - 58 + i * 7, n.y - 26, 3, 12); // a little fence
+  x.fillRect(n.x - 58, n.y - 22, 32, 2);
+}
+// level 1: the big old oak with a door in its trunk
+function mapOak(x, n) {
+  const bx = n.x, by = n.y - 18;
+  x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(bx + 8, by + 4, 46, 12, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.fillRect(bx - 15, by - 54, 30, 58);
+  x.fillStyle = "#7a4a28"; x.fillRect(bx - 13, by - 54, 26, 56);
+  x.fillStyle = "#5a361c"; x.fillRect(bx + 5, by - 54, 8, 56);
+  x.fillStyle = "#3a2210"; x.beginPath(); x.moveTo(bx - 7, by + 2); x.lineTo(bx - 7, by - 16); x.arc(bx, by - 16, 7, Math.PI, 0); x.lineTo(bx + 7, by + 2); x.fill();
+  x.fillStyle = "#ffd24a"; x.fillRect(bx + 3, by - 8, 2, 2);
+  const blobs = [[0, -78, 36], [-32, -66, 26], [32, -66, 26], [-18, -96, 24], [20, -98, 24], [0, -112, 20]];
+  for (const [dx, dy, r] of blobs) { x.fillStyle = OL; x.beginPath(); x.arc(bx + dx, by + dy, r + 2, 0, Math.PI * 2); x.fill(); }
+  for (const [dx, dy, r] of blobs) { x.fillStyle = "#2a7a22"; x.beginPath(); x.arc(bx + dx, by + dy, r, 0, Math.PI * 2); x.fill(); }
+  for (const [dx, dy, r] of blobs) { x.fillStyle = "#4fb236"; x.beginPath(); x.arc(bx + dx - r * 0.2, by + dy - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
+  for (const [dx, dy, r] of blobs) { x.fillStyle = "#86dc5a"; x.beginPath(); x.arc(bx + dx - r * 0.35, by + dy - r * 0.4, r * 0.28, 0, Math.PI * 2); x.fill(); }
+  for (let i = 0; i < 8; i++) { x.fillStyle = "#e8453c"; x.fillRect(bx - 40 + hash(i, 31) * 80, by - 120 + hash(i, 32) * 70, 4, 4); }
+}
+// level 2: the castle with its bell tower
+function mapCastle(x, n) {
+  const bx = n.x, by = n.y - 16;
+  const stone = "#c9c3d6", side = "#9b94ad", dark = "#6e6884";
+  const block = (l, top, w, bottom) => {
+    x.fillStyle = side; quad(x, l + w, bottom, l + w + 8, bottom - 6, l + w + 8, top - 6, l + w, top); x.fill();
+    x.fillStyle = stone; x.fillRect(l, top, w, bottom - top); x.strokeStyle = OL; x.lineWidth = 1.5; x.strokeRect(l, top, w, bottom - top);
+    x.fillStyle = stone; for (let j = 0; j < w - 3; j += 8) { x.fillRect(l + j, top - 6, 5, 6); x.strokeRect(l + j, top - 6, 5, 6); }
+    x.fillStyle = dark; for (let j = 6; j < bottom - top - 4; j += 9) x.fillRect(l + 3 + ((j / 9) % 2) * 6, top + j, 6, 1);
+  };
+  block(bx - 62, by - 40, 124, by);         // the wall
+  block(bx - 70, by - 64, 26, by);          // two towers
+  block(bx + 44, by - 64, 26, by);
+  block(bx - 14, by - 104, 28, by - 38);    // the bell tower
+  x.beginPath(); x.moveTo(bx - 18, by - 110); x.lineTo(bx + 4, by - 140); x.lineTo(bx + 24, by - 110); x.closePath();
+  x.fillStyle = "#4a6ab8"; x.fill(); x.strokeStyle = OL; x.stroke();
+  x.fillStyle = "#3a2a1a"; x.fillRect(bx - 6, by - 96, 12, 14);
+  x.fillStyle = "#f2c230"; x.beginPath(); x.arc(bx, by - 86, 5, Math.PI, 0); x.fill(); x.fillRect(bx - 5, by - 86, 10, 3); // the bell
+  x.fillStyle = "#3a2210"; x.beginPath(); x.moveTo(bx - 11, by); x.lineTo(bx - 11, by - 18); x.arc(bx, by - 18, 11, Math.PI, 0); x.lineTo(bx + 11, by); x.fill(); // the gate
+  x.fillStyle = "#ffe08a"; for (const [wx, wy] of [[-60, -48], [52, -48], [-30, -26], [24, -26]]) x.fillRect(bx + wx, by + wy, 5, 7);
+}
+// level 3: the mine entrance in the rock, with rails coming out
+function mapMine(x, n) {
+  const bx = n.x, by = n.y - 14;
+  x.beginPath(); x.moveTo(bx - 70, by + 4); x.quadraticCurveTo(bx - 50, by - 90, bx + 6, by - 96); x.quadraticCurveTo(bx + 70, by - 80, bx + 76, by + 4); x.closePath();
+  x.fillStyle = "#7c7a86"; x.fill(); x.strokeStyle = OL; x.lineWidth = 2; x.stroke();
+  x.fillStyle = "#5e5c6a"; x.beginPath(); x.moveTo(bx + 10, by - 95); x.quadraticCurveTo(bx + 70, by - 80, bx + 76, by + 4); x.lineTo(bx + 30, by + 4); x.closePath(); x.fill();
+  x.fillStyle = "#14101e"; x.beginPath(); x.moveTo(bx - 18, by + 2); x.lineTo(bx - 18, by - 30); x.arc(bx, by - 30, 18, Math.PI, 0); x.lineTo(bx + 18, by + 2); x.fill();
+  x.fillStyle = "#8a5a2a"; x.fillRect(bx - 24, by - 36, 6, 38); x.fillRect(bx + 18, by - 36, 6, 38); x.fillRect(bx - 26, by - 42, 52, 7);
+  x.strokeStyle = OL; x.lineWidth = 1.5; x.strokeRect(bx - 26, by - 42, 52, 7);
+  x.fillStyle = "#6fe3c8"; for (const [cx, cy] of [[-46, -30], [40, -50], [-30, -62], [52, -16]]) { x.beginPath(); x.moveTo(bx + cx, by + cy - 7); x.lineTo(bx + cx + 4, by + cy); x.lineTo(bx + cx, by + cy + 3); x.lineTo(bx + cx - 4, by + cy); x.closePath(); x.fill(); }
+  x.fillStyle = "#6a4426"; for (let k = 0; k < 5; k++) x.fillRect(bx - 10, by + 2 + k * 5, 20, 2); // the rails
+  x.fillStyle = "#9aa0b0"; x.fillRect(bx - 8, by + 2, 2, 24); x.fillRect(bx + 6, by + 2, 2, 24);
+}
+
+// ---------- walking on the map ----------
+let MAPP = null; // Timmy on the map: the stop he is at, or the leg he walks on
+let mapFlagNew = -1, mapFlagT = 0; // the level whose flag goes up now
+function mapNodeOf(li) { return MAP_NODES.findIndex((n) => n.lv === li); }
+
+function openMap(at) {
+  if (at != null) save.at = at;
+  if (!(save.at >= 0 && save.at < MAP_NODES.length)) save.at = 0;
+  persist();
+  if (!G || G.li !== 0) startLevel(0); // the forest's music and sounds play on the map
+  const n = MAP_NODES[save.at];
+  MAPP = { node: save.at, leg: -1, dir: 0, i: 0, x: n.x, y: n.y, px: n.x, py: n.y, face: 1, walk: 0, cx: 0, cy: 0, pcx: 0, pcy: 0 };
+  const c = mapCam(); MAPP.cx = MAPP.pcx = c[0]; MAPP.cy = MAPP.pcy = c[1];
+  setScreen("map");
+  buildMapPanel();
+  document.activeElement?.blur?.();
+}
+
+function mapCam() {
+  const { vw, vh } = view();
+  return [Math.max(0, Math.min(MW - vw, MAPP.x - vw / 2)), Math.max(0, Math.min(MH - vh, MAPP.y - vh * 0.55))];
+}
+
+// start walking from the stop you are at to the next (d = 1) or the one before (d = -1)
+function mapGo(d) {
+  const to = MAPP.node + d;
+  if (MAPP.leg >= 0 || to < 0 || to >= MAP_NODES.length) return;
+  const leg = d > 0 ? MAPP.node : to;
+  Object.assign(MAPP, { leg, dir: d, i: d > 0 ? 0 : LEG_PTS[leg].length - 1, node: -1, target: to });
+  SFX.tool();
+  buildMapPanel();
+}
+
+function stepMap() {
+  const m = MAPP;
+  m.px = m.x; m.py = m.y; m.pcx = m.cx; m.pcy = m.cy;
+  if (mapFlagT > 0) mapFlagT--;
+  if (m.leg < 0) {
+    if (held.right) mapGo(1);
+    else if (held.left) mapGo(-1);
+    else if (edges.up || edges.jump || edges.act) mapEnter();
+  }
+  if (m.leg >= 0) {
+    const pts = LEG_PTS[m.leg];
+    let left = 3; // pixels per step
+    while (left > 0 && m.leg >= 0) {
+      const j = m.i + m.dir;
+      if (j < 0 || j >= pts.length) { // arrived
+        m.node = m.target; m.leg = -1; save.at = m.node; persist();
+        const n = MAP_NODES[m.node]; m.x = n.x; m.y = n.y;
+        buildMapPanel();
+        break;
+      }
+      const [a, b] = pts[j], dd = Math.hypot(a - m.x, b - m.y);
+      if (dd <= left) { left -= dd; m.x = a; m.y = b; m.i = j; }
+      else { m.x += ((a - m.x) / dd) * left; m.y += ((b - m.y) / dd) * left; left = 0; }
+      if (Math.abs(a - m.px) > 0.2) m.face = a > m.px ? 1 : -1;
+    }
+    m.walk++;
+  }
+  const [tx, ty] = mapCam();
+  m.cx += (tx - m.cx) * 0.12; m.cy += (ty - m.cy) * 0.12;
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);
+  for (const k in edges) edges[k] = false;
+}
+
+function mapEnter() {
+  const n = MAP_NODES[MAPP.node];
+  if (!n || n.lv == null) return;
+  unlockAudio();
+  play(n.lv);
+}
+
+// ---------- drawing ----------
+function drawMap(alpha) {
+  const { vw, vh } = view(), m = MAPP, t = tick;
+  const cx = Math.round(m.pcx + (m.cx - m.pcx) * alpha), cy = Math.round(m.pcy + (m.cy - m.pcy) * alpha);
+  g.fillStyle = "#5cb848"; g.fillRect(0, 0, vw, vh);
+  g.drawImage(mapCache(), -cx, -cy);
+  g.save(); g.translate(-cx, -cy);
+  // glints on the water
+  for (let i = 0; i < 18; i++) {
+    const p = i < 10 ? RIVER_PTS[(i * 37 + Math.floor(t / 40) * 3) % RIVER_PTS.length] : [MAP_LAKE.x + (hash(i, 41) - 0.5) * MAP_LAKE.rx * 1.4, MAP_LAKE.y + (hash(i, 42) - 0.5) * MAP_LAKE.ry * 1.2];
+    if ((t + i * 13) % 90 < 45) { g.fillStyle = "#d8f2ff"; g.fillRect(Math.round(p[0]) - 2, Math.round(p[1]), 5, 1); }
+  }
+  // a flag at every finished level; the newest goes up with a sparkle
+  MAP_NODES.forEach((n, ni) => {
+    if (n.lv == null) return;
+    if (save.best[n.lv]) drawMapFlag(n.x + 24, n.y + 2, t, n.lv === mapFlagNew ? 1 - mapFlagT / 60 : 1);
+    else mapSign(n.x + 24, n.y, n.lv + 1);
+  });
+  // Timmy, drawn with the game's own drawing of him
+  const tx = m.px + (m.x - m.px) * alpha, ty = m.py + (m.y - m.py) * alpha;
+  g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(tx, ty + 2, 12, 4, 0, 0, Math.PI * 2); g.fill();
+  const keep = P;
+  P = { x: tx - 11, y: ty - 40, px: tx - 11, py: ty - 40, w: 22, h: 40, vx: m.leg >= 0 ? m.face * 2 : 0, vy: 0, onGround: true, face: m.face, walk: m.walk * 1.6, inv: 0, slide: 0, climb: false, glide: false, hook: null, tilt: 0 };
+  drawPlayer(P.x, P.y, t);
+  P = keep;
+  // a bouncing arrow over a level you can enter
+  const here = MAP_NODES[m.node];
+  if (m.leg < 0 && here && here.lv != null) {
+    const ay = here.y - 58 + Math.sin(t / 8) * 3;
+    g.fillStyle = OL; g.beginPath(); g.moveTo(here.x - 8, ay); g.lineTo(here.x + 8, ay); g.lineTo(here.x, ay + 9); g.closePath(); g.fill();
+    g.fillStyle = "#ffd24a"; g.beginPath(); g.moveTo(here.x - 6, ay + 1); g.lineTo(here.x + 6, ay + 1); g.lineTo(here.x, ay + 7); g.closePath(); g.fill();
+  }
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t / 20); g.fillStyle = p.col; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  g.globalAlpha = 1;
+  g.restore();
+  present();
+}
+
+function drawMapFlag(x, y, t, up) {
+  const top = y - 44;
+  g.fillStyle = OL; g.fillRect(x - 1, top - 1, 4, 46);
+  g.fillStyle = "#e8e2d0"; g.fillRect(x, top, 2, 44);
+  g.fillStyle = "#ffd24a"; g.beginPath(); g.arc(x + 1, top - 2, 3, 0, Math.PI * 2); g.fill();
+  const fy = top + 2 + Math.round((1 - up) * 30);
+  g.beginPath(); g.moveTo(x + 2, fy);
+  for (let k = 0; k <= 20; k += 2) g.lineTo(x + 2 + k, fy + Math.sin(t / 7 + k / 4) * 2);
+  for (let k = 20; k >= 0; k -= 2) g.lineTo(x + 2 + k, fy + 12 + Math.sin(t / 7 + k / 4) * 2);
+  g.closePath(); g.fillStyle = "#3fbf5a"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = OL; g.stroke();
+  g.fillStyle = "#ffffff"; g.font = "bold 9px sans-serif"; g.fillText("✓", x + 8, fy + 10 + Math.sin(t / 7 + 1.5) * 2);
+}
+// a wooden sign with the level number, at a level not finished yet
+function mapSign(x, y, num) {
+  g.fillStyle = "#6a4426"; g.fillRect(x, y - 22, 3, 22);
+  rr(g, x - 8, y - 34, 19, 14, 3); outlined(g, "#c8924e", 1.5);
+  g.fillStyle = OL; g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.fillText(String(num), x + 1.5, y - 23); g.textAlign = "left";
+}
+
+// ---------- the panel at the bottom: where you are, your best score, and buttons ----------
+function buildMapPanel() {
+  const m = MAPP, n = MAP_NODES[m.node];
+  let name, info;
+  if (m.leg >= 0) {
+    const to = MAP_NODES[m.target];
+    name = to.lv == null ? T("Timmy's home", "Het huis van Timmy") : `${to.lv + 1} · ${LEVELS[to.lv].name}`;
+    info = T("On the way…", "Onderweg…");
+  } else if (n.lv == null) {
+    name = T("Timmy's home", "Het huis van Timmy");
+    info = T("Walk along the path (← →) to a level. You can play them in any order.", "Loop over het pad (← →) naar een level. Je mag ze in elke volgorde spelen.");
+  } else {
+    const li = n.lv, best = save.best[li], tot = levelTotals(li), tl = mapLevelTool(li);
+    name = `${li + 1} · ${LEVELS[li].name}`;
+    info = best ? `🚩 ${T("Done", "Gehaald")} · 💎 ${Math.min(best.gems, tot.gems)}/${tot.gems}` + (tot.secrets ? ` · ✨ ${Math.min(best.secrets || 0, tot.secrets)}/${tot.secrets}` : "")
+      : `${T("Not played yet", "Nog niet gespeeld")} · 💎 ${tot.gems}` + (tot.secrets ? ` · ✨ ${tot.secrets}` : "");
+    if (tl) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl].icon}`;
+  }
+  $("mapName").textContent = name;
+  $("mapInfo").textContent = info;
+  const pb = $("mapPlay");
+  pb.textContent = T("▶ Play", "▶ Spelen");
+  pb.disabled = !(m.leg < 0 && n && n.lv != null);
+  pb.onclick = () => mapEnter();
+  $("mapPrev").setAttribute("aria-label", T("Walk back", "Terug lopen"));
+  $("mapNext").setAttribute("aria-label", T("Walk on", "Verder lopen"));
+  $("mapPrev").onclick = () => mapGo(-1);
+  $("mapNext").onclick = () => mapGo(1);
+  $("mapMenu").textContent = T("☰ Menu", "☰ Menu");
+  $("mapMenu").onclick = toTitle;
+  $("mapHint").textContent = T("← → walk · ↑ / Enter: play · Esc: menu", "← → lopen · ↑ / Enter: spelen · Esc: menu");
+}
+// the tool found in a level (u, h or l in one of its maps)
+function mapLevelTool(li) {
+  const letters = { u: "umbrella", h: "hook", l: "lamp" };
+  for (const room of Object.values(LEVELS[li].rooms)) for (const row of room.map) for (const c of row) if (letters[c]) return letters[c];
+  return null;
+}
+
+// a finished level: back on the map at its entrance, and its flag goes up the first time
+function mapAfterLevel(li, first) {
+  openMap(mapNodeOf(li));
+  if (first) {
+    mapFlagNew = li; mapFlagT = 60;
+    const n = MAP_NODES[mapNodeOf(li)];
+    setTimeout(() => { if (mode === "map") { burst(n.x + 34, n.y - 40, "#ffd24a", 16); SFX.secret(); } }, 900);
+  }
+}

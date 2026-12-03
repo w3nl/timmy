@@ -337,6 +337,7 @@ function respawn(msg) {
 
 function step() {
   if (mode === "fade") return stepFade();
+  if (mode === "map") return stepMap();
   if (mode !== "play") return;
   G.time++;
   P.px = P.x; P.py = P.y; cam.px = cam.x; cam.py = cam.y;
