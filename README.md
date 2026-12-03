@@ -57,7 +57,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `T` | boomstam (vast hout) |
 | `=` | plank: je staat er alleen van bovenaf op, ↓ zakt erdoor |
 | `\|` | ladder (de bovenkant is ook een plank) |
-| `^` | stekels: een hartje minder en terug naar de laatste deur |
+| `^` | stekels: een hartje per seconde dat je erop blijft; bij nul hartjes terug naar de laatste deur |
 | `o` | edelsteen |
 | `r g b y` | sleutel (rood, groen, blauw, geel) |
 | `R G B Y` | slot in die kleur |

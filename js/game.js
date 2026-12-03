@@ -170,7 +170,7 @@ function startLevel(li) {
     G.secretsTotal += room.secrets.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
-    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
+    inv: 0, hearts: 3, spikeTime: 0, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
   pops.length = parts.length = 0;
@@ -182,7 +182,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -564,11 +564,24 @@ function stepFriends(box) {
 
 function stepWorld() {
   const box = { x: P.x, y: P.y, w: P.w, h: P.h };
-  // spikes: a heart less and back to the last door
+  // Spikes take one heart per second of continuous contact.
   const l = Math.floor((P.x + 2) / TS), r = Math.floor((P.x + P.w - 2) / TS), fr = Math.floor((P.y + P.h - 2) / TS);
+  let onSpikes = false;
   for (let x = l; x <= r; x++) if (cell(x, fr) === "^" && P.y + P.h > fr * TS + 12) {
-    P.inv = 0; P.hearts--; SFX.hurt();
-    return respawn(P.hearts > 0 ? T("Ouch, spikes!", "Au, stekels!") : T("Ouch! Try again.", "Au! Probeer het nog eens."));
+    onSpikes = true;
+    break;
+  }
+  if (onSpikes) {
+    if (++P.spikeTime >= 60) {
+      P.spikeTime = 0;
+      P.hearts--;
+      SFX.hurt();
+      if (P.hearts <= 0) return respawn(T("Ouch! Try again.", "Au! Probeer het nog eens."));
+      onHud();
+      pop(T("Ouch, spikes!", "Au, stekels!"), P.x + P.w / 2, P.y - 10, "#ffd0d0");
+    }
+  } else {
+    P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
 
