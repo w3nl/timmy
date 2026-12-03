@@ -16,15 +16,21 @@ The workflow **Build the Android app** (`.github/workflows/android.yml`) builds 
 - On `main` every build gets its own release, **android-v1.&lt;build&gt;** (the app's version; the build number is the version code), with `timmy.apk`. It is never marked as the latest release: that is the Linux snap.
 - With a fixed key in the secrets (below) it also builds `timmy.aab` for Google Play. That bundle is **not public**: only in the artifact `timmy-google-play`, as a 7z file with your `ANDROID_KEYSTORE_PASSWORD` as password.
 
-There is no root `npm run build:aab` alias: the Android workflow runs Gradle's `bundleRelease` directly so it can set a unique Play version code and keep the signed bundle encrypted. A signed `.aab` is required for Google Play releases; the `.apk` is enough for installing directly on a device. For a local release build, after copying the game assets as below and setting up the fixed key:
+Build and download the signed Google Play bundle with:
 
 ```bash
-gradle -p android bundleRelease
+npm run build:aab
 ```
 
-The local Gradle default version code is `1`; use the workflow artifact for Play uploads so each release gets its own increasing version code.
+This starts the **Build the Android app** workflow on `main`, waits for it to finish, downloads the encrypted `timmy-google-play` artifact and extracts `timmy.aab` to `dist/timmy-aab-<run>/`. Enter the Android signing-key password when 7-Zip asks for it. To build a branch instead, for example while testing a pull request:
 
-To build it yourself you need the Android SDK, Java 17 or newer and Gradle:
+```bash
+npm run build:aab -- --ref my-branch
+```
+
+You need the GitHub CLI (`gh`, signed in with permission to run workflows), 7-Zip (`7z`) and the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. The Android SDK and Gradle are provided by GitHub Actions; no local Android toolchain is needed. A signed `.aab` is required for Google Play releases; the `.apk` is enough for installing directly on a device.
+
+For a local debug build, you need the Android SDK, Java 17 or newer and Gradle:
 
 ```bash
 node tools/build-site.js && rm -rf android/app/src/main/assets && mkdir -p android/app/src/main/assets && cp -r _site android/app/src/main/assets/game
