@@ -3,14 +3,17 @@
 name: timmy
 base: core22
 adopt-info: timmy
-summary: Find the keys, open the locks and explore every room
+summary: Find coloured keys, open matching locks and explore Timmy's world
 description: |
-  Help Timmy, an explorer with an orange hat, find coloured keys, open the
-  locks of the same colour and go through doors to other rooms. Big levels
-  that scroll both ways, tools to find (an umbrella, a grappling hook, a
-  flashlight), friendly creatures and secret places.
-  A platform game in English and Dutch, with offline play, keyboard and
-  controller support. No ads, nothing to buy, nothing collected.
+  Help Timmy explore a colourful platform world. Find coloured keys, open
+  matching locks and discover connected rooms. Jump, climb and slide through
+  four big levels, collect gems, meet friendly creatures and find secret places.
+  Find an umbrella, a grappling hook and a flashlight. Use them to cross long
+  gaps, reach high ledges and reveal hidden doors and gems. Pick any level from
+  the world map and explore at your own pace.
+  Play offline with crisp, code-drawn pixel art, original music and sound, and
+  English or Dutch text. Use touch controls, a keyboard or a game controller.
+  No ads, in-app purchases or account required. Progress stays on your device.
 grade: stable
 confinement: strict
 license: GPL-3.0

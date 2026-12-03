@@ -1050,10 +1050,6 @@ function drawDoor(d, t, near) {
   g.fillStyle = OL; g.fillRect(x + 1, y + 22, TS - 2, 4); g.fillRect(x + 1, y + 48, TS - 2, 4);
   g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
-  // number plate
-  g.beginPath(); g.arc(x + 16, y + 10, 7, 0, Math.PI * 2); outlined(g, "#ffd23f");
-  g.fillStyle = OL; g.font = "bold 10px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(d.n, x + 16, y + 10.5);
   if (near) hint(x + 16, y - 24, t);
 }
 function x0(c, x, y, w, h, r, fill) { rr(c, x, y, w, h, r); outlined(c, fill); }
@@ -1470,6 +1466,27 @@ function drawEnemy(e, t) {
     return;
   }
   const ex = Math.round(e.x), ey = Math.round(e.y);
+  if (e.kind === "a") {
+    const cx = ex + e.w / 2, cy = ey + e.h / 2;
+    g.strokeStyle = "#eee5dc"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, e.top); g.lineTo(cx, cy - 3); g.stroke();
+    g.save();
+    if (e.dead) {
+      g.globalAlpha = Math.max(0, 1 - e.dead / 24);
+      g.translate(cx, cy); g.rotate(Math.sin(e.dead / 3) * 0.35); g.translate(-cx, -cy);
+    }
+    for (const s of [-1, 1]) {
+      limb(cx + s * 3, cy - 2, cx + s * 9, cy - 7, 2, "#382b3b");
+      limb(cx + s * 4, cy, cx + s * 10, cy + 1, 2, "#382b3b");
+      limb(cx + s * 3, cy + 3, cx + s * 8, cy + 8, 2, "#382b3b");
+      limb(cx + s * 1, cy + 4, cx + s * 5, cy + 10, 2, "#382b3b");
+    }
+    g.beginPath(); g.ellipse(cx, cy + 2, 5, 6, 0, 0, Math.PI * 2); outlined(g, "#3d2c40");
+    g.beginPath(); g.arc(cx, cy - 4, 4, 0, Math.PI * 2); outlined(g, "#51405a");
+    g.fillStyle = e.dead ? "#392b3b" : "#ff697c";
+    g.fillRect(cx - 2, cy - 5, 1, 2); g.fillRect(cx + 1, cy - 5, 1, 2);
+    g.restore();
+    return;
+  }
   if (e.kind === "w") { // a grumpy moss-beetle
     if (e.dead) {
       g.beginPath(); g.ellipse(ex + e.w / 2, ey + e.h - 4, 14, 4, 0, 0, Math.PI * 2); outlined(g, "#8a5fd0");

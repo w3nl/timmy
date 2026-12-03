@@ -6,6 +6,172 @@ const $ = (id) => document.getElementById(id);
 let save = { unlocked: 1, best: {}, tools: [], tool: "hands" };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
 function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
+const MAX_SAVE_INPUT_LENGTH = 16_384;
+
+function cleanProgress(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const unlocked = data.unlocked === undefined ? 1 : data.unlocked;
+  if (!Number.isInteger(unlocked) || unlocked < 1 || unlocked > LEVELS.length) return null;
+  const bestSource = data.best === undefined ? {} : data.best;
+  if (!bestSource || typeof bestSource !== "object" || Array.isArray(bestSource)) return null;
+  const best = {};
+  for (const [key, score] of Object.entries(bestSource)) {
+    const li = Number(key);
+    if (!Number.isInteger(li) || String(li) !== key || li < 0 || li >= LEVELS.length ||
+      !score || typeof score !== "object" || Array.isArray(score) ||
+      !Number.isInteger(score.gems) || score.gems < 0) return null;
+    const secrets = score.secrets === undefined ? 0 : score.secrets;
+    if (!Number.isInteger(secrets) || secrets < 0) return null;
+    const totals = levelTotals(li);
+    best[li] = {
+      gems: Math.min(score.gems, totals.gems), total: totals.gems,
+      secrets: Math.min(secrets, totals.secrets), secretsTotal: totals.secrets
+    };
+  }
+  const toolsSource = data.tools === undefined ? [] : data.tools;
+  if (!Array.isArray(toolsSource)) return null;
+  const tools = [...new Set(toolsSource.filter((t) => TOOL_ORDER.includes(t) && t !== "hands"))];
+  const selectedTool = tools.includes(data.tool) ? data.tool : "hands";
+  const clean = { unlocked, best, tools, tool: selectedTool };
+  if (data.at !== undefined) {
+    if (!Number.isInteger(data.at) || data.at < 0 || data.at >= MAP_NODES.length) return null;
+    clean.at = data.at;
+  }
+  return clean;
+}
+
+function encodeSave(data) {
+  let bytes = "";
+  for (const byte of new TextEncoder().encode(JSON.stringify(data))) bytes += String.fromCharCode(byte);
+  return `TM1.${btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+}
+
+function decodeSave(text) {
+  if (typeof text !== "string" || text.length > MAX_SAVE_INPUT_LENGTH) return null;
+  const match = text.match(/TM1\.([A-Za-z0-9_-]+)/);
+  if (!match) return null;
+  try {
+    const base64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (data?.kind !== "progress") return null;
+    const progress = cleanProgress(data.progress);
+    return progress ? { kind: "progress", progress } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function copySaveCode() {
+  const code = $("saveCodeOut").value;
+  let copied = false;
+  try { await navigator.clipboard.writeText(code); copied = true; } catch (e) {}
+  if (!copied) {
+    const field = $("saveCodeOut");
+    field.focus(); field.select();
+    try { copied = document.execCommand("copy"); } catch (e) {}
+  }
+  const fb = $("saveFeedback");
+  fb.textContent = copied
+    ? T("Save code copied.", "Savecode gekopieerd.")
+    : T("Copy did not work. The code is selected so you can copy it yourself.", "Kopiëren lukte niet. De code is geselecteerd zodat je hem zelf kunt kopiëren.");
+}
+
+function downloadSaveFile() {
+  const name = "timmy-save.txt";
+  const text = T("Timmy save code. Paste this code into Timmy to import your progress.\n",
+    "Timmy-savecode. Plak deze code in Timmy om je voortgang te importeren.\n") + $("saveCodeOut").value + "\n";
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("saveFeedback").textContent = T(`Download started: ${name}.`, `Download gestart: ${name}.`);
+  } catch (e) {
+    $("saveFeedback").textContent = T("The save file could not be downloaded.", "Het savebestand kon niet worden gedownload.");
+  }
+}
+
+async function readSaveFile(e) {
+  const input = e.target, file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  if (file.size > MAX_SAVE_INPUT_LENGTH) {
+    $("saveFeedback").textContent = T("This save file is too large.", "Dit savebestand is te groot.");
+    return;
+  }
+  try {
+    $("saveCodeIn").value = await file.text();
+    $("saveFeedback").textContent = T("File opened. Press Import save to use it.", "Bestand geopend. Druk op Save importeren om het te gebruiken.");
+  } catch (err) {
+    $("saveFeedback").textContent = T("This file could not be read.", "Dit bestand kon niet worden gelezen.");
+  }
+}
+
+function importSaveCode() {
+  const code = $("saveCodeIn").value;
+  if (code.length > MAX_SAVE_INPUT_LENGTH) {
+    $("saveFeedback").textContent = T("This save code is too large.", "Deze savecode is te groot.");
+    return;
+  }
+  const data = decodeSave(code);
+  if (!data) {
+    $("saveFeedback").textContent = T("That is not a valid Timmy save code.", "Dat is geen geldige Timmy-savecode.");
+    return;
+  }
+  try {
+    localStorage.setItem("timmy", JSON.stringify(data.progress));
+  } catch (e) {
+    $("saveFeedback").textContent = T("The save could not be stored on this device.", "De save kon niet op dit apparaat worden opgeslagen.");
+    return;
+  }
+  $("saveFeedback").textContent = T("Save imported. Restarting Timmy…", "Save geïmporteerd. Timmy wordt opnieuw gestart…");
+  setTimeout(() => location.reload(), 250);
+}
+
+let saveReturn = "title";
+function openSave(from) {
+  saveReturn = from;
+  buildSaveScreen();
+  setScreen("save");
+  document.querySelector("#save .panel").scrollTop = 0;
+  $("saveCopy").focus({ preventScroll: true });
+}
+
+function closeSave() {
+  if (saveReturn === "pause") { setScreen("pause"); showPause(); }
+  else { buildTitle(); setScreen("title"); $("saveBtn").focus(); }
+}
+
+function buildSaveScreen() {
+  $("saveTitle").textContent = T("Save games", "Savegames");
+  $("saveExportTitle").textContent = T("Take your progress with you", "Neem je voortgang mee");
+  $("saveExportHelp").textContent = ANDROID_APP
+    ? T("Copy this code to move your progress to another device.", "Kopieer deze code om je voortgang naar een ander apparaat over te zetten.")
+    : T("Copy this code or download a file. It includes your progress and tools.", "Kopieer deze code of download een bestand. Je voortgang en gereedschap gaan mee.");
+  $("saveCodeOut").value = encodeSave({ kind: "progress", progress: cleanProgress(save) });
+  $("saveCodeOut").setAttribute("aria-label", T("Save code", "Savecode"));
+  $("saveCopy").textContent = T("Copy code", "Code kopiëren");
+  $("saveDownload").textContent = T("Download file", "Bestand downloaden");
+  $("saveDownload").hidden = ANDROID_APP;
+  $("saveImportTitle").textContent = T("Bring progress to this device", "Zet voortgang op dit apparaat");
+  $("saveImportHelp").textContent = T("Paste a code or open a file. Importing replaces this device's progress; settings stay.",
+    "Plak een code of open een bestand. Importeren vervangt de voortgang op dit apparaat; instellingen blijven staan.");
+  $("saveCodeIn").value = "";
+  $("saveCodeIn").setAttribute("aria-label", T("Paste a save code", "Plak een savecode"));
+  $("saveCodeIn").placeholder = T("Paste a save code here", "Plak hier een savecode");
+  $("saveOpen").textContent = T("Open file", "Bestand openen");
+  $("saveOpen").hidden = ANDROID_APP;
+  $("saveImport").textContent = T("Import save", "Save importeren");
+  $("saveFeedback").textContent = "";
+  $("saveBack").textContent = T("Back", "Terug");
+  $("saveCopy").onclick = copySaveCode;
+  $("saveDownload").onclick = downloadSaveFile;
+  $("saveOpen").onclick = () => $("saveFile").click();
+  $("saveFile").onchange = readSaveFile;
+  $("saveImport").onclick = importSaveCode;
+}
+
 // tools Timmy has found stay his (also in levels he plays again)
 if (!Array.isArray(save.tools)) save.tools = [];
 owned = new Set(save.tools.filter((t) => TOOLS[t] && t !== "hands"));
@@ -168,8 +334,9 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("settings").hidden ? $("settings") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
-  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")];
+  const scr = !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
+  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
+    .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
 function nudgeSlider(r, d) {
   r.value = Math.max(0, Math.min(100, Number(r.value) + d * 5));
@@ -182,6 +349,10 @@ function moveFocus(d) {
   list[(i + d + list.length) % list.length].focus();
 }
 function menuKey(e) {
+  if (document.activeElement?.tagName === "TEXTAREA") {
+    if (e.key === "Escape") { e.preventDefault(); document.activeElement.blur(); }
+    return;
+  }
   if (mode === "help" && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); helpScroll(e.key === "ArrowUp" ? -1 : 1); return; }
   // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
@@ -201,6 +372,7 @@ window.appBack = () => {
 };
 function menuBack() {
   if (mode === "settings") closeSettings();
+  else if (mode === "save") closeSave();
   else if (mode === "help") closeHelp();
   else if (mode === "pause") resume();
   else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
@@ -288,6 +460,7 @@ function setScreen(m) {
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
   $("settings").hidden = m !== "settings";
+  $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
@@ -311,6 +484,9 @@ function buildTitle() {
   const hb = $("helpBtn");
   hb.textContent = T("🎮 Controls", "🎮 Besturing");
   hb.onclick = () => { unlockAudio(); openHelp("title"); };
+  const vb = $("saveBtn");
+  vb.textContent = T("💾 Save games", "💾 Savegames");
+  vb.onclick = () => openSave("title");
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -353,6 +529,7 @@ function showPause() {
     [T("Carry on", "Verder"), resume],
     [T("Start again", "Opnieuw"), () => play(G.li)],
     [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
+    [T("💾 Save games", "💾 Savegames"), () => openSave("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => openMap(mapNodeOf(G.li))]
   ]);
@@ -399,6 +576,7 @@ function frame(now) {
 
 addEventListener("resize", resize);
 $("settingsBack").addEventListener("click", closeSettings);
+$("saveBack").addEventListener("click", closeSave);
 $("helpBack").addEventListener("click", closeHelp);
 // which device you use, so the controls screen shows that one first
 addEventListener("keydown", () => { lastDevice = "keys"; }, true);

@@ -93,7 +93,9 @@ jobs:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
           sudo snap install snapcraft --classic
-          snapcraft upload --release="${{ vars.SNAP_CHANNEL || 'edge' }}" timmy.snap
+          # Snapcraft expects the credentials environment variable to be base64 encoded.
+          SNAPCRAFT_STORE_CREDENTIALS="$(printf '%s' "$SNAPCRAFT_STORE_CREDENTIALS" | base64 --wrap=0)" \
+            snapcraft upload --release="${{ vars.SNAP_CHANNEL || 'edge' }}" timmy.snap
 
       - name: Notice when there is no Snap Store login
         if: env.HAS_STORE != 'true'

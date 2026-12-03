@@ -16,7 +16,21 @@ The workflow **Build the Android app** (`.github/workflows/android.yml`) builds 
 - On `main` every build gets its own release, **android-v1.&lt;build&gt;** (the app's version; the build number is the version code), with `timmy.apk`. It is never marked as the latest release: that is the Linux snap.
 - With a fixed key in the secrets (below) it also builds `timmy.aab` for Google Play. That bundle is **not public**: only in the artifact `timmy-google-play`, as a 7z file with your `ANDROID_KEYSTORE_PASSWORD` as password.
 
-To build it yourself you need the Android SDK, Java 17 or newer and Gradle:
+Build and download the signed Google Play bundle with:
+
+```bash
+npm run build:aab
+```
+
+This starts the **Build the Android app** workflow on `main`, waits for it to finish, downloads the encrypted `timmy-google-play` artifact and extracts `timmy.aab` to `dist/timmy-aab-<run>/`. Enter the Android signing-key password when 7-Zip asks for it. To build a branch instead, for example while testing a pull request:
+
+```bash
+npm run build:aab -- --ref my-branch
+```
+
+You need the GitHub CLI (`gh`, signed in with permission to run workflows), 7-Zip (`7z`) and the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. The Android SDK and Gradle are provided by GitHub Actions; no local Android toolchain is needed. A signed `.aab` is required for Google Play releases; the `.apk` is enough for installing directly on a device.
+
+For a local debug build, you need the Android SDK, Java 17 or newer and Gradle:
 
 ```bash
 node tools/build-site.js && rm -rf android/app/src/main/assets && mkdir -p android/app/src/main/assets && cp -r _site android/app/src/main/assets/game
@@ -57,8 +71,8 @@ On a Mac use `base64 -i timmy.jks | gh secret set …`. To use an existing key w
 
 ## Google Play
 
-1. **Play Console → Create app:** name "Timmy", default language English (United Kingdom) (add Dutch as a translation), **Game**, **free**.
-2. Fill in the required questions: content rating, target audience, data safety (Timmy collects no data), store listing (icon `icons/icon-512.png`, screenshots from the game).
+1. Follow the copy, category, artwork and policy checklist in [`store-listings.md`](store-listings.md): name "Timmy", default language English (United Kingdom) with Dutch as a translation, **Game → Adventure**, **free**.
+2. Fill in the required questions truthfully. Progress is stored locally; the game has no account, ads, analytics or in-app purchases. Review target-audience and privacy-policy requirements in Play Console before a public release.
 3. **Testing → Internal testing → Create new release:** upload `timmy.aab` from the artifact `timmy-google-play` (unpack the 7z with your password). Play App Signing is on by default: Google keeps the real signing key, you upload with your upload key.
 4. A new version: upload the new `.aab` in a new release. The version code goes up by itself (the GitHub build number).
 

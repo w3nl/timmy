@@ -104,6 +104,7 @@ function buildRoom(id, def) {
       say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
     else if (c === "c") room.friends.push({ kind: "c", x: x * TS + 4, w: 26, h: 11, y: (y + 1) * TS - 11, vx: x % 2 ? 0.35 : -0.35, t: x * 13, col: (x * 7 + y) % 3, heart: 60 });
     else if (c === "@") room.start = { x, y };
+    else if (c === "a") room.enemies.push({ kind: "a", x: x * TS + 4, y: y * TS, top: y * TS, bottom: (y + 3) * TS, w: 16, h: 16, dir: 1, speed: 1.1, wait: 24, dead: 0 });
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
     else keep = true;
@@ -169,7 +170,7 @@ function startLevel(li) {
     G.secretsTotal += room.secrets.length;
   }
   P = { x: 0, y: 0, px: 0, py: 0, w: 22, h: 40, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, buffer: 0,
-    inv: 0, hearts: 3, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
+    inv: 0, hearts: 3, spikeTime: 0, climb: false, drop: 0, walk: 0, slide: 0, dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
   pops.length = parts.length = 0;
@@ -181,7 +182,7 @@ function enterRoom(id, cx, cy) {
   R = G.rooms[id];
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
-  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.onGround = true;
+  P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -563,11 +564,25 @@ function stepFriends(box) {
 
 function stepWorld() {
   const box = { x: P.x, y: P.y, w: P.w, h: P.h };
-  // spikes: a heart less and back to the last door
+  // Spikes take one heart every half-second of continuous contact.
   const l = Math.floor((P.x + 2) / TS), r = Math.floor((P.x + P.w - 2) / TS), fr = Math.floor((P.y + P.h - 2) / TS);
+  let onSpikes = false;
   for (let x = l; x <= r; x++) if (cell(x, fr) === "^" && P.y + P.h > fr * TS + 12) {
-    P.inv = 0; P.hearts--; SFX.hurt();
-    return respawn(P.hearts > 0 ? T("Ouch, spikes!", "Au, stekels!") : T("Ouch! Try again.", "Au! Probeer het nog eens."));
+    onSpikes = true;
+    break;
+  }
+  if (onSpikes) {
+    if (P.spikeTime > 0) P.spikeTime--;
+    if (P.spikeTime === 0) {
+      P.spikeTime = 30;
+      P.hearts--;
+      SFX.hurt();
+      if (P.hearts <= 0) return respawn(T("Ouch! Try again.", "Au! Probeer het nog eens."));
+      onHud();
+      pop(T("Ouch, spikes!", "Au, stekels!"), P.x + P.w / 2, P.y - 10, "#ffd0d0");
+    }
+  } else {
+    P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
 
@@ -616,13 +631,15 @@ function stepWorld() {
 
   for (const e of R.enemies) {
     if (e.dead) { e.dead++; continue; }
-    if (e.kind === "w") stepWalker(e); else stepBat(e);
+    if (e.kind === "w") stepWalker(e);
+    else if (e.kind === "v") stepBat(e);
+    else stepSpider(e);
     if (!overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
     if (stomp || P.slide) { // jump on it, or slide into it
       e.dead = 1; SFX.stomp();
       if (stomp) P.vy = held.jump ? -11 : -7;
-      burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : "#a58ad8", 10);
+      burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : e.kind === "a" ? "#775064" : "#a58ad8", 10);
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
@@ -672,7 +689,7 @@ function stepIcicles(box) {
       const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
       const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
       if (hit) { // it lands on a creature: knocked out, just like when you jump on it
-        hit.dead = 1; SFX.stomp(); burst(hit.x + hit.w / 2, hit.y + hit.h / 2, hit.kind === "w" ? "#c79cff" : "#a58ad8", 10);
+        hit.dead = 1; SFX.stomp(); burst(hit.x + hit.w / 2, hit.y + hit.h / 2, hit.kind === "w" ? "#c79cff" : hit.kind === "a" ? "#775064" : "#a58ad8", 10);
         shatter(ic);
       } else if (overlap(box, spike)) {
         shatter(ic);
@@ -705,6 +722,26 @@ function stepWalker(e) {
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
   if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+}
+
+function stepSpider(e) {
+  if (e.wait > 0) { e.wait--; return; }
+  const nextY = e.y + e.dir * e.speed;
+  const col = Math.floor((e.x + e.w / 2) / TS);
+  if (e.dir > 0) {
+    const row = Math.floor((nextY + e.h) / TS);
+    if (nextY >= e.bottom || isSolid(cell(col, row)) || isLedge(col, row)) {
+      e.y = nextY >= e.bottom ? e.bottom : row * TS - e.h;
+      e.dir = -1; e.wait = 32; return;
+    }
+  } else {
+    const row = Math.floor(nextY / TS);
+    if (nextY <= e.top || isSolid(cell(col, row))) {
+      e.y = nextY <= e.top ? e.top : (row + 1) * TS;
+      e.dir = 1; e.wait = 32; return;
+    }
+  }
+  e.y = nextY;
 }
 
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height

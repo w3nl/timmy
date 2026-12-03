@@ -43,6 +43,7 @@ function checkLevel(lv, li) {
     rooms[id] = g;
     g.forEach((row, y) => row.forEach((c, x) => {
       if (/[1-9]/.test(c)) (doors[c] = doors[c] || []).push({ room: id, x, y, hidden: (lv.rooms[id].hiddenDoors || []).includes(c) });
+      if (c === "a" && ["snow", "ice"].includes(r.theme)) err(`spider in icy room "${id}"`);
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
       if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };

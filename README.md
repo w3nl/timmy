@@ -16,7 +16,7 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
 - **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven) en de **grijphaak** (richt op een ring en druk op C: Timmy wordt omhoog getrokken en hangt eraan; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
 - **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume), taal, beeld (zoom en FPS) en installeren als app.
-- Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`.
+- Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`; via **💾 Savegames** kun je die kopiëren of downloaden en op een ander apparaat importeren. Op Android gebruik je de code.
 - Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
 
 ## Spelen
@@ -26,6 +26,14 @@ npm start
 ```
 
 Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.html` openen).
+
+Voor automatisch verversen na wijzigingen in `index.html`, `js/` of `css/`:
+
+```bash
+npm run watch
+```
+
+Open daarna http://127.0.0.1:4190/.
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
@@ -39,6 +47,9 @@ Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offlin
 - **Chrome-extensie** (Chrome Web Store): `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
 - **Linux** (snap voor de Snap Store en Ubuntu's App Center): de workflow *Build the Linux app* maakt `timmy.snap`, op `main` als release *linux-v1.…*. Zie [docs/linux.md](docs/linux.md).
 
+De speluitgangspunten en afspraken voor pull requests staan in de [spelblauwdruk](docs/blueprint.md).
+Kopieerklare winkelteksten, categorieën en uploadbare afbeeldingen staan in [docs/store-listings.md](docs/store-listings.md).
+
 ## Een level maken
 
 Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is een tekening van tekens:
@@ -49,7 +60,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `T` | boomstam (vast hout) |
 | `=` | plank: je staat er alleen van bovenaf op, ↓ zakt erdoor |
 | `\|` | ladder (de bovenkant is ook een plank) |
-| `^` | stekels: een hartje minder en terug naar de laatste deur |
+| `^` | stekels: direct een hartje kwijt, daarna elke halve seconde dat je erop blijft; bij nul hartjes terug naar de laatste deur |
 | `o` | edelsteen |
 | `r g b y` | sleutel (rood, groen, blauw, geel) |
 | `R G B Y` | slot in die kleur |
@@ -78,6 +89,17 @@ npm run check
 ```
 
 Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) en met het gereedschap dat Timmy dan heeft of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
+
+**Plattegronden** van alle kamers per level staan in [`docs/level-maps/`](docs/level-maps/). Ze zijn schaalbare SVG-afbeeldingen; geheime plekken en verborgen inhoud zijn er bewust op te zien. Maak ze opnieuw na wijzigingen aan de levels met:
+
+- [Level 1](docs/level-maps/level-1.svg)
+- [Level 2](docs/level-maps/level-2.svg)
+- [Level 3](docs/level-maps/level-3.svg)
+- [Level 4](docs/level-maps/level-4.svg)
+
+```bash
+npm run maps
+```
 
 ## Lessen uit TripScouts
 

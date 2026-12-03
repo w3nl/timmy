@@ -5,10 +5,10 @@
 //
 //   #  ground/wall        T  tree trunk (solid wood)   =  plank (stand on it from above, ↓ drops through)
 //   |  ladder             ^  spikes                     o  gem
-//   r g b y  a key        R G B Y  a lock of that colour (solid until you hold the key)
-//   1-9  a door: the two doors with the same digit in one level are linked (↑ to go through)
+//   r g b y  coloured keys  R G B Y  colour locks (solid until you hold the key)
+//   1-9  map markers linking door pairs; digits are not shown on the doors (↑ to go through)
 //   X  the exit           @  the start (once per level)
-//   w  a walker           v  a bat
+//   w  a walker           v  a bat             a  a spider (drops on a thread)
 //   u  the umbrella       h  the grappling hook (tools: Timmy keeps them for good)
 //   +  a ring for the grappling hook (you hang below it)
 //   *  a spring mushroom (bounce up high)   j  a bouncy jelly (it hops; land on it to go up high)
@@ -68,7 +68,7 @@ const LEVELS = [
         theme: "wood",
         map: [
         "##################",
-        "#                #",
+        "#       a        #",
         "#                #",
         "#                #",
         "#                #",
@@ -124,19 +124,19 @@ const LEVELS = [
         "#                       TTTT         o    TTTT  TTT          o    TTTT   TTTTT                    TTT   TTTTTTT   #",
         "#             o    TTT  TTTT              TTTT  TTT               TTTT   TTTTT         o    TTTT  TTT   TTTTTTT   #",
         "#                  TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT              TTTT  TTT   TTTTTTT   #",
-        "#      o    TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#           TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT o TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT o TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#    |TTT   TTTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
-        "#  5 |TTT * TTTT c TTT  TTTT^^^^^^^|TTT   TTTT nTTT^^^^^^^^|TTT   TTTT  wTTTTT^^^^^^^|TTT   TTTT  TTT   TTTTTTT   #",
+        "#      o    |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#           |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT o |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT o |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#    |TTT   |TTT   TTT  TTTT       |TTT   TTTT  TTT        |TTT   TTTT   TTTTT       |TTT   TTTT  TTT   TTTTTTT   #",
+        "#  5 |TTT * |TTT c TTT  TTTT^^^^^^^|TTT   TTTT nTTT^^^^^^^^|TTT   TTTT  wTTTTT^^^^^^^|TTT   TTTT  TTT   TTTTTTT   #",
         "###################################################################################################################"
         ]
       },
@@ -150,7 +150,7 @@ const LEVELS = [
         "#                                                          #",
         "#                                                          #",
         "#                                                          #",
-        "#  2   n                              o r o          oo 4  #",
+        "#  2   n 7                            o r o          oo 4  #",
         "###########                           #####         |======#",
         "###########                           #####         |      #",
         "#                                                   |      #",
@@ -169,7 +169,7 @@ const LEVELS = [
         "#                                         o         |      #",
         "#######                                             |      #",
         "##____?                                             | o o  #",
-        "##oo_H? o             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |  o j #",
+        "##oo_H? o7            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |  o j #",
         "############################################################",
         "############################################################",
         "############################################################",
@@ -229,7 +229,7 @@ const LEVELS = [
         "#                  #",
         "#                2 #",
         "#              ====#",
-        "#                  #",
+        "#              a   #",
         "#           o      #",
         "#        ======    #",
         "#                  #",
