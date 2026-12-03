@@ -24,7 +24,7 @@ const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // Ice (~) is solid ground like any other: slippery in the game, but the jumps are the same.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
-// A rising-air marker (W) is an upward path only while the umbrella is available.
+// A rising-air marker (W) can be entered during a jump and ridden upward only with the umbrella.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
 
@@ -205,6 +205,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
             const nx = x + dir * d;
             if (!free(g, nx, y - r)) break;
             touch(room, nx, y - r);
+            if (updraft(g, nx, y - r)) add(room, nx, y - r);
             const ly = fall(g, nx, y - r);
             if (ly != null) add(room, nx, ly);
           }
@@ -213,6 +214,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
               const nx = x + dir * (across + k), fy = Math.floor(y - r + k * GLIDE_ROWS_PER_COL);
               if (fy >= g.length || !free(g, nx, fy)) break;
               touch(room, nx, fy);
+              if (updraft(g, nx, fy)) add(room, nx, fy);
               if (stand(g, nx, fy)) { add(room, nx, fy); break; }
               const ly = fall(g, nx, fy);
               if (ly != null) add(room, nx, ly);
@@ -256,6 +258,26 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
   return seen;
 }
 
+function checkUpdraftMidairEntry() {
+  const rooms = { wind: parse({ map: [
+    "#           #",
+    "#           #",
+    "# @         #",
+    "###         #",
+    "###   W     #",
+    "###   ^     #",
+    "#############"
+  ] }) };
+  const start = { room: "wind", x: 2, y: 2 };
+  const reachableWithUmbrella = search(rooms, {}, start, new Set(), new Set(["umbrella"]));
+  const reachableWithoutUmbrella = search(rooms, {}, start, new Set(), new Set());
+  if (!reachableWithUmbrella.has("wind:6,1") || reachableWithoutUmbrella.has("wind:6,1")) {
+    console.log("  ✗ level checker cannot model entering an updraft mid-jump");
+    errors++;
+  }
+}
+
+checkUpdraftMidairEntry();
 LEVELS.forEach(checkLevel);
 if (errors) { console.log(`${errors} problem(s)`); process.exit(1); }
 console.log("All levels OK");

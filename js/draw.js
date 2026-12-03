@@ -1659,7 +1659,7 @@ function render(alpha) {
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
   for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
-  for (const updraft of R.updrafts) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
+  for (const updraft of R.updrafts || []) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
       updraft.y * TS > cy - 80 && updraft.top * TS < cy + vh + 80) drawUpdraft(updraft, t);
   for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
   const near = mode === "play" ? doorHere() : null;
