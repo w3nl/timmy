@@ -2,14 +2,15 @@
 
 Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met een oranje muts, een groene jas en een gele rugzak. Je zoekt **sleutels**, opent **sloten** van dezelfde kleur en gaat door **deuren** naar andere ruimtes. Codes hoef je niet te onthouden.
 
-- **Een wereldkaart:** Timmy loopt over een pad langs zijn huis, de eik, het kasteel en de mijn. Kies zelf welk level je eerst speelt: alle levels zijn meteen open. Haal je een level, dan gaat er een vlag omhoog, en het paneel bovenaan toont je beste score en welk gereedschap je in dat level vindt.
-- **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een bos van meer dan 200 kolommen). Elk level is lang, met aan het eind nog een grote ruimte: de boomtoppen, de kantelen of de kristalzalen.
+- **Een wereldkaart:** Timmy loopt over een pad langs zijn huis, de eik, het kasteel, de mijn en de berghut in de sneeuw. Kies zelf welk level je eerst speelt: alle levels zijn meteen open. Haal je een level, dan gaat er een vlag omhoog, en het paneel bovenaan toont je beste score en welk gereedschap je in dat level vindt.
+- **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een bos van meer dan 200 kolommen). Elk level is lang, met aan het eind nog een grote ruimte: de boomtoppen, de kantelen, de kristalzalen of de bergkam.
 - **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.
 - **Sleutels en sloten:** de sleutels zijn rood, groen, blauw en geel. Een slot is een muur van blokken in die kleur. Loop er met de juiste sleutel tegenaan en hij verdwijnt. Je houdt je sleutels het hele level, dus je kunt jezelf nooit vastzetten.
 - Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
 - **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit en gooit hij kevers en vleermuizen omver.
 - **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
 - **Het donker:** in de donkere mijn (level 3) zie je alleen wat verlicht is. Met de **zaklamp** schijn je vooruit (↑ ↓ om te richten): in het licht verschijnen verborgen edelstenen en een verborgen deur, en vliegen vleermuizen weg. Lichtschakelaars zetten de lampen in een kamer aan, en een hendel opent een hek in een andere kamer.
+- **Sneeuw en ijs:** in de ijzige toppen (level 4) sneeuwt het. Op blauw **ijs** is het glad: Timmy glijdt nog even door als je loslaat, en omdraaien gaat langzaam. Met een berghut, een ijsgrot, een bevroren waterval en een lange bergkam naar de top.
 - **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur of onder een nepvloer, met extra edelstenen of een hartje. Let op een klein scheurtje! De wereldkaart toont per level je beste score, zoals `🚩 Gehaald · 💎 29/36 · ✨ 1/3`.
 - **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
@@ -65,8 +66,9 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer) |
 | `?` / `_` / `H` | een geheime plek (nepmuur of nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
+| `~` | ijs: vast, maar glad (je glijdt door en draait langzaam om) |
 
-Thema's: `forest` en `castle` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon` en `hall` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
+Thema's: `forest`, `castle` en `snow` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon`, `hall` en `ice` (binnen, met een achterwand). Versieringen zoals bloemen, paddenstoelen, kristallen, dennetjes, sneeuwpoppen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
 
 **Controleer een level altijd** met:
 

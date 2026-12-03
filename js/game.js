@@ -141,7 +141,7 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
+const isSolid = (c) => c === "#" || c === "T" || c === "~" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
 
 // ---------- friends: cute, harmless, and some of them bouncy ----------
 // *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
@@ -427,7 +427,17 @@ function stepClimb(ax) {
 const RUNUP = { start: 25, full: 70 };
 function runFactor() { return Math.max(0, Math.min(1, (P.runup - RUNUP.start) / (RUNUP.full - RUNUP.start))); }
 
+// Ice (~ in the map): slippery. On it Timmy speeds up and slows down slowly, so he slides on a bit after you let go,
+// and turning round takes a moment. Jumps are the same as anywhere.
+const ICE = { acc: 0.14, turn: 0.24, slow: 0.96 };
+function onIce() {
+  if (!P.onGround) return false;
+  const row = feetRow() + 1, l = Math.floor((P.x + 1) / TS), r = Math.floor((P.x + P.w - 1) / TS);
+  return cell(l, row) === "~" || cell(r, row) === "~";
+}
+
 function stepWalk(ax) {
+  const ice = onIce();
   if (P.onGround) {
     if (ax && ax === Math.sign(P.vx) && !P.slide) P.runup++;
     else if (!ax || ax !== Math.sign(P.vx || ax)) P.runup = 0;
@@ -436,16 +446,17 @@ function stepWalk(ax) {
   if (P.slide) { // sliding on your belly: ← → do nothing, you slow down by yourself
     P.vx *= P.onGround ? 0.984 : 0.99;
     if (--P.slide <= 0 || Math.abs(P.vx) < 0.9) P.slide = 0;
-    if (P.onGround && G.time % 3 === 0) parts.push({ x: P.x + P.w / 2 - P.face * 14, y: P.y + P.h - 2, vx: -P.face * (0.5 + Math.random()), vy: -0.6 - Math.random() * 1.4, t: 18, col: R.theme === "forest" ? "#c09060" : "#cfc8d8" });
+    if (P.onGround && G.time % 3 === 0) parts.push({ x: P.x + P.w / 2 - P.face * 14, y: P.y + P.h - 2, vx: -P.face * (0.5 + Math.random()), vy: -0.6 - Math.random() * 1.4, t: 18, col: R.theme === "forest" ? "#c09060" : R.theme === "snow" || R.theme === "ice" ? "#f4fbff" : "#cfc8d8" });
   } else if (ax) {
     P.face = ax;
-    const acc = P.onGround ? (Math.sign(P.vx) === -ax ? 0.9 : 0.55) : 0.38;
+    const acc = ice ? (Math.sign(P.vx) === -ax ? ICE.turn : ICE.acc) : P.onGround ? (Math.sign(P.vx) === -ax ? 0.9 : 0.55) : 0.38;
     // speed up to the top speed, never past it; above it (after running) ease back down to it
     const nv = P.vx + ax * acc;
     P.vx = Math.abs(nv) <= top ? nv : Math.sign(nv) * Math.max(top, Math.min(Math.abs(nv), Math.abs(P.vx) - 0.25));
   } else {
-    P.vx *= P.onGround ? 0.72 : 0.95;
+    P.vx *= ice ? ICE.slow : P.onGround ? 0.72 : 0.95;
     if (Math.abs(P.vx) < 0.1) P.vx = 0;
+    if (ice && Math.abs(P.vx) > 1.2 && G.time % 6 === 0) parts.push({ x: P.x + P.w / 2, y: P.y + P.h - 2, vx: -Math.sign(P.vx) * 0.5, vy: -0.4 - Math.random() * 0.6, t: 12, col: "#e8f8ff" });
   }
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
@@ -472,7 +483,7 @@ function stepWalk(ax) {
   if (P.slide && P.vx === 0) P.slide = 0; // bumped into a wall
   // dust from Timmy's heels at full speed
   if (P.onGround && !P.slide && Math.abs(P.vx) > PHYS.walk + 0.6 && G.time % 5 === 0)
-    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : "#cfc8d8" });
+    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : R.theme === "snow" || R.theme === "ice" ? "#f4fbff" : "#cfc8d8" });
   P.onGround = false;
   moveY(P.vy);
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);

@@ -9,13 +9,15 @@ const MAP_NODES = [
   { x: 150, y: 452, lv: null },
   { x: 392, y: 338, lv: 0 },
   { x: 712, y: 432, lv: 1 },
-  { x: 1040, y: 316, lv: 2 }
+  { x: 1040, y: 316, lv: 2 },
+  { x: 1196, y: 236, lv: 3 }
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
 const MAP_LEGS = [
   [[150, 452], [222, 462], [292, 398], [392, 338]],
   [[392, 338], [478, 336], [548, 408], [632, 450], [712, 432]],
-  [[712, 432], [800, 414], [878, 336], [960, 308], [1040, 316]]
+  [[712, 432], [800, 414], [878, 336], [960, 308], [1040, 316]],
+  [[1040, 316], [1102, 322], [1150, 296], [1170, 262], [1196, 236]]
 ];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
 const MAP_LAKE = { x: 150, y: 150, rx: 120, ry: 70 };
@@ -119,6 +121,7 @@ function mapCache() {
   mapOak(x, MAP_NODES[1]);
   mapCastle(x, MAP_NODES[2]);
   mapMine(x, MAP_NODES[3]);
+  mapPeak(x, MAP_NODES[4]);
   return (MAP_CV = c);
 }
 
@@ -193,6 +196,22 @@ function mapMine(x, n) {
   x.fillStyle = "#6fe3c8"; for (const [cx, cy] of [[-46, -30], [40, -50], [-30, -62], [52, -16]]) { x.beginPath(); x.moveTo(bx + cx, by + cy - 7); x.lineTo(bx + cx + 4, by + cy); x.lineTo(bx + cx, by + cy + 3); x.lineTo(bx + cx - 4, by + cy); x.closePath(); x.fill(); }
   x.fillStyle = "#6a4426"; for (let k = 0; k < 5; k++) x.fillRect(bx - 10, by + 2 + k * 5, 20, 2); // the rails
   x.fillStyle = "#9aa0b0"; x.fillRect(bx - 8, by + 2, 2, 24); x.fillRect(bx + 6, by + 2, 2, 24);
+}
+
+// level 4: up in the snowy mountains, a little hut in the snow with pines around it
+function mapPeak(x, n) {
+  const bx = n.x, by = n.y - 14;
+  x.fillStyle = "#f4f8ff"; x.beginPath(); x.ellipse(bx, by + 8, 62, 24, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#d4e2f4"; x.beginPath(); x.ellipse(bx + 12, by + 14, 46, 12, 0, 0, Math.PI * 2); x.fill();
+  for (const [dx, dy, s] of [[-46, 4, 1], [42, 0, 0.9], [-30, -10, 0.8], [50, 16, 0.75]]) {
+    const tx = bx + dx, ty = by + dy;
+    x.fillStyle = "#6a4426"; x.fillRect(tx - 2, ty - 6, 4, 7);
+    x.beginPath(); x.moveTo(tx - 11 * s, ty - 4); x.lineTo(tx, ty - 34 * s); x.lineTo(tx + 11 * s, ty - 4); x.closePath();
+    x.fillStyle = "#2f6a4e"; x.fill(); x.lineWidth = 1.5; x.strokeStyle = OL; x.stroke();
+    x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(tx - 5 * s, ty - 22 * s); x.lineTo(tx, ty - 34 * s); x.lineTo(tx + 5 * s, ty - 22 * s); x.closePath(); x.fill();
+  }
+  cottage(x, bx + 2, by + 2, 1.3, 1);
+  x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(bx - 26, by - 26); x.lineTo(bx + 2, by - 46); x.lineTo(bx + 30, by - 26); x.lineTo(bx + 2, by - 38); x.closePath(); x.fill(); // snow on the roof
 }
 
 // ---------- walking on the map ----------

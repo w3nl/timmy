@@ -49,7 +49,9 @@ const THEMES = {
   castle:  { kind: "brick", base: "#8a8ca6", dark: "#5c5e78", light: "#b8bbd0", cap: "slab", capC: ["#4a4c66", "#a9acc2", "#dcdeea"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", sky: "night", deco: "court" },
   tower:   { kind: "brick", base: "#8d7f9c", dark: "#625673", light: "#b6aac4", cap: "slab", capC: ["#4c405c", "#a79cb3", "#ddd4e6"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "bricks", deco: "tower" },
   dungeon: { kind: "brick", base: "#5f6b6e", dark: "#3e484b", light: "#86959a", cap: "slime", capC: ["#2c5a2a", "#5aa040", "#a8e070"], plank: ["#3e2814", "#7a5530", "#b08050"], spike: "iron", back: "darkbricks", deco: "dungeon" },
-  hall:    { kind: "brick", base: "#a8927a", dark: "#7a6450", light: "#d0bca2", cap: "slab", capC: ["#6a5440", "#c8b498", "#f0e2cc"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "tapestry", deco: "hall" }
+  hall:    { kind: "brick", base: "#a8927a", dark: "#7a6450", light: "#d0bca2", cap: "slab", capC: ["#6a5440", "#c8b498", "#f0e2cc"], plank: ["#4a2e18", "#9a6b3e", "#d0a070"], spike: "iron", back: "tapestry", deco: "hall" },
+  snow:    { kind: "rock", base: "#7d88a6", dark: "#565f7c", light: "#a8b3cc", cap: "snow", capC: ["#9fb8d8", "#e6f0fc", "#ffffff"], plank: ["#5a3a22", "#9a6b3e", "#d0a070"], spike: "icicle", sky: "snow", deco: "snow" },
+  ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
 
@@ -83,7 +85,7 @@ function roomCache(room) {
   // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
   // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
   const lock = (c) => "RGBY".includes(c) && c !== " ";
-  const blocky = (c, cx, cy) => c === "#" || c === "T" || lock(c) || fake(cx, cy);
+  const blocky = (c, cx, cy) => c === "#" || c === "T" || c === "~" || lock(c) || fake(cx, cy);
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
@@ -112,6 +114,7 @@ function roomCache(room) {
         x.strokeStyle = "rgba(255,224,138,.5)"; x.setLineDash([3, 3]); x.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); x.setLineDash([]);
       }
     }
+    else if (t === "~") iceTile(x, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
     else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
     else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
@@ -233,6 +236,18 @@ function cap(x, th, px, py, cx, cy, left, right) {
         x.fillStyle = i % 2 ? m : l; x.fillRect(bx, py - bh, 2, bh + 1);
       }
     }
+  } else if (th.cap === "snow") {
+    // a thick layer of snow with soft lumps hanging over the edge
+    x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+    x.fillStyle = d;
+    x.beginPath(); x.moveTo(px, py);
+    for (let i = 0; i <= 4; i++) x.lineTo(px + i * 8, py + 8 + Math.floor(hash(cx * 5 + i, cy, 3) * 5));
+    x.lineTo(px + TS, py); x.closePath(); x.fill();
+    x.fillStyle = m; x.fillRect(px, py + 1, TS, 6);
+    x.fillStyle = l; x.fillRect(px, py + 1, TS, 3);
+    x.fillStyle = "#c4d8f0"; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, i + 50) * 26), py + 5, 2, 1);
+    if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 10); }
+    if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 10); }
   } else if (th.cap === "wood") {
     x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
     x.fillStyle = m; x.fillRect(px, py + 1, TS, 5);
@@ -292,6 +307,14 @@ function quad(x, x1, y1, x2, y2, x3, y3, x4, y4) { x.beginPath(); x.moveTo(x1, y
 
 function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
   const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
+  if (t === "~") { // the top of an ice block: shiny, with a glint
+    quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY); x.fillStyle = "#c8ecff"; x.fill();
+    x.fillStyle = "#ffffff"; x.fillRect(px + 6 + Math.floor(hash(cx, cy, 61) * 14), py - 8, 6, 1); x.fillRect(px + 12 + Math.floor(hash(cx, cy, 62) * 10), py - 4, 3, 1);
+    x.fillStyle = "#e8f8ff"; x.fillRect(px + DX, py - DY, TS, 2);
+    x.fillStyle = OL; x.fillRect(px + DX, py - DY - 1, TS, 1);
+    if (leftEnd) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + DX, py - DY); x.stroke(); }
+    return;
+  }
   const grass = t === "T" || th.cap === "grass";
   const [d, m, l] = t === "T" ? THEMES.forest.capC : th.capC;
   // the surface
@@ -310,6 +333,9 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
     x.fillStyle = d; x.globalAlpha = 0.5;
     for (const j of [0, 16]) { x.beginPath(); x.moveTo(px + j, py); x.lineTo(px + j + DX, py - DY); x.lineWidth = 1; x.strokeStyle = d; x.stroke(); }
     x.globalAlpha = 1;
+  } else if (th.cap === "snow") { // fresh snow: white, with a few blue sparkles
+    x.fillStyle = l; x.fill();
+    x.fillStyle = "#b8d0ec"; for (let i = 0; i < 3; i++) x.fillRect(px + 4 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 3 - Math.floor(hash(cx, cy, 50 + i) * 8), 1, 1);
   } else if (th.cap === "moss" || th.cap === "slime") {
     x.fillStyle = l; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 2 - Math.floor(hash(cx, cy, 50 + i) * 5), 2, 1);
   }
@@ -328,14 +354,14 @@ function sideFace(x, th, t, px, py, top, bottom) {
   const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
   const rx = px + TS;
   quad(x, rx, py, rx + DX, py - DY, rx + DX, py + TS - DY, rx, py + TS);
-  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : th.dark); x.fill();
+  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : t === "~" ? "#5a9ad0" : th.dark); x.fill();
   x.fillStyle = "rgba(0,0,0,.28)"; x.fill();
-  if (!lockCol && t !== "T") { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(rx + 1, py + 6, 2, 3); x.fillRect(rx + 3, py + 18, 2, 4); }
+  if (!lockCol && t !== "T" && t !== "~") { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(rx + 1, py + 6, 2, 3); x.fillRect(rx + 3, py + 18, 2, 4); }
   x.fillStyle = OL; x.fillRect(rx + DX, py - DY, 1, TS);
   if (bottom) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(rx, py + TS); x.lineTo(rx + DX, py + TS - DY); x.stroke(); }
   if (top) { // the top corner, in the colour of the top face
     const [, m] = t === "T" ? THEMES.forest.capC : th.capC;
-    quad(x, rx, py, rx + DX, py - DY, rx + DX, py - DY + 3, rx, py + 3); x.fillStyle = lockCol || m; x.fill();
+    quad(x, rx, py, rx + DX, py - DY, rx + DX, py - DY + 3, rx, py + 3); x.fillStyle = lockCol || (t === "~" ? "#c8ecff" : m); x.fill();
   }
 }
 
@@ -364,6 +390,21 @@ function plank(x, th, px, py, left, right) {
   x.fillStyle = "#3a2a2a"; x.fillRect(px + 4, py + 4, 2, 2); x.fillRect(px + TS - 6, py + 4, 2, 2);
 }
 
+// a block of slippery blue ice (~): see-through blue, with white streaks and a shiny top edge
+function iceTile(x, px, py, cx, cy, top, left, right, bottom) {
+  x.fillStyle = "#8ccff2"; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#6cb4e4"; x.fillRect(px, py + TS - 10, TS, 10);
+  x.fillStyle = "#b4e4fa";
+  x.beginPath(); x.moveTo(px + 4 + hash(cx, cy, 1) * 8, py + TS); x.lineTo(px + 14 + hash(cx, cy, 2) * 8, py); x.lineTo(px + 19 + hash(cx, cy, 2) * 8, py); x.lineTo(px + 9 + hash(cx, cy, 1) * 8, py + TS); x.fill();
+  x.fillStyle = "rgba(255,255,255,.75)"; x.fillRect(px + 5, py + 5, 2, 7); x.fillRect(px + 7, py + 4, 4, 2);
+  if (hash(cx, cy, 3) < 0.5) { x.fillStyle = "#4a90c8"; x.fillRect(px + 20, py + 18, 5, 1); x.fillRect(px + 23, py + 15, 1, 4); } // a little crack
+  x.fillStyle = OL;
+  if (left) x.fillRect(px, py, 2, TS);
+  if (right) x.fillRect(px + TS - 2, py, 2, TS);
+  if (bottom) x.fillRect(px, py + TS - 2, TS, 2);
+  if (top) { x.fillRect(px, py - 1, TS, 2); x.fillStyle = "#ffffff"; x.fillRect(px + (left ? 2 : 0), py + 1, TS - (left ? 2 : 0) - (right ? 2 : 0), 2); }
+}
+
 function ladder(x, px, py, top) {
   const y0 = top ? py - 6 : py;
   x.fillStyle = OL; x.fillRect(px + 4, y0, 6, TS + py - y0); x.fillRect(px + TS - 10, y0, 6, TS + py - y0);
@@ -386,6 +427,15 @@ function spikes(x, th, px, py, cx) {
       x.fillStyle = "#d8c49a"; x.beginPath(); x.moveTo(sx + 1, py + TS - 2); x.lineTo(sx + 3, py + TS - h); x.lineTo(sx + 5, py + TS - 2); x.fill();
     }
     x.fillStyle = "#e04a4a"; x.fillRect(px + 8, py + 22, 3, 3); x.fillRect(px + 22, py + 21, 3, 3);
+  } else if (th.spike === "icicle") { // sharp spikes of ice in a snowdrift
+    for (let i = 0; i < 4; i++) {
+      const sx = px + i * 8, h = 13 + ((i * 5 + cx) % 3) * 4;
+      x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 1, py + TS); x.lineTo(sx + 4, py + TS - h - 2); x.lineTo(sx + 9, py + TS); x.fill();
+      x.fillStyle = "#bfe6ff"; x.beginPath(); x.moveTo(sx + 1, py + TS); x.lineTo(sx + 4, py + TS - h); x.lineTo(sx + 7, py + TS); x.fill();
+      x.fillStyle = "#ffffff"; x.fillRect(sx + 3, py + TS - h + 4, 1, h - 6);
+    }
+    x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + TS, 17, 5, 0, Math.PI, 0); x.fill();
+    x.fillStyle = "#f4f9ff"; x.beginPath(); x.ellipse(px + 16, py + TS, 15, 4, 0, Math.PI, 0); x.fill();
   } else if (th.spike === "crystal") {
     const cols = ["#ff7ad0", "#c67aff", "#7ad6ff"];
     for (let i = 0; i < 4; i++) {
@@ -477,6 +527,12 @@ function backWall(x, kind, px, py, cx, cy) {
       }
     }
     if (kind === "darkbricks" && hash(cx, cy, 4) < 0.15) { x.fillStyle = "#2f4a2a"; x.fillRect(px + 4, py + 2, 6, 3); }
+  } else if (kind === "ice") { // deep blue ice with frozen facets
+    x.fillStyle = "#1c2c4e"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#24385e";
+    x.beginPath(); x.moveTo(px + hash(cx, cy, 1) * 16, py); x.lineTo(px + TS, py + hash(cx, cy, 2) * 20); x.lineTo(px + 10 + hash(cx, cy, 3) * 16, py + TS); x.lineTo(px, py + 12 + hash(cx, cy, 4) * 16); x.closePath(); x.fill();
+    x.fillStyle = "#30487a"; x.fillRect(px + Math.floor(hash(cx, cy, 5) * 26), py + Math.floor(hash(cx, cy, 6) * 26), 4, 1);
+    if (hash(cx, cy, 7) < 0.12) { x.fillStyle = "#9fd8ff"; x.fillRect(px + 14, py + 10, 1, 1); }
   } else if (kind === "tapestry") {
     x.fillStyle = "#4e1e2a"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#5e2a36";
@@ -500,7 +556,7 @@ function wallDecor(x, room, th, at, hard, busy) {
       windowArch(x, cx * TS, cy * TS); take(cx, cy, 2, 3); continue;
     }
     // torches above the floor
-    if (th.back !== "rock" && th.back !== "rings" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
+    if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
       torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3); continue;
     }
     // lanterns inside the tree
@@ -567,6 +623,14 @@ function topDecor(x, room, th, cx, cy, at) {
     if (h < 0.1) { crystal(x, px + 16, py); room.anim.push({ k: "glint", x: px + 16, y: py - 12 }); }
     else if (h < 0.2) { mushroom(x, px + 12, py, "#33c0a0", "#c0fff0"); room.anim.push({ k: "glow", x: px + 12, y: py - 8, c: "#6fe3a1" }); }
     else if (h < 0.26) rock(x, px + 16, py);
+  } else if (th.deco === "snow") {
+    if (h < 0.1) pine(x, px + 14, py, 0.8 + hash(cx, cy, 3) * 0.5);
+    else if (h < 0.14) snowman(x, px + 14, py);
+    else if (h < 0.2) snowRock(x, px + 16, py);
+    else if (h < 0.25) { iceCrystal(x, px + 16, py); room.anim.push({ k: "glint", x: px + 16, y: py - 12 }); }
+  } else if (th.deco === "ice") {
+    if (h < 0.14) { iceCrystal(x, px + 16, py); room.anim.push({ k: "glint", x: px + 16, y: py - 12 }); }
+    else if (h < 0.22) snowRock(x, px + 16, py);
   } else if (th.deco === "wood") {
     if (h < 0.12) mushroom(x, px + 14, py, "#d88a3a", "#fff3d6");
     else if (h < 0.18) acornPile(x, px + 16, py);
@@ -595,7 +659,7 @@ function hangDecor(x, th, cx, cy) {
   } else if (th.kind === "rock" && h < 0.3) { // little stalactites
     const sx = px + 6 + hash(cx, cy, 3) * 18, len = 6 + hash(cx, cy, 4) * 12;
     x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 5, py - 2); x.lineTo(sx, py + len + 2); x.lineTo(sx + 5, py - 2); x.fill();
-    x.fillStyle = th.light; x.beginPath(); x.moveTo(sx - 3, py - 2); x.lineTo(sx, py + len); x.lineTo(sx + 3, py - 2); x.fill();
+    x.fillStyle = th.cap === "snow" ? "#d4eeff" : th.light; x.beginPath(); x.moveTo(sx - 3, py - 2); x.lineTo(sx, py + len); x.lineTo(sx + 3, py - 2); x.fill();
   } else if (th.cap === "slime" && h < 0.25) {
     x.fillStyle = "#5aa040"; x.fillRect(px + 10, py - 2, 3, 6 + hash(cx, cy) * 6);
   }
@@ -636,6 +700,39 @@ function crystal(x, cx, gy) {
     x.beginPath(); x.moveTo(cx + dx - w, gy); x.lineTo(cx + dx - w, gy - h + 5); x.lineTo(cx + dx, gy - h); x.lineTo(cx + dx + w, gy - h + 5); x.lineTo(cx + dx + w, gy); x.closePath();
     outlined(x, c);
     x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(cx + dx - 1, gy - h + 4, 1, h - 6);
+  }
+}
+
+// a little pine with snow on its branches
+function pine(x, tx, gy, s) {
+  x.fillStyle = OL; x.fillRect(tx - 3, gy - 7, 6, 7); x.fillStyle = "#6a4426"; x.fillRect(tx - 2, gy - 6, 4, 6);
+  for (let i = 0; i < 3; i++) {
+    const w = (12 - i * 3) * s, y0 = gy - 5 - i * 8 * s, y1 = y0 - 12 * s;
+    x.beginPath(); x.moveTo(tx - w, y0); x.lineTo(tx, y1); x.lineTo(tx + w, y0); x.closePath(); outlined(x, "#2f6a4e");
+    x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(tx - w * 0.5, y1 + 6 * s); x.lineTo(tx, y1 + 1); x.lineTo(tx + w * 0.5, y1 + 6 * s); x.lineTo(tx, y1 + 4 * s); x.closePath(); x.fill();
+  }
+}
+
+function snowman(x, sx, gy) {
+  x.beginPath(); x.arc(sx, gy - 8, 8, 0, Math.PI * 2); outlined(x, "#f4f9ff");
+  x.beginPath(); x.arc(sx, gy - 20, 6, 0, Math.PI * 2); outlined(x, "#f4f9ff");
+  x.fillStyle = "#c4d8f0"; x.fillRect(sx + 2, gy - 6, 4, 2);
+  x.fillStyle = OL; x.fillRect(sx - 3, gy - 22, 2, 2); x.fillRect(sx + 1, gy - 22, 2, 2); x.fillRect(sx, gy - 10, 1, 1); x.fillRect(sx, gy - 6, 1, 1);
+  x.fillStyle = "#ff8a2a"; x.fillRect(sx, gy - 20, 5, 2);                // a carrot nose
+  x.fillStyle = "#d8323e"; x.fillRect(sx - 6, gy - 15, 12, 3); x.fillRect(sx + 3, gy - 14, 3, 6); // a scarf
+  x.fillStyle = "#6a4426"; x.fillRect(sx - 11, gy - 13, 5, 1); x.fillRect(sx + 7, gy - 14, 5, 1); // stick arms
+}
+
+function snowRock(x, rx, gy) {
+  rock(x, rx, gy);
+  x.fillStyle = "#ffffff"; x.beginPath(); x.ellipse(rx, gy - 9, 7, 3, 0, Math.PI, 0); x.fill();
+}
+
+function iceCrystal(x, cx, gy) {
+  for (const [dx, h, w] of [[-6, 11, 3], [0, 18, 4], [6, 13, 3]]) {
+    x.beginPath(); x.moveTo(cx + dx - w, gy); x.lineTo(cx + dx - w, gy - h + 4); x.lineTo(cx + dx, gy - h); x.lineTo(cx + dx + w, gy - h + 4); x.lineTo(cx + dx + w, gy); x.closePath();
+    outlined(x, "#a8e0ff");
+    x.fillStyle = "rgba(255,255,255,.75)"; x.fillRect(cx + dx - 1, gy - h + 4, 1, h - 6);
   }
 }
 
@@ -707,6 +804,37 @@ function bgLayer(sky, which) {
       for (let i = 0; i < 10; i++) { const tx = (i * 83 + 30) % W; x.fillStyle = "#3a2a1a"; x.fillRect(tx, 215, 8, H - 215); x.fillStyle = "#2f1f12"; x.fillRect(tx + 6, 215, 2, H - 215); }
       x.fillStyle = "#1a4220"; x.fillRect(0, 250, W, H - 250);
     }
+  } else if (sky === "snow") {
+    if (which === 0) { // high white peaks
+      const pts = [];
+      for (let i = 0; i <= W; i += 64) pts.push([i, 60 + Math.abs(wave(i, 90, 50, 29))]);
+      x.beginPath(); x.moveTo(0, H);
+      pts.forEach(([px, py], i) => (i % 2 ? x.lineTo(px, py) : x.lineTo(px, py + 60)));
+      x.lineTo(W, H); x.closePath(); x.fillStyle = "#8ea4cc"; x.fill();
+      x.fillStyle = "#f4f8ff";
+      pts.forEach(([px, py], i) => { if (i % 2) { x.beginPath(); x.moveTo(px, py); x.lineTo(px - 26, py + 30); x.lineTo(px - 10, py + 24); x.lineTo(px, py + 32); x.lineTo(px + 12, py + 25); x.lineTo(px + 26, py + 30); x.closePath(); x.fill(); } });
+      x.fillStyle = "#c8d6ee"; pts.forEach(([px, py], i) => { if (i % 2) { x.beginPath(); x.moveTo(px, py); x.lineTo(px + 26, py + 30); x.lineTo(px + 12, py + 25); x.closePath(); x.fill(); } });
+    } else if (which === 1) { // snowy hills with dark pines and a cabin
+      x.fillStyle = "#e2ecf8"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 8) x.lineTo(i, 165 + wave(i, 90, 20, 33));
+      x.lineTo(W, H); x.fill();
+      for (let i = 0; i < 26; i++) {
+        const tx = (i * 31 + 7) % W, ty = 165 + wave(tx, 90, 20, 33) + 8, s2 = 0.7 + (i % 3) * 0.2;
+        x.fillStyle = "#3e6a68"; x.beginPath(); x.moveTo(tx - 8 * s2, ty); x.lineTo(tx, ty - 26 * s2); x.lineTo(tx + 8 * s2, ty); x.closePath(); x.fill();
+        x.fillStyle = "#f4f8ff"; x.beginPath(); x.moveTo(tx - 3 * s2, ty - 17 * s2); x.lineTo(tx, ty - 26 * s2); x.lineTo(tx + 3 * s2, ty - 17 * s2); x.closePath(); x.fill();
+      }
+      for (const [cxp, pal] of [[260, 0], [590, 2]]) cottage(x, cxp, 165 + wave(cxp, 90, 20, 33) + 6, 0.9, pal);
+    } else { // the near snowdrifts and a row of pines
+      for (let i = 0; i < 14; i++) {
+        const tx = (i * 59 + 20) % W, ty = 214 + Math.sin(tx / 13) * 6;
+        x.fillStyle = "#2c4e54"; x.beginPath(); x.moveTo(tx - 16, ty); x.lineTo(tx, ty - 52); x.lineTo(tx + 16, ty); x.closePath(); x.fill();
+        x.fillStyle = "#eef4fc"; x.beginPath(); x.moveTo(tx - 7, ty - 30); x.lineTo(tx, ty - 52); x.lineTo(tx + 7, ty - 30); x.lineTo(tx, ty - 36); x.closePath(); x.fill();
+      }
+      x.fillStyle = "#cfdcee"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 6) x.lineTo(i, 208 + Math.sin(i / 17) * 7 + Math.sin(i / 41) * 10);
+      x.lineTo(W, H); x.fill();
+      x.fillStyle = "#f4f8ff"; for (let i = 0; i <= W; i += 6) x.fillRect(i, 208 + Math.sin(i / 17) * 7 + Math.sin(i / 41) * 10, 6, 2);
+    }
   } else { // night
     if (which === 0) {
       x.fillStyle = "#232655"; x.beginPath(); x.moveTo(0, H);
@@ -777,12 +905,23 @@ function cloud(x, y, s) {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
-  const day = th.sky === "day";
+  const day = th.sky === "day", snow = th.sky === "snow";
   const gr = g.createLinearGradient(0, 0, 0, vh);
-  if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
+  if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
+  else if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
   else { gr.addColorStop(0, "#0b0f2a"); gr.addColorStop(1, "#38357a"); }
   g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
-  if (day) {
+  if (snow) { // a pale winter sun behind thin clouds
+    const sx = vw * 0.7, sy = 54;
+    g.fillStyle = "rgba(255,255,240,.3)"; g.beginPath(); g.arc(sx, sy, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffbe8"; g.beginPath(); g.arc(sx, sy, 18, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.75;
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.04 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y), c.s);
+    }
+    g.globalAlpha = 1;
+  } else if (day) {
     const sx = vw * 0.78, sy = 46;
     g.fillStyle = "rgba(255,246,200,.25)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#fff2a8"; g.beginPath(); g.arc(sx, sy, 22, 0, Math.PI * 2); g.fill();
@@ -806,7 +945,7 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (snow ? "#cfdcee" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
 }
 
@@ -846,6 +985,23 @@ function drawAnim(a, t) {
 function drawAmbient(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   const fire = th.deco === "forest" || th.deco === "cave" || th.deco === "wood";
+  if (th.deco === "snow") { // snow falling, drifting a little in the wind; near flakes are bigger and move faster
+    for (let i = 0; i < 60; i++) {
+      const near = i % 4 === 0, f = near ? 1.3 : 0.7;
+      const x = ((hash(i, 21) * 1200 + Math.sin(t / 60 + i) * 18 + t * 0.25 * f - cx * f) % (vw + 20) + vw + 20) % (vw + 20) - 10;
+      const y = ((hash(i, 22) * 900 + t * (0.5 + hash(i, 23) * 0.5) * f - cy * f) % (vh + 20) + vh + 20) % (vh + 20) - 10;
+      g.fillStyle = near ? "#ffffff" : "rgba(255,255,255,.75)"; g.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
+    }
+    return;
+  }
+  if (th.deco === "ice") { // tiny glints of frost in the air
+    for (let i = 0; i < 18; i++) {
+      if (Math.sin(t / 18 + i * 2.3) < 0.7) continue;
+      const x = ((hash(i, 31) * 1000 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20, y = ((hash(i, 32) * 700 + Math.sin(t / 80 + i) * 10 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = "#cfeeff"; g.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1);
+    }
+    return;
+  }
   for (let i = 0; i < 16; i++) {
     const x = ((hash(i, 11) * 1000 + Math.sin(t / 90 + i) * 30 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
     const y = ((hash(i, 12) * 700 + Math.cos(t / 70 + i * 2) * 20 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
