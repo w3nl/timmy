@@ -35,8 +35,7 @@ test("a save code goes out and comes back in", async ({ page }) => {
   await seed(page);
   await page.click("#saveBtn");
   await page.fill("#saveCodeIn", code);
-  await page.click("#saveImport");
-  await page.waitForEvent("load");
+  await Promise.all([page.waitForEvent("load"), page.click("#saveImport")]); // listen before the reload can happen
   await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
   const s = await page.evaluate(() => save);
   expect(s.best[0].gems).toBe(12);

@@ -6,24 +6,26 @@ const { expect } = require("@playwright/test");
  * Collects page errors and console errors in page.errors, so every test can check there were none.
  */
 async function seed(page, { lang = "en", save = null, sound = null } = {}) {
-  page.errors = [];
-  page.on("pageerror", (e) => page.errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
-  await page.addInitScript(() => {
-    // A test room of your own: arena(["#  @  #", "#######"], "forest") builds it into the level being played and puts
-    // Timmy at its @. Simulate with step() inside one page.evaluate, so the test never depends on the computer's speed.
-    window.arena = (map, theme = "forest") => {
-      if (!G) play(0);
-      const r = buildRoom("arena", { name: "Arena", theme, map });
-      G.rooms.arena = r;
-      enterRoom("arena", r.start.x, r.start.y);
-      for (const k in held) held[k] = false;
-      for (const k in edges) edges[k] = false;
-      return r;
-    };
-    // run n steps of the game, calling fn(i) before each one (to hold or press keys)
-    window.run = (n, fn) => { for (let i = 0; i < n; i++) { if (fn) fn(i); step(); } };
-  });
+  if (!page.errors) { // once per page: a second seed() keeps the errors of the first part of the test
+    page.errors = [];
+    page.on("pageerror", (e) => page.errors.push(e.message));
+    page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+    await page.addInitScript(() => {
+      // A test room of your own: arena(["#  @  #", "#######"], "forest") builds it into the level being played and puts
+      // Timmy at its @. Simulate with step() inside one page.evaluate, so the test never depends on the computer's speed.
+      window.arena = (map, theme = "forest") => {
+        if (!G) play(0);
+        const r = buildRoom("arena", { name: "Arena", theme, map });
+        G.rooms.arena = r;
+        enterRoom("arena", r.start.x, r.start.y);
+        for (const k in held) held[k] = false;
+        for (const k in edges) edges[k] = false;
+        return r;
+      };
+      // run n steps of the game, calling fn(i) before each one (to hold or press keys)
+      window.run = (n, fn) => { for (let i = 0; i < n; i++) { if (fn) fn(i); step(); } };
+    });
+  }
   await page.goto("/?lang=" + lang);
   await page.evaluate(([lang, save, sound]) => {
     localStorage.clear();
