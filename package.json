@@ -8,11 +8,15 @@
     "start": "node tools/serve.js",
     "watch": "node tools/serve.js --watch",
     "check": "node tools/check.js",
+    "test": "playwright test",
     "maps": "node tools/build-level-maps.js",
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",
     "build:aab": "node tools/build-aab.js",
     "icons": "node tools/icons.js",
     "store": "node tools/store-assets.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }

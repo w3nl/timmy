@@ -587,6 +587,7 @@ function wallDecor(x, room, th, at, hard, busy) {
   let best = -1, bestD = Infinity;
   windows.forEach(([cx, cy], i) => { const d = Math.abs(cx - room.w / 2) + cy * 3; if (d < bestD) { bestD = d; best = i; } });
   windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : windowArch)(x, cx * TS, cy * TS, i === best));
+  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best })); // for the tests: one moon (or sun) at most
 }
 
 // a round window in the windmill: the evening sky with a cloud, and the sun in only one of them

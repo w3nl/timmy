@@ -1,0 +1,176 @@
+// The things in a room: gems, keys and locks, doors, spikes, pits, tools, friends, clouds, icicles and secrets.
+// Each test builds a small arena (see helpers.js) and plays it step by step.
+const { test, expect } = require("@playwright/test");
+const { seed, enter, noErrors } = require("./helpers");
+
+const TS = 32;
+
+test.beforeEach(async ({ page }) => { await seed(page); await enter(page, 0); });
+test.afterEach(async ({ page }) => { noErrors(page); });
+
+test("walking over a gem picks it up", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#            #", "# @  o  o    #", "##############"]);
+    const g0 = G.gems;
+    run(80, () => { held.right = true; });
+    return { got: G.gems - g0, left: R.gems.filter((g) => !g.taken).length };
+  });
+  expect(r).toEqual({ got: 2, left: 0 });
+});
+
+test("a key opens the whole lock of its colour, and stays yours", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena([
+      "#              #",
+      "#      RR      #",
+      "# @ r  RR      #",
+      "################"
+    ]);
+    run(90, () => { held.right = true; });
+    return { key: G.keys.has("r"), locks: R.grid.flat().filter((c) => c === "R").length, x: P.x };
+  });
+  expect(r.key).toBe(true);
+  expect(r.locks).toBe(0);
+  expect(r.x).toBeGreaterThan(9 * TS);
+});
+
+test("a lock without its key stays shut", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#            #", "#     R      #", "# @   R      #", "##############"]);
+    run(90, () => { held.right = true; });
+    return { locks: R.grid.flat().filter((c) => c === "R").length, x: P.x };
+  });
+  expect(r.locks).toBe(2);
+  expect(r.x).toBeLessThan(6 * TS);
+});
+
+test("↑ at a door takes Timmy through to its partner, which becomes the checkpoint", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const other = buildRoom("other", { name: "Other", theme: "cave", map: ["#         #", "#     9   #", "###########"] });
+    G.rooms.other = other;
+    arena(["#           #", "#   @  9    #", "#############"]);
+    run(60, () => { held.right = P.x < 7 * TS; });
+    run(1, () => { held.right = false; edges.up = true; held.up = true; });
+    held.up = false;
+    run(40);
+    return { room: R.id, mode, check: G.check.room, x: Math.floor((P.x + P.w / 2) / TS) };
+  });
+  expect(r).toEqual({ room: "other", mode: "play", check: "other", x: 6 });
+});
+
+test("spikes cost a heart, a pit sends Timmy back to the checkpoint", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#              #", "# @    ^       #", "################"]);
+    run(60, () => { held.right = true; });
+    const afterSpikes = P.hearts;
+    arena(["#              #", "# @            #", "####    ########"]);
+    const start = P.x;
+    run(200, () => { held.right = P.x < 6 * TS; });
+    return { afterSpikes, back: Math.abs(P.x - start) < 2, room: R.id };
+  });
+  expect(r.afterSpikes).toBeLessThan(3);
+  expect(r.back).toBe(true);
+  expect(r.room).toBe("arena");
+});
+
+test("the umbrella makes Timmy float down slowly", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const fall = (withUmbrella) => {
+      owned.add("umbrella"); tool = withUmbrella ? "umbrella" : "hands";
+      arena(["#     #", "#  @  #", "#  =  #", ...Array(14).fill("#     #"), "#######"]);
+      P.y += 40; P.onGround = false; // off the plank, in the air
+      let n = 0; run(300, () => { held.jump = true; if (!P.onGround) n++; });
+      held.jump = false; return n;
+    };
+    return { plain: fall(false), umbrella: fall(true) };
+  });
+  expect(r.umbrella).toBeGreaterThan(r.plain * 2);
+});
+
+test("rising air lifts an open umbrella, but not empty hands", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const ride = (withUmbrella) => {
+      owned.add("umbrella"); tool = withUmbrella ? "umbrella" : "hands";
+      arena(["#     #", ...Array(12).fill("#     #"), "#  W  #", "#  @  #", "#######"]);
+      const y0 = P.y; let top = y0;
+      run(240, (i) => { held.jump = true; edges.jump = i === 0; top = Math.min(top, P.y); });
+      held.jump = false; return y0 - top;
+    };
+    return { hands: ride(false), umbrella: ride(true) };
+  });
+  expect(r.hands).toBeLessThan(5 * TS);
+  expect(r.umbrella).toBeGreaterThan(8 * TS);
+});
+
+test("a spring mushroom throws Timmy up high", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    // Timmy drops from two tiles up onto the mushroom
+    arena(["#        #", ...Array(10).fill("#        #"), "#   @    #", "#        #", "#   *    #", "##########"]);
+    const ground = 13 * TS; let top = ground;
+    run(160, () => { held.jump = true; top = Math.min(top, P.y + P.h); });
+    held.jump = false;
+    return (ground - top) / TS;
+  });
+  expect(r).toBeGreaterThan(5);
+});
+
+test("a sleepy cloud wobbles, puffs away and comes back", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#         #", "#   @     #", "#  ----   #", "#         #", "#         #", "##########"]);
+    P.y = 2 * TS - P.h; P.onGround = true;
+    const states = [];
+    run(400, () => { const s = R.clouds[0].state; if (states[states.length - 1] !== s) states.push(s); });
+    return { states, grid: R.grid[2].join("") };
+  });
+  expect(r.states.slice(0, 3)).toEqual(["on", "shake", "gone"]);
+  expect(r.states).toContain("on");
+  expect(r.grid).toContain("----");
+});
+
+test("an icicle falls when Timmy stands under it and knocks out a beetle", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#############", "#     !     #", "#           #", "#           #", "# @         #", "#############"], "ice");
+    run(150, () => { held.right = P.x < 6 * TS; });
+    const hit = P.hearts < 3 || R.icicles[0].state !== "hang";
+    arena(["#############", "#     !     #", "#           #", "#           #", "#     w   @ #", "#############"], "ice");
+    const beetle = R.enemies[0];
+    beetle.x = 5 * TS + 3; beetle.vx = 0;
+    R.icicles[0].state = "shake"; R.icicles[0].t = 1;
+    run(80);
+    return { hit, beetle: !!beetle.dead };
+  });
+  expect(r.hit).toBe(true);
+  expect(r.beetle).toBe(true);
+});
+
+test("walking into a fake wall finds a secret place", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["##########", "#     ####", "# @   ?__#", "#     ?__#", "##########"]);
+    const s0 = G.secrets;
+    run(90, () => { held.right = true; });
+    return { found: G.secrets - s0, all: R.secrets.every((s) => s.found) };
+  });
+  expect(r).toEqual({ found: 1, all: true });
+});
+
+test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    owned.add("hook"); tool = "hook";
+    arena(["#          #", "#     +    #", "#          #", "#          #", "#          #", "#   @      #", "############"]);
+    P.face = 1;
+    run(1, () => { edges.act = true; });
+    run(60);
+    return { phase: P.hook && P.hook.phase, y: P.y };
+  });
+  expect(r.phase).toBe("hang");
+  expect(r.y).toBeLessThan(3 * TS);
+});
+
+test("reaching the exit finishes the level", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#          #", "# @     X  #", "############"]);
+    run(80, () => { held.right = true; edges.up = Math.floor((P.x + P.w / 2) / TS) === 8; held.up = edges.up; });
+    return { mode, title: document.getElementById("cardTitle").textContent, best: !!save.best[0] };
+  });
+  expect(r).toEqual({ mode: "card", title: "Level complete!", best: true });
+});
