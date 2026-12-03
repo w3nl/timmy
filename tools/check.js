@@ -21,6 +21,7 @@ const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
 const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // A lever (k) works like a key for the gates (Z), in every room. A hidden door (a room's hiddenDoors) can only be
 // found, and used, with the flashlight. Darkness itself changes nothing here: you can always see a little around you.
+// Ice (~) is solid ground like any other: slippery in the game, but the jumps are the same.
 // A spring mushroom (*) or a bouncy jelly (j) throws you up about 6 tiles when you hold jump (the jelly hops,
 // but you can always catch it on the ground). Across 2 tiles on such a high bounce.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
@@ -63,6 +64,14 @@ function checkLevel(lv, li) {
     }));
   }
   function err(m) { console.log(`  ✗ level ${li + 1}: ${m}`); errors++; }
+  // a secret is a fake wall (or ceiling), never a fake floor: Timmy should not suddenly drop through the ground.
+  // So the cell above a ? may not be open air you can walk in.
+  for (const [id, g] of Object.entries(rooms)) g.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== "?" || y === 0) return;
+    const up = g[y - 1][x];
+    const hollowThing = "oH%".includes(up) && [[1, 0], [-1, 0], [0, -1]].some(([p, q]) => (g[y - 1 + q] || [])[x + p] === "_");
+    if (!("#T~?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
+  }));
   if (!start) err("no start @");
   if (start && start.room !== lv.start) err(`start @ is in room "${start.room}", not in "${lv.start}"`);
   if (!exits.length) err("no exit X");
@@ -120,7 +129,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     if (y < 0 || x < 0 || x >= g[0].length) return true;
     if (y >= g.length) return false;
     const c = g[y][x];
-    if (c === "#" || c === "T" || BOUNCERS.includes(c)) return true;
+    if (c === "#" || c === "T" || c === "~" || BOUNCERS.includes(c)) return true;
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
     if (c === "Z") return !keys.has("k");
     return false;

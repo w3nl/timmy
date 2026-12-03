@@ -109,5 +109,7 @@ const SFX = {
   reveal: () => { tone(1568, 0.1, "sine", 0.05); tone(2093, 0.18, "sine", 0.04, 0, 0.07); },
   secret: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, "triangle", 0.07, 0, i * 0.09)),
   tool: () => tone(660, 0.07, "triangle", 0.05, 120),
+  crack: () => { hiss(0.12, 3200, 0.1, "effects", 0, 4); tone(1400, 0.05, "square", 0.02, -300, 0.06); },
+  shatter: () => { hiss(0.25, 4200, 0.14, "effects", 0, 2); [2600, 3300, 2900].forEach((f, i) => tone(f, 0.12, "sine", 0.03, 0, 0.02 + i * 0.05)); },
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };

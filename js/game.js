@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: []
+    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: []
   };
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -88,6 +88,10 @@ function buildRoom(id, def) {
     else if (c === "i" || c === "I") room.lamps.push({ x, y, on: c === "I", always: c === "I" });
     else if (c === "s" || c === "k") room.switches.push({ kind: c, x, y, on: false });
     else if (c === "H") room.hearts.push({ x, y, taken: false });
+    else if (c === "!") { // it hangs right against what is above it: the underside of a block, or of a (thinner) plank
+      const top = grid[y - 1] && grid[y - 1][x] === "=" ? (y - 1) * TS + 9 : y * TS - 1;
+      room.icicles.push({ x: (x + 0.5) * TS, y: top, top, len: 22 + ((x * 7 + y * 3) % 9), state: "hang", t: 0, vy: 0 });
+    }
     else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
@@ -141,7 +145,7 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
+const isSolid = (c) => c === "#" || c === "T" || c === "~" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
 
 // ---------- friends: cute, harmless, and some of them bouncy ----------
 // *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
@@ -427,7 +431,17 @@ function stepClimb(ax) {
 const RUNUP = { start: 25, full: 70 };
 function runFactor() { return Math.max(0, Math.min(1, (P.runup - RUNUP.start) / (RUNUP.full - RUNUP.start))); }
 
+// Ice (~ in the map): slippery. On it Timmy speeds up and slows down slowly, so he slides on a bit after you let go,
+// and turning round takes a moment. Jumps are the same as anywhere.
+const ICE = { acc: 0.14, turn: 0.24, slow: 0.96 };
+function onIce() {
+  if (!P.onGround) return false;
+  const row = feetRow() + 1, l = Math.floor((P.x + 1) / TS), r = Math.floor((P.x + P.w - 1) / TS);
+  return cell(l, row) === "~" || cell(r, row) === "~";
+}
+
 function stepWalk(ax) {
+  const ice = onIce();
   if (P.onGround) {
     if (ax && ax === Math.sign(P.vx) && !P.slide) P.runup++;
     else if (!ax || ax !== Math.sign(P.vx || ax)) P.runup = 0;
@@ -436,16 +450,17 @@ function stepWalk(ax) {
   if (P.slide) { // sliding on your belly: ← → do nothing, you slow down by yourself
     P.vx *= P.onGround ? 0.984 : 0.99;
     if (--P.slide <= 0 || Math.abs(P.vx) < 0.9) P.slide = 0;
-    if (P.onGround && G.time % 3 === 0) parts.push({ x: P.x + P.w / 2 - P.face * 14, y: P.y + P.h - 2, vx: -P.face * (0.5 + Math.random()), vy: -0.6 - Math.random() * 1.4, t: 18, col: R.theme === "forest" ? "#c09060" : "#cfc8d8" });
+    if (P.onGround && G.time % 3 === 0) parts.push({ x: P.x + P.w / 2 - P.face * 14, y: P.y + P.h - 2, vx: -P.face * (0.5 + Math.random()), vy: -0.6 - Math.random() * 1.4, t: 18, col: R.theme === "forest" ? "#c09060" : R.theme === "snow" || R.theme === "ice" ? "#f4fbff" : "#cfc8d8" });
   } else if (ax) {
     P.face = ax;
-    const acc = P.onGround ? (Math.sign(P.vx) === -ax ? 0.9 : 0.55) : 0.38;
+    const acc = ice ? (Math.sign(P.vx) === -ax ? ICE.turn : ICE.acc) : P.onGround ? (Math.sign(P.vx) === -ax ? 0.9 : 0.55) : 0.38;
     // speed up to the top speed, never past it; above it (after running) ease back down to it
     const nv = P.vx + ax * acc;
     P.vx = Math.abs(nv) <= top ? nv : Math.sign(nv) * Math.max(top, Math.min(Math.abs(nv), Math.abs(P.vx) - 0.25));
   } else {
-    P.vx *= P.onGround ? 0.72 : 0.95;
+    P.vx *= ice ? ICE.slow : P.onGround ? 0.72 : 0.95;
     if (Math.abs(P.vx) < 0.1) P.vx = 0;
+    if (ice && Math.abs(P.vx) > 1.2 && G.time % 6 === 0) parts.push({ x: P.x + P.w / 2, y: P.y + P.h - 2, vx: -Math.sign(P.vx) * 0.5, vy: -0.4 - Math.random() * 0.6, t: 12, col: "#e8f8ff" });
   }
   P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
@@ -472,7 +487,7 @@ function stepWalk(ax) {
   if (P.slide && P.vx === 0) P.slide = 0; // bumped into a wall
   // dust from Timmy's heels at full speed
   if (P.onGround && !P.slide && Math.abs(P.vx) > PHYS.walk + 0.6 && G.time % 5 === 0)
-    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : "#cfc8d8" });
+    parts.push({ x: P.x + P.w / 2 - P.face * 8, y: P.y + P.h - 2, vx: -P.face * (0.4 + Math.random() * 0.6), vy: -0.5 - Math.random(), t: 14, col: R.theme === "forest" ? "#d0a878" : R.theme === "snow" || R.theme === "ice" ? "#f4fbff" : "#cfc8d8" });
   P.onGround = false;
   moveY(P.vy);
   if (P.onGround && !P.slide) P.walk += Math.abs(P.vx);
@@ -611,6 +626,7 @@ function stepWorld() {
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
+  stepIcicles(box);
   stepFriends(box);
 
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
@@ -636,6 +652,46 @@ function chase(e, rangeX, rangeY) {
   return near ? dy : null;
 }
 
+// Falling icicles (! in the map, like in TripScouts): an icicle hangs under the rock. Walk underneath it and it
+// shakes for a moment (ICICLE.warn steps, with a crack), then falls. It costs a heart when it hits you (and pushes
+// you away, like a creature) and shatters on the ground, a plank or you. A creature it lands on is knocked out, as when
+// you jump on it. Gone is gone: it does not grow back.
+const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
+function stepIcicles(box) {
+  for (const ic of R.icicles) {
+    if (ic.state === "hang") {
+      const under = box.x < ic.x + ICICLE.reach && box.x + box.w > ic.x - ICICLE.reach && box.y + box.h > ic.top &&
+        clearLine(ic.x, ic.top + ic.len, box.x + box.w / 2, box.y + 6);
+      if (under) { ic.state = "shake"; ic.t = ICICLE.warn; SFX.crack(); }
+    } else if (ic.state === "shake") {
+      if (--ic.t <= 0) { ic.state = "fall"; ic.vy = 1; }
+    } else if (ic.state === "fall") {
+      ic.y += ic.vy;
+      ic.vy = Math.min(ICICLE.maxFall, ic.vy + ICICLE.grav);
+      const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
+      const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
+      const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
+      if (hit) { // it lands on a creature: knocked out, just like when you jump on it
+        hit.dead = 1; SFX.stomp(); burst(hit.x + hit.w / 2, hit.y + hit.h / 2, hit.kind === "w" ? "#c79cff" : "#a58ad8", 10);
+        shatter(ic);
+      } else if (overlap(box, spike)) {
+        shatter(ic);
+        if (P.inv <= 0) pop(T("Ouch, an icicle!", "Au, een ijspegel!"), P.x + P.w / 2, P.y - 12, "#bfe6ff");
+        hurt(ic.x);
+      } else if (isSolid(cell(tipX, tipY)) || isLedge(tipX, tipY) || ic.y > R.h * TS) shatter(ic);
+    }
+  }
+  if (R.icicles.some((ic) => ic.state === "gone")) R.icicles = R.icicles.filter((ic) => ic.state !== "gone");
+}
+function shatter(ic) {
+  ic.state = "gone"; SFX.shatter();
+  const by = Math.min(ic.y + ic.len, Math.floor((ic.y + ic.len) / TS) * TS);
+  for (let i = 0; i < 9; i++) parts.push({ x: ic.x + (Math.random() - 0.5) * 10, y: by - 2, vx: (Math.random() - 0.5) * 4, vy: -1.5 - Math.random() * 2.5, t: 22, col: i % 3 ? "#d4f0ff" : "#ffffff" });
+}
+
+// a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
+const blocksCreature = (c) => isSolid(c) || c === "?";
+
 // walkers turn at walls, edges and spikes (or wait there while they chase you)
 function stepWalker(e) {
   chase(e, 6 * TS, 1.6 * TS);
@@ -648,7 +704,7 @@ function stepWalker(e) {
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
-  if (isSolid(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
 }
 
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
@@ -658,10 +714,10 @@ function stepBat(e) {
     const away = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1;
     e.vx = away * 2.4;
     const ny = e.y0 - 0.8, col = Math.floor((e.x + e.w / 2) / TS);
-    if (!isSolid(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
+    if (!blocksCreature(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
     e.x += e.vx;
     const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-    if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
+    if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
     e.y = e.y0 + Math.sin(e.t) * 6;
     if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
     return;
@@ -671,11 +727,11 @@ function stepBat(e) {
   if (dy !== null && Math.abs(dy) > 4) {
     const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor((e.x + e.w / 2) / TS);
     const edgeY = dy > 0 ? ny + e.h + 14 : ny - 14;
-    if (!isSolid(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
+    if (!blocksCreature(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
   }
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-  if (isSolid(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 
