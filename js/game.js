@@ -801,7 +801,8 @@ function stepFade() {
     enterRoom(fade.to.room, fade.to.x, fade.to.y);
     P.hearts = hearts;
   }
-  if (fade.t >= 28) { mode = "play"; fade = null; }
+  // hidden during the fade (settings.js): pause when it is done, so the game never carries on by itself
+  if (fade.t >= 28) { const p = fade.pause; mode = "play"; fade = null; if (p) pause(); }
 }
 
 // hooks filled in by main.js

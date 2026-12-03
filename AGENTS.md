@@ -32,7 +32,7 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 | `tools/serve.js` | A tiny static server for `npm start` |
 | `sw.js`, `manifest.webmanifest`, `icons/` | The web app: installable and playable offline. The service worker is network first with the cache as a fallback (`CACHE`, `CORE`). The icons are made by `tools/icons.js` (`npm run icons`, needs Playwright) from the game's own drawing of Timmy, also those of the Chrome extension and the Android app |
 | `android/` | The Android app (Java, one WebView, `nl.w3nl.timmy`): the workflow copies `_site/` into `app/src/main/assets/game`. It passes a controller on as `window.__nativePad` (read by `pollPad()`) and the Back button calls `window.appBack()` (`main.js`; false on the title screen, then the app closes). Built by `.github/workflows/android.yml` |
-| `chrome/`, `tools/build-chrome.js` | The Chrome extension (Manifest V3, no permissions): `npm run build:chrome` makes `dist/timmy-chrome.zip`, version `1.<GAME_VERSION>.0`. Built by `.github/workflows/chrome.yml` |
+| `chrome/`, `tools/build-chrome.js` | The Chrome extension (Manifest V3, no permissions, Chrome 116 or newer): `npm run build:chrome` copies `_site/` (without `sw.js`) and makes `dist/timmy-chrome.zip`, version `1.<GAME_VERSION>.0`. Built by `.github/workflows/chrome.yml` |
 | `linux/`, `snapcraft.yaml` | The Linux app: Electron (`linux/main.js`, the game from `app://timmy/`), packed as a snap by electron-builder in `.github/workflows/linux.yml` (version `1.<GAME_VERSION>.0`); `snapcraft.yaml` is for the Snap Store's own builds |
 | `tools/build-site.js` | Copies the game (`index.html`, `LICENSE`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `icons/`) into `_site/` for GitHub Pages. A new top-level file or folder the game needs goes in its `FILES` and in the `paths` of `.github/workflows/pages.yml` |
 | `docs/screenshots/` | Screenshots for pull requests and the README (not part of the site) |
@@ -87,7 +87,7 @@ A platform game in the browser: help **Timmy** find coloured keys, open locks of
 ## Before every pull request
 
 - `npm run check` passes.
-- `CACHE` in `sw.js` and `GAME_VERSION` in `js/settings.js` raised together (the Chrome extension and the snap take their version from it); new files in `index.html`, `CORE` in `sw.js` and `FILES` in `tools/build-site.js` (the apps copy `_site/`, so they follow by themselves). A new top-level folder the game needs also goes in the `paths` of `android.yml`, `chrome.yml` and `linux.yml`, and in the copy list of `tools/build-chrome.js`.
+- `CACHE` in `sw.js` and `GAME_VERSION` in `js/settings.js` raised together (the Chrome extension and the snap take their version from it); new files in `index.html`, `CORE` in `sw.js` and `FILES` in `tools/build-site.js` (the three apps, the Chrome extension too, copy `_site/`, so they follow by themselves). A new top-level file or folder the game needs also goes in the `paths` of `android.yml`, `chrome.yml` and `linux.yml`.
 - Play what you changed in the browser (`npm start`), on a computer size and a phone size (740×360), in English and Dutch, with no errors in the console.
 - New texts in English and Dutch.
 - This file updated when you change how the game works.

@@ -124,7 +124,7 @@ function soundFollow() {
   if (!SOUND.voices.on) stopSpeaking();
 }
 // hidden (another tab, another app on a phone): the sound stops and a game in progress pauses
-addEventListener("visibilitychange", () => { soundFollow(); if (document.hidden) { stopSpeaking(); pause(); } });
+addEventListener("visibilitychange", () => { soundFollow(); if (document.hidden) { stopSpeaking(); if (fade) fade.pause = true; else pause(); } });
 
 // ---------- frames per second ----------
 const FPS = { n: 0, since: 0 };

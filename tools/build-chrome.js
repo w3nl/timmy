@@ -2,6 +2,7 @@
 // Makes the Chrome extension for the Chrome Web Store: the game files with a Manifest V3 extension around them, as
 // dist/timmy-chrome.zip (and unpacked in dist/chrome/, for "Load unpacked" in chrome://extensions). Run: npm run build:chrome
 const fs = require("fs");
+const { execFileSync } = require("child_process");
 const path = require("path");
 const zlib = require("zlib");
 
@@ -11,9 +12,10 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifes
 const version = `1.${gameVersion}.0`;
 
 fs.rmSync(out, { recursive: true, force: true });
-// No sw.js: a service worker only runs on http(s), and the extension has the game inside it already (offline).
-for (const f of ["index.html", "LICENSE", "manifest.webmanifest", "css", "js", "icons"])
-  fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+// The same files as the site (tools/build-site.js), like the Android and Linux apps. Without sw.js: a service worker
+// only runs on http(s), and the extension has the game inside it already (offline).
+execFileSync(process.execPath, [path.join(__dirname, "build-site.js")], { stdio: "ignore" });
+fs.cpSync(path.join(root, "_site"), out, { recursive: true, filter: (f) => !["sw.js", ".nojekyll"].includes(path.basename(f)) });
 fs.cpSync(path.join(root, "chrome"), out, { recursive: true });
 
 const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `chrome-icons/icon-${s}.png`]));
@@ -25,6 +27,8 @@ fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify({
   version,
   description: manifest.description.slice(0, 132),
   homepage_url: "https://github.com/w3nl/timmy",
+  // chrome.runtime.getContexts() in background.js
+  minimum_chrome_version: "116",
   icons,
   action: { default_title: "Play Timmy", default_icon: icons },
   background: { service_worker: "background.js" }

@@ -23,8 +23,14 @@ To build it yourself on Linux:
 node tools/build-site.js && rm -rf linux/game && cp -r _site linux/game
 ```
 
+Give the app the game's version, as the workflow does (without this step the snap is version 1.0.0; this changes `linux/package.json`, so don't commit it):
+
 ```bash
-cd linux && npm ci && npm run snap
+cd linux && npm version "1.$(grep -oP 'GAME_VERSION = \K[0-9]+' ../js/settings.js).0" --no-git-tag-version --allow-same-version
+```
+
+```bash
+npm ci && npm run snap
 ```
 
 The snap is then in `linux/dist/`. To try the app without building a snap, run `npm start` in `linux/` after copying the game in.

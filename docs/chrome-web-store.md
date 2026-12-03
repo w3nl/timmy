@@ -4,7 +4,7 @@ The Chrome extension is a small wrapper around the same game files as the websit
 
 - `chrome/background.js` opens the game in a tab when you click the Timmy button in the toolbar (and once right after installing). If the game is already open, it brings that tab to the front.
 - The game is **inside the extension**, so it works offline, also on a Chromebook. There is no service worker: it only runs on http(s), and the extension doesn't need one.
-- It asks for **no permissions** and runs no code from elsewhere.
+- It asks for **no permissions** and runs no code from elsewhere. It needs Chrome 116 or newer (`minimum_chrome_version`).
 - Progress is saved in the extension, separate from the website.
 - The icons are in `chrome/chrome-icons/` (16, 32, 48 and 128 px), made by `npm run icons` from the game's own drawing of Timmy.
 
@@ -14,7 +14,7 @@ The Chrome extension is a small wrapper around the same game files as the websit
 npm run build:chrome
 ```
 
-This makes `dist/timmy-chrome.zip` (to upload) and `dist/chrome/` (the same files unpacked). The workflow **Build the Chrome extension** does the same on every change and keeps the zip as the artifact `timmy-chrome`. The version follows the game: `GAME_VERSION` 5 becomes `1.5.0`. The Web Store only takes a higher version than the last upload, so raise `GAME_VERSION` before uploading again.
+This copies the site (`tools/build-site.js`, without `sw.js`) and makes `dist/timmy-chrome.zip` (to upload) and `dist/chrome/` (the same files unpacked). The workflow **Build the Chrome extension** does the same on every change and keeps the zip as the artifact `timmy-chrome`. The version follows the game: `GAME_VERSION` 5 becomes `1.5.0`. The Web Store only takes a higher version than the last upload, so raise `GAME_VERSION` before uploading again.
 
 To try it first: open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select `dist/chrome/`.
 

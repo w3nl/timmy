@@ -3,7 +3,9 @@ package nl.w3nl.timmy;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.hardware.input.InputManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.InputDevice;
 import android.view.InputEvent;
@@ -15,6 +17,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -26,19 +30,31 @@ import androidx.webkit.WebViewClientCompat;
  * https address, so saving (localStorage) works and no internet is needed.
  *
  * A controller is passed on by the app itself as window.__nativePad, in the standard layout that js/main.js reads,
- * because the WebView does not pass on the Gamepad API on every device. The Back button asks the game for one step
- * back (window.appBack); on the title screen the app closes. Links to other sites open in the browser.
+ * because the WebView does not pass on the Gamepad API on every device. The Back button (and the back gesture) asks
+ * the game for one step back (window.appBack); on the title screen the app closes. Links to other sites open in the browser.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START = "https://" + HOST + "/assets/game/index.html";
 
     private WebView web;
+    // A D-pad can come as keys or as a "hat" axis: each keeps its own state, the game gets both together.
+    private final boolean[] keyButtons = new boolean[17];
+    private final boolean[] hatButtons = new boolean[17];
     private final boolean[] buttons = new boolean[17];
     private final int[] presses = new int[17];
     private final float[] axes = new float[4];
     private String lastPad = "";
     private boolean padQueued = false;
+    private InputManager inputs;
+    private OnBackInvokedCallback backCallback;
+
+    /** A controller that goes away (unplugged, switched off) leaves nothing held: no stick that keeps Timmy walking. */
+    private final InputManager.InputDeviceListener devices = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { }
+        @Override public void onInputDeviceChanged(int id) { }
+        @Override public void onInputDeviceRemoved(int id) { releaseAll(); }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -80,6 +96,39 @@ public class MainActivity extends Activity {
         if (state == null) web.loadUrl(START);
         else web.restoreState(state);
         web.requestFocus();
+
+        inputs = (InputManager) getSystemService(INPUT_SERVICE);
+        inputs.registerInputDeviceListener(devices, null);
+        // Android 13 and newer: Back (the button and the gesture) comes here, not as KEYCODE_BACK in dispatchKeyEvent
+        // (from Android 16 on always, with predictive back).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backCallback = this::goBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
+    }
+
+    /** Back: the game takes one step back; on the title screen the app closes. */
+    private void goBack() {
+        web.evaluateJavascript("window.appBack ? window.appBack() : false", value -> {
+            if (!"true".equals(value)) finish();
+        });
+    }
+
+    private void releaseAll() {
+        java.util.Arrays.fill(keyButtons, false);
+        java.util.Arrays.fill(hatButtons, false);
+        java.util.Arrays.fill(axes, 0);
+        combine();
+        sendPad();
+    }
+
+    /** The buttons the game sees: a key or the hat; a new press is counted when a button goes from up to down. */
+    private void combine() {
+        for (int i = 0; i < buttons.length; i++) {
+            boolean on = keyButtons[i] || hatButtons[i];
+            if (on && !buttons[i]) presses[i]++;
+            buttons[i] = on;
+        }
     }
 
     @Override
@@ -91,6 +140,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        releaseAll(); // nothing stays held while another app is in front
         // Another app in front: the WebView stops its timers, and the game hears the page is hidden (it pauses, the sound stops).
         web.onPause();
     }
@@ -144,19 +194,15 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-            // Back: the game takes one step back; on the title screen the app closes.
-            if (!down && e.getRepeatCount() == 0) {
-                web.evaluateJavascript("window.appBack ? window.appBack() : false", value -> {
-                    if (!"true".equals(value)) finish();
-                });
-            }
+        // Back before Android 13 (from 13 on it goes to the OnBackInvokedCallback)
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && backCallback == null) {
+            if (!down && e.getRepeatCount() == 0) goBack();
             return true;
         }
         if (fromController(e)) {
             int b = standardButton(e.getKeyCode());
             if (b >= 0) {
-                if (buttons[b] != down) { buttons[b] = down; if (down) presses[b]++; sendPad(); }
+                if (keyButtons[b] != down) { keyButtons[b] = down; combine(); sendPad(); }
                 return true;
             }
         }
@@ -172,16 +218,12 @@ public class MainActivity extends Activity {
             axes[3] = e.getAxisValue(MotionEvent.AXIS_RZ);
             // the D-pad of many controllers comes in as a "hat" axis
             float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
-            hat(14, hx < -.5f); hat(15, hx > .5f); hat(12, hy < -.5f); hat(13, hy > .5f);
+            hatButtons[14] = hx < -.5f; hatButtons[15] = hx > .5f; hatButtons[12] = hy < -.5f; hatButtons[13] = hy > .5f;
+            combine();
             sendPad();
             return true;
         }
         return super.dispatchGenericMotionEvent(e);
-    }
-
-    private void hat(int b, boolean on) {
-        if (on && !buttons[b]) presses[b]++;
-        buttons[b] = on;
     }
 
     /** Send the controller to the game at most once per frame: a stick gives hundreds of small moves a second. */
@@ -211,6 +253,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (inputs != null) inputs.unregisterInputDeviceListener(devices);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null)
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if (web != null) web.destroy();
         super.onDestroy();
     }
