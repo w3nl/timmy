@@ -95,6 +95,7 @@ function checkLevel(lv, li) {
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
   for (const [t, p] of Object.entries(toolsAt)) if (!tools.has(t)) err(`tool ${t} in "${p.room}" (${p.x},${p.y}) is unreachable`);
+  if (secrets > 3) err(`${secrets} secret places: at most 3 per level, keep the nicest`);
   const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`) || (p.hidden && !tools.has("lamp")));
   if (leversAt.length && !keys.has("k")) err("no lever (k) can be reached");
   if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
