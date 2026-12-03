@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Timmy
+Comment=Find the keys, open the locks, explore every room
+Exec=timmy
+Icon=${SNAP}/meta/gui/timmy.png
+Terminal=false
+Type=Application
+Categories=Game;
+Keywords=game;platform;keys;adventure;
+StartupWMClass=Timmy

@@ -97,9 +97,20 @@ let touchOn = false;
 
 // ---------- controller (standard layout) ----------
 const padPrev = {};
+// The Android app passes a controller on itself as window.__nativePad (standard layout, with a press counter per button,
+// so a tap shorter than a frame still counts), because the WebView does not pass on the Gamepad API on every device.
+let nativePresses = [];
+function nativePad() {
+  const n = window.__nativePad;
+  if (!n) return null;
+  const pr = n.presses || [];
+  const pad = { buttons: n.buttons.map((v, i) => ({ pressed: !!v || (pr[i] || 0) !== (nativePresses[i] || 0) })), axes: n.axes || [] };
+  nativePresses = pr.slice();
+  return pad;
+}
 function pollPad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const p = [...pads].find(Boolean);
+  const p = nativePad() || [...pads].find(Boolean);
   if (!p) return;
   const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
@@ -159,6 +170,14 @@ function menuKey(e) {
   else if (["ArrowDown", "ArrowRight"].includes(e.key)) { e.preventDefault(); moveFocus(1); }
   else if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) menuBack(); } // holding Escape does not flip pause on and off
 }
+// The Back button of the Android app: one step back. On the title screen it returns false, and the app closes.
+window.appBack = () => {
+  if (mode === "title") return false;
+  if (mode === "play") pause();
+  else if (mode === "wheel") closeWheel(false);
+  else if (mode !== "fade") menuBack();
+  return true;
+};
 function menuBack() {
   if (mode === "settings") closeSettings();
   else if (mode === "help") closeHelp();

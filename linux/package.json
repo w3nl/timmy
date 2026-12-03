@@ -1,0 +1,64 @@
+{
+  "name": "timmy",
+  "productName": "Timmy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Help Timmy find coloured keys, open the locks of the same colour and explore every room. A platform game in English and Dutch.",
+  "homepage": "https://github.com/w3nl/timmy",
+  "license": "GPL-3.0",
+  "author": {
+    "name": "w3nl",
+    "url": "https://github.com/w3nl/timmy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/w3nl/timmy.git"
+  },
+  "desktopName": "timmy.desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "snap": "electron-builder --linux snap --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "nl.w3nl.timmy",
+    "productName": "Timmy",
+    "files": [
+      "main.js",
+      "game/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "snap"
+      ],
+      "category": "Game",
+      "executableName": "timmy",
+      "icon": "game/icons/icon-512.png",
+      "synopsis": "Find the keys, open the locks and explore every room in a platform game",
+      "desktop": {
+        "entry": {
+          "Name": "Timmy",
+          "Comment": "Find the keys, open the locks, explore every room",
+          "Keywords": "game;platform;keys;adventure;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "snap": {
+      "summary": "Find the keys, open the locks and explore every room",
+      "grade": "stable",
+      "confinement": "strict",
+      "plugs": [
+        "default",
+        "joystick"
+      ]
+    }
+  }
+}

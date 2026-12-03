@@ -1,0 +1,56 @@
+# For Snapcraft and the Snap Store's own Builds service (build from this repository). GitHub Actions builds the snap
+# with electron-builder instead (.github/workflows/linux.yml). See docs/linux.md.
+name: timmy
+base: core22
+adopt-info: timmy
+summary: Find the keys, open the locks and explore every room
+description: |
+  Help Timmy, an explorer with an orange hat, find coloured keys, open the
+  locks of the same colour and go through doors to other rooms. Big levels
+  that scroll both ways, tools to find (an umbrella, a grappling hook, a
+  flashlight), friendly creatures and secret places.
+  A platform game in English and Dutch, with offline play, keyboard and
+  controller support. No ads, nothing to buy, nothing collected.
+grade: stable
+confinement: strict
+license: GPL-3.0
+website: https://github.com/w3nl/timmy
+source-code: https://github.com/w3nl/timmy
+issues: https://github.com/w3nl/timmy/issues
+architectures:
+  - build-on: amd64
+    build-for: amd64
+
+apps:
+  timmy:
+    command: timmy/timmy --no-sandbox
+    extensions: [gnome]
+    desktop: meta/gui/timmy.desktop
+    plugs: [browser-support, network, audio-playback, joystick]
+
+parts:
+  timmy:
+    plugin: nil
+    source: .
+    build-snaps: [node/26/stable]
+    build-packages: [git, unzip]
+    stage-packages: [libnss3, libnspr4, libasound2, libxss1, libxtst6, libnotify4]
+    override-build: |
+      set -eu
+      node tools/build-site.js
+      rm -rf linux/game
+      cp -a _site linux/game
+      V=$(sed -nE 's/^const GAME_VERSION = ([0-9]+);.*$/\1/p' js/settings.js)
+      if [ -z "$V" ]; then
+        echo "Could not read GAME_VERSION from js/settings.js" >&2
+        exit 1
+      fi
+      craftctl set version="1.$V.0"
+      cd linux
+      npm version "1.$V.0" --no-git-tag-version --allow-same-version
+      npm ci --no-audit --no-fund
+      npx electron-builder --linux dir --x64 --publish never
+      mkdir -p "$CRAFT_PART_INSTALL/timmy"
+      cp -a dist/linux-unpacked/. "$CRAFT_PART_INSTALL/timmy/"
+      install -Dm644 timmy.desktop "$CRAFT_PART_INSTALL/meta/gui/timmy.desktop"
+      install -Dm644 game/icons/icon-512.png "$CRAFT_PART_INSTALL/meta/gui/timmy.png"

@@ -29,6 +29,14 @@ Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.h
 
 **Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller en met aanraakknoppen.
 
+## Apps
+
+Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offline werkt. Ze worden door GitHub Actions gebouwd bij elke wijziging aan het spel:
+
+- **Android** (telefoon, tablet, Chromebook): de workflow *Build the Android app* maakt `timmy.apk`, op `main` als release *android-v1.…*; met een vaste sleutel ook een `.aab` voor Google Play. Zie [docs/android.md](docs/android.md).
+- **Chrome-extensie** (Chrome Web Store): `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
+- **Linux** (snap voor de Snap Store en Ubuntu's App Center): de workflow *Build the Linux app* maakt `timmy.snap`, op `main` als release *linux-v1.…*. Zie [docs/linux.md](docs/linux.md).
+
 ## Een level maken
 
 Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is een tekening van tekens:

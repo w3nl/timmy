@@ -1,0 +1,217 @@
+package nl.w3nl.timmy;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.view.InputEvent;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewClientCompat;
+
+/**
+ * Timmy on Android (phone, tablet, Chromebook).
+ *
+ * The game is inside the app (assets/game, put there by the workflow "Build the Android app") and is loaded from an
+ * https address, so saving (localStorage) works and no internet is needed.
+ *
+ * A controller is passed on by the app itself as window.__nativePad, in the standard layout that js/main.js reads,
+ * because the WebView does not pass on the Gamepad API on every device. The Back button asks the game for one step
+ * back (window.appBack); on the title screen the app closes. Links to other sites open in the browser.
+ */
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + HOST + "/assets/game/index.html";
+
+    private WebView web;
+    private final boolean[] buttons = new boolean[17];
+    private final int[] presses = new int[17];
+    private final float[] axes = new float[4];
+    private String lastPad = "";
+    private boolean padQueued = false;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.setWebViewClient(new WebViewClientCompat() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if (HOST.equals(url.getHost())) return false;
+                // the source code and the licence: in the browser, not in the game
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, url));
+                } catch (ActivityNotFoundException e) {
+                    // no browser: stay in the game
+                }
+                return true;
+            }
+        });
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        setContentView(web);
+        hideSystemBars();
+        if (state == null) web.loadUrl(START);
+        else web.restoreState(state);
+        web.requestFocus();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        web.saveState(state);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Another app in front: the WebView stops its timers, and the game hears the page is hidden (it pauses, the sound stops).
+        web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private static boolean fromController(InputEvent e) {
+        int src = e.getSource();
+        return (src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    /** An Android button as the button in the standard layout (as js/main.js reads it), or -1. */
+    private static int standardButton(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_BUTTON_A: return 0;      // A: jump, choose
+            case KeyEvent.KEYCODE_BUTTON_B: return 1;      // B: run, back
+            case KeyEvent.KEYCODE_BUTTON_X: return 2;      // X: run
+            case KeyEvent.KEYCODE_BUTTON_Y: return 3;      // Y: use the tool
+            case KeyEvent.KEYCODE_BUTTON_L1: return 4;     // LB: the tool wheel
+            case KeyEvent.KEYCODE_BUTTON_R1: return 5;     // RB: the next tool
+            case KeyEvent.KEYCODE_BUTTON_L2: return 6;
+            case KeyEvent.KEYCODE_BUTTON_R2: return 7;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return 8;
+            case KeyEvent.KEYCODE_BUTTON_START: return 9;  // Start: pause
+            case KeyEvent.KEYCODE_DPAD_UP: return 12;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return 13;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return 14;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return 15;
+            default: return -1;
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            // Back: the game takes one step back; on the title screen the app closes.
+            if (!down && e.getRepeatCount() == 0) {
+                web.evaluateJavascript("window.appBack ? window.appBack() : false", value -> {
+                    if (!"true".equals(value)) finish();
+                });
+            }
+            return true;
+        }
+        if (fromController(e)) {
+            int b = standardButton(e.getKeyCode());
+            if (b >= 0) {
+                if (buttons[b] != down) { buttons[b] = down; if (down) presses[b]++; sendPad(); }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (fromController(e) && e.getAction() == MotionEvent.ACTION_MOVE) {
+            axes[0] = e.getAxisValue(MotionEvent.AXIS_X);
+            axes[1] = e.getAxisValue(MotionEvent.AXIS_Y);
+            axes[2] = e.getAxisValue(MotionEvent.AXIS_Z);
+            axes[3] = e.getAxisValue(MotionEvent.AXIS_RZ);
+            // the D-pad of many controllers comes in as a "hat" axis
+            float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+            hat(14, hx < -.5f); hat(15, hx > .5f); hat(12, hy < -.5f); hat(13, hy > .5f);
+            sendPad();
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(e);
+    }
+
+    private void hat(int b, boolean on) {
+        if (on && !buttons[b]) presses[b]++;
+        buttons[b] = on;
+    }
+
+    /** Send the controller to the game at most once per frame: a stick gives hundreds of small moves a second. */
+    private void sendPad() {
+        if (padQueued) return;
+        padQueued = true;
+        web.postOnAnimation(this::flushPad);
+    }
+
+    private void flushPad() {
+        padQueued = false;
+        StringBuilder js = new StringBuilder("window.__nativePad={buttons:[");
+        for (int i = 0; i < buttons.length; i++) js.append(i > 0 ? "," : "").append(buttons[i] ? 1 : 0);
+        js.append("],presses:[");
+        for (int i = 0; i < presses.length; i++) js.append(i > 0 ? "," : "").append(presses[i]);
+        js.append("],axes:[");
+        for (int i = 0; i < axes.length; i++) {
+            float a = Float.isNaN(axes[i]) ? 0 : Math.round(axes[i] * 100) / 100f; // rounded: no noise
+            js.append(i > 0 ? "," : "").append(a);
+        }
+        js.append("]};");
+        String out = js.toString();
+        if (out.equals(lastPad)) return; // nothing changed
+        lastPad = out;
+        web.evaluateJavascript(out, null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+}
