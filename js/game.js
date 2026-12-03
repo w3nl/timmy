@@ -88,7 +88,10 @@ function buildRoom(id, def) {
     else if (c === "i" || c === "I") room.lamps.push({ x, y, on: c === "I", always: c === "I" });
     else if (c === "s" || c === "k") room.switches.push({ kind: c, x, y, on: false });
     else if (c === "H") room.hearts.push({ x, y, taken: false });
-    else if (c === "!") room.icicles.push({ x: (x + 0.5) * TS, y: y * TS - 2, top: y * TS - 2, len: 22 + ((x * 7 + y * 3) % 9), state: "hang", t: 0, vy: 0 });
+    else if (c === "!") { // it hangs right against what is above it: the underside of a block, or of a (thinner) plank
+      const top = grid[y - 1] && grid[y - 1][x] === "=" ? (y - 1) * TS + 9 : y * TS - 1;
+      room.icicles.push({ x: (x + 0.5) * TS, y: top, top, len: 22 + ((x * 7 + y * 3) % 9), state: "hang", t: 0, vy: 0 });
+    }
     else if (c === "?" || c === "_" || c === "Z") keep = true;
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });

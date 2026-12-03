@@ -957,7 +957,12 @@ function drawIcicle(ic, t) {
   g.fillStyle = "#9fd6f4"; g.fill();
   g.fillStyle = "#e6f7ff"; g.beginPath(); g.moveTo(x - w + 2, y + 1); g.lineTo(x - 1, y + 1); g.lineTo(x - 1, y + len * 0.75); g.closePath(); g.fill();
   g.fillStyle = "#ffffff"; g.fillRect(x - 3, y + 3, 1, Math.round(len * 0.35));
-  if (ic.state === "hang") { g.fillStyle = "#f4f9ff"; g.fillRect(x - w - 1, y - 2, w * 2 + 2, 3); } // a little snow where it hangs
+  if (ic.state !== "fall") { // a frozen foot that grows out of the rock or the plank, so it clearly hangs from it
+    g.beginPath(); g.moveTo(x - w - 4, y - 2); g.lineTo(x + w + 4, y - 2); g.quadraticCurveTo(x + w, y, x + w - 1, y + 5); g.lineTo(x - w + 1, y + 5); g.quadraticCurveTo(x - w, y, x - w - 4, y - 2); g.closePath();
+    g.fillStyle = "#9fd6f4"; g.fill();
+    g.strokeStyle = OL; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w - 4, y - 1); g.quadraticCurveTo(x - w, y, x - w + 1, y + 5); g.moveTo(x + w + 4, y - 1); g.quadraticCurveTo(x + w, y, x + w - 1, y + 5); g.stroke();
+    g.fillStyle = "#e6f7ff"; g.fillRect(x - w - 1, y - 2, w + 2, 2);
+  }
   if (ic.state === "shake") { g.strokeStyle = "#ffffff"; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 4, y + 4); g.lineTo(x - 1, y + 7); g.lineTo(x - 3, y + 10); g.stroke(); }
 }
 
