@@ -109,87 +109,93 @@ async function main() {
   const only = process.env.SCENE;
   fs.mkdirSync(out, { recursive: true });
   const server = serve();
-  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+  let browser = null;
   try {
+    browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     for (const lang of only ? [langs[0]] : langs) {
       const L = lang === "nl" ? 1 : 0;
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
-      const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-      const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
-      page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-      await page.addInitScript(pageSetup);
-      for (let i = 0; ; i++) { // wait for the server
-        try { await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}`); break; } catch (e) { if (i > 50) throw e; await new Promise((r) => setTimeout(r, 100)); }
-      }
-      await page.evaluate((lang) => {
-        localStorage.clear();
-        localStorage.setItem("timmy-lang", lang);
-        localStorage.setItem("timmy", JSON.stringify({ unlocked: 7, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
-      }, lang);
-      await page.reload();
-      await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
-      await page.evaluate(() => { for (const id of ["title", "touch", "fps"]) { const e = document.getElementById(id); if (e) e.hidden = true; } render(1); });
-
-      let n = 0;
-      const shoot = async () => { await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 }); };
-      for (const sc of SCENES.filter((s) => !only || s.id === only)) {
-        const frames = Math.round(sc.secs * FPS);
-        await page.evaluate(([sc, card, cap]) => {
-          for (const k in held) held[k] = false;
-          for (const k in edges) edges[k] = false;
-          const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
-          c.hidden = !card; c.innerHTML = card || "";
-          p.hidden = !cap; p.textContent = cap || "";
-          if (sc.card) { // the cards play over the title screen's slow tour of the first room
-            setScreen("title");
-            document.getElementById("title").hidden = true;
-          } else if (sc.map !== undefined) {
-            openMap(sc.map);
-          } else {
-            play(sc.lv);
-            enterRoom(sc.room, sc.x, sc.y);
-            if (sc.tool) owned.add(sc.tool);
-            tool = sc.tool || "hands"; // empty hands unless the scene shows a tool
-            P.inv = 0;
-            for (let i = 0; i < 20; i++) step(); // settle on the ground
-          }
-        }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : ""]);
-        for (let f = 0; f < frames; f++) {
-          await page.evaluate(([sc, f, frames]) => {
-            for (let i = 0; i < 2; i++) {
-              const s = f * 2 + i;
-              if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
-              if (sc.map !== undefined) held.right = f > 8; // walk along the path, from stop to stop
-              step();
-              if (!sc.card && sc.map === undefined) P.hearts = 3; // never a game-over in the video
-            }
-            render(1);
-            // fade in and out over 6 frames
-            const k = Math.min(f, frames - 1 - f);
-            document.getElementById("promoFade").style.opacity = String(Math.max(0, 1 - k / 6));
-          }, [sc, f, frames]);
-          await shoot();
+      try { // the frames are removed afterwards, also when something fails
+        const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+        await page.addInitScript(pageSetup);
+        for (let i = 0; ; i++) { // wait for the server
+          try { await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}`); break; } catch (e) { if (i > 50) throw e; await new Promise((r) => setTimeout(r, 100)); }
         }
+        await page.evaluate((lang) => {
+          localStorage.clear();
+          localStorage.setItem("timmy-lang", lang);
+          localStorage.setItem("timmy", JSON.stringify({ unlocked: 7, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
+        }, lang);
+        await page.reload();
+        await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
+        await page.evaluate(() => { for (const id of ["title", "touch", "fps"]) { const e = document.getElementById(id); if (e) e.hidden = true; } render(1); });
+
+        let n = 0;
+        const shoot = async () => { await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 }); };
+        for (const sc of SCENES.filter((s) => !only || s.id === only)) {
+          const frames = Math.round(sc.secs * FPS);
+          await page.evaluate(([sc, card, cap]) => {
+            for (const k in held) held[k] = false;
+            for (const k in edges) edges[k] = false;
+            const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
+            c.hidden = !card; c.innerHTML = card || "";
+            p.hidden = !cap; p.textContent = cap || "";
+            if (sc.card) { // the cards play over the title screen's slow tour of the first room
+              setScreen("title");
+              document.getElementById("title").hidden = true;
+            } else if (sc.map !== undefined) {
+              openMap(sc.map);
+            } else {
+              play(sc.lv);
+              enterRoom(sc.room, sc.x, sc.y);
+              if (sc.tool) owned.add(sc.tool);
+              tool = sc.tool || "hands"; // empty hands unless the scene shows a tool
+              P.inv = 0;
+              for (let i = 0; i < 20; i++) step(); // settle on the ground
+            }
+          }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : ""]);
+          for (let f = 0; f < frames; f++) {
+            await page.evaluate(([sc, f, frames]) => {
+              for (let i = 0; i < 2; i++) {
+                const s = f * 2 + i;
+                if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
+                if (sc.map !== undefined) held.right = f > 8; // walk along the path, from stop to stop
+                step();
+                if (!sc.card && sc.map === undefined) P.hearts = 3; // never a game-over in the video
+              }
+              render(1);
+              // fade in and out over 6 frames
+              const k = Math.min(f, frames - 1 - f);
+              document.getElementById("promoFade").style.opacity = String(Math.max(0, 1 - k / 6));
+            }, [sc, f, frames]);
+            await shoot();
+          }
+        }
+        await page.close();
+        if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+        if (only) {
+          const sheet = path.join(out, `sheet-${only}.jpg`);
+          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+            "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
+          console.log("Contact sheet:", path.relative(root, sheet));
+        } else {
+          // encode next to it first, so a failed run never spoils the video that is there
+          const file = path.join(out, `timmy-promo-${lang}.mp4`), part = path.join(tmp, "promo.mp4");
+          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow", "-movflags", "+faststart", part]);
+          fs.copyFileSync(part, file);
+          console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(n / FPS).toFixed(1)} s)`);
+        }
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
       }
-      await page.close();
-      if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
-      if (only) {
-        const sheet = path.join(out, `sheet-${only}.jpg`);
-        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-          "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
-        console.log("Contact sheet:", path.relative(root, sheet));
-      } else {
-        const file = path.join(out, `timmy-promo-${lang}.mp4`);
-        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow", "-movflags", "+faststart", file]);
-        console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(n / FPS).toFixed(1)} s)`);
-      }
-      fs.rmSync(tmp, { recursive: true, force: true });
     }
   } finally {
-    await browser.close();
-    server.kill();
+    // the server always stops, also when the browser did not start or does not close cleanly
+    try { if (browser) await browser.close(); } finally { server.kill(); }
   }
 }
 
