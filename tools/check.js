@@ -152,7 +152,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     if (y < 0 || x < 0 || x >= g[0].length) return true;
     if (y >= g.length) return false;
     const c = g[y][x];
-    if (c === "#" || c === "T" || c === "~" || BOUNCERS.includes(c)) return true;
+    if (c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || BOUNCERS.includes(c)) return true; // belts ({ }) are ground: a jump from one is the same
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
     if (c === "Z") return !keys.has("k");
     return false;

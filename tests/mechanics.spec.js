@@ -114,6 +114,50 @@ test("a spring mushroom throws Timmy up high", async ({ page }) => {
   expect(r).toBeGreaterThan(5);
 });
 
+test("in the toy factory a jack-in-the-box throws Timmy up high, like a spring mushroom", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#        #", ...Array(10).fill("#        #"), "#   @    #", "#        #", "#   *    #", "##########"], "factory");
+    const ground = 13 * TS; let top = ground, popped = false;
+    run(160, () => { held.jump = true; top = Math.min(top, P.y + P.h); popped = popped || R.springs[0].squash > 0; });
+    held.jump = false;
+    roomCache(R); render(1); // drawn as a jack-in-the-box, without errors
+    return { up: (ground - top) / TS, popped };
+  });
+  expect(r.up).toBeGreaterThan(5);
+  expect(r.popped).toBe(true);
+});
+
+test("a conveyor belt carries Timmy the way it runs: faster with it, slower against it, a wall stops it", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const ride = (map, fn, n) => { arena(map, "factory"); const x0 = P.x; run(n, fn); return (P.x - x0) / TS; };
+    const right = ["#                #", "#   @            #", "#}}}}}}}}}}}}}}}#", "#################"];
+    const still = ride(right, null, 60);             // standing still: carried to the right
+    const withIt = ride(right, () => { held.right = true; }, 60); held.right = false;
+    const against = ride(right, () => { held.left = true; }, 60); held.left = false;
+    const plain = ride(["#                #", "#   @            #", "#################", "#################"], () => { held.right = true; }, 60); held.right = false;
+    const left = ride(["#                #", "#   @            #", "#{{{{{{{{{{{{{{{#", "#################"], null, 200); // to the wall, and it stops him there
+    const atWall = Math.abs(P.x - TS) < 1;
+    // in the air nothing pushes him
+    arena(["#                #", "#                #", "#                #", "#   @            #", "#}}}}}}}}}}}}}}}#", "#################"], "factory");
+    run(5);
+    edges.jump = true; held.jump = true;
+    let air = 0, x0 = null, x1 = null;
+    run(30, () => { if (!P.onGround) { air++; if (x0 === null) x0 = P.x; x1 = P.x; } });
+    held.jump = false;
+    roomCache(R); render(1);
+    return { still, withIt, against, plain, left, atWall, belts: R.belts.length, airDrift: air > 20 ? Math.abs(x1 - x0) / TS : -1 };
+  });
+  expect(r.still).toBeGreaterThan(2);          // 60 steps × 1.3 px
+  expect(r.withIt).toBeGreaterThan(r.plain + 1.5);
+  expect(r.against).toBeLessThan(0);
+  expect(r.against).toBeGreaterThan(-r.plain);  // slower than walking
+  expect(r.left).toBeLessThan(-2);
+  expect(r.atWall).toBe(true);
+  expect(r.belts).toBe(1);
+  expect(r.airDrift).toBeGreaterThanOrEqual(0);
+  expect(r.airDrift).toBeLessThan(0.1);
+});
+
 test("a sleepy cloud wobbles, puffs away and comes back", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#         #", "#   @     #", "#  ----   #", "#         #", "#         #", "##########"]);

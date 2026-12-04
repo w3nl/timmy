@@ -17,7 +17,7 @@ const LEGEND = [
   "o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang",
   "w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje",
   "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek",
-  "> vlot of lift   , vaarbaan van een vlot   ; liftschacht"
+  "> vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts"
 ];
 const COLORS = {
   "#": "#596474",
@@ -63,10 +63,12 @@ const COLORS = {
   ":": "#3b8fd0",
   ">": "#a0673a",
   ",": "#a9d4f0",
-  ";": "#d8cbb4"
+  ";": "#d8cbb4",
+  "{": "#4a4f5e",
+  "}": "#4a4f5e"
 };
 const NO_LABEL = new Set(["#"]);
-const LIGHT_TEXT = new Set(["T", "|", "R", "G", "B", "Y", "w", "v", "a", "?", "_", "i", "Z", "W", ":", ">"]);
+const LIGHT_TEXT = new Set(["{", "}", "T", "|", "R", "G", "B", "Y", "w", "v", "a", "?", "_", "i", "Z", "W", ":", ">"]);
 const GRID_ID = "room-grid";
 
 function esc(value) {

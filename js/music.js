@@ -35,7 +35,10 @@ const MUSIC_THEMES = {
   hull:    { root: 57, scale: "dorian", beat: 0.25, lead: "triangle", vol: 0.06, echo: 0.3, chords: [0, 0, 3, 3, 6, 6, 4, 4],
              mel: [0, -1, 2, 4, 2, -1, 0, -1, 3, -1, 4, 5, 4, -1, -1, -1, 7, -1, 5, 4, 3, -1, 2, -1, 1, 2, 3, 1, 0, -1, -1, -1] },
   ice:     { root: 64, scale: "minor",  beat: 0.28, lead: "sine",     vol: 0.07, echo: 0.42, chords: [0, 0, 5, 5, 2, 2, 6, 4],
-             mel: [7, -1, 4, -1, 9, -1, 7, -1, 6, 4, -1, 2, 4, -1, -1, -1, 7, -1, 11, -1, 9, 7, -1, 6, 5, -1, 4, -1, 2, -1, -1, -1] }
+             mel: [7, -1, 4, -1, 9, -1, 7, -1, 6, 4, -1, 2, 4, -1, -1, -1, 7, -1, 11, -1, 9, 7, -1, 6, 5, -1, 4, -1, 2, -1, -1, -1] },
+  // the toy factory: a bouncy, clockwork tune, like a music box that runs a bit too fast
+  factory: { root: 64, scale: "major",  beat: 0.17, lead: "square",   vol: 0.03, chords: [0, 0, 3, 4, 0, 5, 3, 4],
+             mel: [0, 4, 7, 4, 0, 4, 7, -1, 5, 4, 2, 4, 5, -1, -1, -1, 3, 5, 7, 5, 3, 5, 9, -1, 7, 5, 4, 2, 0, -1, 0, -1] }
 };
 
 let MUSIC = null;
