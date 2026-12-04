@@ -77,12 +77,16 @@ body.touched #mapHint { display: none; }
   .mappanel button.arrow { display: none; }
 }
 
-#touch { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between;
+/* The touch buttons grow with the screen: 64 px on a phone, up to 112 px on a tablet (--tb).
+   Each one takes taps a little way around its circle too (::before), so a thumb just beside it still counts,
+   and there is no dead gap between ◀ and ▶. */
+#touch { --tb: clamp(64px, 12vmin, 112px); position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between;
   padding: 12px max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
-#touch .pad { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
-#touch button { width: 64px; height: 64px; border-radius: 50%; background: #ffffff22; border: 2px solid #ffffff44;
-  font-size: 24px; touch-action: none; user-select: none; -webkit-user-select: none; }
-#touch button.big { width: 78px; height: 78px; }
+#touch .pad { display: flex; gap: calc(var(--tb) * .16); align-items: flex-end; pointer-events: auto; }
+#touch button { position: relative; width: var(--tb); height: var(--tb); border-radius: 50%; background: #ffffff22; border: 2px solid #ffffff44;
+  font-size: calc(var(--tb) * .38); touch-action: none; user-select: none; -webkit-user-select: none; }
+#touch button::before { content: ""; position: absolute; inset: calc(var(--tb) * -.16); border-radius: 50%; }
+#touch button.big { width: calc(var(--tb) * 1.22); height: calc(var(--tb) * 1.22); }
 #touch button.on { background: #ffffff55; }
 .credits { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .credits a { color: var(--muted); }

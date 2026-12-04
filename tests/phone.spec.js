@@ -65,3 +65,47 @@ test("the phone sideways (740×360) plays and pauses", async ({ page }) => {
   const card = await page.locator("#card .panel").boundingBox();
   expect(card.height).toBeLessThanOrEqual(360);
 });
+
+test("on a tablet the touch buttons are bigger; on a phone they stay 64 px", async ({ page }) => {
+  await page.evaluate(() => play(0));
+  await page.touchscreen.tap(200, 200);
+  const size = () => page.locator('#touch [data-k="left"]').evaluate((b) => b.getBoundingClientRect().width);
+  expect(await size()).toBe(64);
+  await page.setViewportSize({ width: 1280, height: 800 }); // a tablet on its side
+  expect(await size()).toBeGreaterThanOrEqual(90);
+  const jump = await page.locator('#touch [data-k="jump"]').evaluate((b) => b.getBoundingClientRect().width);
+  expect(jump).toBeGreaterThan(await size());
+});
+
+test("a tap just beside ◀ or in the gap next to ▶ still counts", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => play(0));
+  await page.touchscreen.tap(200, 200);
+  const r = await page.locator('#touch [data-k="right"]').boundingBox();
+  const l = await page.locator('#touch [data-k="left"]').boundingBox();
+  // in the gap between the two, nearer ▶
+  const gapX = (l.x + l.width + r.x) / 2 + 2;
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.dataset.k, [gapX, r.y + r.height / 2])).toBe("right");
+  // just above ▶, outside its circle
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.dataset.k, [r.x + r.width / 2, r.y - 8])).toBe("right");
+});
+
+test("rolling the thumb from ◀ to ▶ without lifting it turns Timmy round", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => play(0));
+  await page.touchscreen.tap(200, 200);
+  const l = await page.locator('#touch [data-k="left"]').boundingBox();
+  const r = await page.locator('#touch [data-k="right"]').boundingBox();
+  await page.mouse.move(l.x + l.width / 2, l.y + l.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => page.evaluate(() => held.left)).toBe(true);
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 5 });
+  await expect.poll(() => page.evaluate(() => [held.left, held.right])).toEqual([false, true]);
+  await expect(page.locator('#touch [data-k="right"]')).toHaveClass(/on/);
+  await expect(page.locator('#touch [data-k="left"]')).not.toHaveClass(/on/);
+  const x0 = await page.evaluate(() => P.x);
+  await expect.poll(() => page.evaluate(() => P.x)).toBeGreaterThan(x0 + 10);
+  await page.mouse.up();
+  expect(await page.evaluate(() => [held.left, held.right])).toEqual([false, false]);
+  await expect(page.locator("#touch button.on")).toHaveCount(0);
+});

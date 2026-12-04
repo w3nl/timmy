@@ -263,14 +263,30 @@ function bindTouch() {
       // hold the tool button to open the tool wheel
       if (k === "act") longPress = setTimeout(() => { held.act = false; b.classList.remove("on"); openWheel(); }, 450);
     };
-    const up = () => { clearTimeout(longPress); b.classList.remove("on"); held[k] = false; };
-    b.addEventListener("pointerdown", down);
+    const up = () => {
+      clearTimeout(longPress); b.classList.remove("on"); held[k] = false;
+      if (k in ROLL) { held[cur] = false; touchBtn(ROLL[k]).classList.remove("on"); cur = k; active = false; }
+    };
+    // ◀ and ▶: roll the thumb from one to the other without lifting it and Timmy turns (the button keeps the pointer)
+    let cur = k, active = false;
+    const move = (e) => {
+      if (!active) return;
+      const near = Math.abs(e.clientX - mid(touchBtn("left"))) < Math.abs(e.clientX - mid(touchBtn("right"))) ? "left" : "right";
+      if (near === cur) return;
+      held[cur] = false; touchBtn(cur).classList.remove("on");
+      cur = near; touchBtn(cur).classList.add("on"); press(cur);
+    };
+    b.addEventListener("pointerdown", (e) => { cur = k; active = k in ROLL; down(e); });
+    b.addEventListener("pointermove", move);
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
     b.addEventListener("lostpointercapture", up);
   });
 }
 let touchOn = false;
+const ROLL = { left: "right", right: "left" };
+const touchBtn = (k) => document.querySelector(`#touch [data-k="${k}"]`);
+const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
 
 // ---------- controller (standard layout) ----------
 const padPrev = {};
