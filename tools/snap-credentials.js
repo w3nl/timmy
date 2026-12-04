@@ -6,7 +6,8 @@
 // Anything else gives "Credentials could not be parsed. Expected valid Ubuntu One credentials." Logins get saved in
 // several shapes, so this accepts them all: the output of "snapcraft export-login" (base64), the same encoded once more,
 // the decoded JSON, and an old [login.ubuntu.com] file (macaroon = …, unbound_discharge = …), raw or in base64.
-// It never prints the credentials themselves; on stderr it only says which shape it found.
+// It never prints anything taken from the secret (no values, types or keys); on stderr it only says which shape it found,
+// and it masks the macaroons in the Actions log before it hands them on.
 
 function fail(msg) {
   console.error(`::error::Snap Store login (SNAPCRAFT_STORE_CREDENTIALS): ${msg}`);
@@ -19,10 +20,10 @@ function fromJson(text) {
   try { o = JSON.parse(text); } catch { return null; }
   if (!o || typeof o !== "object") return null;
   if ("t" in o) {
-    if (o.t !== "u1-macaroon") fail(`it holds credentials of type "${o.t}", not Ubuntu One ("u1-macaroon"). Export it again without --experimental-login.`);
+    if (o.t !== "u1-macaroon") fail('it holds credentials of another type, not Ubuntu One ("u1-macaroon"). Export it again without --experimental-login.');
     o = o.v;
   }
-  if (!o || typeof o.r !== "string" || typeof o.d !== "string") fail(`it is JSON, but without the macaroons "r" and "d" (keys: ${Object.keys(o || {}).join(", ") || "none"}).`);
+  if (!o || typeof o.r !== "string" || typeof o.d !== "string") fail('it is JSON, but without the Ubuntu One macaroons "r" and "d".');
   return { r: o.r, d: o.d };
 }
 
@@ -49,6 +50,7 @@ function normalise(raw) {
     if (found) {
       const shape = fromIni(text) ? "an old [login.ubuntu.com] file" : "Ubuntu One JSON";
       const note = layers === 1 ? "base64-encoded once (as export-login prints it)" : layers === 0 ? "not encoded" : `base64-encoded ${layers} times`;
+      for (const v of [found.r, found.d]) console.error(`::add-mask::${v}`);
       console.error(`Snap Store login: ${shape}, ${note}.`);
       return Buffer.from(JSON.stringify({ t: "u1-macaroon", v: found })).toString("base64");
     }

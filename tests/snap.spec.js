@@ -35,10 +35,14 @@ test("the Snap Store login is turned into the form Snapcraft parses, however it 
 });
 
 test("a Snap Store login of the wrong kind stops with a clear error, without showing the secret", () => {
-  const candid = run(b64(JSON.stringify({ t: "macaroon", v: "secret-candid" })));
+  const candid = run(b64(JSON.stringify({ t: "macaroon-secret-type", v: "secret-candid" })));
   expect(candid.ok).toBe(false);
   expect(candid.err).toContain("not Ubuntu One");
-  expect(candid.err).not.toContain("secret-candid");
+  expect(candid.err).not.toContain("secret");
+  // nothing from the secret, not even a key name, ends up in the log
+  const keys = run(b64(JSON.stringify({ "secret-key-name": "x", r: R })));
+  expect(keys.ok).toBe(false);
+  expect(keys.err).not.toContain("secret");
   for (const bad of ["", "hello world", b64(JSON.stringify({ r: R }))]) {
     const res = run(bad);
     expect(res.ok).toBe(false);
