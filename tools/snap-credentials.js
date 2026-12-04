@@ -11,7 +11,7 @@
 
 function fail(msg) {
   console.error(`::error::Snap Store login (SNAPCRAFT_STORE_CREDENTIALS): ${msg}`);
-  console.error("Make a new one with: snapcraft export-login --snaps=timmy --channels=edge,stable timmy-login.txt   (see docs/linux.md)");
+  console.error("Make a new one with: snapcraft export-login --snaps=timmy-game --channels=edge,stable timmy-login.txt   (see docs/linux.md)");
   process.exit(1);
 }
 
