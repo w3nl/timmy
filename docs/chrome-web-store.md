@@ -26,4 +26,6 @@ To try it first: open `chrome://extensions`, turn on **Developer mode**, choose 
 4. **Privacy:** use the single purpose "Play Timmy, an offline platform game, in a Chrome tab."; no permissions to justify; no player data collected. Privacy policy: `https://w3nl.github.io/timmy/privacy.html`.
 5. **Distribution:** public, all regions. Submit for review.
 
+The item ID is `geiodhfefnpakphpbbllpiiplmffkfpp`: the listing is https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp, linked from the install screen (`CHROME_STORE` in `js/settings.js`) on Chrome on a computer or Chromebook.
+
 For an update: build again with a higher `GAME_VERSION`, then **Package → Upload new package** on the item in the dashboard.
