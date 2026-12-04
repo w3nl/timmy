@@ -61,8 +61,10 @@ sudo snap install --dangerous ./timmy.snap
    Snap names are shared by everyone. If `timmy` is taken, register another name (for example `timmy-game`) and use it in `linux/package.json` (`name`, `executableName`, `desktopName`), `linux/timmy.desktop`, `snapcraft.yaml` and `.github/workflows/linux.yml`.
 3. **A login for GitHub Actions** that may only upload this snap:
    ```bash
-   snapcraft export-login --snaps=timmy --channels=edge,stable - | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy
+   snapcraft export-login --snaps=timmy --channels=edge,stable timmy-login.txt && gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy < timmy-login.txt
+   rm timmy-login.txt
    ```
+   Do not pipe `export-login` straight into `gh secret set`: when the export fails, the pipe still runs and saves an empty secret. “Store operation failed: invalid-data” means the store refused the limits you asked for; usually the snap name in `--snaps` is not registered to your account (check with `snapcraft names`, register it with `snapcraft register timmy`).
    Save the output as it is. Snapcraft wants base64 of the Ubuntu One JSON (`{"t": "u1-macaroon", "v": {"r": …, "d": …}}`); `tools/snap-credentials.js` makes exactly that in the workflow from every way a login gets saved: the output of `export-login`, the same encoded once more, the decoded JSON, or an old `[login.ubuntu.com]` file (raw or in base64). The log of *Upload to the Snap Store* says which form it found, never the login itself. If it says the login is of another type (from `--experimental-login`) or not a login at all, export it again with the command above. If Snapcraft then still refuses it, the login itself has expired or was revoked: export a new one.
 4. **The first upload:** run the workflow *Build the Linux app* on `main` (Actions → Run workflow), then test it:
    ```bash
