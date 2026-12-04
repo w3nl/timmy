@@ -1549,19 +1549,20 @@ function doorHouse(d) {
 function drawHouse(x, y, h, t, wide = true) {
   const mid = x + TS / 2, bot = y + TS * 2, rx = wide ? 62 : 46, ry = TS * 2 + (wide ? 16 : 22);
   const dome = (ox, oy) => { g.beginPath(); g.ellipse(mid + ox, bot + oy, rx, ry, 0, Math.PI, 0); g.closePath(); };
-  // the back of the hill, going back like every block (DX, DY)
-  dome(DX * 0.7, -DY * 0.5); outlined(g, h.dark);
   // a little chimney pipe with a curl of smoke
   if (h.chimney) {
     g.beginPath(); g.rect(mid + 22, bot - ry + 6, 8, 18); outlined(g, "#7a5a40");
     g.fillStyle = "rgba(235,235,245,.55)";
     for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(mid + 26 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, bot - ry + 2 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
   }
-  // the hill itself, lit from the top left
-  dome(0, 0); outlined(g, h.fill);
+  // the hill itself: one round shape, lit from the top left and darker towards the right and the ground, so it looks
+  // round without a second outline behind it
+  const sh = g.createRadialGradient(mid - rx * 0.3, bot - ry * 0.72, 4, mid - rx * 0.1, bot - ry * 0.4, rx * 1.25);
+  sh.addColorStop(0, h.light); sh.addColorStop(0.35, h.fill); sh.addColorStop(0.8, h.fill); sh.addColorStop(1, h.dark);
+  dome(0, 0); outlined(g, sh);
   g.save(); dome(0, 0); g.clip();
-  g.fillStyle = h.light; g.beginPath(); g.ellipse(mid - 16, bot - ry + 18, 26, 16, -0.4, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(mid + rx - 4, bot, 18, ry, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(0,0,0,.10)"; g.beginPath(); g.ellipse(mid + rx * 0.9, bot, rx * 0.45, ry * 1.05, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(mid - rx, bot - 6, rx * 2, 6);
   if (h.moss) { g.fillStyle = h.moss; g.beginPath(); g.ellipse(mid - 4, bot - ry + 6, 34, 12, 0, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = h.dark;
   for (let i = 0; i < 14; i++) { // little texture: tufts, stones, specks of sand or snow
