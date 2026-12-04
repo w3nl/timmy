@@ -45,3 +45,10 @@ test("the service worker installs and the game opens offline", async ({ page, co
   await expect(page.locator("#playBtn")).toContainText("Play");
   await context.setOffline(false);
 });
+
+test("the service worker never takes a stale file from the browser's HTTP cache", () => {
+  // otherwise, right after an update, an old index.html or script can meet newer ones (a black screen on a phone)
+  const sw = read("sw.js");
+  expect(sw).toMatch(/addAll\(CORE\.map\(\(u\) => new Request\(u, \{ cache: "reload" \}\)\)\)/);
+  expect(sw).toMatch(/fetch\(req, \{ cache: "no-cache" \}\)/);
+});

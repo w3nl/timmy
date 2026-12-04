@@ -334,7 +334,8 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("install").hidden ? $("install") : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
+  const ins = $("install"); // missing in a page from before the install screen
+  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
@@ -461,7 +462,7 @@ function setScreen(m) {
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
   $("settings").hidden = m !== "settings";
-  $("install").hidden = m !== "install";
+  if ($("install")) $("install").hidden = m !== "install";
   $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
   $("card").hidden = !(m === "card" || m === "pause");
@@ -494,10 +495,13 @@ function buildTitle() {
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
+  // a page or settings.js from before the install screen (a stale copy right after an update) has no button or screen
   const ib = $("titleInstall");
-  ib.hidden = STANDALONE();
-  ib.textContent = T("📲 Play as an app", "📲 Speel als app");
-  ib.onclick = () => openInstall("title");
+  if (ib) {
+    ib.hidden = typeof openInstall !== "function" || STANDALONE();
+    ib.textContent = T("📲 Play as an app", "📲 Speel als app");
+    ib.onclick = () => openInstall("title");
+  }
 }
 
 function toTitle() {
@@ -592,8 +596,8 @@ addEventListener("touchstart", () => { lastDevice = "touch"; }, { passive: true,
 $("fps").hidden = !showFps;
 resize();
 bindTouch();
+requestAnimationFrame(frame); // the loop first, so the game never stays black if setting up the title fails
 toTitle();
-requestAnimationFrame(frame);
 
 // for tests and debugging
 window.__game = { get G() { return G; }, get R() { return R; }, get P() { return P; }, get mode() { return mode; }, startLevel: play, held, edges };
