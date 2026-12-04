@@ -1,5 +1,5 @@
 {
-  "name": "timmy",
+  "name": "timmy-game",
   "productName": "Timmy",
   "version": "1.0.0",
   "private": true,
@@ -14,7 +14,7 @@
     "type": "git",
     "url": "https://github.com/w3nl/timmy.git"
   },
-  "desktopName": "timmy.desktop",
+  "desktopName": "timmy-game.desktop",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -39,7 +39,7 @@
         "snap"
       ],
       "category": "Game",
-      "executableName": "timmy",
+      "executableName": "timmy-game",
       "icon": "game/icons/icon-512.png",
       "synopsis": "Find coloured keys, open matching locks and explore Timmy's world",
       "desktop": {

@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: [], movers: []
+    dark: !!def.dark, power: !!def.power, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
   // below a lift (under its left end). They move along the track, wait a moment at each end, and carry you.
@@ -116,6 +116,10 @@ function buildRoom(id, def) {
       room.updrafts.push({ x, y, top });
     }
     else if (c === "?" || c === "_" || c === "Z" || c === ":") keep = true;
+    else if (c === "{" || c === "}") { // a conveyor belt: one per run of the same direction in a row (for drawing)
+      keep = true;
+      if (row[x - 1] !== c) { let x1 = x; while (row[x1 + 1] === c) x1++; room.belts.push({ x0: x, x1, y, dir: c === "}" ? 1 : -1 }); }
+    }
     else if (c === ">" || c === "," || c === ";") {} // rafts and lifts (above): not in the grid
     else if (c === "-") { // a puffy cloud: one per run of - in a row
       keep = true;
@@ -178,7 +182,7 @@ function cell(x, y) {
   if (y >= R.h) return " ";
   return R.grid[y][x];
 }
-const isSolid = (c) => c === "#" || c === "T" || c === "~" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
+const isSolid = (c) => c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || c === "R" || c === "G" || c === "B" || c === "Y" || c === "*" || c === "Z";
 
 // ---------- friends: cute, harmless, and some of them bouncy ----------
 // *  a spring mushroom: land on it and you bounce up high (higher still if you hold jump)
@@ -399,6 +403,10 @@ function step() {
   if (P.inv > 0) P.inv--;
   if (P.drop > 0) P.drop--;
   stepMovers();
+  const belt = beltUnder();
+  // a conveyor belt carries him along (a wall still stops him), also while a missed rope or a caught creature flies back;
+  // a bump from the belt keeps his own speed, so he can still walk away from the wall it pushed him against
+  if (belt && (!P.hook || P.hook.phase === "miss" || P.hook.phase === "catch")) { const vx = P.vx; moveX(belt * BELT.speed); P.vx = vx; }
   const ax = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   // tap a direction twice and hold it to run (works on every device, also without a run button)
   if (ax !== P.lastAx) {
@@ -491,6 +499,16 @@ function onIce() {
   if (!P.onGround) return false;
   const row = feetRow() + 1, l = Math.floor((P.x + 1) / TS), r = Math.floor((P.x + P.w - 1) / TS);
   return cell(l, row) === "~" || cell(r, row) === "~";
+}
+
+// Conveyor belts ({ to the left, } to the right): solid blocks whose top runs. Standing on one carries Timmy along at
+// BELT.speed, also while he walks (with it he goes faster, against it slower). In the air nothing pushes him.
+const BELT = { speed: 1.3 };
+function beltUnder() {
+  if (!P.onGround || P.climb) return 0;
+  const row = feetRow() + 1, c = cell(centreCol(), row);
+  const under = c === "{" || c === "}" ? c : [cell(Math.floor((P.x + 1) / TS), row), cell(Math.floor((P.x + P.w - 1) / TS), row)].find((k) => k === "{" || k === "}");
+  return under === "}" ? 1 : under === "{" ? -1 : 0;
 }
 
 function updraftAtPlayer() {

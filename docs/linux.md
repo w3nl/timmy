@@ -5,7 +5,7 @@ Timmy for Linux is a **snap**: the package format of the Snap Store, where Ubunt
 - `linux/main.js` opens one window with the game, on Electron (Chromium), so the keyboard, controllers and sound work as in Chrome.
 - The game is served from `app://timmy/`, so saved progress has its own fixed place, separate from the website.
 - Links that open a new window (*Source code*, *Licence*) open in your normal browser. The **Timmy** menu has **Full screen** (**F11**) and **Quit** (**Ctrl+Q**), in English or Dutch after the system language.
-- `linux/package.json` holds the snap settings for electron-builder: the name `timmy`, the summary, the category *Game* and the permissions (the default set plus *joystick* for controllers).
+- `linux/package.json` holds the snap settings for electron-builder: the name `timmy-game` (the snap is named after `executableName`; the name `timmy` was already taken in the Snap Store), the summary, the category *Game* and the permissions (the default set plus *joystick* for controllers).
 
 ## Building
 
@@ -56,19 +56,21 @@ sudo snap install --dangerous ./timmy.snap
    snapcraft login
    ```
    ```bash
-   snapcraft register timmy
+   snapcraft register timmy-game
    ```
-   Snap names are shared by everyone. If `timmy` is taken, register another name (for example `timmy-game`) and use it in `linux/package.json` (`name`, `executableName`, `desktopName`), `linux/timmy.desktop`, `snapcraft.yaml` and `.github/workflows/linux.yml`.
+   Snap names are shared by everyone; `timmy` was taken, so Timmy's snap is `timmy-game`. To use another name, change it in `linux/package.json` (`name`, `executableName`, `desktopName`), `linux/timmy-game.desktop` (and its file name), `snapcraft.yaml`, `tools/snap-credentials.js` and this page.
 3. **A login for GitHub Actions** that may only upload this snap:
    ```bash
-   snapcraft export-login --snaps=timmy --channels=edge,stable - | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy
+   snapcraft export-login --snaps=timmy-game --channels=edge,stable timmy-login.txt && gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy < timmy-login.txt
+   rm timmy-login.txt
    ```
-   Save the output as it is; do not base64-encode it yourself. Snapcraft 7 and newer already print it base64-encoded, the way Snapcraft wants it in `SNAPCRAFT_STORE_CREDENTIALS`, and the workflow passes it on unchanged. Only a raw login (JSON, or an old `[login.ubuntu.com]` file, which is never valid base64) is encoded by the workflow. Encoding it twice makes Snapcraft fail with “Credentials could not be parsed”.
+   Do not pipe `export-login` straight into `gh secret set`: when the export fails, the pipe still runs and saves an empty secret. “Store operation failed: invalid-data” means the store refused the limits you asked for; usually the snap name in `--snaps` is not registered to your account (check with `snapcraft names`, register it with `snapcraft register timmy-game`).
+   Save the output as it is. Snapcraft wants base64 of the Ubuntu One JSON (`{"t": "u1-macaroon", "v": {"r": …, "d": …}}`); `tools/snap-credentials.js` makes exactly that in the workflow from every way a login gets saved: the output of `export-login`, the same encoded once more, the decoded JSON, or an old `[login.ubuntu.com]` file (raw or in base64). The log of *Upload to the Snap Store* says which form it found, never the login itself. If it says the login is of another type (from `--experimental-login`) or not a login at all, export it again with the command above. If Snapcraft then still refuses it, the login itself has expired or was revoked: export a new one.
 4. **The first upload:** run the workflow *Build the Linux app* on `main` (Actions → Run workflow), then test it:
    ```bash
-   sudo snap install timmy --edge
+   sudo snap install timmy-game --edge
    ```
-5. **The store page** (snapcraft.io → *My snaps* → timmy → *Listing*): use the ready-to-copy description and fields in [`store-listings.md`](store-listings.md). Upload `icons/icon-512.png`, `docs/store-assets/snap/featured-banner.png` (720×240) and gameplay screenshots from `docs/screenshots/` (1280×720). Set category *Games*, source code `https://github.com/w3nl/timmy` and licence GPL-3.0.
+5. **The store page** (snapcraft.io → *My snaps* → timmy-game → *Listing*): use the ready-to-copy description and fields in [`store-listings.md`](store-listings.md). Upload `icons/icon-512.png`, `docs/store-assets/snap/featured-banner.png` (720×240) and gameplay screenshots from `docs/screenshots/` (1280×720). Set category *Games*, source code `https://github.com/w3nl/timmy` and licence GPL-3.0.
 6. **Release:** when the edge version works, promote it from *edge* to *stable* in *Releases*. Then it is in the App Center for everyone.
 
 Good to know: the snap is about 100 MB, because Electron brings its own browser, and it is only for amd64 (normal laptops and PCs).

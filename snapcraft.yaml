@@ -1,6 +1,6 @@
 # For Snapcraft and the Snap Store's own Builds service (build from this repository). GitHub Actions builds the snap
 # with electron-builder instead (.github/workflows/linux.yml). See docs/linux.md.
-name: timmy
+name: timmy-game
 base: core22
 adopt-info: timmy
 summary: Find coloured keys, open matching locks and explore Timmy's world
@@ -25,10 +25,10 @@ architectures:
     build-for: amd64
 
 apps:
-  timmy:
-    command: timmy/timmy --no-sandbox
+  timmy-game:
+    command: timmy/timmy-game --no-sandbox
     extensions: [gnome]
-    desktop: meta/gui/timmy.desktop
+    desktop: meta/gui/timmy-game.desktop
     plugs: [browser-support, network, audio-playback, joystick]
 
 parts:
@@ -55,5 +55,5 @@ parts:
       npx electron-builder --linux dir --x64 --publish never
       mkdir -p "$CRAFT_PART_INSTALL/timmy"
       cp -a dist/linux-unpacked/. "$CRAFT_PART_INSTALL/timmy/"
-      install -Dm644 timmy.desktop "$CRAFT_PART_INSTALL/meta/gui/timmy.desktop"
-      install -Dm644 game/icons/icon-512.png "$CRAFT_PART_INSTALL/meta/gui/timmy.png"
+      install -Dm644 timmy-game.desktop "$CRAFT_PART_INSTALL/meta/gui/timmy-game.desktop"
+      install -Dm644 game/icons/icon-512.png "$CRAFT_PART_INSTALL/meta/gui/timmy-game.png"

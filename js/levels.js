@@ -25,6 +25,7 @@
 //   :  deep water: fall in and you go back to the last door (a heart less, like a pit)
 //   >  a raft or a lift (a run of > is one): stand on it and it carries you; it waits a moment at each end of its track
 //   ,  the track of a raft (left and right of it, in the same row)   ;  the track of a lift (above or below its left end)
+//   {  a conveyor belt running left   }  a conveyor belt running right (solid; standing on it carries you along)
 // Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light)
 //
 // Themes: forest, castle, snow, sky, beach (outdoors); wood, cave, tower, dungeon, hall, ice, mill, hull (indoors, with a back wall).
@@ -1086,6 +1087,128 @@ const LEVELS = [
         ]
       }
     }
+  },
+  {
+    name: T("The Toy Factory", "De speelgoedfabriek"),
+    start: "erf",
+    rooms: {
+      erf: {
+        name: T("The Factory Yard", "Het fabrieksterrein"),
+        theme: "forest",
+        talk: [T("Welcome to the toy factory! The door here goes into the assembly hall. The tunnel to the warehouse has a yellow lock.", "Welkom bij de speelgoedfabriek! Deze deur gaat naar de montagehal. De tunnel naar het magazijn zit op een geel slot.")],
+        map: [
+        "##########################################################################",
+        "#                                                                        #",
+        "#                                                                        #",
+        "#                                                   o o o o o            #",
+        "#                             oo              o     #########            #",
+        "#                             ====           ====   ######### ==         #",
+        "#                       o o                         #########            #",
+        "#                      =====                        #########   oo       #",
+        "#                 oo                    o o*        #########  ====      #",
+        "#                ====                  #####        #########            #",
+        "#                                      #####        YY      #            #",
+        "#  @   no o    1           c  o o o    #####        YY     2#     o oc   #",
+        "##########################################################################",
+        "##########################################################################"
+        ]
+      },
+      hal: {
+        name: T("The Assembly Hall", "De montagehal"),
+        theme: "factory",
+        talk: [T("Conveyor belts carry you along! Walk against one and you go slower. Land on a jack-in-the-box and it throws you up high.", "Lopende banden nemen je mee! Loop je ertegenin, dan ga je langzamer. Land op een duveltje-uit-een-doosje en hij gooit je hoog op.")],
+        map: [
+        "##################################################",
+        "#                                                #",
+        "#                                                #",
+        "#                                                #",
+        "#    y   o              o     o            o o o #",
+        "#  ##########{{{{{{{{{{{{{{{{{{{{{{{{{{   =======#",
+        "#                                                #",
+        "#########                                        #",
+        "#      RR                                        #",
+        "#      RR                                        #",
+        "#o 3o oRR           o  o  o         w   *        #",
+        "############### ; }}}}}}}}}}}}}^^^########       #",
+        "#               ;              ###               #",
+        "#               ;                                #",
+        "#               ;                                #",
+        "#               ;                                #",
+        "#               ;                                #",
+        "#               ;  o o          o o o o          #",
+        "#               >>#########   {{{{{{{{{{{{{      #",
+        "#                                                #",
+        "#                                                #",
+        "#                                            #####",
+        "#              o o o                         ?___#",
+        "#  1  n                     c  o o o o     * ?ooH#",
+        "##########}}}}}}}}}}}}}}}^^^######################",
+        "##################################################"
+        ]
+      },
+      magazijn: {
+        name: T("The Toy Warehouse", "Het speelgoedmagazijn"),
+        theme: "factory",
+        talk: [T("Up the shelves to the top! Watch out for the bats.", "Klim langs de schappen naar boven! Pas op voor de vleermuizen.")],
+        map: [
+        "####################################",
+        "#                                  #",
+        "#   r o o                          #",
+        "#  ===========                     #",
+        "#                     v      o o   #",
+        "#                           =====  #",
+        "#                                  #",
+        "#              *         o o o     #",
+        "#              ===|=============== #",
+        "#                 |                #",
+        "#         v       |                #",
+        "#                 |                #",
+        "#    o o          |                #",
+        "#  =============|======            #",
+        "#               |                  #",
+        "#               |                  #",
+        "#               |                  #",
+        "#               |         o w o o  #",
+        "#             ========|==========  #",
+        "#                     |            #",
+        "#                     |            #",
+        "#                     |            #",
+        "#           o o o     |            #",
+        "#       |============              #",
+        "#       |                          #",
+        "#       |                     ######",
+        "#       |                     ?___##",
+        "#  2   n|     c               ?ooH##",
+        "####################################",
+        "####################################"
+        ]
+      },
+      band: {
+        name: T("The Long Belt Line", "De lange lopende band"),
+        theme: "factory",
+        talk: [T("The last belt line! Let the belts carry you over the spikes, and jump at the end.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind.")],
+        map: [
+        "################################################################################################################",
+        "#                                                                                                              #",
+        "#                                                                                                              #",
+        "#                                                                                                              #",
+        "#                                                                                                              #",
+        "#                                                                                                              #",
+        "#                                                                                                              #",
+        "#                                                                                         o                    #",
+        "#                                                                                       =====                  #",
+        "#                                                          o o o o o     o o                       o o o       #",
+        "#                                                        }}}}}}}}}}}}   #####>>          o o     ===           #",
+        "#                                                                            ;          {{{{{                  #",
+        "#                o o                                                         ;    o o            o o           #",
+        "#               ====              o o o o                                    ;   }}}}}          }}}}}          #",
+        "#           o o o                                                            ;                                 #",
+        "#  3  n                   o o o     w             o o o*                     o                          c X    #",
+        "#########}}}}}}}}}}}}}}^^^#####{{{{{{{{{{{{{{{{^^^######^^^^^^^^^^^^^^^^^^^^####^^^^^^^^^^^^^^^^^^^^^^##########",
+        "################################################################################################################"
+        ]
+      }
+    }
   }
 ];
 
@@ -1094,7 +1217,7 @@ const LEVELS = [
 // (buildRoom() puts them in R.rings) and the level check.
 function plankAnchors(map) {
   const out = [], at = (x, y) => (map[y] || "")[x] || " ";
-  const solidCell = (c) => "#T~RGBYZ*?_".includes(c);
+  const solidCell = (c) => "#T~RGBYZ*?_{}".includes(c);
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       if (row[x] !== "=" || row[x - 1] === "=") continue;
@@ -1113,10 +1236,10 @@ function plankAnchors(map) {
 // one per 6 tiles, only in a tall space, with ground or a plank to hook from 5 to 8 rows further down, and not within 3
 // tiles of another ring or eye. The room's top row counts only indoors (outdoors it is sky). Each is a ring cell
 // (x, y): the cell just under the ceiling. Shared by the game (buildRoom()) and the level check.
-const INDOOR_THEMES = ["wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "hull"];
+const INDOOR_THEMES = ["wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "hull", "factory"];
 function ceilingAnchors(map, theme) {
   const out = [], at = (x, y) => (map[y] || "")[x] || " ";
-  const air = (c) => " o%".includes(c), floorC = (c) => "#~=T|".includes(c);
+  const air = (c) => " o%".includes(c), floorC = (c) => "#~=T|{}".includes(c);
   const taken = plankAnchors(map).concat([]);
   map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "+") taken.push([x, y]); }));
   const near = (x, y) => taken.some(([a, b]) => Math.abs(a - x) <= 3 && Math.abs(b - y) <= 3);

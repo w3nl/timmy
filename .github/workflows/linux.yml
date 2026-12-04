@@ -7,9 +7,9 @@ name: Build the Linux app
 on:
   push:
     branches: [main]
-    paths: ["linux/**", "snapcraft.yaml", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/linux.yml"]
+    paths: ["linux/**", "snapcraft.yaml", "tools/snap-credentials.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/linux.yml"]
   pull_request:
-    paths: ["linux/**", "snapcraft.yaml", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/linux.yml"]
+    paths: ["linux/**", "snapcraft.yaml", "tools/snap-credentials.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/linux.yml"]
   workflow_dispatch:
 
 permissions:
@@ -93,13 +93,10 @@ jobs:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
           sudo snap install snapcraft --classic
-          # Snapcraft wants the credentials base64-encoded. "snapcraft export-login" (Snapcraft 7 and newer) already
-          # prints them that way, so use them as they are; only a raw login (JSON or an old [login.ubuntu.com] file,
-          # which is never valid base64) is encoded here. Encoding them twice gives "Credentials could not be parsed".
-          creds="$(printf '%s' "$SNAPCRAFT_STORE_CREDENTIALS" | tr -d ' \r\n')"
-          if ! printf '%s' "$creds" | base64 --decode >/dev/null 2>&1; then
-            creds="$(printf '%s' "$SNAPCRAFT_STORE_CREDENTIALS" | base64 --wrap=0)"
-          fi
+          # Snapcraft wants base64 of Ubuntu One JSON; tools/snap-credentials.js makes exactly that from every way a login
+          # gets saved (export-login output, encoded twice, raw JSON, an old [login.ubuntu.com] file) and says which it found.
+          creds="$(node tools/snap-credentials.js)"
+          echo "::add-mask::$creds"
           SNAPCRAFT_STORE_CREDENTIALS="$creds" snapcraft upload --release="${{ vars.SNAP_CHANNEL || 'edge' }}" timmy.snap
 
       - name: Notice when there is no Snap Store login

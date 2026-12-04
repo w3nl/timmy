@@ -55,6 +55,7 @@ const THEMES = {
   mill:    { kind: "plank", base: "#a8784a", dark: "#7a522e", light: "#d4a46c", cap: "wood", capC: ["#6a4220", "#b88450", "#ecc890"], plank: ["#5a3418", "#b07a40", "#e4b474"], spike: "thorn", back: "boards", deco: "mill" },
   beach:   { kind: "earth", base: "#c8925e", dark: "#9a6a40", light: "#e8bc86", cap: "sand", capC: ["#c8a464", "#f2da9e", "#fff4d0"], plank: ["#6e5038", "#ac8a64", "#d8be96"], spike: "urchin", sky: "sea", deco: "beach" },
   hull:    { kind: "plank", base: "#7a5636", dark: "#523620", light: "#a47a50", cap: "wood", capC: ["#4a2e18", "#946640", "#c8986a"], plank: ["#4a2e18", "#946640", "#c8986a"], spike: "urchin", back: "hull", deco: "hull" },
+  factory: { kind: "metal", base: "#5f86a6", dark: "#3e5c78", light: "#8fb4d2", cap: "metal", capC: ["#4a5a6a", "#9aa8b8", "#d4dce6"], plank: ["#7a2e22", "#d8603a", "#f8a070"], spike: "iron", back: "factory", deco: "factory" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -91,7 +92,7 @@ function roomCache(room) {
   // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
   // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
   const lock = (c) => "RGBY".includes(c) && c !== " ";
-  const blocky = (c, cx, cy) => c === "#" || c === "T" || c === "~" || lock(c) || fake(cx, cy);
+  const blocky = (c, cx, cy) => c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || lock(c) || fake(cx, cy);
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
@@ -120,6 +121,7 @@ function roomCache(room) {
         x.strokeStyle = "rgba(255,224,138,.5)"; x.setLineDash([3, 3]); x.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); x.setLineDash([]);
       }
     }
+    else if (t === "{" || t === "}") beltTile(x, px, py, cx, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t, t === "}" ? 1 : -1);
     else if (t === "~") iceTile(x, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
     else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
@@ -254,6 +256,13 @@ function solidTile(x, th, px, py, cx, cy, top, left, right, bottom) {
     x.fillRect(px + 4 + Math.floor(hash(cx, cy, 5) * 10), py + 4 + Math.floor(hash(cx, cy, 6) * 10), 6, 2);
     x.fillRect(px + 16 + Math.floor(hash(cx, cy, 7) * 8), py + 22, 4, 2);
     if (hash(cx, cy, 8) < 0.15) { x.fillStyle = "#9ff3ff"; x.fillRect(px + 12, py + 14, 2, 2); x.fillRect(px + 14, py + 12, 1, 1); }
+  } else if (th.kind === "metal") { // riveted steel plates, painted, with a bevel and now and then a tread pattern
+    x.fillStyle = th.light; x.fillRect(px, py, TS, 2); x.fillRect(px, py, 2, TS);
+    x.fillStyle = th.dark; x.fillRect(px, py + TS - 2, TS, 2); x.fillRect(px + TS - 2, py, 2, TS);
+    x.fillStyle = th.dark; for (const [rx, ry] of [[5, 5], [TS - 7, 5], [5, TS - 7], [TS - 7, TS - 7]]) x.fillRect(px + rx, py + ry, 2, 2);
+    x.fillStyle = th.light; for (const [rx, ry] of [[5, 5], [TS - 7, 5], [5, TS - 7], [TS - 7, TS - 7]]) x.fillRect(px + rx, py + ry, 1, 1);
+    if (hash(cx, cy, 11) < 0.3) { x.fillStyle = "rgba(0,0,0,.12)"; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) x.fillRect(px + 9 + i * 6 + (j % 2) * 3, py + 10 + j * 5, 3, 1); }
+    if (hash(cx, cy, 12) < 0.08) { x.fillStyle = "rgba(120,70,40,.35)"; x.fillRect(px + 20, py + 12, 2, 10); } // a little rust streak
   } else if (th.kind === "plank") {
     for (let i = 0; i < 4; i++) {
       const ly = py + i * 8, off = Math.floor(hash(cx, cy + i) * 24);
@@ -409,6 +418,13 @@ function quad(x, x1, y1, x2, y2, x3, y3, x4, y4) { x.beginPath(); x.moveTo(x1, y
 
 function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
   const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
+  if (t === "{" || t === "}") { // the top of a conveyor belt: dark rubber (its ribs run past every frame, drawBelt())
+    quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY); x.fillStyle = "#34353f"; x.fill();
+    x.fillStyle = "#4a4c58"; x.fillRect(px + DX, py - DY, TS, 2);
+    x.fillStyle = OL; x.fillRect(px + DX, py - DY - 1, TS, 1);
+    if (leftEnd) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + DX, py - DY); x.stroke(); }
+    return;
+  }
   if (t === "~") { // the top of an ice block: shiny, with a glint
     quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY); x.fillStyle = "#c8ecff"; x.fill();
     x.fillStyle = "#ffffff"; x.fillRect(px + 6 + Math.floor(hash(cx, cy, 61) * 14), py - 8, 6, 1); x.fillRect(px + 12 + Math.floor(hash(cx, cy, 62) * 10), py - 4, 3, 1);
@@ -435,6 +451,10 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
     x.fillStyle = d; x.globalAlpha = 0.5;
     for (const j of [0, 16]) { x.beginPath(); x.moveTo(px + j, py); x.lineTo(px + j + DX, py - DY); x.lineWidth = 1; x.strokeStyle = d; x.stroke(); }
     x.globalAlpha = 1;
+  } else if (th.cap === "metal") { // a steel floor plate with a diamond tread
+    x.fillStyle = d; x.globalAlpha = 0.45;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const u = 4 + i * 8 + j * 4, v = 4 + j * 5; x.fillRect(px + u + DX * v / DY, py - v, 3, 1); }
+    x.globalAlpha = 1;
   } else if (th.cap === "snow") { // fresh snow: white, with a few blue sparkles
     x.fillStyle = l; x.fill();
     x.fillStyle = "#b8d0ec"; for (let i = 0; i < 3; i++) x.fillRect(px + 4 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 3 - Math.floor(hash(cx, cy, 50 + i) * 8), 1, 1);
@@ -456,14 +476,14 @@ function sideFace(x, th, t, px, py, top, bottom) {
   const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
   const rx = px + TS;
   quad(x, rx, py, rx + DX, py - DY, rx + DX, py + TS - DY, rx, py + TS);
-  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : t === "~" ? "#5a9ad0" : th.dark); x.fill();
+  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : t === "~" ? "#5a9ad0" : t === "{" || t === "}" ? "#4a4f5e" : th.dark); x.fill();
   x.fillStyle = "rgba(0,0,0,.28)"; x.fill();
   if (!lockCol && t !== "T" && t !== "~") { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(rx + 1, py + 6, 2, 3); x.fillRect(rx + 3, py + 18, 2, 4); }
   x.fillStyle = OL; x.fillRect(rx + DX, py - DY, 1, TS);
   if (bottom) { x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(rx, py + TS); x.lineTo(rx + DX, py + TS - DY); x.stroke(); }
   if (top) { // the top corner, in the colour of the top face
     const [, m] = t === "T" ? THEMES.forest.capC : th.capC;
-    quad(x, rx, py, rx + DX, py - DY, rx + DX, py - DY + 3, rx, py + 3); x.fillStyle = lockCol || (t === "~" ? "#c8ecff" : m); x.fill();
+    quad(x, rx, py, rx + DX, py - DY, rx + DX, py - DY + 3, rx, py + 3); x.fillStyle = lockCol || (t === "~" ? "#c8ecff" : t === "{" || t === "}" ? "#34353f" : m); x.fill();
   }
 }
 
@@ -512,6 +532,44 @@ function plank(x, th, px, py, left, right, pile = 0) {
 }
 
 // a block of slippery blue ice (~): see-through blue, with white streaks and a shiny top edge
+// A conveyor belt ({ left, } right): a steel housing with the rubber band running over it, a roller at each end,
+// yellow arrows painted on the front to show which way it runs, and a hazard stripe along the bottom.
+// The moving parts (the ribs on the band and the turning rollers) are drawn every frame by drawBelt().
+function beltTile(x, px, py, cx, leftEnd, rightEnd, dir) {
+  x.fillStyle = OL; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#6a7184"; x.fillRect(px + (leftEnd ? 1 : 0), py + 1, TS - (leftEnd ? 1 : 0) - (rightEnd ? 1 : 0), TS - 2);
+  x.fillStyle = "#8a92a8"; x.fillRect(px + (leftEnd ? 1 : 0), py + 8, TS - (leftEnd ? 1 : 0) - (rightEnd ? 1 : 0), 2);
+  x.fillStyle = "#2e2f38"; x.fillRect(px, py, TS, 7); // the band's front edge
+  x.fillStyle = OL; x.fillRect(px, py + 7, TS, 1);
+  // a yellow arrow, every tile, pointing the way it runs
+  const ax = px + 16, ay = py + 17;
+  x.fillStyle = OL; x.beginPath(); x.moveTo(ax - 7 * dir, ay - 6); x.lineTo(ax + 6 * dir, ay); x.lineTo(ax - 7 * dir, ay + 6); x.lineTo(ax - 3 * dir, ay); x.closePath(); x.fill();
+  x.fillStyle = "#ffd23a"; x.beginPath(); x.moveTo(ax - 5 * dir, ay - 4); x.lineTo(ax + 4 * dir, ay); x.lineTo(ax - 5 * dir, ay + 4); x.lineTo(ax - 2 * dir, ay); x.closePath(); x.fill();
+  // the hazard stripe
+  for (let i = 0; i < TS; i += 8) { x.fillStyle = (Math.floor((px + i) / 8) % 2) ? "#ffd23a" : "#2e2f38"; x.fillRect(px + i, py + TS - 6, 8, 5); }
+  x.fillStyle = OL; x.fillRect(px, py + TS - 7, TS, 1);
+  x.fillStyle = "#b8c0d4"; x.fillRect(px + 3, py + 11, 2, 2); x.fillRect(px + TS - 5, py + 11, 2, 2); // bolts
+  if (leftEnd) { x.fillStyle = OL; x.fillRect(px, py, 1, TS); }
+  if (rightEnd) { x.fillStyle = OL; x.fillRect(px + TS - 1, py, 1, TS); }
+}
+// the moving parts of a run of conveyor belt: ribs running over the top and along the front, rollers turning at the ends
+function drawBelt(b, t) {
+  const off = ((t * BELT.speed * b.dir) % 8 + 8) % 8, py = b.y * TS, x0 = b.x0 * TS, x1 = (b.x1 + 1) * TS;
+  g.save(); g.beginPath(); g.rect(x0, py - DY - 1, x1 - x0 + DX + 1, DY + 8); g.clip();
+  for (let u = x0 - 8 + off; u < x1; u += 8) {
+    if (u < x0 - 1) continue;
+    g.fillStyle = "#565866"; g.beginPath(); g.moveTo(u, py); g.lineTo(u + DX, py - DY); g.lineTo(u + DX + 2, py - DY); g.lineTo(u + 2, py); g.closePath(); g.fill();
+    g.fillStyle = "#4a4c58"; g.fillRect(u, py + 1, 2, 5);
+  }
+  g.restore();
+  for (const ex of [x0 + 6, x1 - 6]) { // the rollers, turning with the band
+    const a = t * BELT.speed * b.dir / 6;
+    g.fillStyle = OL; g.beginPath(); g.arc(ex, py + 4, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#a8b0c4"; g.beginPath(); g.arc(ex, py + 4, 4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#4a4f5e"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ex - Math.cos(a) * 3.5, py + 4 - Math.sin(a) * 3.5); g.lineTo(ex + Math.cos(a) * 3.5, py + 4 + Math.sin(a) * 3.5); g.stroke();
+  }
+}
+
 function iceTile(x, px, py, cx, cy, top, left, right, bottom) {
   x.fillStyle = "#8ccff2"; x.fillRect(px, py, TS, TS);
   x.fillStyle = "#6cb4e4"; x.fillRect(px, py + TS - 10, TS, 10);
@@ -673,6 +731,12 @@ function backWall(x, kind, px, py, cx, cy) {
     x.beginPath(); x.moveTo(px + hash(cx, cy, 1) * 16, py); x.lineTo(px + TS, py + hash(cx, cy, 2) * 20); x.lineTo(px + 10 + hash(cx, cy, 3) * 16, py + TS); x.lineTo(px, py + 12 + hash(cx, cy, 4) * 16); x.closePath(); x.fill();
     x.fillStyle = "#30487a"; x.fillRect(px + Math.floor(hash(cx, cy, 5) * 26), py + Math.floor(hash(cx, cy, 6) * 26), 4, 1);
     if (hash(cx, cy, 7) < 0.12) { x.fillStyle = "#9fd8ff"; x.fillRect(px + 14, py + 10, 1, 1); }
+  } else if (kind === "factory") { // the factory wall: big pale painted panels with seams and rivets, a coloured band low down
+    x.fillStyle = "#c8d0da"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#b4bec8"; if (cx % 3 === 0) x.fillRect(px, py, 1, TS); if (cy % 3 === 0) x.fillRect(px, py, TS, 1);
+    x.fillStyle = "#d8e0e8"; if (cx % 3 === 0) x.fillRect(px + 1, py, 1, TS);
+    if (cx % 3 === 0 && cy % 3 === 0) { x.fillStyle = "#9aa6b4"; x.fillRect(px + 3, py + 3, 2, 2); }
+    if (hash(cx, cy, 4) < 0.06) { x.fillStyle = "#bcc6d0"; x.fillRect(px + 8, py + 6 + Math.floor(hash(cx, cy, 5) * 18), 10, 1); }
   } else if (kind === "boards") { // the whitewashed planks inside a windmill, with a beam now and then
     x.fillStyle = "#d8c4a0"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#c4ae88"; for (let i = 0; i < 4; i++) x.fillRect(px + i * 8 + 7, py, 1, TS);
@@ -714,6 +778,15 @@ function wallDecor(x, room, th, at, hard, busy) {
       if (h > 0.988 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", x: cx * TS + 16, y: cy * TS + 16, r: 26 + Math.floor(hash(cx, cy, 5) * 3) * 6, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
       if (h > 0.86 && h < 0.92 && free(cx, cy, 1, 1) && hard(cx, cy + 1)) { sack(x, cx * TS + 16, (cy + 1) * TS - 7); take(cx, cy, 1, 1); continue; }
     }
+    // inside the toy factory: big windows with the sky, steel cogs turning, pipes, lamps and shelves full of toys
+    if (th.back === "factory") {
+      if (h < 0.03 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
+      if (h > 0.985 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", metal: true, x: cx * TS + 16, y: cy * TS + 16, r: 20 + Math.floor(hash(cx, cy, 5) * 3) * 4, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
+      if (h > 0.9 && h < 0.93 && free(cx, cy, 4, 1) && !used.has(`${cx - 1},${cy}`)) { pipe(x, cx * TS, cy * TS + 12, 4 * TS, hash(cx, cy, 8) < 0.5); take(cx, cy, 4, 1); continue; }
+      if (h > 0.6 && h < 0.625 && free(cx, cy, 2, 2) && !used.has(`${cx - 2},${cy}`)) { toyShelf(x, cx * TS, cy * TS + 20, cx, cy); take(cx, cy, 2, 2); continue; }
+      if (h > 0.4 && h < 0.48 && hard(cx, cy - 1) && free(cx, cy, 1, 3) && !used.has(`${cx - 2},${cy}`)) { factoryLamp(x, cx * TS + 16, cy * TS); room.anim.push({ k: "glow", x: cx * TS + 16, y: cy * TS + 20, warm: true }); take(cx - 1, cy, 3, 2); }
+      continue;
+    }
     // inside the shipwreck: round portholes with the sea outside, and lanterns hanging from the beams
     if (th.back === "hull") {
       if (h < 0.04 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
@@ -721,7 +794,7 @@ function wallDecor(x, room, th, at, hard, busy) {
       continue;
     }
     // torches above the floor
-    if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
+    if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && th.back !== "factory" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
       torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3); continue;
     }
     // lanterns inside the tree
@@ -740,8 +813,81 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the waterline outside a ship: a few rows above its first row of deep water, or well below the room
   let wl = room.h + 6;
   for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
-  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
+  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : th.back === "factory" ? factoryWindow : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
   room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
+}
+
+// a big window in the toy factory: a steel frame with little panes, a blue day sky with a cloud, the sun in only one
+function factoryWindow(x, px, py, sun) {
+  const w = 2 * TS - 8, h = 2 * TS - 10, wx = px + 4, wy = py + 4;
+  x.fillStyle = OL; x.fillRect(wx - 3, wy - 3, w + 6, h + 6);
+  x.fillStyle = "#6a7184"; x.fillRect(wx - 2, wy - 2, w + 4, h + 4);
+  const gr = x.createLinearGradient(0, wy, 0, wy + h); gr.addColorStop(0, "#5aa8e8"); gr.addColorStop(1, "#bfe4fa");
+  x.fillStyle = gr; x.fillRect(wx, wy, w, h);
+  if (sun) { x.fillStyle = "rgba(255,244,190,.55)"; x.beginPath(); x.arc(wx + w - 14, wy + 14, 10, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff4c0"; x.beginPath(); x.arc(wx + w - 14, wy + 14, 6, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#ffffff"; const o = Math.floor(hash(px, py) * 20);
+  for (const [dx, dy, r] of [[8, 34, 6], [15, 31, 7], [22, 35, 5]]) { x.beginPath(); x.arc(wx + dx + o, wy + dy, r, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#6a7184"; for (let i = 1; i < 3; i++) x.fillRect(wx + Math.round(i * w / 3) - 1, wy, 2, h); x.fillRect(wx, wy + Math.round(h / 2) - 1, w, 2);
+  x.fillStyle = "rgba(255,255,255,.5)"; x.fillRect(wx + 3, wy + 3, 5, 1); x.fillRect(wx + 3, wy + 3, 1, 5);
+  x.fillStyle = "#8a92a8"; x.fillRect(wx - 3, wy + h + 3, w + 6, 3); // the sill
+}
+// a pipe along the factory wall, with flanges and now and then a red valve wheel
+function pipe(x, px, py, len, valve) {
+  x.fillStyle = OL; x.fillRect(px, py - 1, len, 10);
+  x.fillStyle = "#8a9cb0"; x.fillRect(px, py, len, 8);
+  x.fillStyle = "#b8c8d8"; x.fillRect(px, py + 1, len, 2);
+  x.fillStyle = "#5c6c80"; x.fillRect(px, py + 6, len, 2);
+  for (let i = 8; i < len; i += 40) { x.fillStyle = OL; x.fillRect(px + i - 1, py - 3, 6, 14); x.fillStyle = "#9aaabd"; x.fillRect(px + i, py - 2, 4, 12); }
+  if (valve) {
+    const vx = px + Math.floor(len / 2), vy = py - 6;
+    x.fillStyle = OL; x.fillRect(vx - 1, vy, 3, 6);
+    x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.arc(vx, vy, 6, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = "#e0463c"; x.lineWidth = 2; x.beginPath(); x.arc(vx, vy, 6, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = "#e0463c"; x.fillRect(vx - 6, vy - 1, 12, 2); x.fillRect(vx - 1, vy - 6, 2, 12);
+  }
+}
+// a shelf on the factory wall with finished toys on it: a teddy bear, building blocks, a ball, a little toy car
+function toyShelf(x, px, gy, cx, cy) {
+  x.fillStyle = OL; x.fillRect(px + 2, gy, 2 * TS - 4, 5); x.fillRect(px + 8, gy + 4, 3, 7); x.fillRect(px + 2 * TS - 11, gy + 4, 3, 7);
+  x.fillStyle = "#b07a40"; x.fillRect(px + 3, gy + 1, 2 * TS - 6, 3);
+  x.fillStyle = "#e4b474"; x.fillRect(px + 3, gy + 1, 2 * TS - 6, 1);
+  const pick = Math.floor(hash(cx, cy, 21) * 4);
+  const toys = [[teddy, blocks], [ball, toyCar], [blocks, ball], [toyCar, teddy]][pick];
+  toys[0](x, px + 16, gy); toys[1](x, px + 44, gy);
+}
+function teddy(x, mx, gy) {
+  const c = "#b0743c", l = "#d8a068";
+  for (const [ex, ey, r] of [[-5, -19, 3], [5, -19, 3]]) { x.fillStyle = OL; x.beginPath(); x.arc(mx + ex, gy + ey, r + 1, 0, Math.PI * 2); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(mx + ex, gy + ey, r, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = OL; x.beginPath(); x.ellipse(mx, gy - 6, 8, 7, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(mx, gy - 15, 7, 0, Math.PI * 2); x.fill();
+  x.fillStyle = c; x.beginPath(); x.ellipse(mx, gy - 6, 7, 6, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(mx, gy - 15, 6, 0, Math.PI * 2); x.fill();
+  x.fillStyle = l; x.beginPath(); x.ellipse(mx, gy - 5, 4, 3, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(mx, gy - 13, 3, 2, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.fillRect(mx - 3, gy - 17, 2, 2); x.fillRect(mx + 2, gy - 17, 2, 2); x.fillRect(mx - 1, gy - 14, 2, 1);
+  x.fillStyle = "#e0463c"; x.fillRect(mx - 4, gy - 10, 8, 2); // a red bow
+}
+function blocks(x, mx, gy) {
+  const b = (bx, by, col, s) => { x.fillStyle = OL; x.fillRect(bx - 1, by - 1, s + 2, s + 2); x.fillStyle = col; x.fillRect(bx, by, s, s); x.fillStyle = "rgba(255,255,255,.45)"; x.fillRect(bx, by, s, 1); x.fillStyle = "#fff"; x.fillRect(bx + 3, by + 3, s - 6, s - 6); x.fillStyle = col; x.fillRect(bx + 4, by + 4, s - 8, s - 8); };
+  b(mx - 11, gy - 10, "#3a8ad8", 10); b(mx + 1, gy - 10, "#e0463c", 10); b(mx - 5, gy - 21, "#ffd23a", 10);
+}
+function ball(x, mx, gy) {
+  x.fillStyle = OL; x.beginPath(); x.arc(mx, gy - 8, 8, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#e0463c"; x.beginPath(); x.arc(mx, gy - 8, 7, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#ffffff"; x.fillRect(mx - 7, gy - 9, 14, 3);
+  x.fillStyle = "#3a8ad8"; x.beginPath(); x.arc(mx, gy - 8, 2, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "rgba(255,255,255,.7)"; x.fillRect(mx - 4, gy - 13, 2, 2);
+}
+function toyCar(x, mx, gy) {
+  x.fillStyle = OL; x.fillRect(mx - 11, gy - 11, 22, 8); x.fillRect(mx - 6, gy - 16, 12, 6);
+  x.fillStyle = "#3aa85a"; x.fillRect(mx - 10, gy - 10, 20, 6); x.fillRect(mx - 5, gy - 15, 10, 5);
+  x.fillStyle = "#bfe4fa"; x.fillRect(mx - 3, gy - 14, 6, 3);
+  for (const wx of [mx - 6, mx + 6]) { x.fillStyle = OL; x.beginPath(); x.arc(wx, gy - 3, 3.5, 0, Math.PI * 2); x.fill(); x.fillStyle = "#8a92a8"; x.fillRect(wx - 1, gy - 4, 2, 2); }
+}
+// a factory lamp hanging from the ceiling on its cord: a steel shade with a warm bulb
+function factoryLamp(x, mx, py) {
+  x.fillStyle = OL; x.fillRect(mx - 1, py, 2, 12);
+  x.fillStyle = OL; x.beginPath(); x.moveTo(mx - 11, py + 22); x.lineTo(mx - 5, py + 11); x.lineTo(mx + 5, py + 11); x.lineTo(mx + 11, py + 22); x.closePath(); x.fill();
+  x.fillStyle = "#3a8a6a"; x.beginPath(); x.moveTo(mx - 9, py + 21); x.lineTo(mx - 4, py + 12); x.lineTo(mx + 4, py + 12); x.lineTo(mx + 9, py + 21); x.closePath(); x.fill();
+  x.fillStyle = "#5ab08a"; x.fillRect(mx - 3, py + 13, 2, 6);
+  x.fillStyle = "#fff4c0"; x.beginPath(); x.arc(mx, py + 22, 4, 0, Math.PI); x.fill();
 }
 
 // a round window in the windmill: the evening sky with a cloud, and the sun in only one of them
@@ -1486,9 +1632,9 @@ function drawAnim(a, t) {
     g.save(); g.translate(a.x, a.y); g.rotate(ang);
     g.beginPath();
     for (let i = 0; i < n * 2; i++) { const rr2 = i % 2 ? r - 5 : r; const a0 = (i / (n * 2)) * Math.PI * 2, a1 = ((i + 1) / (n * 2)) * Math.PI * 2; g.lineTo(Math.cos(a0) * rr2, Math.sin(a0) * rr2); g.lineTo(Math.cos(a1) * rr2, Math.sin(a1) * rr2); }
-    g.closePath(); outlined(g, "#9a6a3e", 2);
-    g.fillStyle = "#b8864e"; g.beginPath(); g.arc(0, 0, r - 9, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#7a522e"; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillRect(-2, 4, 4, r - 12); g.restore(); }
+    g.closePath(); outlined(g, a.metal ? "#7a8498" : "#9a6a3e", 2);
+    g.fillStyle = a.metal ? "#9aa4b8" : "#b8864e"; g.beginPath(); g.arc(0, 0, r - 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = a.metal ? "#5c6478" : "#7a522e"; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillRect(-2, 4, 4, r - 12); g.restore(); }
     g.fillStyle = OL; g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#d4a46c"; g.beginPath(); g.arc(-1, -1, 3, 0, Math.PI * 2); g.fill();
     g.restore();
@@ -1499,7 +1645,8 @@ function drawAnim(a, t) {
     g.globalCompositeOperation = "lighter";
     const r = 14 + Math.sin(t / 20 + a.x) * 3;
     const gr = g.createRadialGradient(a.x, a.y, 1, a.x, a.y, r);
-    gr.addColorStop(0, "rgba(111,227,161,.35)"); gr.addColorStop(1, "rgba(111,227,161,0)");
+    const c = a.warm ? "255,236,170" : "111,227,161"; // a factory lamp glows warm, a glowing mushroom green
+    gr.addColorStop(0, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = gr; g.fillRect(a.x - r, a.y - r, r * 2, r * 2);
     g.globalCompositeOperation = "source-over";
   }
@@ -1796,7 +1943,41 @@ function drawHookAim(t) {
 
 // ---------- friends ----------
 // a spring mushroom: a fat, bouncy cap with spots and a sleepy smile on the stem; it squashes when you bounce
+// in the toy factory a spring is a jack-in-the-box: a painted box with a smiling head on a coil that peeks out of its lid,
+// and when Timmy bounces off it the head springs up out of the box
+function drawJackBox(sp, t) {
+  const pop = sp.squash > 0 ? Math.sin((sp.squash / 12) * Math.PI) : 0;
+  const mx = sp.x * TS + 16, gy = (sp.y + 1) * TS, by = gy - 26; // the box fills the tile: you land on its lid
+  const rattle = Math.sin(t / 11 + sp.x * 3) > 0.93 ? 0.2 : 0; // now and then the lid rattles: something is inside
+  const headY = by + 8 - pop * 30;
+  if (pop > 0.05) { // the coil, from the bottom of the box up to the head
+    for (const [c, w] of [[OL, 3], ["#c8ccd8", 1.5]]) {
+      g.strokeStyle = c; g.lineWidth = w; g.beginPath();
+      for (let y = by + 18, i = 0; y > headY + 4; y -= 3, i++) g.lineTo(mx + (i % 2 ? 4 : -4), y);
+      g.stroke();
+    }
+    // the head: round and cheerful, with a little pointed hat
+    g.beginPath(); g.arc(mx, headY, 7, 0, Math.PI * 2); outlined(g, "#ffd8b0");
+    g.beginPath(); g.moveTo(mx - 6, headY - 4); g.lineTo(mx, headY - 15); g.lineTo(mx + 6, headY - 4); g.closePath(); outlined(g, "#8a5ad8");
+    g.fillStyle = "#ffd23a"; g.beginPath(); g.arc(mx, headY - 15, 2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OL; g.fillRect(mx - 3, headY - 1, 2, 2); g.fillRect(mx + 2, headY - 1, 2, 2);
+    g.beginPath(); g.arc(mx, headY + 2, 3, 0.1, Math.PI - 0.1); g.strokeStyle = OL; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = "#ff8aa8"; g.fillRect(mx - 6, headY + 1, 2, 1); g.fillRect(mx + 5, headY + 1, 2, 1);
+  }
+  // the box, painted with stars, with a crank on its side
+  rr(g, mx - 14, by, 28, 26, 2); outlined(g, "#e0463c");
+  g.fillStyle = "#ffd23a"; for (const [dx, dy] of [[-7, 8], [6, 15], [-3, 19]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.5 : 3.5, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(mx + dx + Math.cos(a) * r, by + dy + Math.sin(a) * r); } g.closePath(); g.fill(); }
+  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(mx - 12, by + 2, 24, 2);
+  g.fillStyle = OL; g.fillRect(mx + 13, by + 11, 5, 3); g.fillRect(mx + 16, by + 7, 3, 9);
+  g.fillStyle = "#ffd23a"; g.fillRect(mx + 17, by + 8, 1, 7);
+  // the lid, hinged at the back right: shut, rattling now and then, flung open when it springs
+  const lid = pop > 0.05 ? 0.4 + pop * 1.4 : rattle;
+  g.save(); g.translate(mx + 15, by + 1); g.rotate(lid); rr(g, -30, -5, 30, 6, 1); outlined(g, "#3a8ad8"); g.restore();
+  if (sp.squash > 6) for (let i = 0; i < 2; i++) star(mx + (i ? 20 : -20), headY - 6, 3, "#fff");
+}
+
 function drawSpring(sp, t) {
+  if (R.theme === "factory") return drawJackBox(sp, t);
   const sq = sp.squash > 0 ? Math.sin((sp.squash / 12) * Math.PI) : 0;
   const mx = sp.x * TS + 16, gy = (sp.y + 1) * TS, capY = gy - 22 + sq * 7, wob = sq * 4;
   // stem with a face
@@ -2260,6 +2441,11 @@ function render(alpha) {
   { // the cogs on the back wall of the windmill: behind the lifts, whose pulleys turn on them
     g.save(); g.translate(-cx, -cy - 6);
     for (const a of R.anim) if (a.k === "cog" && a.x > cx - 80 && a.x < cx + vw + 80 && a.y > cy - 80 && a.y < cy + vh + 80) drawAnim(a, t);
+    g.restore();
+  }
+  if (R.belts.length) { // the conveyor belts: their bands run and their rollers turn (like the tiles: not lifted 6 px)
+    g.save(); g.translate(-cx, -cy);
+    for (const b of R.belts) if ((b.x1 + 1) * TS > cx - 40 && b.x0 * TS < cx + vw + 40 && b.y * TS > cy - 40 && b.y * TS < cy + vh + 40) drawBelt(b, t);
     g.restore();
   }
   if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)

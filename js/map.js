@@ -15,7 +15,8 @@ const MAP_NODES = [
   { x: 1196, y: 236, lv: 3 },
   { x: 1262, y: 330, lv: null, gate: [0, 1, 2, 3] }, // the old bridge over the gorge: open when levels 1-4 are done
   { x: 1520, y: 404, lv: 4 },
-  { x: 1800, y: 470, lv: 5 }
+  { x: 1800, y: 470, lv: 5 },
+  { x: 1730, y: 206, lv: 6 }
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
 const MAP_LEGS = [
@@ -25,7 +26,8 @@ const MAP_LEGS = [
   [[1040, 316], [1102, 322], [1150, 296], [1170, 262], [1196, 236]],
   [[1196, 236], [1222, 262], [1236, 300], [1262, 330]],
   [[1262, 330], [1300, 336], [1340, 334], [1400, 356], [1460, 404], [1520, 404]],
-  [[1520, 404], [1590, 418], [1660, 462], [1730, 486], [1800, 470]]
+  [[1520, 404], [1590, 418], [1660, 462], [1730, 486], [1800, 470]],
+  [[1800, 470], [1812, 420], [1790, 350], [1750, 280], [1730, 206]]
 ];
 const MAP_GORGE = [[1302, -10], [1288, 150], [1306, 300], [1294, 470], [1304, 660]];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
@@ -151,6 +153,7 @@ function mapCache() {
   mapBridge(x, MAP_NODES[5]);
   mapMill(x, MAP_NODES[6]);
   mapBay(x, MAP_NODES[7]);
+  mapFactory(x, MAP_NODES[8]);
   return (MAP_CV = c);
 }
 
@@ -273,6 +276,37 @@ function mapMill(x, n) {
   x.fillStyle = "#6a4426"; x.fillRect(ix + 14, iy - 22, 4, 20);
   x.fillStyle = "#3c8a3c"; x.beginPath(); x.arc(ix + 16, iy - 26, 12, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#72cc52"; x.beginPath(); x.arc(ix + 13, iy - 29, 6, 0, Math.PI * 2); x.fill();
+}
+
+// level 7: the toy factory in the north of the highlands: a red brick hall with a saw-tooth roof, a tall chimney
+// puffing little clouds, a big cog on the front and a balloon tied beside it
+function mapFactory(x, n) {
+  const bx = n.x - 26, by = n.y - 22;
+  x.fillStyle = "#98bc50"; x.beginPath(); x.ellipse(bx, by + 8, 64, 18, 0, 0, Math.PI * 2); x.fill();
+  // the chimney, behind the hall
+  x.fillStyle = "#a84a3a"; x.fillRect(bx + 22, by - 78, 12, 60); x.lineWidth = 2; x.strokeStyle = OL; x.strokeRect(bx + 22, by - 78, 12, 60);
+  x.fillStyle = "#e8e0d0"; x.fillRect(bx + 22, by - 70, 12, 4);
+  x.fillStyle = "#ffffff"; for (const [dx, dy, r] of [[30, -86, 6], [38, -94, 8], [48, -100, 7]]) { x.beginPath(); x.arc(bx + dx, by + dy, r, 0, Math.PI * 2); x.fill(); }
+  // the hall, with a saw-tooth roof of three teeth
+  x.fillStyle = "#c8604a"; x.fillRect(bx - 40, by - 30, 72, 34); x.strokeRect(bx - 40, by - 30, 72, 34);
+  x.fillStyle = "#a84a3a"; for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) x.fillRect(bx - 38 + k * 8 + (r % 2) * 4, by - 26 + r * 8, 5, 1);
+  for (let k = 0; k < 3; k++) {
+    const rx = bx - 40 + k * 24;
+    x.beginPath(); x.moveTo(rx, by - 30); x.lineTo(rx + 24, by - 46); x.lineTo(rx + 24, by - 30); x.closePath();
+    x.fillStyle = "#6a7184"; x.fill(); x.stroke();
+    x.fillStyle = "#bfe4fa"; x.beginPath(); x.moveTo(rx + 18, by - 34); x.lineTo(rx + 22, by - 37); x.lineTo(rx + 22, by - 32); x.closePath(); x.fill();
+  }
+  // a big gate with yellow and black stripes, and a cog on the front
+  x.fillStyle = "#3a3a4a"; x.fillRect(bx - 10, by - 16, 18, 20);
+  for (let k = 0; k < 3; k++) { x.fillStyle = "#ffd23a"; x.fillRect(bx - 10, by - 14 + k * 6, 18, 3); }
+  x.strokeRect(bx - 10, by - 16, 18, 20);
+  x.fillStyle = "#9aa4b8"; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 7 : 9; x.lineTo(bx - 28 + Math.cos(a) * r, by - 14 + Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = OL; x.beginPath(); x.arc(bx - 28, by - 14, 2.5, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#ffe08a"; x.fillRect(bx + 16, by - 22, 8, 8); x.strokeRect(bx + 16, by - 22, 8, 8);
+  // a red balloon on a string by the gate
+  x.strokeStyle = OL; x.lineWidth = 1; x.beginPath(); x.moveTo(bx - 46, by + 2); x.quadraticCurveTo(bx - 52, by - 16, bx - 48, by - 30); x.stroke();
+  x.fillStyle = "#e0463c"; x.beginPath(); x.ellipse(bx - 48, by - 38, 7, 9, 0, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.stroke();
+  x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(bx - 52, by - 43, 2, 3);
 }
 
 // the sea along the east edge, with a sandy beach and a wavy shore
