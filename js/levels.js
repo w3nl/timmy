@@ -1088,7 +1088,7 @@ const LEVELS = [
 ];
 
 // Where the grappling hook can catch a wooden plank (=): an iron eye under a run of planks, in its middle when the
-// run is short and spread evenly, about one per 4 tiles, when it is long, only where there is room to hang below it. Shared by the game
+// run is short and spread evenly, about one per 4 tiles, when it is long, only where there is room to hang below it and no ring (+) within a tile. Shared by the game
 // (buildRoom() puts them in R.rings) and the level check.
 function plankAnchors(map) {
   const out = [], at = (x, y) => (map[y] || "")[x] || " ";
@@ -1099,7 +1099,8 @@ function plankAnchors(map) {
       let x1 = x; while (row[x1 + 1] === "=") x1++;
       const n = x1 - x + 1, k = Math.ceil(n / 4), spots = []; // spread evenly: one per 4 tiles or part of it
       for (let i = 0; i < k; i++) spots.push(x + Math.floor(((i + 0.5) * n) / k));
-      for (const ax of spots) if (!solidCell(at(ax, y + 1)) && !"=|-".includes(at(ax, y + 1)) && !solidCell(at(ax, y + 2))) out.push([ax, y]);
+      const ringNear = (ax) => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => at(ax + a, y + b) === "+")); // a ring right there already
+      for (const ax of spots) if (!solidCell(at(ax, y + 1)) && !"=|-".includes(at(ax, y + 1)) && !solidCell(at(ax, y + 2)) && !ringNear(ax)) out.push([ax, y]);
       x = x1;
     }
   });

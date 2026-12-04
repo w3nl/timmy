@@ -232,9 +232,10 @@ test("iron eyes sit under planks with room to hang below, one in the middle of a
   const eyes = await page.evaluate(() => [
     plankAnchors(["          ", " ===      ", "          ", "          "]),
     plankAnchors(["            ", " ========== ", "            ", "            "]),
-    plankAnchors(["          ", " ===      ", " ###      ", "          "])
+    plankAnchors(["          ", " ===      ", " ###      ", "          "]),
+    plankAnchors(["          ", " ===      ", "   +      ", "          "]) // a ring right next to it: no eye
   ]);
-  expect(eyes).toEqual([[[2, 1]], [[2, 1], [6, 1], [9, 1]], []]);
+  expect(eyes).toEqual([[[2, 1]], [[2, 1], [6, 1], [9, 1]], [], []]);
 });
 
 test("rings hang under a high ceiling indoors, where there is ground to hook from, and the hook catches them", async ({ page }) => {
