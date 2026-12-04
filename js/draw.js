@@ -188,6 +188,7 @@ function gearTrains(room) {
   // a loose cog of the wall decorations in the way of a gear train goes
   const train = room.anim.filter((a) => a.power);
   room.anim = room.anim.filter((a) => a.k !== "cog" || a.power || !train.some((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 4));
+  for (const a of room.anim) if (a.k === "cog") a.power = true; // and every cog in the mill waits for the lever too
 }
 
 function drawMover(m, ix, t) {

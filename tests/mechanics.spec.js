@@ -410,9 +410,10 @@ test("the windmill of the cloud isles has power, no automatic eyes or rings, and
   const r = await page.evaluate(() => {
     play(4);
     const m = G.rooms.molen;
-    return { power: m.power, rings: m.rings.length, lever: m.switches.filter((s) => s.kind === "k").length, lifts: m.movers.filter((l) => l.lift).length };
+    roomCache(m);
+    return { power: m.power, still: m.anim.filter((a) => a.k === "cog").every((a) => a.power), rings: m.rings.length, lever: m.switches.filter((s) => s.kind === "k").length, lifts: m.movers.filter((l) => l.lift).length };
   });
-  expect(r).toEqual({ power: true, rings: 0, lever: 1, lifts: 1 });
+  expect(r).toEqual({ power: true, still: true, rings: 0, lever: 1, lifts: 1 });
 });
 
 test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
