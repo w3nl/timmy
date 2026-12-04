@@ -41,7 +41,7 @@ Open daarna http://127.0.0.1:4190/.
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
-**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller en met aanraakknoppen.
+**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller (A en LT springen, RT en Y gebruiken het gereedschap, LB gereedschapswiel, RB volgend gereedschap) en met aanraakknoppen.
 
 ## Apps
 

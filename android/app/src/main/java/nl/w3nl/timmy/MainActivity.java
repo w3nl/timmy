@@ -179,8 +179,8 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_Y: return 3;      // Y: use the tool
             case KeyEvent.KEYCODE_BUTTON_L1: return 4;     // LB: the tool wheel
             case KeyEvent.KEYCODE_BUTTON_R1: return 5;     // RB: the next tool
-            case KeyEvent.KEYCODE_BUTTON_L2: return 6;
-            case KeyEvent.KEYCODE_BUTTON_R2: return 7;
+            case KeyEvent.KEYCODE_BUTTON_L2: return 6;     // LT: jump (as A)
+            case KeyEvent.KEYCODE_BUTTON_R2: return 7;     // RT: use the tool (as Y)
             case KeyEvent.KEYCODE_BUTTON_SELECT: return 8;
             case KeyEvent.KEYCODE_BUTTON_START: return 9;  // Start: pause
             case KeyEvent.KEYCODE_DPAD_UP: return 12;
@@ -219,6 +219,9 @@ public class MainActivity extends Activity {
             // the D-pad of many controllers comes in as a "hat" axis
             float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
             hatButtons[14] = hx < -.5f; hatButtons[15] = hx > .5f; hatButtons[12] = hy < -.5f; hatButtons[13] = hy > .5f;
+            // the triggers of many controllers come in only as axes (some as brake and gas): pressed past halfway
+            hatButtons[6] = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE)) > .5f;
+            hatButtons[7] = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS)) > .5f;
             combine();
             sendPad();
             return true;

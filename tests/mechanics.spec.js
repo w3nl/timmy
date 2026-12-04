@@ -492,3 +492,67 @@ test("reaching the exit finishes the level", async ({ page }) => {
   });
   expect(r).toEqual({ mode: "card", title: "Level complete!", best: true });
 });
+
+test("on a controller LT jumps like A, and RT uses the tool like Y", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    // the Android app's controller (window.__nativePad), read by pollPad() as the game loop does every frame
+    const pad = (on) => {
+      const buttons = Array(17).fill(0), presses = (window.__nativePad && window.__nativePad.presses) || Array(17).fill(0);
+      for (const i of on) { buttons[i] = 1; presses[i]++; }
+      window.__nativePad = { buttons, presses: presses.slice(), axes: [0, 0, 0, 0] };
+      pollPad();
+    };
+    arena(["#           #", "#           #", "#           #", "#           #", "#   @       #", "#############"]);
+    run(20);
+    const y0 = P.y;
+    // LT held: a full jump, as high as one with A held
+    let top = P.y;
+    pad([6]); run(40, () => { top = Math.min(top, P.y); }); pad([]); run(60);
+    const ltJump = (y0 - top) / TS;
+    top = P.y;
+    pad([0]); run(40, () => { top = Math.min(top, P.y); }); pad([]); run(60);
+    const aJump = (y0 - top) / TS;
+    // RT fires the grappling hook (it misses: no ring), as Y does
+    owned.add("hook"); tool = "hook";
+    pad([7]); run(2);
+    const hook = !!P.hook;
+    pad([]); run(60);
+    // a light touch on a trigger is no press
+    delete window.__nativePad;
+    const real = navigator.getGamepads;
+    navigator.getGamepads = () => [{ buttons: Array.from({ length: 8 }, (_, i) => ({ pressed: i === 6, value: i === 6 ? 0.2 : 0 })), axes: [0, 0] }];
+    pollPad(); run(1);
+    const lightJump = held.jump;
+    navigator.getGamepads = real;
+    return { ltJump: Math.round(ltJump * 10) / 10, same: Math.abs(ltJump - aJump) < 0.1, hook, lightJump, mode };
+  });
+  expect(r.ltJump).toBeGreaterThan(3);
+  expect(r).toMatchObject({ same: true, hook: true, lightJump: false, mode: "play" });
+});
+
+test("LT and RT held through a menu or a released key still count as held", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const pad = (on) => {
+      const buttons = Array(17).fill(0), presses = (window.__nativePad && window.__nativePad.presses) || Array(17).fill(0);
+      for (const i of on) { buttons[i] = 1; presses[i]++; }
+      window.__nativePad = { buttons, presses: presses.slice(), axes: [0, 0, 0, 0] };
+      pollPad();
+    };
+    arena(["#           #", "#   @       #", "#############"]);
+    run(10);
+    pad([6, 7]); // LT and RT down, and kept down
+    pause(); const inMenu = held.jump || held.act; // a menu lets go of everything
+    resume(); pollPad();
+    const afterMenu = { jump: held.jump, act: held.act };
+    // Space (jump) and C (tool) pressed and let go on the keyboard while the triggers stay down
+    for (const code of ["Space", "KeyC"]) {
+      dispatchEvent(new KeyboardEvent("keydown", { code }));
+      dispatchEvent(new KeyboardEvent("keyup", { code }));
+    }
+    const afterKeys = { jump: held.jump, act: held.act };
+    pad([]); pollPad();
+    const released = { jump: held.jump, act: held.act };
+    return { inMenu, afterMenu, afterKeys, released };
+  });
+  expect(r).toEqual({ inMenu: false, afterMenu: { jump: true, act: true }, afterKeys: { jump: true, act: true }, released: { jump: false, act: false } });
+});
