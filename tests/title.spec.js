@@ -69,6 +69,32 @@ test("newer scripts still start with an older cached page without the install sc
   await expect(page.locator("#titleInstall")).toBeFocused();
 });
 
+test("the game still starts when both the page and settings.js are from before the install screen", async ({ page }) => {
+  // a stale page and settings.js from the browser's cache right after an update, with a newer main.js (seen on a phone)
+  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text())
+      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
+    await route.fulfill({ response: res, body: html });
+  });
+  await page.route(/\/js\/settings\.js$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/^installDom\(\);$/m, "").replace(/^function openInstall/m, "function oldNoInstall") });
+  });
+  await seed(page);
+  await expect(page.locator("#playBtn")).toContainText("▶ Play");
+  await expect(page.locator("#titleInstall")).toHaveCount(0);
+  await page.click("#settingsBtn");
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.click("#playBtn");
+  await expect.poll(() => page.evaluate(() => mode)).toBe("map");
+  // the picture is drawn: not a black screen
+  const px = await page.evaluate(() => { const c = document.querySelector("canvas"); return [...c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data].slice(0, 3); });
+  expect(px.some((v) => v > 20)).toBe(true);
+});
+
 test("a synthetic controller click explains how to install without consuming the prompt", async ({ page }) => {
   await seed(page);
   await page.evaluate(() => {

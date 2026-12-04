@@ -1,7 +1,9 @@
 // Timmy: the service worker, so the game installs as an app and plays offline.
 // Network first (you always get the newest version when online), the cache when offline.
 // Raise CACHE together with GAME_VERSION in js/settings.js on every change to the game, and put new files in CORE.
-const CACHE = "timmy-v31";
+// Every file is fetched past the browser's own HTTP cache (GitHub Pages lets it keep files for 10 minutes): otherwise,
+// right after an update, a stale index.html or script from that cache can meet newer ones and the game cannot start.
+const CACHE = "timmy-v32";
 const CORE = [
   "./", "index.html", "privacy.html", "manifest.webmanifest", "css/game.css",
   "js/i18n.js", "js/levels.js", "js/audio.js", "js/music.js", "js/ambience.js", "js/voice.js",
@@ -10,7 +12,7 @@ const CORE = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -23,7 +25,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" }) // ask the server whether the file changed, never take a stale copy as it is
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
