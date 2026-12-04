@@ -63,7 +63,7 @@ sudo snap install --dangerous ./timmy.snap
    ```bash
    snapcraft export-login --snaps=timmy --channels=edge,stable - | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy
    ```
-   Save the raw output as the secret; do not base64-encode it yourself. The GitHub workflow base64-encodes it when passing it to Snapcraft, which expects encoded credentials in `SNAPCRAFT_STORE_CREDENTIALS`.
+   Save the output as it is; do not base64-encode it yourself. Snapcraft 7 and newer already print it base64-encoded, the way Snapcraft wants it in `SNAPCRAFT_STORE_CREDENTIALS`, and the workflow passes it on unchanged. Only a raw login (JSON, or an old `[login.ubuntu.com]` file, which is never valid base64) is encoded by the workflow. Encoding it twice makes Snapcraft fail with “Credentials could not be parsed”.
 4. **The first upload:** run the workflow *Build the Linux app* on `main` (Actions → Run workflow), then test it:
    ```bash
    sudo snap install timmy --edge

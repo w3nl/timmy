@@ -79,7 +79,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: [], movers: []
+    dark: !!def.dark, power: !!def.power, lamps: [], switches: [], hearts: [], secrets: [], icicles: [], updrafts: [], clouds: [], movers: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
   // below a lift (under its left end). They move along the track, wait a moment at each end, and carry you.
@@ -139,8 +139,9 @@ function buildRoom(id, def) {
     if (!keep) row[x] = " ";
   }));
   // iron eyes under the wooden planks: the hook catches those too (plankAnchors() in levels.js)
-  for (const [x, y] of ceilingAnchors(def.map, def.theme)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, ceiling: true }); // and rings under the ceiling
-  for (const [x, y] of plankAnchors(def.map)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, plank: true });
+  // a room with power (the windmill) gets no automatic eyes or rings: there the sack hoist is the way up, not the hook
+  if (!def.power) for (const [x, y] of ceilingAnchors(def.map, def.theme)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, ceiling: true }); // and rings under the ceiling
+  if (!def.power) for (const [x, y] of plankAnchors(def.map)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, plank: true });
   // doors you only see (and can use) once the flashlight has found them
   for (const d of room.doors) if ((def.hiddenDoors || []).includes(d.n)) { d.hidden = true; d.seen = false; }
   // secrets: a fake wall or floor (?) with the hollow behind it (_), cells next to each other. Until it is found,
@@ -193,7 +194,7 @@ const isLedge = (x, y) => cell(x, y) === "=" || cell(x, y) === "-" || (isLadder(
 // ---------- levels ----------
 function startLevel(li) {
   const lv = LEVELS[li];
-  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0 };
+  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0, powered: false, powerT: 0, stillMsg: -999 };
   for (const [id, def] of Object.entries(lv.rooms)) {
     const room = buildRoom(id, def);
     G.rooms[id] = room;
@@ -286,7 +287,12 @@ function useSwitch(sw) {
     let opened = 0;
     for (const room of Object.values(G.rooms)) room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z") { row[x] = " "; room.dirty = true; opened++; } }));
     if (opened) setTimeout(() => SFX.gate(), 300);
-    pop(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a", true);
+    // in a level with a mill (a room with power) the lever engages the cogs: the mill turns and its lifts work
+    if (Object.values(G.rooms).some((r) => r.power)) {
+      G.powered = true;
+      if (!opened) setTimeout(() => SFX.gate(), 300);
+      pop(T("Clunk! The cogs mesh: the mill is turning!", "Klonk! De tandwielen grijpen in: de molen draait!"), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a", true);
+    } else pop(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a", true);
   }
 }
 
@@ -744,8 +750,16 @@ const CLOUD = { warn: 40, back: 170 };
 // Stay out from under a lift that comes down: on the ground it squashes you (a heart, and back to the last door).
 const MOVER = { speed: 1.1, wait: 45, thick: 12 }; // thick: how far the underside of a raft or lift lies below its top
 function stepMovers() {
+  // in a room with power the lifts only move once the lever has set the cogs going (G.powered)
+  const still = R.power && !G.powered;
+  if (G.powered) G.powerT++;
+  if (still && P.ride && P.onGround && G.time - G.stillMsg > 240) {
+    G.stillMsg = G.time;
+    pop(T("The hoist won't move: the cogs are standing still.", "De lift beweegt niet: de tandwielen staan stil."), P.x + P.w / 2, P.y - 12, "#ffe08a", true);
+  }
   for (const m of R.movers) {
     m.px = m.x; m.py = m.y;
+    if (still) { m.dx = m.dy = 0; continue; }
     const k = m.lift ? "y" : "x";
     if (m.wait > 0) m.wait--;
     else {

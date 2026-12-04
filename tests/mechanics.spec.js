@@ -379,6 +379,43 @@ test("a lift coming down pushes Timmy down when he jumps up under it, without sq
   expect(r).toEqual({ hearts: 3, jumped: true, inside: 0 });
 });
 
+test("in the windmill the hoist and the cogs stand still until the lever sets the mill going", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(4); // the cloud isles: a level with a mill
+    const room = buildRoom("arena", { name: "Arena", theme: "mill", power: true, map: [
+      "#            #", "#   ;  ===== #", "#   ;        #", "#   ;        #", "#   ;        #", "# @ ;   k    #", "####>>########"
+    ] });
+    G.rooms.arena = room; enterRoom("arena", room.start.x, room.start.y);
+    for (const k in held) held[k] = false;
+    roomCache(R);
+    const rings = R.rings.length, cogs = R.anim.filter((a) => a.k === "cog" && a.power).length;
+    run(40, () => { held.right = P.x < 4.2 * TS; }); // onto the hoist
+    held.right = false;
+    const y0 = R.movers[0].y;
+    let hint = false;
+    run(200, () => { hint = hint || pops.some((p) => /cogs are standing still/.test(p.text)); });
+    const still = R.movers[0].y === y0 && P.ride === R.movers[0];
+    run(40, () => { held.right = P.x < 8 * TS; }); // off again, to the lever
+    held.right = false;
+    run(10);
+    edges.up = true; step();
+    const powered = G.powered, msg = pops.some((p) => /the mill is turning/.test(p.text));
+    run(200);
+    return { rings, cogs, still, hint, powered, msg, moved: R.movers[0].y < y0, turning: G.powerT > 100 };
+  });
+  expect(r).toEqual({ rings: 0, cogs: 5, still: true, hint: true, powered: true, msg: true, moved: true, turning: true });
+});
+
+test("the windmill of the cloud isles has power, no automatic eyes or rings, and a lever", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(4);
+    const m = G.rooms.molen;
+    roomCache(m);
+    return { power: m.power, still: m.anim.filter((a) => a.k === "cog").every((a) => a.power), rings: m.rings.length, lever: m.switches.filter((s) => s.kind === "k").length, lifts: m.movers.filter((l) => l.lift).length };
+  });
+  expect(r).toEqual({ power: true, still: true, rings: 0, lever: 1, lifts: 1 });
+});
+
 test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");

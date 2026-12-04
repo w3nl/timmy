@@ -35,7 +35,8 @@ function parse(room) {
   const g = room.map.map((r) => r.padEnd(w, " ").split(""));
   // Rafts and lifts (>, with a track of , or ;): you can wait for one anywhere along its track, so in the search every
   // cell it passes is a plank: the whole row of a raft's track, every row of a lift's track.
-  const anchors = new Set([...plankAnchors(room.map), ...ceilingAnchors(room.map, room.theme)].map(([x, y]) => `${x},${y}`)); // from the map as drawn, before rafts and lifts become planks
+  // a room with power (the windmill) has no automatic eyes or rings, as in the game (buildRoom())
+  const anchors = new Set(room.power ? [] : [...plankAnchors(room.map), ...ceilingAnchors(room.map, room.theme)].map(([x, y]) => `${x},${y}`)); // from the map as drawn, before rafts and lifts become planks
   const planks = [];
   g.forEach((row, y) => row.forEach((c, x) => {
     if (c !== ">" || row[x - 1] === ">") return;
@@ -43,10 +44,12 @@ function parse(room) {
     let a = x, b = x1; while (row[a - 1] === ",") a--; while (row[b + 1] === ",") b++;
     if (a < x || b > x1) { for (let i = a; i <= b; i++) planks.push([i, y]); return; }
     let t = y, u = y; while (t > 0 && g[t - 1][x] === ";") t--; while (u + 1 < g.length && g[u + 1][x] === ";") u++;
-    for (let r = t; r <= u; r++) for (let i = x; i <= x1; i++) planks.push([i, r]);
+    for (let r = t; r <= u; r++) for (let i = x; i <= x1; i++) planks.push([i, r, room.power && r !== y]);
   }));
   for (const row of g) row.forEach((c, x) => { if (c === "," || c === ";" || c === ">") row[x] = " "; });
-  for (const [x, y] of planks) if (g[y][x] === " ") g[y][x] = "="; // never over a key, a door or a lock in its way
+  // never over a key, a door or a lock in its way; in a room with power a lift stands still where it is drawn until the
+  // lever (the k key) sets the mill going: the rest of its track is P, a plank only with that key
+  for (const [x, y, power] of planks) if (g[y][x] === " ") g[y][x] = power ? "P" : "=";
   g.anchors = anchors;
   return g;
 }
@@ -129,7 +132,7 @@ function checkLevel(lv, li) {
   if (secrets > 3) err(`${secrets} secret places: at most 3 per level, keep the nicest`);
   const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`) || (p.hidden && !tools.has("lamp")));
   if (leversAt.length && !keys.has("k")) err("no lever (k) can be reached");
-  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
+  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z") || row.includes("P")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
   for (const p of lost) console.log(`  · level ${li + 1}: gem in "${p.room}" (${p.x},${p.y}) unreachable`);
   // which tools does the level really need?
   const needs = [...tools].filter((t) => {
@@ -163,7 +166,8 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     }
     return false;
   };
-  const floor = (g, x, y) => solid(g, x, y) || (y < g.length && (g[y][x] === "=" || g[y][x] === "-")) || (ladder(g, x, y) && !ladder(g, x, y - 1));
+  const plank = (g, x, y) => y < g.length && (g[y][x] === "=" || g[y][x] === "-" || (g[y][x] === "P" && keys.has("k")));
+  const floor = (g, x, y) => solid(g, x, y) || plank(g, x, y) || (ladder(g, x, y) && !ladder(g, x, y - 1));
   const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && (g[y][x] === "^" || g[y][x] === ":")); // spikes and deep water
   const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || ladder(g, x, y));
   // falls straight down from (x, y) until it lands; null in a pit or spikes
@@ -233,7 +237,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         }
       } else {
         // drop through a plank
-        if (y + 1 < g.length && (g[y + 1][x] === "=" || g[y + 1][x] === "-")) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
+        if (plank(g, x, y + 1)) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
         // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
         const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
         for (let r = 0; r <= up; r++) {
