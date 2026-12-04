@@ -121,7 +121,7 @@ npm run video
 This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
 the flashlight where a scene shows them) and records every frame at the game's fixed time step, so the video is smooth
 whatever the computer's speed. ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
-and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 47 seconds, without sound.
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 47 seconds, with the game's own music, sound effects and ambience (no voices).
 It opens with a title card, shows a scene from each of the seven levels with a caption, walks along the world map, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).

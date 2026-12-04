@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Makes the promo video from the game itself: Playwright plays short scenes (an autopilot walks and jumps, the tools
 // are used where a scene asks), every frame is taken from the canvas at a fixed time step, and ffmpeg turns the frames
-// into an MP4 of 1280×720 at 30 frames per second, in English and in Dutch.
+// into an MP4 of 1280×720 at 30 frames per second, in English and in Dutch, with the game's own music, sound effects and
+// ambience: the game's Web Audio is played into an OfflineAudioContext whose clock follows the video (see audioSetup()),
+// rendered at the end and muxed in as AAC. The voices are left out (the browser's speech cannot be recorded).
 // Run with: npm run video (needs Playwright, like tools/icons.js, and ffmpeg).
 //   LANGS=en        only one language
 //   SCENE=factory   only one scene, as a contact sheet (docs/store-assets/video/sheet-<scene>.jpg), to tune a scene
@@ -79,6 +81,74 @@ function pageSetup() {
     d.innerHTML = '<div id="promoCard" hidden></div><div id="promoCap" hidden></div><div id="promoFade"></div>';
     document.body.appendChild(d);
   });
+  // the sound, on the video's clock: AC becomes an OfflineAudioContext whose currentTime is the video time, timers run
+  // on that clock too (pumped every frame), and nodes are never cut off early, since the whole graph is rendered at the end
+  window.audioSetup = (secs) => {
+    const OC = new OfflineAudioContext(2, Math.ceil((secs + 1) * 44100), 44100);
+    let simT = 0;
+    AC = new Proxy(OC, {
+      get(o, k) {
+        if (k === "currentTime") return simT;
+        if (k === "state") return "running";
+        if (k === "resume") return () => Promise.resolve();
+        const v = o[k];
+        return typeof v === "function" ? v.bind(o) : v;
+      }
+    });
+    const master = OC.createGain();
+    master.gain.value = 0;
+    master.connect(OC.destination);
+    for (const k of ["effects", "music", "ambience"]) { BUS[k] = OC.createGain(); BUS[k].gain.value = chanGain(k); BUS[k].connect(master); }
+    // start() and stop() without a time mean "now" on the video's clock; disconnect() would remove a node from the
+    // whole rendering, so it does nothing (stopped sounds have faded to silence by then anyway)
+    for (const proto of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype]) {
+      for (const k of ["start", "stop"]) if (Object.prototype.hasOwnProperty.call(proto, k)) {
+        const f = proto[k];
+        proto[k] = function (when, ...rest) { return f.call(this, when === undefined ? simT : when, ...rest); };
+      }
+    }
+    AudioNode.prototype.disconnect = function () {};
+    // timers on the video's clock
+    const timers = new Map();
+    let ids = 1;
+    window.setTimeout = (fn, ms = 0) => { const id = ids++; timers.set(id, { at: simT + ms / 1000, fn }); return id; };
+    window.setInterval = (fn, ms = 0) => { const id = ids++; timers.set(id, { at: simT + ms / 1000, fn, every: Math.max(ms, 10) / 1000 }); return id; };
+    window.clearTimeout = window.clearInterval = (id) => { timers.delete(id); };
+    window.audioClock = (t) => {
+      simT = t;
+      for (;;) {
+        let id = null, first = null;
+        for (const [k, v] of timers) if (v.at <= simT && (!first || v.at < first.at)) { id = k; first = v; }
+        if (!first) break;
+        if (first.every) first.at += first.every; else timers.delete(id);
+        first.fn();
+      }
+    };
+    // a soft fade in and out of every scene, like the picture
+    window.audioScene = (t0, t1) => {
+      const g = master.gain, f = Math.min(0.2, (t1 - t0) / 4);
+      g.setValueAtTime(0, t0); g.linearRampToValueAtTime(1, t0 + f);
+      g.setValueAtTime(1, t1 - f); g.linearRampToValueAtTime(0, t1);
+    };
+    window.audioRender = async () => {
+      const buf = await OC.startRendering();
+      const n = buf.length, ch = [buf.getChannelData(0), buf.getChannelData(1)];
+      const wav = new DataView(new ArrayBuffer(44 + n * 4));
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) wav.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, "RIFF"); wav.setUint32(4, 36 + n * 4, true); str(8, "WAVEfmt "); wav.setUint32(16, 16, true);
+      wav.setUint16(20, 1, true); wav.setUint16(22, 2, true); wav.setUint32(24, 44100, true); wav.setUint32(28, 44100 * 4, true);
+      wav.setUint16(32, 4, true); wav.setUint16(34, 16, true); str(36, "data"); wav.setUint32(40, n * 4, true);
+      // the game plays softly (it shares the speakers with everything else); a video may be louder: lift the peak to -1 dB
+      let peak = 0;
+      for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(ch[c][i]));
+      const gain = peak > 0 ? Math.min(16, 0.89 / peak) : 1;
+      for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) wav.setInt16(44 + i * 4 + c * 2, Math.max(-1, Math.min(1, ch[c][i] * gain)) * 32767, true);
+      const bytes = new Uint8Array(wav.buffer);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return { wav: btoa(bin), peak, gain };
+    };
+  };
   let jumpT = 0, hangT = 0;
   // walk one way; jump at a wall, an edge, spikes or water, and hold jump in the air (the umbrella floats then)
   window.autopilot = (dir) => {
@@ -133,11 +203,22 @@ async function main() {
         await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
         await page.evaluate(() => { for (const id of ["title", "touch", "fps"]) { const e = document.getElementById(id); if (e) e.hidden = true; } render(1); });
 
+        const scenes = SCENES.filter((s) => !only || s.id === only);
+        const total = scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
+        // music, effects and ambience on (the voices stay off: speech cannot be recorded)
+        await page.evaluate((total) => {
+          for (const k of ["effects", "music", "ambience"]) SOUND[k].on = true;
+          SOUND.voices.on = false;
+          window.audioSetup(total);
+          soundFollow();
+        }, total);
+
         let n = 0;
         const shoot = async () => { await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 }); };
-        for (const sc of SCENES.filter((s) => !only || s.id === only)) {
+        for (const sc of scenes) {
           const frames = Math.round(sc.secs * FPS);
-          await page.evaluate(([sc, card, cap]) => {
+          await page.evaluate(([sc, card, cap, t0, t1]) => {
+            window.audioScene(t0, t1);
             for (const k in held) held[k] = false;
             for (const k in edges) edges[k] = false;
             const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
@@ -156,9 +237,10 @@ async function main() {
               P.inv = 0;
               for (let i = 0; i < 20; i++) step(); // settle on the ground
             }
-          }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : ""]);
+          }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : "", n / FPS, (n + frames) / FPS]);
           for (let f = 0; f < frames; f++) {
-            await page.evaluate(([sc, f, frames]) => {
+            await page.evaluate(([sc, f, frames, t]) => {
+              window.audioClock(t); // the sound of this frame's steps starts at its own time in the video
               for (let i = 0; i < 2; i++) {
                 const s = f * 2 + i;
                 if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
@@ -170,11 +252,17 @@ async function main() {
               // fade in and out over 6 frames
               const k = Math.min(f, frames - 1 - f);
               document.getElementById("promoFade").style.opacity = String(Math.max(0, 1 - k / 6));
-            }, [sc, f, frames]);
+            }, [sc, f, frames, n / FPS]);
             await shoot();
           }
         }
+        const audio = only ? null : await page.evaluate(() => window.audioRender());
         await page.close();
+        if (audio) {
+          if (!(audio.peak > 0.01)) throw new Error("the sound track is silent");
+          fs.writeFileSync(path.join(tmp, "sound.wav"), Buffer.from(audio.wav, "base64"));
+          console.log(`Sound: peak ${audio.peak.toFixed(3)}, raised ${(20 * Math.log10(audio.gain)).toFixed(1)} dB`);
+        }
         if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
         if (only) {
           const sheet = path.join(out, `sheet-${only}.jpg`);
@@ -185,7 +273,9 @@ async function main() {
           // encode next to it first, so a failed run never spoils the video that is there
           const file = path.join(out, `timmy-promo-${lang}.mp4`), part = path.join(tmp, "promo.mp4");
           execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow", "-movflags", "+faststart", part]);
+            "-i", path.join(tmp, "sound.wav"), "-map", "0:v", "-map", "1:a",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow",
+            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", part]);
           fs.copyFileSync(part, file);
           console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(n / FPS).toFixed(1)} s)`);
         }
