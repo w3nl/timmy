@@ -137,6 +137,17 @@ test("a conveyor belt carries Timmy the way it runs: faster with it, slower agai
     const plain = ride(["#                #", "#   @            #", "#################", "#################"], () => { held.right = true; }, 60); held.right = false;
     const left = ride(["#                #", "#   @            #", "#{{{{{{{{{{{{{{{#", "#################"], null, 200); // to the wall, and it stops him there
     const atWall = Math.abs(P.x - TS) < 1;
+    // walking away from the wall the belt pushed him against still works (slowly, against the belt)
+    const wallX = P.x;
+    run(90, () => { held.right = true; }); held.right = false;
+    const away = (P.x - wallX) / TS;
+    // a missed rope flying back does not stop the belt
+    arena(right, "factory"); owned.add("hook"); tool = "hook";
+    run(2); const hx0 = P.x; edges.act = true;
+    let missed = false;
+    run(20, () => { if (P.hook && P.hook.phase === "miss") missed = true; });
+    const hookRide = (P.x - hx0) / TS;
+    tool = "hands";
     // in the air nothing pushes him
     arena(["#                #", "#                #", "#                #", "#   @            #", "#}}}}}}}}}}}}}}}#", "#################"], "factory");
     run(5);
@@ -145,7 +156,7 @@ test("a conveyor belt carries Timmy the way it runs: faster with it, slower agai
     run(30, () => { if (!P.onGround) { air++; if (x0 === null) x0 = P.x; x1 = P.x; } });
     held.jump = false;
     roomCache(R); render(1);
-    return { still, withIt, against, plain, left, atWall, belts: R.belts.length, airDrift: air > 20 ? Math.abs(x1 - x0) / TS : -1 };
+    return { still, withIt, against, plain, left, atWall, away, missed, hookRide, belts: R.belts.length, airDrift: air > 20 ? Math.abs(x1 - x0) / TS : -1 };
   });
   expect(r.still).toBeGreaterThan(2);          // 60 steps × 1.3 px
   expect(r.withIt).toBeGreaterThan(r.plain + 1.5);
@@ -153,6 +164,9 @@ test("a conveyor belt carries Timmy the way it runs: faster with it, slower agai
   expect(r.against).toBeGreaterThan(-r.plain);  // slower than walking
   expect(r.left).toBeLessThan(-2);
   expect(r.atWall).toBe(true);
+  expect(r.away).toBeGreaterThan(1);
+  expect(r.missed).toBe(true);
+  expect(r.hookRide).toBeGreaterThan(0.7);   // 20 steps × 1.3 px, rope or not
   expect(r.belts).toBe(1);
   expect(r.airDrift).toBeGreaterThanOrEqual(0);
   expect(r.airDrift).toBeLessThan(0.1);

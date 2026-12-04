@@ -404,7 +404,9 @@ function step() {
   if (P.drop > 0) P.drop--;
   stepMovers();
   const belt = beltUnder();
-  if (belt && !P.hook) moveX(belt * BELT.speed); // a conveyor belt carries him along (a wall still stops him)
+  // a conveyor belt carries him along (a wall still stops him), also while a missed rope or a caught creature flies back;
+  // a bump from the belt keeps his own speed, so he can still walk away from the wall it pushed him against
+  if (belt && (!P.hook || P.hook.phase === "miss" || P.hook.phase === "catch")) { const vx = P.vx; moveX(belt * BELT.speed); P.vx = vx; }
   const ax = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   // tap a direction twice and hold it to run (works on every device, also without a run button)
   if (ax !== P.lastAx) {
