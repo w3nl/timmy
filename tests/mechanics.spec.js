@@ -492,3 +492,38 @@ test("reaching the exit finishes the level", async ({ page }) => {
   });
   expect(r).toEqual({ mode: "card", title: "Level complete!", best: true });
 });
+
+test("on a controller LT goes through a door like ↑, and RT uses the tool like Y", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    // the Android app's controller (window.__nativePad), read by pollPad() as the game loop does every frame
+    const pad = (on) => {
+      const buttons = Array(17).fill(0), presses = (window.__nativePad && window.__nativePad.presses) || Array(17).fill(0);
+      for (const i of on) { buttons[i] = 1; presses[i]++; }
+      window.__nativePad = { buttons, presses: presses.slice(), axes: [0, 0, 0, 0] };
+      pollPad();
+    };
+    const other = buildRoom("other", { name: "Other", theme: "cave", map: ["#         #", "#     9   #", "###########"] });
+    G.rooms.other = other;
+    arena(["#           #", "#   @  9    #", "#############"]);
+    run(60, () => { held.right = P.x < 7 * TS; });
+    held.right = false;
+    pad([6]); run(1); pad([]); // LT
+    run(40);
+    const door = R.id;
+    // RT fires the grappling hook (it misses: no ring), as Y does
+    owned.add("hook"); tool = "hook";
+    pad([7]); run(2);
+    const hook = !!P.hook;
+    pad([]); run(60);
+    // a light touch on a trigger is no press
+    const light = { buttons: [{ pressed: false }, {}, {}, {}, {}, {}, { pressed: true, value: 0.2 }].map((b) => ({ pressed: !!b.pressed, value: b.value || 0 })), axes: [0, 0] };
+    delete window.__nativePad;
+    const real = navigator.getGamepads;
+    navigator.getGamepads = () => [light];
+    pollPad(); run(1);
+    const lightUp = held.up;
+    navigator.getGamepads = real;
+    return { door, hook, lightUp, mode };
+  });
+  expect(r).toEqual({ door: "other", hook: true, lightUp: false, mode: "play" });
+});
