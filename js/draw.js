@@ -129,6 +129,8 @@ function roomCache(room) {
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
+  // iron eyes under the wooden planks and rings under the ceiling, for the grappling hook
+  for (const r of room.rings) if (r.plank) plankEye(x, r.x * TS, r.y * TS); else if (r.ceiling) ringTile(x, r.x * TS, r.y * TS, true);
   // 5. decorations on top of the ground and hanging below it
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     if (!hard(cx, cy)) continue;
@@ -580,6 +582,15 @@ function ringTile(x, px, py, fromCeiling) {
   x.strokeStyle = OL; x.lineWidth = 5; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.stroke();
   x.strokeStyle = "#e0b040"; x.lineWidth = 3; x.stroke();
   x.strokeStyle = "#fff0b0"; x.lineWidth = 1; x.beginPath(); x.arc(mx, my, 7, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
+}
+
+// an iron eye screwed into the underside of a wooden plank: the grappling hook catches it like a ring
+function plankEye(x, px, py) {
+  const mx = px + 16, my = py + 17;
+  x.fillStyle = OL; x.fillRect(mx - 4, py + 9, 8, 3); x.fillStyle = "#6a6e80"; x.fillRect(mx - 3, py + 9, 6, 2);
+  x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.arc(mx, my, 5, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = "#9a9eb0"; x.lineWidth = 2; x.stroke();
+  x.strokeStyle = "#d8dae6"; x.lineWidth = 1; x.beginPath(); x.arc(mx, my, 5, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
 }
 
 function lockTile(x, px, py, col, top, bottom, left, right) {
@@ -1610,6 +1621,9 @@ function drawDoor(d, t, near) {
     const b = y + TS * 2, f = b - HOUSE_BACK.y; // the hill's foot and the middle of the top face
     quad(g, x + 2, b, x + TS - 2, b, x + TS - 2 - HOUSE_BACK.x, f + 1, x + 2 - HOUSE_BACK.x, f + 1); outlined(g, "#c8c0ae", 1);
     g.fillStyle = "#a8a08e"; g.fillRect(x + 4 - HOUSE_BACK.x, f, TS - 6, 2);
+  }
+  if (house) { // a ladder beside the hill stands in front of it: draw its rungs again on top (6 px down, like the room cache)
+    for (let cy = d.y - 4; cy <= d.y; cy++) for (let cx = d.x - 3; cx <= d.x + 3; cx++) if (cell(cx, cy) === "|") ladder(g, cx * TS, cy * TS + 6, cell(cx, cy - 1) !== "|");
   }
   if (near) hint(x + 16, y - 24, t);
 }

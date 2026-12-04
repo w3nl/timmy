@@ -212,6 +212,52 @@ test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
   expect(r.y).toBeLessThan(3 * TS);
 });
 
+test("the hook also catches the iron eye under a wooden plank, and a jump from there lands on the plank", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    owned.add("hook"); tool = "hook";
+    arena(["#          #", "#          #", "#     ===  #", "#          #", "#          #", "#          #", "#   @      #", "############"]);
+    const eye = R.rings.find((x) => x.plank);
+    P.face = 1;
+    run(1, () => { edges.act = true; });
+    run(60);
+    const hung = P.hook && P.hook.phase === "hang" && P.hook.ring === eye;
+    run(40, (i) => { held.jump = i < 20; edges.jump = i === 0; });
+    run(30);
+    return { eye: !!eye && eye.x === 7 && eye.y === 2, hung, onPlank: P.onGround && Math.round((P.y + P.h) / TS) === 2 };
+  });
+  expect(r).toEqual({ eye: true, hung: true, onPlank: true });
+});
+
+test("iron eyes sit under planks with room to hang below, one in the middle of a short run and spread evenly along a long one", async ({ page }) => {
+  const eyes = await page.evaluate(() => [
+    plankAnchors(["          ", " ===      ", "          ", "          "]),
+    plankAnchors(["            ", " ========== ", "            ", "            "]),
+    plankAnchors(["          ", " ===      ", " ###      ", "          "]),
+    plankAnchors(["          ", " ===      ", "   +      ", "          "]) // a ring right next to it: no eye
+  ]);
+  expect(eyes).toEqual([[[2, 1]], [[2, 1], [6, 1], [9, 1]], [], []]);
+});
+
+test("rings hang under a high ceiling indoors, where there is ground to hook from, and the hook catches them", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const tall = ["############", "#          #", "#          #", "#          #", "#          #", "#          #", "#          #", "############"];
+    const low = ["############", "#          #", "#          #", "#          #", "############"];
+    const rings = { tall: ceilingAnchors(tall, "cave"), low: ceilingAnchors(low, "cave"), outdoors: ceilingAnchors(tall, "forest") };
+    owned.add("hook"); tool = "hook";
+    arena(["############", "#          #", "#          #", "#          #", "#          #", "#   @      #", "############"], "cave");
+    const ring = R.rings.find((x) => x.ceiling);
+    P.face = ring && ring.cx > P.x ? 1 : -1;
+    run(1, () => { edges.act = true; });
+    run(60);
+    return { rings, hung: !!ring && P.hook && P.hook.phase === "hang" && P.hook.ring === ring };
+  });
+  expect(r.rings.tall.length).toBeGreaterThan(0);
+  expect(r.rings.tall.every(([, y]) => y === 1)).toBe(true);
+  expect(r.rings.low).toEqual([]); // a low corridor: you can jump there anyway
+  expect(r.rings.outdoors).toEqual([]); // outdoors the top row is sky
+  expect(r.hung).toBe(true);
+});
+
 test("a raft carries Timmy across the water", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                  #", "#                  #", "#                  #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");
