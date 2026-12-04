@@ -351,6 +351,11 @@ function moveY(dy) {
   } else if (dy < 0) {
     const row = Math.floor(P.y / TS);
     for (let x = l; x <= r; x++) if (isSolid(cell(x, row))) { touchLock(x, row); P.y = (row + 1) * TS; P.vy = 0; return; }
+    // the underside of a raft or a lift is a ceiling too
+    for (const m of R.movers) {
+      const under = m.y + MOVER.thick;
+      if (m !== P.ride && P.x + P.w - 2 > m.x && P.x + 2 < m.x + m.w && P.y - dy >= under - 0.01 && P.y < under) { P.y = under; P.vy = Math.max(0, m.dy); return; }
+    }
   }
 }
 
@@ -733,7 +738,8 @@ const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
 const CLOUD = { warn: 40, back: 170 };
 // Rafts and lifts (> in the map, with a track of , or ;): they glide along their track at MOVER.speed and wait
 // MOVER.wait steps at each end. Stand on one and it carries you (P.ride); ↓ standing still drops you through, as on a plank.
-const MOVER = { speed: 1.1, wait: 45 };
+// Stay out from under a lift that comes down: on the ground it squashes you (a heart, and back to the last door).
+const MOVER = { speed: 1.1, wait: 45, thick: 12 }; // thick: how far the underside of a raft or lift lies below its top
 function stepMovers() {
   for (const m of R.movers) {
     m.px = m.x; m.py = m.y;
@@ -754,6 +760,18 @@ function stepMovers() {
     if (dy < 0) moveY(dy); else P.y += dy; // going up, a ceiling over his head stops him
     if (P.y + P.h > m.y + 0.5) P.ride = null; // the lift went on without him: he drops off
     else if (P.x + P.w - 2 <= m.x || P.x + 2 >= m.x + m.w) P.ride = null; // pushed off by a wall
+  }
+  // a lift coming down on top of Timmy: in the air it pushes him down; on the ground he is squashed, like a fall
+  for (const l of R.movers) {
+    if (!l.lift || l.dy <= 0 || l === P.ride) continue;
+    const over = P.x + P.w - 2 > l.x && P.x + 2 < l.x + l.w, under = l.y < P.y + P.h - 2 && l.y + MOVER.thick > P.y + 2;
+    if (!over || !under) continue;
+    if (P.onGround || P.climb) {
+      for (let i = 0; i < 14; i++) parts.push({ x: P.x + P.w / 2 + (Math.random() - 0.5) * 24, y: P.y + P.h - 4, vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 3, t: 26, col: i % 2 ? "#ffe066" : "#ffffff" });
+      P.hearts--; SFX.hurt();
+      return respawn(T("Squashed!", "Platgedrukt!"));
+    }
+    P.y = l.y + MOVER.thick; P.vy = Math.max(P.vy, l.dy);
   }
 }
 // deep water: the feet more than a third of a tile into a : cell

@@ -55,6 +55,18 @@ test("one moon, one sun: no room shows the moon in more than one window", async 
   for (const room of withWindows) expect(room.moons, room.id).toBe(1);
 });
 
+test("the portholes of the shipwreck show the sea from their own height: sky up high, waves or the deep sea low down", async ({ page }) => {
+  const ds = await page.evaluate(() => {
+    const li = LEVELS.findIndex((l) => l.rooms.wrak);
+    play(li);
+    const room = G.rooms.wrak;
+    roomCache(room);
+    return room.windows.map((w) => w.d);
+  });
+  expect(ds.some((d) => d < -4), "a porthole high above the waterline").toBe(true);
+  expect(ds.some((d) => d > -2.5), "a porthole near or under the waterline").toBe(true);
+});
+
 test("every level is named in English and Dutch", async ({ page }) => {
   const en = await page.evaluate(() => LEVELS.map((l) => l.name));
   await seed(page, { lang: "nl" });

@@ -94,7 +94,7 @@ function roomCache(room) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
       const t2 = fake(cx, cy) ? "#" : t;
-      const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1) && at(cx, cy - 1) !== "*";
+      const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1); // also under a spring mushroom: it stands on the top face
       if (!blocky(at(cx + 1, cy), cx + 1, cy) && at(cx + 1, cy) !== "*") sideFace(x, th, t2, px, py, upOpen, !blocky(at(cx, cy + 1), cx, cy + 1));
       if (upOpen && cy > 0) topFace(x, th, t2, px, py, cx, cy, !blocky(at(cx - 1, cy), cx - 1, cy), !blocky(at(cx + 1, cy), cx + 1, cy));
     } else if (t === "=") plankFace(x, th, px, py, at(cx + 1, cy) !== "=");
@@ -679,8 +679,11 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the moon (or the sun) is in the window nearest the top middle of the room; the other windows show only sky
   let best = -1, bestD = Infinity;
   windows.forEach(([cx, cy], i) => { const d = Math.abs(cx - room.w / 2) + cy * 3; if (d < bestD) { bestD = d; best = i; } });
-  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best));
-  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best })); // for the tests: one moon (or sun) at most
+  // the waterline outside a ship: a few rows above its first row of deep water, or well below the room
+  let wl = room.h + 6;
+  for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
+  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
+  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
 }
 
 // a round window in the windmill: the evening sky with a cloud, and the sun in only one of them
@@ -699,18 +702,61 @@ function roundWindow(x, px, py, sun) {
   x.fillStyle = OL; x.fillRect(mx - 1, my - r + 3, 2, 2 * r - 6); x.fillRect(mx - r + 3, my - 1, 2 * r - 6, 2);
 }
 
-// a porthole in the shipwreck: brass ring and rivets, the sea and the sky outside, and the sun in only one of them
-function porthole(x, px, py, sun) {
-  const mx = px + TS, my = py + TS, r = 20;
+// a porthole in the shipwreck: brass ring and rivets, and outside what you would see from that height.
+// `d` is how many tiles the porthole lies below the waterline (negative: above it). High up the horizon
+// sits low and there is a lot of sky; near the waterline the waves slosh against the glass; below it you
+// look into the sea. Each one also shows something of its own (a sailboat, a gull, an island, a fish,
+// seaweed), and the sun is in only one of them.
+function porthole(x, px, py, sun, d = -6) {
+  const mx = px + TS, my = py + TS, r = 20, hh = hash(px, py), h2 = hash(py, px, 3);
   x.fillStyle = OL; x.beginPath(); x.arc(mx, my, r + 4, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#c8a040"; x.beginPath(); x.arc(mx, my, r + 2, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#ffe08a"; x.beginPath(); x.arc(mx - 2, my - 2, r + 1, Math.PI * 1.1, Math.PI * 1.6); x.lineTo(mx, my); x.fill();
   x.save(); x.beginPath(); x.arc(mx, my, r - 3, 0, Math.PI * 2); x.clip();
-  x.fillStyle = "#7fd0ff"; x.fillRect(mx - r, my - r, r * 2, r * 2);
-  x.fillStyle = "#2e86c8"; x.fillRect(mx - r, my + 3, r * 2, r);
-  x.fillStyle = "#8ad0f4"; x.fillRect(mx - 12, my + 7, 8, 1); x.fillRect(mx + 3, my + 11, 9, 1);
-  if (sun) { x.fillStyle = "rgba(255,246,200,.6)"; x.beginPath(); x.arc(mx + 6, my - 7, 8, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(mx + 6, my - 7, 5, 0, Math.PI * 2); x.fill(); }
-  else { x.fillStyle = "#ffffff"; const o = hash(px, py) * 12 - 6; x.beginPath(); x.arc(mx - 4 + o, my - 6, 4, 0, Math.PI * 2); x.arc(mx + 2 + o, my - 7, 5, 0, Math.PI * 2); x.fill(); }
+  // where the surface of the sea is in this porthole
+  const hy = Math.round(my + (d >= 0 ? -d * 22 : Math.min(15, -d * 2.5)));
+  if (hy <= my - r) {
+    // under water: deeper is darker, with rays of light, bubbles, and a fish or seaweed
+    const deep = Math.min(1, d / 4);
+    const gr = x.createLinearGradient(0, my - r, 0, my + r);
+    gr.addColorStop(0, deep > 0.6 ? "#2a7ab0" : "#3a9ad0"); gr.addColorStop(1, deep > 0.6 ? "#123e6a" : "#1c5a8e");
+    x.fillStyle = gr; x.fillRect(mx - r, my - r, r * 2, r * 2);
+    x.fillStyle = "rgba(190,240,255,.16)";
+    for (const o of [-10, 2, 12]) { x.beginPath(); x.moveTo(mx + o + hh * 6, my - r); x.lineTo(mx + o + hh * 6 + 4, my - r); x.lineTo(mx + o + hh * 6 - 4, my + r); x.lineTo(mx + o + hh * 6 - 9, my + r); x.fill(); }
+    x.fillStyle = "#3e9a5a";
+    if (h2 < 0.5) { for (const [sx, hgt] of [[-9, 16], [-5, 11], [8, 14]]) for (let k = 0; k < hgt; k += 2) x.fillRect(mx + sx + (k % 4 ? 1 : 0), my + r - 3 - k, 2, 2); }
+    else { const fx = mx - 6 + Math.round(hh * 10), fy = my + 2 - Math.round(h2 * 8); x.fillStyle = "#ff9a3a"; x.fillRect(fx, fy, 7, 4); x.fillRect(fx + 7, fy - 1, 3, 6); x.fillStyle = OL; x.fillRect(fx + 1, fy + 1, 1, 1); }
+    x.fillStyle = "rgba(220,250,255,.7)";
+    for (const [bx, by] of [[4, 6], [6, 0], [3, -6]]) x.fillRect(mx + bx + Math.round(hh * 4), my + by, 2, 2);
+  } else {
+    // sky, and the sea below the horizon
+    x.fillStyle = "#7fd0ff"; x.fillRect(mx - r, my - r, r * 2, r * 2);
+    x.fillStyle = "#a8e0ff"; x.fillRect(mx - r, hy - 6, r * 2, 6);
+    if (sun && hy > my - 8) { x.fillStyle = "rgba(255,246,200,.6)"; x.beginPath(); x.arc(mx + 6, Math.min(my - 7, hy - 9), 8, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(mx + 6, Math.min(my - 7, hy - 9), 5, 0, Math.PI * 2); x.fill(); }
+    else if (hy > my - 6) { x.fillStyle = "#ffffff"; const o = hh * 12 - 6, cy2 = Math.min(my - 7, hy - 10); x.beginPath(); x.arc(mx - 4 + o, cy2 + 1, 4, 0, Math.PI * 2); x.arc(mx + 2 + o, cy2, 5, 0, Math.PI * 2); x.fill(); }
+    // something of its own on the horizon, when the porthole is high enough to see it
+    if (d < -2 && hy > my - 4) {
+      const ox = mx - 12 + Math.round(h2 * 16);
+      if (hh < 0.33) { x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(ox, hy - 1); x.lineTo(ox + 4, hy - 9); x.lineTo(ox + 4, hy - 1); x.fill(); x.fillStyle = "#b8323e"; x.fillRect(ox - 1, hy - 1, 7, 2); }
+      else if (hh < 0.66) { x.fillStyle = "#6fb070"; x.beginPath(); x.ellipse(ox + 3, hy, 7, 3, 0, Math.PI, 0); x.fill(); x.fillStyle = "#4a8a50"; x.fillRect(ox + 2, hy - 5, 1, 3); }
+      else { x.fillStyle = "#ffffff"; const gy = hy - 12 - Math.round(h2 * 4); x.fillRect(ox, gy, 3, 1); x.fillRect(ox + 3, gy + 1, 1, 1); x.fillRect(ox + 4, gy, 3, 1); }
+    }
+    const sea = Math.max(-r, hy);
+    if (d <= -2.5) { x.fillStyle = "#2e86c8"; x.fillRect(mx - r, sea, r * 2, my + r - sea); }
+    if (d > -2.5) {
+      // the waterline is close: waves splash up against the glass, and below them you see into the sea
+      const wave = (i) => hy + Math.sin((i + hh * 20) / 3.2) * 2.5;
+      const gr = x.createLinearGradient(0, hy, 0, my + r);
+      gr.addColorStop(0, "#3a9ad0"); gr.addColorStop(1, "#1c5a8e");
+      x.fillStyle = gr; x.beginPath(); x.moveTo(mx - r, my + r);
+      for (let i = -r; i <= r; i += 2) x.lineTo(mx + i, wave(i));
+      x.lineTo(mx + r, my + r); x.fill();
+      x.fillStyle = "#e8f8ff"; for (let i = -r; i <= r; i += 2) if (Math.sin((i + hh * 20) / 3.2) < -0.6) x.fillRect(mx + i, Math.round(wave(i)) - 1, 2, 1);
+      x.fillStyle = "rgba(220,250,255,.6)"; x.fillRect(mx - 6 + Math.round(hh * 8), hy + 9, 2, 2); x.fillRect(mx - 3 + Math.round(hh * 8), hy + 14, 2, 2);
+    } else {
+      x.fillStyle = "#8ad0f4"; x.fillRect(mx - 12, hy + 4, 8, 1); x.fillRect(mx + 3, hy + 8, 9, 1);
+    }
+  }
   x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(mx - 10, my - 12, 3, 8);
   x.restore();
   x.fillStyle = OL; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; x.fillRect(Math.round(mx + Math.cos(a) * (r - 0.5)) - 1, Math.round(my + Math.sin(a) * (r - 0.5)) - 1, 2, 2); }
@@ -2127,7 +2173,7 @@ function render(alpha) {
   if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)
     g.save(); g.translate(-cx, -cy);
     drawWater(R, t);
-    for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 400 && m.y < cy + vh + 60) drawMover(m, ix, t);
+    for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 60 && (m.lift ? m.min - 20 : m.y) < cy + vh + 60) drawMover(m, ix, t); // a lift's ropes reach up to its pulley
     g.restore();
   }
 

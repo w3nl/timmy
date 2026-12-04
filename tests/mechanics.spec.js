@@ -264,6 +264,36 @@ test("climbing a ladder from a raft leaves the raft behind", async ({ page }) =>
   expect(r).toEqual({ climbed: true, ride: null, high: true });
 });
 
+test("a lift coming down squashes Timmy when he stands under it: a heart, and back to the checkpoint", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#          #", "#   >>     #", "#   ;      #", "#   ;      #", "# @ ;      #", "############"]);
+    const x0 = P.x;
+    run(40, () => { held.right = P.x < 4.2 * TS; });
+    held.right = false;
+    run(10);
+    const under = P.x > 4 * TS && P.x + P.w < 6 * TS && P.onGround;
+    let hearts = 3;
+    for (let i = 0; i < 300 && hearts === 3; i++) { step(); hearts = P.hearts; }
+    return { under, hearts, back: Math.abs(P.x - x0) < 4 };
+  });
+  expect(r).toEqual({ under: true, hearts: 2, back: true });
+});
+
+test("a lift coming down pushes Timmy down when he jumps up under it, without squashing him", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#          #", "#   >>     #", "#   ;      #", "#   ;      #", "#   ;      #", "#   ;      #", "# @ ;      #", "############"]);
+    run(40, () => { held.right = P.x < 4.2 * TS; });
+    held.right = false;
+    const m = R.movers[0];
+    for (let i = 0; i < 200 && m.y < 2.5 * TS; i++) step(); // the lift is on its way down
+    let inside = 0, jumped = false;
+    run(24, (i) => { held.jump = i < 12; edges.jump = i === 0; if (!P.onGround) jumped = true; if (P.y < m.y + MOVER.thick - 0.5 && P.y + P.h > m.y + 2) inside++; });
+    held.jump = false;
+    return { hearts: P.hearts, jumped, inside };
+  });
+  expect(r).toEqual({ hearts: 3, jumped: true, inside: 0 });
+});
+
 test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");
