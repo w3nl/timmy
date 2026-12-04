@@ -3,7 +3,7 @@
 // zoom (how many rows you see), an FPS counter, and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 30; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 31; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
@@ -13,10 +13,22 @@ let installEvt = null;
 // In the Android app (a WebView), the Linux app (Electron, app://) or the Chrome extension, Timmy already is an app.
 const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension):$/.test(location.protocol);
 const ANDROID_APP = location.hostname === "appassets.androidplatform.net";
-const STANDALONE = () => IN_APP || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const STANDALONE = () => IN_APP || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (mode === "settings") buildSettings(); });
-addEventListener("appinstalled", () => { installEvt = null; if (mode === "settings") buildSettings(); });
+const INSTALL_UA = navigator.userAgent;
+const INSTALL_ANDROID = /Android/i.test(INSTALL_UA);
+const INSTALL_CHROMEOS = /\bCrOS\b/.test(INSTALL_UA);
+const INSTALL_LINUX = /Linux/i.test(INSTALL_UA) && !INSTALL_ANDROID && !INSTALL_CHROMEOS && !IOS;
+const INSTALL_FIREFOX = /Firefox\/(\d+)/.exec(INSTALL_UA);
+const INSTALL_MAC_SAFARI = /Macintosh/.test(INSTALL_UA) && /Version\/.*Safari\//.test(INSTALL_UA) && !IOS && !/(Chrome|Chromium|Edg)\//.test(INSTALL_UA);
+const INSTALL_CHROMIUM = /(?:Chrome|Chromium|Edg)\//.test(INSTALL_UA) && !IOS;
+let installFrom = "title";
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (mode === "install") buildInstall(); });
+addEventListener("appinstalled", () => {
+  installEvt = null;
+  if (mode === "install") buildInstall();
+  if (mode === "title") buildTitle();
+});
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !IN_APP) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
@@ -61,7 +73,9 @@ function buildSettings() {
   h += `<section><h3>${T("Picture", "Beeld")}</h3><div class="row"><span class="lbl">${T("Zoom", "Zoom")}</span>
     ${z.map(([id, name]) => `<button type="button" data-zoom="${id}" data-focus="zoom-${id}" aria-pressed="${viewZoom === id}">${name}</button>`).join("")}</div>
     <div class="row"><span class="lbl">FPS</span><button type="button" id="fpsTog" data-focus="fps" aria-pressed="${showFps}">${showFps ? on : off}</button></div></section>`;
-  h += `<section><h3>${T("Install", "Installeren")}</h3>${installHtml()}</section>`;
+  h += `<section><h3>${T("Install", "Installeren")}</h3>${STANDALONE()
+    ? `<p class="note">${T("Timmy is running as an app. ✓", "Timmy draait als app. ✓")}</p>`
+    : `<button type="button" id="settingsInstall" data-focus="install">${T("📲 Play as an app", "📲 Speel als app")}</button>`}</section>`;
   box.innerHTML = h;
   $("settingsBack").textContent = T("Back", "Terug");
   $("settingsVer").textContent = `Timmy v${GAME_VERSION}`;
@@ -92,22 +106,76 @@ function buildSettings() {
     try { localStorage.setItem("timmy-fps", showFps ? "1" : "0"); } catch (e) {}
     $("fps").hidden = !showFps; buildSettings();
   };
-  const ib = $("installBtn");
-  if (ib) ib.onclick = async () => {
-    const e = installEvt; installEvt = null;
-    try { e.prompt(); await e.userChoice; } catch (err) {}
-    buildSettings();
-  };
+  const ib = $("settingsInstall");
+  if (ib) ib.onclick = () => openInstall("settings");
   if (keep) box.querySelector(`[data-focus="${keep}"]`)?.focus();
 }
 
-function installHtml() {
-  if (STANDALONE()) return `<p class="note">${T("Timmy is installed as an app. ✓", "Timmy is geïnstalleerd als app. ✓")}</p>`;
-  if (installEvt) return `<div class="row"><button type="button" id="installBtn" data-focus="install">${T("📲 Install Timmy", "📲 Timmy installeren")}</button></div>
-    <p class="note">${T("Then Timmy opens like an app and also plays offline.", "Dan opent Timmy als een app en speel je ook zonder internet.")}</p>`;
-  if (!/^https?:$/.test(location.protocol)) return `<p class="note">${T("Open Timmy from its website to install it as an app.", "Open Timmy via de website om hem als app te installeren.")}</p>`;
-  if (IOS) return `<p class="note">${T("On an iPhone or iPad: tap Share, then Add to Home Screen.", "Op een iPhone of iPad: tik op Delen en dan op Zet op beginscherm.")}</p>`;
-  return `<p class="note">${T("Use your browser's menu: Install app, or Add to Home screen.", "Gebruik het menu van je browser: App installeren, of Toevoegen aan startscherm.")}</p>`;
+function installHelp() {
+  if (!/^https?:$/.test(location.protocol)) return T("Open Timmy from its website to install the web app.", "Open Timmy via de website om de web-app te installeren.");
+  if (IOS) return T("Open Timmy in Safari if it is inside another app. Tap Share, then Add to Home Screen; choose Open as Web App if offered.", "Open Timmy in Safari als het in een andere app staat. Tik op Delen en dan op Zet op beginscherm; kies Open als webapp als dat kan.");
+  if (INSTALL_ANDROID) return T("Open your browser's menu (⋮), then choose Install app or Add to Home screen. The result depends on your browser.", "Open het menu van je browser (⋮) en kies App installeren of Toevoegen aan startscherm. Het resultaat hangt af van je browser.");
+  if (INSTALL_MAC_SAFARI) return T("In Safari, choose File → Add to Dock.", "Kies in Safari Archief → Voeg toe aan Dock.");
+  if (INSTALL_FIREFOX && /Windows/.test(INSTALL_UA) && Number(INSTALL_FIREFOX[1]) >= 143) return T("In Firefox, use the icon in the address bar to pin the site to the taskbar.", "Gebruik in Firefox het pictogram in de adresbalk om de site aan de taakbalk vast te maken.");
+  if (INSTALL_FIREFOX) return T("Firefox on this computer may not offer app installation. You can play in the browser or install with Chrome or Edge.", "Firefox op deze computer biedt mogelijk geen appinstallatie. Je kunt in de browser spelen of installeren met Chrome of Edge.");
+  if (INSTALL_CHROMIUM) return T("Use the install icon in the address bar or your browser's menu to install the page as an app.", "Gebruik het installatiepictogram in de adresbalk of het browsermenu om de pagina als app te installeren.");
+  return T("Use your browser's menu to install the page or add it to the home screen, if available.", "Gebruik het browsermenu om de pagina te installeren of aan het beginscherm toe te voegen, als dat kan.");
+}
+
+function openInstall(from) {
+  installFrom = from;
+  setScreen("install");
+  buildInstall();
+  $("install").querySelector("button, a[href]")?.focus();
+}
+
+function closeInstall() {
+  if (installFrom === "settings") {
+    setScreen("settings"); buildSettings(); $("settingsInstall")?.focus();
+  } else {
+    buildTitle(); setScreen("title"); (STANDALONE() ? $("settingsBtn") : $("titleInstall")).focus();
+  }
+}
+
+function buildInstall(feedback = "") {
+  $("installTitle").textContent = T("Play as an app", "Speel als app");
+  $("installBack").textContent = T("Back", "Terug");
+  let html = "";
+  if (STANDALONE()) {
+    html = `<p class="note">${T("Timmy is running as an app. ✓", "Timmy draait als app. ✓")}</p>`;
+  } else {
+    html = `<section><h3>${T("Web app", "Web-app")}</h3>
+      <p class="note">${T("Play in your browser or install it. After visiting online, the game can also work offline.", "Speel in je browser of installeer het spel. Na een online bezoek kan het ook offline werken.")}</p>
+      <p class="note">${installHelp()}</p>
+      ${installEvt ? `<div class="row"><button type="button" id="installBtn">${T("📲 Install web app", "📲 Web-app installeren")}</button></div>` : ""}
+      <p class="note" id="installFeedback" role="status">${feedback}</p></section>`;
+    if (INSTALL_ANDROID || INSTALL_CHROMEOS) html += `<section><h3>${T("Android app · closed test", "Android-app · gesloten test")}</h3>
+      <p class="note">${T("Only invited testers can join. Sign in with an eligible Google account, join the test, then install from Google Play.", "Alleen uitgenodigde testers kunnen meedoen. Log in met een toegelaten Google-account, meld je aan en installeer daarna via Google Play.")}</p>
+      <div class="row"><a href="https://play.google.com/apps/testing/nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">${T("Join the test", "Aanmelden voor de test")}</a>
+      <a href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">Google Play</a></div></section>`;
+    if (INSTALL_LINUX) html += `<section><h3>${T("Linux app", "Linux-app")}</h3>
+      <p class="note">${T("Find the snap and its available channels in the Snap Store.", "Bekijk de snap en de beschikbare kanalen in de Snap Store.")}</p>
+      <div class="row"><a href="https://snapcraft.io/timmy-game" target="_blank" rel="noopener noreferrer">Snap Store</a></div></section>`;
+    html += `<p class="note">${T("Progress may be separate in each browser or app. Use Save games to transfer it.", "Voortgang kan per browser of app apart zijn. Zet die over met Savegames.")}</p>`;
+  }
+  $("installBody").innerHTML = html;
+  $("installBack").onclick = closeInstall;
+  const btn = $("installBtn");
+  if (btn) btn.onclick = async (click) => {
+    if (!click.isTrusted) {
+      $("installFeedback").textContent = T("Use a mouse or touch, or follow the browser menu instructions above.", "Gebruik een muis of aanraakscherm, of volg de uitleg voor het browsermenu hierboven.");
+      return;
+    }
+    const event = installEvt;
+    installEvt = null;
+    try {
+      await event.prompt();
+      const choice = await event.userChoice;
+      if (mode === "install") buildInstall(choice.outcome === "accepted" ? "" : T("You can install later using the browser menu.", "Je kunt later installeren via het browsermenu."));
+    } catch (err) {
+      if (mode === "install") buildInstall(T("The install prompt could not be opened. Follow the browser instructions above.", "De installatievraag kon niet worden geopend. Volg de browseruitleg hierboven."));
+    }
+  };
 }
 
 // a little sound so you hear what you set

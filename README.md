@@ -47,9 +47,12 @@ Open daarna http://127.0.0.1:4190/.
 
 Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offline werkt. Ze worden door GitHub Actions gebouwd bij elke wijziging aan het spel:
 
-- **Android** (telefoon, tablet, Chromebook): de workflow *Build the Android app* maakt `timmy.apk`, op `main` als release *android-v1.…*; met een vaste sleutel ook een `.aab` voor Google Play. Zie [docs/android.md](docs/android.md).
-- **Chrome-extensie** (Chrome Web Store): `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
-- **Linux** (snap voor de Snap Store en Ubuntu's App Center): de workflow *Build the Linux app* maakt `timmy.snap`, op `main` als release *linux-v1.…*. Zie [docs/linux.md](docs/linux.md).
+- **Web-app:** kies **📲 Speel als app** op het titelscherm of bij de instellingen. Chrome en Edge kunnen de website op computers en Android installeren; op iPhone/iPad gebruik je Delen → Zet op beginscherm. Firefox op Android biedt een beginschermoptie, Firefox op Windows een taakbalkapp; op Linux kun je Firefox gebruiken om in de browser te spelen. Na een online bezoek kan het spel ook offline werken.
+- **Android** (telefoon, tablet, Chromebook): de app is in een gesloten test. Toegelaten testers [melden zich aan](https://play.google.com/apps/testing/nl.w3nl.timmy) met hun Google-account en installeren daarna via [Google Play](https://play.google.com/store/apps/details?id=nl.w3nl.timmy). De workflow *Build the Android app* maakt ook `timmy.apk` en met een vaste sleutel een `.aab`. Zie [docs/android.md](docs/android.md).
+- **Chrome-extensie** (Chrome Web Store): de winkelpublicatie is nog in voorbereiding; `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
+- **Linux:** bekijk de beschikbare kanalen in de [Snap Store](https://snapcraft.io/timmy-game). De workflow *Build the Linux app* maakt ook `timmy.snap`. Zie [docs/linux.md](docs/linux.md).
+
+Voortgang kan per browser of app apart zijn; zet die zo nodig over via **💾 Savegames**.
 
 De speluitgangspunten en afspraken voor pull requests staan in de [spelblauwdruk](docs/blueprint.md).
 Kopieerklare winkelteksten, categorieën en uploadbare afbeeldingen staan in [docs/store-listings.md](docs/store-listings.md).

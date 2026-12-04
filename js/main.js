@@ -334,7 +334,7 @@ function pollPad() {
 
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
-  const scr = !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
+  const scr = !$("install").hidden ? $("install") : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
@@ -371,7 +371,8 @@ window.appBack = () => {
   return true;
 };
 function menuBack() {
-  if (mode === "settings") closeSettings();
+  if (mode === "install") closeInstall();
+  else if (mode === "settings") closeSettings();
   else if (mode === "save") closeSave();
   else if (mode === "help") closeHelp();
   else if (mode === "pause") resume();
@@ -460,6 +461,7 @@ function setScreen(m) {
   const playing = m === "play" || m === "fade";
   $("title").hidden = m !== "title";
   $("settings").hidden = m !== "settings";
+  $("install").hidden = m !== "install";
   $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
   $("card").hidden = !(m === "card" || m === "pause");
@@ -492,6 +494,10 @@ function buildTitle() {
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
+  const ib = $("titleInstall");
+  ib.hidden = STANDALONE();
+  ib.textContent = T("📲 Play as an app", "📲 Speel als app");
+  ib.onclick = () => openInstall("title");
 }
 
 function toTitle() {
