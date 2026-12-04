@@ -264,19 +264,25 @@ function bindTouch() {
       if (k === "act") longPress = setTimeout(() => { held.act = false; b.classList.remove("on"); openWheel(); }, 450);
     };
     const up = () => {
-      clearTimeout(longPress); b.classList.remove("on"); held[k] = false;
-      if (k in ROLL) { held[cur] = false; touchBtn(ROLL[k]).classList.remove("on"); cur = k; active = false; }
+      clearTimeout(longPress);
+      if (k in ROLL) { if (active) drop(cur); active = false; return; }
+      b.classList.remove("on"); held[k] = false;
     };
-    // ◀ and ▶: roll the thumb from one to the other without lifting it and Timmy turns (the button keeps the pointer)
+    // ◀ and ▶: roll the thumb from one to the other without lifting it and Timmy turns (the button keeps the pointer).
+    // Each finger holds its own direction (DIR_FINGERS counts them), so lifting one never lets go of another finger's.
     let cur = k, active = false;
     const move = (e) => {
       if (!active) return;
       const near = Math.abs(e.clientX - mid(touchBtn("left"))) < Math.abs(e.clientX - mid(touchBtn("right"))) ? "left" : "right";
       if (near === cur) return;
-      held[cur] = false; touchBtn(cur).classList.remove("on");
-      cur = near; touchBtn(cur).classList.add("on"); press(cur);
+      drop(cur); cur = near; grab(cur);
     };
-    b.addEventListener("pointerdown", (e) => { cur = k; active = k in ROLL; down(e); });
+    b.addEventListener("pointerdown", (e) => {
+      if (!(k in ROLL)) return down(e);
+      e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId);
+      if (active) drop(cur);
+      cur = k; active = true; grab(k);
+    });
     b.addEventListener("pointermove", move);
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
@@ -285,6 +291,12 @@ function bindTouch() {
 }
 let touchOn = false;
 const ROLL = { left: "right", right: "left" };
+const DIR_FINGERS = { left: 0, right: 0 };
+function grab(d) { DIR_FINGERS[d]++; touchBtn(d).classList.add("on"); press(d); }
+function drop(d) {
+  DIR_FINGERS[d] = Math.max(0, DIR_FINGERS[d] - 1);
+  if (!DIR_FINGERS[d]) { held[d] = false; touchBtn(d).classList.remove("on"); }
+}
 const touchBtn = (k) => document.querySelector(`#touch [data-k="${k}"]`);
 const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
 

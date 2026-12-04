@@ -109,3 +109,27 @@ test("rolling the thumb from ◀ to ▶ without lifting it turns Timmy round", a
   expect(await page.evaluate(() => [held.left, held.right])).toEqual([false, false]);
   await expect(page.locator("#touch button.on")).toHaveCount(0);
 });
+
+test("two fingers: lifting a rolled finger keeps the direction another finger still holds", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => play(0));
+  await page.touchscreen.tap(200, 200);
+  const l = await page.locator('#touch [data-k="left"]').boundingBox();
+  const r = await page.locator('#touch [data-k="right"]').boundingBox();
+  const L = { x: l.x + l.width / 2, y: l.y + l.height / 2 }, Rt = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const held = () => page.evaluate(() => [held.left, held.right]);
+  await touch("touchStart", [{ id: 1, ...Rt }]);                       // finger 1 holds ▶
+  await expect.poll(held).toEqual([false, true]);
+  await touch("touchStart", [{ id: 1, ...Rt }, { id: 2, ...L }]);      // finger 2 presses ◀
+  await expect.poll(held).toEqual([true, true]);
+  await touch("touchMove", [{ id: 1, ...Rt }, { id: 2, x: Rt.x - 4, y: Rt.y }]); // and rolls onto ▶
+  await expect.poll(held).toEqual([false, true]);
+  await touch("touchEnd", [{ id: 1, ...Rt }]);                         // finger 2 lifts
+  await expect.poll(held).toEqual([false, true]);                      // finger 1 still holds ▶
+  await expect(page.locator('#touch [data-k="right"]')).toHaveClass(/on/);
+  await touch("touchEnd", []);
+  await expect.poll(held).toEqual([false, false]);
+  await expect(page.locator("#touch button.on")).toHaveCount(0);
+});
