@@ -70,6 +70,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
   - [`store-world-map-en.png`](screenshots/store-world-map-en.png)
   - [`treetops-spring-ladder.png`](screenshots/treetops-spring-ladder.png)
   - [`spider-old-oak.png`](screenshots/spider-old-oak.png)
+- **Promo video:** Play takes a YouTube link. Upload [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) to YouTube (public or unlisted, ads off) and paste its URL; use [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) for the Dutch listing.
 - **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. Add it in Play Console and review the data-safety answers against the policy before release.
 - **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. The game keeps progress on the device; GitHub Pages may process technical visit data under GitHub's privacy statement.
@@ -93,6 +94,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Icon:** [`icons/icon-512.png`](../icons/icon-512.png), 512×512.
 - **Featured banner:** [`docs/store-assets/snap/featured-banner.png`](store-assets/snap/featured-banner.png), 720×240.
 - **Screenshots:** use the same English gameplay captures listed for Google Play; they are 1280×720.
+- **Video:** the listing takes a YouTube, Vimeo or asciinema link: the same YouTube upload of [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4).
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
@@ -109,6 +111,22 @@ This uses Playwright (the same optional tool as `npm run icons`) and Timmy's exi
 the feature graphic, Chrome store icon, Chrome screenshots and promotional tiles, and Snap featured banner in
 `docs/store-assets/`. Run it again after changing the icon or the source screenshots. The English screenshots remain
 in `docs/screenshots/` and are reused for the Play and Snap listings.
+
+### The promo video
+
+```bash
+npm run video
+```
+
+This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
+the flashlight where a scene shows them) and records every frame at the game's fixed time step, so the video is smooth
+whatever the computer's speed. ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 47 seconds, without sound.
+It opens with a title card, shows a scene from each of the seven levels with a caption, walks along the world map, and
+ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
+one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
+It needs ffmpeg, and Playwright as for `npm run icons` (`PW_CHROMIUM=/path/to/chromium` uses a Chromium that is
+already installed). Run it again after a visible change to the levels.
 
 Store listing fields are entered in each vendor's dashboard; building the app package does not submit or update the
 store page. Before a public release, verify current console dimensions, privacy disclosures, contact details, and
