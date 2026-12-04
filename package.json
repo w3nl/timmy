@@ -14,6 +14,7 @@
     "build:chrome": "node tools/build-chrome.js",
     "build:aab": "node tools/build-aab.js",
     "icons": "node tools/icons.js",
+    "video": "node tools/promo-video.js",
     "store": "node tools/store-assets.js"
   },
   "devDependencies": {

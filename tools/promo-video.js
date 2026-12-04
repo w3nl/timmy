@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+// Makes the promo video from the game itself: Playwright plays short scenes (an autopilot walks and jumps, the tools
+// are used where a scene asks), every frame is taken from the canvas at a fixed time step, and ffmpeg turns the frames
+// into an MP4 of 1280×720 at 30 frames per second, in English and in Dutch.
+// Run with: npm run video (needs Playwright, like tools/icons.js, and ffmpeg).
+//   LANGS=en        only one language
+//   SCENE=factory   only one scene, as a contact sheet (docs/store-assets/video/sheet-<scene>.jpg), to tune a scene
+// The game has no fixed seed for its little random things (sparkles, birds), so two runs are alike but not identical.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawn, execFileSync } = require("child_process");
+const { chromium } = require("playwright");
+
+const root = path.join(__dirname, "..");
+const out = path.join(root, "docs", "store-assets", "video");
+const PORT = 4196, W = 1280, H = 720, FPS = 30;
+const STEPS_PER_FRAME = 2; // the game runs at 60 steps per second, the video at 30 frames
+const icon = `data:image/png;base64,${fs.readFileSync(path.join(root, "icons", "icon-512.png")).toString("base64")}`;
+
+// A scene: the level (0-based), the room and the cell to start in, how long (seconds), what Timmy holds, the caption,
+// and an optional script per step (s = the step in the scene) besides the autopilot.
+const SCENES = [
+  { id: "title", card: "title", secs: 3.2 },
+  { id: "forest", lv: 0, room: "bos", x: 3, y: 20, secs: 4.5, dir: 1,
+    cap: ["Find coloured keys and open matching locks", "Vind gekleurde sleutels en open sloten met dezelfde kleur"] },
+  { id: "treetops", lv: 0, room: "tops", x: 24, y: 9, secs: 4.5, dir: 1, tool: "umbrella",
+    cap: ["Float across with the umbrella", "Zweef eroverheen met de paraplu"] },
+  { id: "castle", lv: 1, room: "kantelen", x: 3, y: 17, secs: 4.5, dir: 1, tool: "hook",
+    cap: ["Swing over chasms with the grappling hook", "Slinger over ravijnen met de grijphaak"] },
+  { id: "mine", lv: 2, room: "kristal", x: 3, y: 17, secs: 4.5, dir: 1, tool: "lamp",
+    cap: ["Light up hidden gems in the dark", "Laat verborgen edelstenen oplichten in het donker"] },
+  { id: "snow", lv: 3, room: "kam", x: 3, y: 19, secs: 4.5, dir: 1,
+    cap: ["Slide over ice on the frosty peaks", "Glijd over het ijs op de bevroren toppen"] },
+  { id: "clouds", lv: 4, room: "wolkenbrug", x: 3, y: 19, secs: 4.5, dir: 1, tool: "umbrella",
+    cap: ["Hop over sleepy clouds", "Spring over slaperige wolkjes"] },
+  { id: "bay", lv: 5, room: "steiger", x: 3, y: 19, secs: 4.5, dir: 1,
+    cap: ["Explore jetties and shipwrecks by the sea", "Ontdek steigers en scheepswrakken aan zee"] },
+  { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.5, dir: 1,
+    cap: ["Ride the conveyor belts in the toy factory", "Rijd mee op de lopende banden in de speelgoedfabriek"] },
+  { id: "map", map: 4, secs: 4,
+    cap: ["Seven worlds to explore, in any order", "Zeven werelden om te ontdekken, in elke volgorde"] },
+  { id: "end", card: "end", secs: 4 }
+];
+
+const TEXT = {
+  tagline: ["Find the keys. Open the locks. Explore!", "Vind de sleutels. Open de sloten. Ga op ontdekking!"],
+  free: ["Free · no ads · English and Dutch", "Gratis · geen reclame · Nederlands en Engels"],
+  where: ["Play in your browser, on Android, in Chrome and on Linux", "Speel in je browser, op Android, in Chrome en op Linux"],
+  url: ["w3nl.github.io/timmy", "w3nl.github.io/timmy"]
+};
+
+function serve() {
+  const p = spawn(process.execPath, [path.join(root, "tools", "serve.js"), String(PORT)], { cwd: root, stdio: "ignore" });
+  return p;
+}
+
+// in the page: the overlay for captions and cards, and the autopilot
+function pageSetup() {
+  window.requestAnimationFrame = () => 0; // the script steps and draws the game itself, frame by frame
+  window.addEventListener("DOMContentLoaded", () => {
+    const st = document.createElement("style");
+    st.textContent = `
+      #promo{position:fixed;inset:0;pointer-events:none;z-index:99;font-family:system-ui,Arial,sans-serif}
+      #promoCap{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:14px 30px;border-radius:18px;
+        background:rgba(20,15,37,.82);color:#fff8df;font-size:34px;font-weight:800;white-space:nowrap;
+        box-shadow:0 6px 0 rgba(0,0,0,.25);border:3px solid #ffd84a}
+      #promoCard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        gap:18px;background:radial-gradient(ellipse at center,rgba(20,15,37,.55),rgba(20,15,37,.92));color:#fff8df;text-align:center}
+      #promoCard img{width:190px;height:190px;border-radius:36px;box-shadow:0 10px 0 rgba(0,0,0,.3)}
+      #promoCard h1{margin:0;font-size:96px;line-height:1;font-weight:900;letter-spacing:2px;text-shadow:0 6px 0 #6b3fa0}
+      #promoCard p{margin:0;font-size:34px;font-weight:800;color:#ffe47c}
+      #promoCard small{font-size:26px;font-weight:700;color:#d8d0ff}
+      #promoCard .url{margin-top:8px;padding:10px 26px;border-radius:14px;background:#ffd84a;color:#2a1d4a;font-size:34px;font-weight:900}
+      #promoFade{position:absolute;inset:0;background:#120e1e;opacity:0}`;
+    document.head.appendChild(st);
+    const d = document.createElement("div");
+    d.id = "promo";
+    d.innerHTML = '<div id="promoCard" hidden></div><div id="promoCap" hidden></div><div id="promoFade"></div>';
+    document.body.appendChild(d);
+  });
+  let jumpT = 0, hangT = 0;
+  // walk one way; jump at a wall, an edge, spikes or water, and hold jump in the air (the umbrella floats then)
+  window.autopilot = (dir) => {
+    held.left = dir < 0; held.right = dir > 0;
+    const feet = feetRow(), top = Math.floor(P.y / TS);
+    const ahead = Math.floor((dir > 0 ? P.x + P.w + 8 : P.x - 8) / TS);
+    let wall = false;
+    for (let y = top; y <= feet; y++) if (isSolid(cell(ahead, y))) wall = true;
+    const below = cell(ahead, feet + 1), floor = isSolid(below) || isLedge(ahead, feet + 1);
+    const danger = (c) => c === "^" || c === ":";
+    const risky = !floor || danger(below) || danger(cell(ahead, feet)) || danger(cell(ahead + dir, feet + 1));
+    // the grappling hook: at a gap, fire at a ring in reach; hang a moment, then jump on
+    if (tool === "hook" && P.hook && P.hook.phase === "hang") {
+      hangT++;
+      held.jump = false;
+      if (hangT > 16) { edges.jump = true; held.jump = true; hangT = 0; jumpT = 22; }
+      return;
+    }
+    if (tool === "hook" && !P.hook && hookAim() && (risky || wall || !P.onGround) && P.vy >= -2) { edges.act = true; hangT = 0; return; }
+    if ((P.onGround || P.ride) && (wall || risky) && jumpT <= 0) { edges.jump = true; jumpT = 22; }
+    held.jump = jumpT > 0 || (!P.onGround && P.vy > 0);
+    if (jumpT > 0) jumpT--;
+  };
+}
+
+async function main() {
+  const langs = (process.env.LANGS || "en,nl").split(",");
+  const only = process.env.SCENE;
+  fs.mkdirSync(out, { recursive: true });
+  const server = serve();
+  let browser = null;
+  try {
+    browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+    for (const lang of only ? [langs[0]] : langs) {
+      const L = lang === "nl" ? 1 : 0;
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
+      try { // the frames are removed afterwards, also when something fails
+        const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+        await page.addInitScript(pageSetup);
+        for (let i = 0; ; i++) { // wait for the server
+          try { await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}`); break; } catch (e) { if (i > 50) throw e; await new Promise((r) => setTimeout(r, 100)); }
+        }
+        await page.evaluate((lang) => {
+          localStorage.clear();
+          localStorage.setItem("timmy-lang", lang);
+          localStorage.setItem("timmy", JSON.stringify({ unlocked: 7, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
+        }, lang);
+        await page.reload();
+        await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
+        await page.evaluate(() => { for (const id of ["title", "touch", "fps"]) { const e = document.getElementById(id); if (e) e.hidden = true; } render(1); });
+
+        let n = 0;
+        const shoot = async () => { await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 }); };
+        for (const sc of SCENES.filter((s) => !only || s.id === only)) {
+          const frames = Math.round(sc.secs * FPS);
+          await page.evaluate(([sc, card, cap]) => {
+            for (const k in held) held[k] = false;
+            for (const k in edges) edges[k] = false;
+            const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
+            c.hidden = !card; c.innerHTML = card || "";
+            p.hidden = !cap; p.textContent = cap || "";
+            if (sc.card) { // the cards play over the title screen's slow tour of the first room
+              setScreen("title");
+              document.getElementById("title").hidden = true;
+            } else if (sc.map !== undefined) {
+              openMap(sc.map);
+            } else {
+              play(sc.lv);
+              enterRoom(sc.room, sc.x, sc.y);
+              if (sc.tool) owned.add(sc.tool);
+              tool = sc.tool || "hands"; // empty hands unless the scene shows a tool
+              P.inv = 0;
+              for (let i = 0; i < 20; i++) step(); // settle on the ground
+            }
+          }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : ""]);
+          for (let f = 0; f < frames; f++) {
+            await page.evaluate(([sc, f, frames]) => {
+              for (let i = 0; i < 2; i++) {
+                const s = f * 2 + i;
+                if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
+                if (sc.map !== undefined) held.right = f > 8; // walk along the path, from stop to stop
+                step();
+                if (!sc.card && sc.map === undefined) P.hearts = 3; // never a game-over in the video
+              }
+              render(1);
+              // fade in and out over 6 frames
+              const k = Math.min(f, frames - 1 - f);
+              document.getElementById("promoFade").style.opacity = String(Math.max(0, 1 - k / 6));
+            }, [sc, f, frames]);
+            await shoot();
+          }
+        }
+        await page.close();
+        if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+        if (only) {
+          const sheet = path.join(out, `sheet-${only}.jpg`);
+          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+            "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
+          console.log("Contact sheet:", path.relative(root, sheet));
+        } else {
+          // encode next to it first, so a failed run never spoils the video that is there
+          const file = path.join(out, `timmy-promo-${lang}.mp4`), part = path.join(tmp, "promo.mp4");
+          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow", "-movflags", "+faststart", part]);
+          fs.copyFileSync(part, file);
+          console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(n / FPS).toFixed(1)} s)`);
+        }
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    // the server always stops, also when the browser did not start or does not close cleanly
+    try { if (browser) await browser.close(); } finally { server.kill(); }
+  }
+}
+
+function titleCard(L) {
+  return `<img src="${icon}" alt=""><h1>Timmy</h1><p>${TEXT.tagline[L]}</p>`;
+}
+function endCard(L) {
+  return `<img src="${icon}" alt=""><h1>Timmy</h1><p>${TEXT.free[L]}</p><small>${TEXT.where[L]}</small><div class="url">${TEXT.url[L]}</div>`;
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

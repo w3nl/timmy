@@ -18,3 +18,4 @@ _site/
 # automatic tests (npm test)
 /test-results/
 /playwright-report/
+docs/store-assets/video/sheet-*.jpg
