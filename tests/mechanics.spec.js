@@ -153,6 +153,42 @@ test("walking into a fake wall finds a secret place", async ({ page }) => {
   expect(r).toEqual({ found: 1, all: true });
 });
 
+test("a caterpillar never crawls into a secret place: the fake wall stops it", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["####################", "#               ####", "#               ?__#", "#@            c ?__#", "####################"]);
+    const f = R.friends.find((x) => x.kind === "c");
+    f.vx = Math.abs(f.vx) || 1;
+    let far = 0;
+    run(2000, () => { far = Math.max(far, f.x + f.w); });
+    return { far, wall: 16 * TS, found: R.secrets.some((s) => s.found) };
+  });
+  expect(r.far).toBeLessThanOrEqual(r.wall);
+  expect(r.found).toBe(false);
+});
+
+test("a little robot rolling up to Timmy stops at a fake wall, too", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["##############", "#     #      #", "# @   ?      #", "#     ? n    #", "##############"]);
+    const f = R.friends.find((x) => x.kind === "n");
+    let near = 1e9;
+    run(400, () => { near = Math.min(near, f.x); });
+    return { near, wall: 7 * TS };
+  });
+  expect(r.near).toBeGreaterThanOrEqual(r.wall);
+});
+
+test("outdoors a door with room around it is a little house; against a wall or indoors it keeps its arch", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const open = ["#            #", "#            #", "#            #", "#            #", "#  @    1    #", "##############"];
+    arena(open); const house = !!doorHouse(R.doors[0]); render(1);
+    arena(open, "cave"); const indoors = doorHouse(R.doors[0]);
+    arena(["#            #", "#            #", "#            #", "#        ####", "#  @    1####", "##############"]); const wall = doorHouse(R.doors[0]);
+    arena(["#            #", "#            #", "#            #", "#            #", "#  @   1 1   #", "##############"]); const pair = doorHouse(R.doors[0]);
+    return { house, indoors, wall, pair };
+  });
+  expect(r).toEqual({ house: true, indoors: null, wall: null, pair: null });
+});
+
 test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
   const r = await page.evaluate(() => {
     owned.add("hook"); tool = "hook";
