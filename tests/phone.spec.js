@@ -34,7 +34,7 @@ test("the jump button makes Timmy jump", async ({ page }) => {
 test("nothing sticks out sideways: title, settings, controls and the map fit the phone", async ({ page }) => {
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(await fits()).toBe(true);
-  for (const btn of ["#settingsBtn", "#helpBtn", "#saveBtn"]) {
+  for (const btn of ["#settingsBtn", "#helpBtn", "#saveBtn", "#titleInstall"]) {
     await page.click(btn);
     expect(await fits(), btn).toBe(true);
     await page.keyboard.press("Escape");

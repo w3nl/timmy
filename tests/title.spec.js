@@ -37,6 +37,110 @@ test("the settings switch the language and come back to the title", async ({ pag
   await expect(page.locator("#settingsTitle")).toHaveText("Instellingen");
 });
 
+test("the install screen opens from title and settings and returns to its origin", async ({ page }) => {
+  await seed(page);
+  await page.click("#titleInstall");
+  await expect(page.locator("#installTitle")).toHaveText("Play as an app");
+  await expect(page.locator("#installBody")).toContainText("Save games");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#titleInstall")).toBeFocused();
+  await page.click("#settingsBtn");
+  await page.click("#settingsInstall");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page.locator("#settingsInstall")).toBeFocused();
+});
+
+test("newer scripts still start with an older cached page without the install screen", async ({ page }) => {
+  // the service worker can serve an index.html from before the install screen together with the newer scripts
+  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text())
+      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
+    await route.fulfill({ response: res, body: html });
+  });
+  await seed(page);
+  await expect(page.locator("#playBtn")).toContainText("▶ Play");
+  await page.click("#titleInstall");
+  await expect(page.locator("#installTitle")).toHaveText("Play as an app");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+  await expect(page.locator("#titleInstall")).toBeFocused();
+});
+
+test("a synthetic controller click explains how to install without consuming the prompt", async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => { throw new Error("prompt should not be called"); };
+    window.dispatchEvent(e);
+  });
+  await page.click("#titleInstall");
+  await page.evaluate(() => document.getElementById("installBtn").click());
+  await expect(page.locator("#installFeedback")).toContainText("browser menu");
+  await expect(page.locator("#installBtn")).toBeVisible();
+});
+
+test("install prompt failures and dismissal provide browser instructions", async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => Promise.reject(new Error("not allowed"));
+    window.dispatchEvent(e);
+  });
+  await page.click("#titleInstall");
+  await page.click("#installBtn");
+  await expect(page.locator("#installFeedback")).toContainText("could not be opened");
+  await expect(page.locator("#installBtn")).toHaveCount(0);
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => Promise.resolve();
+    e.userChoice = Promise.resolve({ outcome: "dismissed" });
+    window.dispatchEvent(e);
+  });
+  await page.click("#installBtn");
+  await expect(page.locator("#installFeedback")).toContainText("install later");
+});
+
+test("fullscreen web apps are recognised as already running as an app", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => query === "(display-mode: fullscreen)" ? { matches: true } : original.call(window, query);
+  });
+  await seed(page);
+  await expect(page.locator("#titleInstall")).toBeHidden();
+  await page.click("#settingsBtn");
+  await expect(page.locator("#settingsBody")).toContainText("running as an app");
+  await expect(page.locator("#settingsInstall")).toHaveCount(0);
+});
+
+test("Android and Chromebook offer the closed test, Linux offers the snap", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => sessionStorage.getItem("test-ua") || "test" });
+  });
+  await seed(page);
+  for (const [ua, android, linux] of [
+    ["Mozilla/5.0 (Linux; Android 14) Chrome/130", true, false],
+    ["Mozilla/5.0 (X11; CrOS x86_64) Chrome/130", true, false],
+    ["Mozilla/5.0 (X11; Linux x86_64) Firefox/130", false, true],
+    ["Mozilla/5.0 (Windows NT 10.0) Firefox/143", false, false],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1", false, false],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15", false, false]
+  ]) {
+    await page.evaluate((value) => sessionStorage.setItem("test-ua", value), ua);
+    await page.reload();
+    await page.click("#titleInstall");
+    await expect(page.locator('a[href="https://play.google.com/apps/testing/nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
+    await expect(page.locator('a[href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
+    await expect(page.locator('a[href="https://snapcraft.io/timmy-game"]')).toHaveCount(linux ? 1 : 0);
+    if (ua.includes("Firefox/143")) await expect(page.locator("#installBody")).toContainText("taskbar");
+    if (linux) await expect(page.locator("#installBody")).toContainText("may not offer app installation");
+    if (ua.includes("iPhone")) await expect(page.locator("#installBody")).toContainText("Add to Home Screen");
+    if (ua.includes("Macintosh")) await expect(page.locator("#installBody")).toContainText("Add to Dock");
+  }
+});
+
 test("the controls screen opens and goes back with Escape", async ({ page }) => {
   await seed(page);
   await page.click("#helpBtn");
