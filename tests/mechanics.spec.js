@@ -212,6 +212,31 @@ test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
   expect(r.y).toBeLessThan(3 * TS);
 });
 
+test("the hook also catches the iron eye under a wooden plank, and a jump from there lands on the plank", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    owned.add("hook"); tool = "hook";
+    arena(["#          #", "#          #", "#     ===  #", "#          #", "#          #", "#          #", "#   @      #", "############"]);
+    const eye = R.rings.find((x) => x.plank);
+    P.face = 1;
+    run(1, () => { edges.act = true; });
+    run(60);
+    const hung = P.hook && P.hook.phase === "hang" && P.hook.ring === eye;
+    run(40, (i) => { held.jump = i < 20; edges.jump = i === 0; });
+    run(30);
+    return { eye: !!eye && eye.x === 7 && eye.y === 2, hung, onPlank: P.onGround && Math.round((P.y + P.h) / TS) === 2 };
+  });
+  expect(r).toEqual({ eye: true, hung: true, onPlank: true });
+});
+
+test("iron eyes sit under planks with room to hang below, one in the middle of a short run and spread evenly along a long one", async ({ page }) => {
+  const eyes = await page.evaluate(() => [
+    plankAnchors(["          ", " ===      ", "          ", "          "]),
+    plankAnchors(["            ", " ========== ", "            ", "            "]),
+    plankAnchors(["          ", " ===      ", " ###      ", "          "])
+  ]);
+  expect(eyes).toEqual([[[2, 1]], [[2, 1], [6, 1], [9, 1]], []]);
+});
+
 test("a raft carries Timmy across the water", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                  #", "#                  #", "#                  #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");

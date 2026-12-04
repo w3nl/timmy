@@ -138,6 +138,8 @@ function buildRoom(id, def) {
     else keep = true;
     if (!keep) row[x] = " ";
   }));
+  // iron eyes under the wooden planks: the hook catches those too (plankAnchors() in levels.js)
+  for (const [x, y] of plankAnchors(def.map)) if (!room.rings.some((r) => Math.abs(r.x - x) < 2 && Math.abs(r.y - y) < 2)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, plank: true });
   // doors you only see (and can use) once the flashlight has found them
   for (const d of room.doors) if ((def.hiddenDoors || []).includes(d.n)) { d.hidden = true; d.seen = false; }
   // secrets: a fake wall or floor (?) with the hollow behind it (_), cells next to each other. Until it is found,
