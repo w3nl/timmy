@@ -41,10 +41,9 @@ function buildHelp() {
   ])}</section>`;
   const pad = `<section data-dev="pad"><h3>🎮 ${T("Controller", "Controller")}</h3>${helpRows([
     [T("Stick / D-pad", "Stick / kruisje"), T("Walk (and a run-up), ↑ door or ladder, ↓ slide, drop or ladder down.", "Lopen (en een aanloop), ↑ deur of ladder, ↓ glijden, zakken of ladder af.")],
-    [chip("A"), T("Jump.", "Springen.")],
+    [`${chip("A")} ${chip("LT")}`, T("Jump.", "Springen.")],
     [`${chip("B")} ${chip("X")}`, T("Run.", "Rennen.")],
     [`${chip("Y")} ${chip("RT")}`, T("Use your tool.", "Je gereedschap gebruiken.")],
-    [chip("LT"), T("Go through a door, climb up a ladder (as ↑).", "Door een deur gaan, een ladder op (zoals ↑).")],
     [chip("LB"), T("Tool wheel.", "Gereedschapswiel.")],
     [chip("RB"), T("Next tool.", "Volgend gereedschap.")],
     [chip("Start"), T("Pause.", "Pauze.")]

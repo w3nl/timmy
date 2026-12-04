@@ -295,14 +295,14 @@ function pollPad() {
   const now = {
     left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.6, down: b(13) || ay > 0.6,
     jump: b(0), run: b(2) || b(1), act: b(3), wheel: b(4), next: b(5), pause: b(9), back: b(1),
-    door: trig(6), tool: trig(7) // LT: through a door (as ↑), RT: the tool (as Y)
+    hop: trig(6), tool: trig(7) // LT: jump (as A), RT: the tool (as Y)
   };
   const f = (i) => !!(p.fresh && p.fresh[i]); // pressed again since the last look (the Android app only)
-  const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), door: f(6), tool: f(7) };
+  const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), hop: f(6), tool: f(7) };
   const went = (k) => now[k] && (!padPrev[k] || tap[k]);
   if (Object.keys(now).some(went)) lastDevice = "pad";
-  // LT and RT are a second ↑ and a second tool button: a game action is held while either of its buttons is
-  const also = { up: "door", act: "tool" };
+  // LT and RT are a second jump and a second tool button: a game action is held while either of its buttons is
+  const also = { jump: "hop", act: "tool" };
   const gameButtons = (keys) => {
     for (const k of keys) {
       const a = also[k], on = now[k] || (a && now[a]), was = padPrev[k] || (a && padPrev[a]);
@@ -322,7 +322,7 @@ function pollPad() {
   } else if (mode === "wheel") {
     if (went("left") || went("up")) wheelMove(-1);
     if (went("right") || went("down")) wheelMove(1);
-    if (went("jump") || went("wheel") || went("act") || went("tool")) closeWheel(true);
+    if (went("jump") || went("hop") || went("wheel") || went("act") || went("tool")) closeWheel(true);
     if (went("back") || went("pause")) closeWheel(false);
   } else {
     const el = document.activeElement, slider = el && el.type === "range";
@@ -332,7 +332,7 @@ function pollPad() {
       if (went("up") || went("left")) moveFocus(-1);
       if (went("down") || went("right")) moveFocus(1);
     }
-    if (went("jump")) el?.click?.();
+    if (went("jump") || went("hop")) el?.click?.(); // A or LT presses the button in focus
     if (went("back") || went("pause")) menuBack();
   }
   Object.assign(padPrev, now);

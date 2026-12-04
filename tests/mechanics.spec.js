@@ -493,7 +493,7 @@ test("reaching the exit finishes the level", async ({ page }) => {
   expect(r).toEqual({ mode: "card", title: "Level complete!", best: true });
 });
 
-test("on a controller LT goes through a door like ↑, and RT uses the tool like Y", async ({ page }) => {
+test("on a controller LT jumps like A, and RT uses the tool like Y", async ({ page }) => {
   const r = await page.evaluate(() => {
     // the Android app's controller (window.__nativePad), read by pollPad() as the game loop does every frame
     const pad = (on) => {
@@ -502,28 +502,30 @@ test("on a controller LT goes through a door like ↑, and RT uses the tool like
       window.__nativePad = { buttons, presses: presses.slice(), axes: [0, 0, 0, 0] };
       pollPad();
     };
-    const other = buildRoom("other", { name: "Other", theme: "cave", map: ["#         #", "#     9   #", "###########"] });
-    G.rooms.other = other;
-    arena(["#           #", "#   @  9    #", "#############"]);
-    run(60, () => { held.right = P.x < 7 * TS; });
-    held.right = false;
-    pad([6]); run(1); pad([]); // LT
-    run(40);
-    const door = R.id;
+    arena(["#           #", "#           #", "#           #", "#           #", "#   @       #", "#############"]);
+    run(20);
+    const y0 = P.y;
+    // LT held: a full jump, as high as one with A held
+    let top = P.y;
+    pad([6]); run(40, () => { top = Math.min(top, P.y); }); pad([]); run(60);
+    const ltJump = (y0 - top) / TS;
+    top = P.y;
+    pad([0]); run(40, () => { top = Math.min(top, P.y); }); pad([]); run(60);
+    const aJump = (y0 - top) / TS;
     // RT fires the grappling hook (it misses: no ring), as Y does
     owned.add("hook"); tool = "hook";
     pad([7]); run(2);
     const hook = !!P.hook;
     pad([]); run(60);
     // a light touch on a trigger is no press
-    const light = { buttons: [{ pressed: false }, {}, {}, {}, {}, {}, { pressed: true, value: 0.2 }].map((b) => ({ pressed: !!b.pressed, value: b.value || 0 })), axes: [0, 0] };
     delete window.__nativePad;
     const real = navigator.getGamepads;
-    navigator.getGamepads = () => [light];
+    navigator.getGamepads = () => [{ buttons: Array.from({ length: 8 }, (_, i) => ({ pressed: i === 6, value: i === 6 ? 0.2 : 0 })), axes: [0, 0] }];
     pollPad(); run(1);
-    const lightUp = held.up;
+    const lightJump = held.jump;
     navigator.getGamepads = real;
-    return { door, hook, lightUp, mode };
+    return { ltJump: Math.round(ltJump * 10) / 10, same: Math.abs(ltJump - aJump) < 0.1, hook, lightJump, mode };
   });
-  expect(r).toEqual({ door: "other", hook: true, lightUp: false, mode: "play" });
+  expect(r.ltJump).toBeGreaterThan(3);
+  expect(r).toMatchObject({ same: true, hook: true, lightJump: false, mode: "play" });
 });

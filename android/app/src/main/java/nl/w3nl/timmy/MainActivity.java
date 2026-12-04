@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_Y: return 3;      // Y: use the tool
             case KeyEvent.KEYCODE_BUTTON_L1: return 4;     // LB: the tool wheel
             case KeyEvent.KEYCODE_BUTTON_R1: return 5;     // RB: the next tool
-            case KeyEvent.KEYCODE_BUTTON_L2: return 6;     // LT: through a door (as up)
+            case KeyEvent.KEYCODE_BUTTON_L2: return 6;     // LT: jump (as A)
             case KeyEvent.KEYCODE_BUTTON_R2: return 7;     // RT: use the tool (as Y)
             case KeyEvent.KEYCODE_BUTTON_SELECT: return 8;
             case KeyEvent.KEYCODE_BUTTON_START: return 9;  // Start: pause
