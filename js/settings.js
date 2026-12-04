@@ -3,7 +3,7 @@
 // zoom (how many rows you see), an FPS counter, and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 33; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 34; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
@@ -22,6 +22,7 @@ const INSTALL_LINUX = /Linux/i.test(INSTALL_UA) && !INSTALL_ANDROID && !INSTALL_
 const INSTALL_FIREFOX = /Firefox\/(\d+)/.exec(INSTALL_UA);
 const INSTALL_MAC_SAFARI = /Macintosh/.test(INSTALL_UA) && /Version\/.*Safari\//.test(INSTALL_UA) && !IOS && !/(Chrome|Chromium|Edg)\//.test(INSTALL_UA);
 const INSTALL_CHROMIUM = /(?:Chrome|Chromium|Edg)\//.test(INSTALL_UA) && !IOS;
+const CHROME_STORE = "https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp";
 let installFrom = "title";
 // The service worker fetches the page and each script on its own, so around an update an older cached index.html can
 // meet these newer scripts. Its title screen has no install button and there is no install screen: make what is missing,
@@ -172,6 +173,9 @@ function buildInstall(feedback = "") {
       <p class="note">${T("Only invited testers can join. Sign in with an eligible Google account, join the test, then install from Google Play.", "Alleen uitgenodigde testers kunnen meedoen. Log in met een toegelaten Google-account, meld je aan en installeer daarna via Google Play.")}</p>
       <div class="row"><a href="https://play.google.com/apps/testing/nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">${T("Join the test", "Aanmelden voor de test")}</a>
       <a href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">Google Play</a></div></section>`;
+    if (INSTALL_CHROMIUM && !INSTALL_ANDROID) html += `<section><h3>${T("Chrome app", "Chrome-app")}</h3>
+      <p class="note">${T("For Chrome on a computer or a Chromebook: Timmy as an extension, playable offline.", "Voor Chrome op een computer of Chromebook: Timmy als extensie, ook offline te spelen.")}</p>
+      <div class="row"><a href="${CHROME_STORE}" target="_blank" rel="noopener noreferrer">Chrome Web Store</a></div></section>`;
     if (INSTALL_LINUX) html += `<section><h3>${T("Linux app", "Linux-app")}</h3>
       <p class="note">${T("Find the snap and its available channels in the Snap Store.", "Bekijk de snap en de beschikbare kanalen in de Snap Store.")}</p>
       <div class="row"><a href="https://snapcraft.io/timmy-game" target="_blank" rel="noopener noreferrer">Snap Store</a></div></section>`;

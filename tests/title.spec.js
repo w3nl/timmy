@@ -141,18 +141,19 @@ test("fullscreen web apps are recognised as already running as an app", async ({
   await expect(page.locator("#settingsInstall")).toHaveCount(0);
 });
 
-test("Android and Chromebook offer the closed test, Linux offers the snap", async ({ page }) => {
+test("Android and Chromebook offer the closed test, Linux the snap, Chrome the Web Store", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", { get: () => sessionStorage.getItem("test-ua") || "test" });
   });
   await seed(page);
-  for (const [ua, android, linux] of [
-    ["Mozilla/5.0 (Linux; Android 14) Chrome/130", true, false],
-    ["Mozilla/5.0 (X11; CrOS x86_64) Chrome/130", true, false],
-    ["Mozilla/5.0 (X11; Linux x86_64) Firefox/130", false, true],
-    ["Mozilla/5.0 (Windows NT 10.0) Firefox/143", false, false],
-    ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1", false, false],
-    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15", false, false]
+  for (const [ua, android, linux, chrome] of [
+    ["Mozilla/5.0 (Linux; Android 14) Chrome/130", true, false, false],
+    ["Mozilla/5.0 (X11; CrOS x86_64) Chrome/130", true, false, true],
+    ["Mozilla/5.0 (X11; Linux x86_64) Firefox/130", false, true, false],
+    ["Mozilla/5.0 (Windows NT 10.0) Firefox/143", false, false, false],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1", false, false, false],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15", false, false, false],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36", false, false, true]
   ]) {
     await page.evaluate((value) => sessionStorage.setItem("test-ua", value), ua);
     await page.reload();
@@ -160,6 +161,7 @@ test("Android and Chromebook offer the closed test, Linux offers the snap", asyn
     await expect(page.locator('a[href="https://play.google.com/apps/testing/nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
     await expect(page.locator('a[href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
     await expect(page.locator('a[href="https://snapcraft.io/timmy-game"]')).toHaveCount(linux ? 1 : 0);
+    await expect(page.locator('a[href="https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp"]')).toHaveCount(chrome ? 1 : 0);
     if (ua.includes("Firefox/143")) await expect(page.locator("#installBody")).toContainText("taskbar");
     if (linux) await expect(page.locator("#installBody")).toContainText("may not offer app installation");
     if (ua.includes("iPhone")) await expect(page.locator("#installBody")).toContainText("Add to Home Screen");
