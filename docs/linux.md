@@ -63,7 +63,7 @@ sudo snap install --dangerous ./timmy.snap
    ```bash
    snapcraft export-login --snaps=timmy --channels=edge,stable - | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo w3nl/timmy
    ```
-   Save the output as it is; do not base64-encode it yourself. Snapcraft 7 and newer already print it base64-encoded, the way Snapcraft wants it in `SNAPCRAFT_STORE_CREDENTIALS`, and the workflow passes it on unchanged. Only a raw login (JSON, or an old `[login.ubuntu.com]` file, which is never valid base64) is encoded by the workflow. Encoding it twice makes Snapcraft fail with “Credentials could not be parsed”.
+   Save the output as it is. Snapcraft wants base64 of the Ubuntu One JSON (`{"t": "u1-macaroon", "v": {"r": …, "d": …}}`); `tools/snap-credentials.js` makes exactly that in the workflow from every way a login gets saved: the output of `export-login`, the same encoded once more, the decoded JSON, or an old `[login.ubuntu.com]` file (raw or in base64). The log of *Upload to the Snap Store* says which form it found, never the login itself. If it says the login is of another type (from `--experimental-login`) or not a login at all, export it again with the command above. If Snapcraft then still refuses it, the login itself has expired or was revoked: export a new one.
 4. **The first upload:** run the workflow *Build the Linux app* on `main` (Actions → Run workflow), then test it:
    ```bash
    sudo snap install timmy --edge
