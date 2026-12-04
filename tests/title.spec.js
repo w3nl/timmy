@@ -51,6 +51,24 @@ test("the install screen opens from title and settings and returns to its origin
   await expect(page.locator("#settingsInstall")).toBeFocused();
 });
 
+test("newer scripts still start with an older cached page without the install screen", async ({ page }) => {
+  // the service worker can serve an index.html from before the install screen together with the newer scripts
+  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text())
+      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
+    await route.fulfill({ response: res, body: html });
+  });
+  await seed(page);
+  await expect(page.locator("#playBtn")).toContainText("▶ Play");
+  await page.click("#titleInstall");
+  await expect(page.locator("#installTitle")).toHaveText("Play as an app");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+  await expect(page.locator("#titleInstall")).toBeFocused();
+});
+
 test("a synthetic controller click explains how to install without consuming the prompt", async ({ page }) => {
   await seed(page);
   await page.evaluate(() => {

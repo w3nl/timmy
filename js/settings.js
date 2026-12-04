@@ -23,6 +23,25 @@ const INSTALL_FIREFOX = /Firefox\/(\d+)/.exec(INSTALL_UA);
 const INSTALL_MAC_SAFARI = /Macintosh/.test(INSTALL_UA) && /Version\/.*Safari\//.test(INSTALL_UA) && !IOS && !/(Chrome|Chromium|Edg)\//.test(INSTALL_UA);
 const INSTALL_CHROMIUM = /(?:Chrome|Chromium|Edg)\//.test(INSTALL_UA) && !IOS;
 let installFrom = "title";
+// The service worker fetches the page and each script on its own, so around an update an older cached index.html can
+// meet these newer scripts. Its title screen has no install button and there is no install screen: make what is missing,
+// so the game still starts (and the install screen still works) with either page.
+function installDom() {
+  if (!document.getElementById("install")) {
+    const d = document.createElement("div");
+    d.id = "install"; d.className = "screen"; d.hidden = true;
+    d.innerHTML = '<div class="panel settings"><h2 id="installTitle"></h2><div id="installBody"></div><div class="row"><button type="button" id="installBack"></button></div></div>';
+    (document.getElementById("save") || document.body.lastElementChild).before(d);
+  }
+  const title = document.querySelector("#title .panel");
+  if (!document.getElementById("titleInstall") && title) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<button type="button" class="small" id="titleInstall" hidden></button>';
+    title.insertBefore(row, title.querySelector(".credits"));
+  }
+}
+installDom();
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (mode === "install") buildInstall(); });
 addEventListener("appinstalled", () => {
   installEvt = null;
