@@ -1,7 +1,6 @@
 // The Snap Store login (tools/snap-credentials.js): every way a login gets saved becomes the one form Snapcraft parses,
 // base64 of {"t": "u1-macaroon", "v": {"r", "d"}}; anything else stops with a clear error. No browser needed.
 const { test, expect } = require("@playwright/test");
-const { execFileSync } = require("child_process");
 const path = require("path");
 
 const SCRIPT = path.join(__dirname, "..", "tools", "snap-credentials.js");
@@ -9,11 +8,15 @@ const b64 = (s) => Buffer.from(s).toString("base64");
 const R = "MDAxNmxvY2F0aW9uIGFwaS5zbmFwY3JhZnQuaW8K", D = "AgEQZGlzY2hhcmdlLW1hY2Fyb29u";
 const u1 = JSON.stringify({ t: "u1-macaroon", v: { r: R, d: D } });
 
-function run(secret) {
+function run(secret, actions = false) {
+  const env = { ...process.env, SNAPCRAFT_STORE_CREDENTIALS: secret };
+  delete env.GITHUB_ACTIONS;
+  if (actions) env.GITHUB_ACTIONS = "true";
   try {
-    const out = execFileSync("node", [SCRIPT], { env: { ...process.env, SNAPCRAFT_STORE_CREDENTIALS: secret }, stdio: ["ignore", "pipe", "pipe"] }).toString();
-    return { ok: true, json: JSON.parse(Buffer.from(out, "base64").toString()) };
-  } catch (e) { return { ok: false, err: String(e.stderr) }; }
+    const res = require("child_process").spawnSync("node", [SCRIPT], { env });
+    if (res.status !== 0) return { ok: false, err: String(res.stderr) };
+    return { ok: true, err: String(res.stderr), json: JSON.parse(Buffer.from(String(res.stdout), "base64").toString()) };
+  } catch (e) { return { ok: false, err: String(e) }; }
 }
 
 test("the Snap Store login is turned into the form Snapcraft parses, however it was saved", () => {
@@ -31,7 +34,13 @@ test("the Snap Store login is turned into the form Snapcraft parses, however it 
     const res = run(secret);
     expect(res.ok, what).toBe(true);
     expect(res.json, what).toEqual({ t: "u1-macaroon", v: { r: R, d: D } });
+    expect(res.err, what).not.toContain(R);   // outside Actions the macaroons never reach the terminal
+    expect(res.err, what).not.toContain(D);
   }
+  // in GitHub Actions they are masked in the log
+  const inActions = run(b64(u1), true);
+  expect(inActions.err).toContain(`::add-mask::${R}`);
+  expect(inActions.err).toContain(`::add-mask::${D}`);
 });
 
 test("a Snap Store login of the wrong kind stops with a clear error, without showing the secret", () => {
