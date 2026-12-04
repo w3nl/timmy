@@ -571,7 +571,7 @@ function stepFriends(box) {
       if (f.vx) {
         f.x += f.vx;
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge
         f.walk = (f.walk || 0) + Math.abs(f.vx);
       }
       if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
@@ -587,7 +587,7 @@ function stepFriends(box) {
         const step = f.vx * Math.max(0, Math.sin(f.t * 0.09)) * 2.2;
         f.x += step; f.face = Math.sign(f.vx);
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (isSolid(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; }
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; }
       }
     }
   }

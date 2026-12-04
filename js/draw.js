@@ -1309,6 +1309,7 @@ function drawUpdraft(updraft, t) {
   const x = updraft.x * TS, top = updraft.top * TS, bottom = (updraft.y + 1) * TS;
   const height = bottom - top, cx = x + TS / 2;
   g.save();
+  drawFan(cx, bottom, t);
   g.globalAlpha = 0.24;
   g.fillStyle = "#83e6d3";
   g.fillRect(x + 8, top, TS - 16, height);
@@ -1326,6 +1327,34 @@ function drawUpdraft(updraft, t) {
   }
   g.stroke();
   g.restore();
+}
+
+// the fan that blows the rising air up: a little metal box on the ground, its blades spinning in the round grate on top
+function drawFan(cx, y, t) {
+  const top = y - 11;
+  // the box, with its side going back like every block
+  g.beginPath(); g.moveTo(cx + 14, top); g.lineTo(cx + 14 + 4, top - 5); g.lineTo(cx + 18, y - 5); g.lineTo(cx + 14, y); g.closePath(); outlined(g, "#4c5262", 1.5);
+  g.beginPath(); g.rect(cx - 14, top, 28, 11); outlined(g, "#8a93a6", 1.5);
+  g.fillStyle = "#b8c0d0"; g.fillRect(cx - 13, top + 1, 26, 2);
+  g.fillStyle = "#e0a030"; g.fillRect(cx - 11, y - 5, 4, 2); g.fillRect(cx - 5, y - 5, 4, 2); g.fillRect(cx + 1, y - 5, 4, 2); g.fillRect(cx + 7, y - 5, 4, 2);
+  // the round grate on top and the blades
+  g.beginPath(); g.ellipse(cx + 2, top - 2, 14, 5.5, 0, 0, Math.PI * 2); outlined(g, "#6a7286", 1.5);
+  g.fillStyle = "#1e222c"; g.beginPath(); g.ellipse(cx + 2, top - 2, 11.5, 4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#e6ecf4";
+  for (let k = 0; k < 3; k++) {
+    const a = t * 0.45 + k * Math.PI * 2 / 3;
+    g.beginPath(); g.moveTo(cx + 2, top - 2);
+    g.lineTo(cx + 2 + Math.cos(a - 0.45) * 11, top - 2 + Math.sin(a - 0.45) * 3.8);
+    g.lineTo(cx + 2 + Math.cos(a + 0.45) * 11, top - 2 + Math.sin(a + 0.45) * 3.8);
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = "#ffd23f"; g.beginPath(); g.ellipse(cx + 2, top - 2, 2.5, 1.2, 0, 0, Math.PI * 2); g.fill();
+  // puffs of air going up from it
+  g.strokeStyle = "rgba(230,255,248,.8)"; g.lineWidth = 1.5;
+  for (let k = 0; k < 3; k++) {
+    const p = (t * 0.8 + k * 9) % 27, sx = cx + 2 + (k - 1) * 7;
+    g.beginPath(); g.moveTo(sx, top - 6 - p); g.lineTo(sx, top - 11 - p); g.stroke();
+  }
 }
 
 // ---------- animated things in the room ----------
@@ -1426,8 +1455,55 @@ function drawAmbient(room, cx, cy, t) {
 }
 
 // ---------- doors, the exit and pick-ups ----------
+// Outdoors a door is the front door of a little house, so it never stands alone in the landscape: when the room has
+// a sky, there is open air beside and above it, ground under the whole house and no other door right next to it.
+// Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
+const HOUSES = {
+  forest: { wall: "#ecdcb4", beam: "#7a4a28", roof: "#c0503e", roofSide: "#8e3428", chimney: true },
+  castle: { wall: "#9a9cb6", beam: "#5c5e78", roof: "#4a4c66", roofSide: "#34364c", chimney: true },
+  snow: { wall: "#a8744a", beam: "#6a4228", roof: "#6a4a3a", roofSide: "#4a3226", chimney: true, snow: true },
+  sky: { wall: "#f2e6cc", beam: "#9a6b3e", roof: "#3d7fc0", roofSide: "#2a5a90", chimney: false },
+  beach: { wall: "#f6f2e8", beam: "#4aa8d8", roof: "#e8c070", roofSide: "#b8903e", chimney: false, stripes: true }
+};
+function doorHouse(d) {
+  if (d.house !== undefined) return d.house;
+  const theme = themeOf(R), ground = (x, y) => isSolid(cell(x, y)) || isLedge(x, y);
+  let ok = !!theme.sky && !!HOUSES[R.theme] && !R.doors.some((o) => o !== d && o.y === d.y && Math.abs(o.x - d.x) < 4);
+  for (let dx = -1; ok && dx <= 1; dx++) {
+    for (let y = d.y - 3; y <= d.y; y++) if (!(dx === 0 && y >= d.y - 1) && (isSolid(cell(d.x + dx, y)) || isLedge(d.x + dx, y))) ok = false;
+    if (!ground(d.x + dx, d.y + 1)) ok = false;
+  }
+  return (d.house = ok ? HOUSES[R.theme] : null);
+}
+function drawHouse(x, y, h, t) {
+  const L = x - 18, Rr = x + TS + 18, top = y - 14, bot = y + TS * 2, mid = x + TS / 2;
+  // the side wall and the side of the roof, going back like every block (DX, DY)
+  g.beginPath(); g.moveTo(Rr, top); g.lineTo(Rr + DX, top - DY); g.lineTo(Rr + DX, bot - DY); g.lineTo(Rr, bot); g.closePath(); outlined(g, h.beam);
+  g.beginPath(); g.moveTo(mid, top - 34); g.lineTo(mid + DX, top - 34 - DY); g.lineTo(Rr + 8 + DX, top - DY); g.lineTo(Rr + 8, top); g.closePath(); outlined(g, h.roofSide);
+  // the front wall
+  g.beginPath(); g.rect(L, top, Rr - L, bot - top); outlined(g, h.wall);
+  if (h.stripes) { g.fillStyle = h.beam; for (let sx = L + 6; sx < Rr - 2; sx += 12) g.fillRect(sx, top + 1, 5, bot - top - 2); }
+  else { g.fillStyle = h.beam; g.fillRect(L + 1, top + 1, Rr - L - 2, 3); g.fillRect(L + 1, top + 1, 3, bot - top - 2); g.fillRect(Rr - 4, top + 1, 3, bot - top - 2); }
+  // little windows either side of the door, lit from inside
+  for (const wx of [L + 4, x + TS + 4]) { g.beginPath(); g.rect(wx, y + 10, 10, 11); outlined(g, "#ffe08a", 1.5); g.fillStyle = h.beam; g.fillRect(wx + 4, y + 10, 2, 11); g.fillRect(wx, y + 15, 10, 1); }
+  // a chimney with a curl of smoke
+  if (h.chimney) {
+    g.beginPath(); g.rect(Rr - 14, top - 30, 8, 18); outlined(g, h.beam);
+    g.fillStyle = "rgba(235,235,245,.55)";
+    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(Rr - 10 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, top - 34 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
+  }
+  // the roof
+  g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.closePath(); outlined(g, h.roof);
+  g.fillStyle = "rgba(0,0,0,.14)"; for (let k = 1; k < 4; k++) g.fillRect(mid - 6 * k - 2, top - 34 + 8 * k, 12 * k + 4, 1);
+  if (h.snow) { g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.lineTo(Rr + 2, top - 2); g.lineTo(mid, top - 27); g.lineTo(L - 2, top - 2); g.closePath(); outlined(g, "#f4f8ff", 1.5); }
+  // a round window in the gable
+  g.beginPath(); g.arc(mid, top - 12, 5, 0, Math.PI * 2); outlined(g, "#ffe08a", 1.5);
+}
 function drawDoor(d, t, near) {
   const x = d.x * TS, y = (d.y - 1) * TS, hue = (parseInt(d.n, 10) * 67) % 360;
+  const house = doorHouse(d);
+  if (house) drawHouse(x, y, house, t);
+  else {
   // stone arch
   x0(g, x - 6, y - 10, TS + 12, TS * 2 + 10, 18, "#8a8ca6");
   g.fillStyle = "#b8bbd0"; g.fillRect(x - 4, y + 8, 3, TS * 2 - 10);
@@ -1435,6 +1511,7 @@ function drawDoor(d, t, near) {
   for (let i = 0; i < 4; i++) { g.fillStyle = "#5c5e78"; g.fillRect(x - 6, y + 14 + i * 13, 6, 1); g.fillRect(x + TS, y + 20 + i * 13, 6, 1); }
   // keystone
   g.beginPath(); g.moveTo(x + 10, y - 12); g.lineTo(x + 22, y - 12); g.lineTo(x + 20, y - 2); g.lineTo(x + 12, y - 2); g.closePath(); outlined(g, "#a9acc2");
+  }
   // wooden door
   rr(g, x + 1, y - 2, TS - 2, TS * 2 + 2, 13); outlined(g, `hsl(${hue} 42% 38%)`);
   g.fillStyle = `hsl(${hue} 42% 30%)`; g.fillRect(x + 10, y, 1, TS * 2); g.fillRect(x + 21, y, 1, TS * 2);
