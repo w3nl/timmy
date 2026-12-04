@@ -75,8 +75,9 @@ function roomCache(room) {
   const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T" || fake(cx, cy); };
   const solid = (cx, cy) => fake(cx, cy) || (at(cx, cy) !== "*" && at(cx, cy) !== "Z" && isSolid(at(cx, cy))); // spring mushrooms and gates are drawn per tile
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
-  for (const d of room.doors) { busy.add(`${d.x},${d.y}`); busy.add(`${d.x},${d.y - 1}`); }
+  for (const d of room.doors) for (let i = th.sky ? -2 : 0; i <= (th.sky ? 2 : 0); i++) { busy.add(`${d.x + i},${d.y}`); busy.add(`${d.x + i},${d.y - 1}`); } // outdoors the door sits in a little hill: no flowers or mushrooms under it
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
+  room.busy = busy; // for the tests
   room.anim = [];
 
   // 1. the back wall behind everything (indoor themes)
@@ -94,7 +95,7 @@ function roomCache(room) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
       const t2 = fake(cx, cy) ? "#" : t;
-      const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1) && at(cx, cy - 1) !== "*";
+      const upOpen = !blocky(at(cx, cy - 1), cx, cy - 1); // also under a spring mushroom: it stands on the top face
       if (!blocky(at(cx + 1, cy), cx + 1, cy) && at(cx + 1, cy) !== "*") sideFace(x, th, t2, px, py, upOpen, !blocky(at(cx, cy + 1), cx, cy + 1));
       if (upOpen && cy > 0) topFace(x, th, t2, px, py, cx, cy, !blocky(at(cx - 1, cy), cx - 1, cy), !blocky(at(cx + 1, cy), cx + 1, cy));
     } else if (t === "=") plankFace(x, th, px, py, at(cx + 1, cy) !== "=");
@@ -121,7 +122,7 @@ function roomCache(room) {
     else if (t === "~") iceTile(x, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
     else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
-    else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
+    else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=", pileDown(at, cx, cy, room));
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "^") spikes(x, th, px, py, cx);
     else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":");
@@ -450,10 +451,29 @@ function plankFace(x, th, px, py, rightEnd) {
   }
 }
 
-function plank(x, th, px, py, left, right) {
+// a jetty over the water stands on piles: how far down from this plank a pile reaches into the water
+// (0: not over water, or a raft sails underneath, so no pile there). Piles stand at both ends and every 4 tiles.
+function pileDown(at, cx, cy, room) {
+  const end = at(cx - 1, cy) !== "=" || at(cx + 1, cy) !== "=";
+  if (!end && cx % 4) return 0;
+  for (let y = cy + 1; y < cy + 8; y++) {
+    const c = at(cx, y);
+    if (c === ":") return (room.movers || []).some((m) => !m.lift && m.y === y * TS && cx * TS + TS > m.min && cx * TS < m.max + m.w) ? 0 : (y - cy) * TS + 10; // a raft sails here
+    if (c !== " ") return 0;
+  }
+  return 0;
+}
+
+function plank(x, th, px, py, left, right, pile = 0) {
   const [d, m, l] = th.plank;
-  if (left) { x.fillStyle = OL; x.fillRect(px + 3, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + 4, py + 8, 5, 10); }
-  if (right) { x.fillStyle = OL; x.fillRect(px + TS - 10, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + TS - 9, py + 8, 5, 10); }
+  if (pile) { // a pile down into the water
+    const sx = left ? px + 3 : right ? px + TS - 10 : px + 12;
+    x.fillStyle = OL; x.fillRect(sx, py + 8, 7, pile - 8); x.fillStyle = d; x.fillRect(sx + 1, py + 8, 5, pile - 8);
+    x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(sx + 4, py + 10, 2, pile - 10);
+    x.fillStyle = OL; for (let y = py + 22; y < py + pile - 10; y += 18) x.fillRect(sx + 1, y, 5, 1);
+  }
+  if (left && !pile) { x.fillStyle = OL; x.fillRect(px + 3, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + 4, py + 8, 5, 10); }
+  if (right && !pile) { x.fillStyle = OL; x.fillRect(px + TS - 10, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + TS - 9, py + 8, 5, 10); }
   x.fillStyle = OL; x.fillRect(px, py - 1, TS, 12);
   x.fillStyle = m; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 10);
   x.fillStyle = l; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 2);
@@ -679,8 +699,11 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the moon (or the sun) is in the window nearest the top middle of the room; the other windows show only sky
   let best = -1, bestD = Infinity;
   windows.forEach(([cx, cy], i) => { const d = Math.abs(cx - room.w / 2) + cy * 3; if (d < bestD) { bestD = d; best = i; } });
-  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best));
-  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best })); // for the tests: one moon (or sun) at most
+  // the waterline outside a ship: a few rows above its first row of deep water, or well below the room
+  let wl = room.h + 6;
+  for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
+  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
+  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
 }
 
 // a round window in the windmill: the evening sky with a cloud, and the sun in only one of them
@@ -699,18 +722,61 @@ function roundWindow(x, px, py, sun) {
   x.fillStyle = OL; x.fillRect(mx - 1, my - r + 3, 2, 2 * r - 6); x.fillRect(mx - r + 3, my - 1, 2 * r - 6, 2);
 }
 
-// a porthole in the shipwreck: brass ring and rivets, the sea and the sky outside, and the sun in only one of them
-function porthole(x, px, py, sun) {
-  const mx = px + TS, my = py + TS, r = 20;
+// a porthole in the shipwreck: brass ring and rivets, and outside what you would see from that height.
+// `d` is how many tiles the porthole lies below the waterline (negative: above it). High up the horizon
+// sits low and there is a lot of sky; near the waterline the waves slosh against the glass; below it you
+// look into the sea. Each one also shows something of its own (a sailboat, a gull, an island, a fish,
+// seaweed), and the sun is in only one of them.
+function porthole(x, px, py, sun, d = -6) {
+  const mx = px + TS, my = py + TS, r = 20, hh = hash(px, py), h2 = hash(py, px, 3);
   x.fillStyle = OL; x.beginPath(); x.arc(mx, my, r + 4, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#c8a040"; x.beginPath(); x.arc(mx, my, r + 2, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#ffe08a"; x.beginPath(); x.arc(mx - 2, my - 2, r + 1, Math.PI * 1.1, Math.PI * 1.6); x.lineTo(mx, my); x.fill();
   x.save(); x.beginPath(); x.arc(mx, my, r - 3, 0, Math.PI * 2); x.clip();
-  x.fillStyle = "#7fd0ff"; x.fillRect(mx - r, my - r, r * 2, r * 2);
-  x.fillStyle = "#2e86c8"; x.fillRect(mx - r, my + 3, r * 2, r);
-  x.fillStyle = "#8ad0f4"; x.fillRect(mx - 12, my + 7, 8, 1); x.fillRect(mx + 3, my + 11, 9, 1);
-  if (sun) { x.fillStyle = "rgba(255,246,200,.6)"; x.beginPath(); x.arc(mx + 6, my - 7, 8, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(mx + 6, my - 7, 5, 0, Math.PI * 2); x.fill(); }
-  else { x.fillStyle = "#ffffff"; const o = hash(px, py) * 12 - 6; x.beginPath(); x.arc(mx - 4 + o, my - 6, 4, 0, Math.PI * 2); x.arc(mx + 2 + o, my - 7, 5, 0, Math.PI * 2); x.fill(); }
+  // where the surface of the sea is in this porthole
+  const hy = Math.round(my + (d >= 0 ? -d * 22 : Math.min(15, -d * 2.5)));
+  if (hy <= my - r) {
+    // under water: deeper is darker, with rays of light, bubbles, and a fish or seaweed
+    const deep = Math.min(1, d / 4);
+    const gr = x.createLinearGradient(0, my - r, 0, my + r);
+    gr.addColorStop(0, deep > 0.6 ? "#2a7ab0" : "#3a9ad0"); gr.addColorStop(1, deep > 0.6 ? "#123e6a" : "#1c5a8e");
+    x.fillStyle = gr; x.fillRect(mx - r, my - r, r * 2, r * 2);
+    x.fillStyle = "rgba(190,240,255,.16)";
+    for (const o of [-10, 2, 12]) { x.beginPath(); x.moveTo(mx + o + hh * 6, my - r); x.lineTo(mx + o + hh * 6 + 4, my - r); x.lineTo(mx + o + hh * 6 - 4, my + r); x.lineTo(mx + o + hh * 6 - 9, my + r); x.fill(); }
+    x.fillStyle = "#3e9a5a";
+    if (h2 < 0.5) { for (const [sx, hgt] of [[-9, 16], [-5, 11], [8, 14]]) for (let k = 0; k < hgt; k += 2) x.fillRect(mx + sx + (k % 4 ? 1 : 0), my + r - 3 - k, 2, 2); }
+    else { const fx = mx - 6 + Math.round(hh * 10), fy = my + 2 - Math.round(h2 * 8); x.fillStyle = "#ff9a3a"; x.fillRect(fx, fy, 7, 4); x.fillRect(fx + 7, fy - 1, 3, 6); x.fillStyle = OL; x.fillRect(fx + 1, fy + 1, 1, 1); }
+    x.fillStyle = "rgba(220,250,255,.7)";
+    for (const [bx, by] of [[4, 6], [6, 0], [3, -6]]) x.fillRect(mx + bx + Math.round(hh * 4), my + by, 2, 2);
+  } else {
+    // sky, and the sea below the horizon
+    x.fillStyle = "#7fd0ff"; x.fillRect(mx - r, my - r, r * 2, r * 2);
+    x.fillStyle = "#a8e0ff"; x.fillRect(mx - r, hy - 6, r * 2, 6);
+    if (sun && hy > my - 8) { x.fillStyle = "rgba(255,246,200,.6)"; x.beginPath(); x.arc(mx + 6, Math.min(my - 7, hy - 9), 8, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(mx + 6, Math.min(my - 7, hy - 9), 5, 0, Math.PI * 2); x.fill(); }
+    else if (hy > my - 6) { x.fillStyle = "#ffffff"; const o = hh * 12 - 6, cy2 = Math.min(my - 7, hy - 10); x.beginPath(); x.arc(mx - 4 + o, cy2 + 1, 4, 0, Math.PI * 2); x.arc(mx + 2 + o, cy2, 5, 0, Math.PI * 2); x.fill(); }
+    // something of its own on the horizon, when the porthole is high enough to see it
+    if (d < -2 && hy > my - 4) {
+      const ox = mx - 12 + Math.round(h2 * 16);
+      if (hh < 0.33) { x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(ox, hy - 1); x.lineTo(ox + 4, hy - 9); x.lineTo(ox + 4, hy - 1); x.fill(); x.fillStyle = "#b8323e"; x.fillRect(ox - 1, hy - 1, 7, 2); }
+      else if (hh < 0.66) { x.fillStyle = "#6fb070"; x.beginPath(); x.ellipse(ox + 3, hy, 7, 3, 0, Math.PI, 0); x.fill(); x.fillStyle = "#4a8a50"; x.fillRect(ox + 2, hy - 5, 1, 3); }
+      else { x.fillStyle = "#ffffff"; const gy = hy - 12 - Math.round(h2 * 4); x.fillRect(ox, gy, 3, 1); x.fillRect(ox + 3, gy + 1, 1, 1); x.fillRect(ox + 4, gy, 3, 1); }
+    }
+    const sea = Math.max(-r, hy);
+    if (d <= -2.5) { x.fillStyle = "#2e86c8"; x.fillRect(mx - r, sea, r * 2, my + r - sea); }
+    if (d > -2.5) {
+      // the waterline is close: waves splash up against the glass, and below them you see into the sea
+      const wave = (i) => hy + Math.sin((i + hh * 20) / 3.2) * 2.5;
+      const gr = x.createLinearGradient(0, hy, 0, my + r);
+      gr.addColorStop(0, "#3a9ad0"); gr.addColorStop(1, "#1c5a8e");
+      x.fillStyle = gr; x.beginPath(); x.moveTo(mx - r, my + r);
+      for (let i = -r; i <= r; i += 2) x.lineTo(mx + i, wave(i));
+      x.lineTo(mx + r, my + r); x.fill();
+      x.fillStyle = "#e8f8ff"; for (let i = -r; i <= r; i += 2) if (Math.sin((i + hh * 20) / 3.2) < -0.6) x.fillRect(mx + i, Math.round(wave(i)) - 1, 2, 1);
+      x.fillStyle = "rgba(220,250,255,.6)"; x.fillRect(mx - 6 + Math.round(hh * 8), hy + 9, 2, 2); x.fillRect(mx - 3 + Math.round(hh * 8), hy + 14, 2, 2);
+    } else {
+      x.fillStyle = "#8ad0f4"; x.fillRect(mx - 12, hy + 4, 8, 1); x.fillRect(mx + 3, hy + 8, 9, 1);
+    }
+  }
   x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(mx - 10, my - 12, 3, 8);
   x.restore();
   x.fillStyle = OL; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; x.fillRect(Math.round(mx + Math.cos(a) * (r - 0.5)) - 1, Math.round(my + Math.sin(a) * (r - 0.5)) - 1, 2, 2); }
@@ -1052,16 +1118,17 @@ function bgLayer(sky, which) {
       x.fillStyle = "#6a9a7a"; x.beginPath(); x.ellipse(560, 152, 70, 14, 0, Math.PI, 0); x.fill();
       x.fillStyle = "#f4f0e8"; x.fillRect(566, 112, 9, 30); x.fillStyle = "#d84a4a"; x.fillRect(566, 120, 9, 5); x.fillRect(566, 132, 9, 5);
       x.fillStyle = "#3a3a4a"; x.fillRect(564, 106, 13, 6); x.fillStyle = "#ffe066"; x.fillRect(567, 107, 7, 4);
-    } else if (which === 1) { // sailing boats on the bay
-      x.fillStyle = "#2e86c8"; x.fillRect(0, 190, W, H - 190);
-      x.fillStyle = "#6ac0ee"; for (let i = 0; i < 30; i++) x.fillRect((i * 71 + 20) % W, 198 + (i * 29) % 90, 14, 1);
-      for (const [bx, sc, col] of [[120, 1, "#ffffff"], [420, 0.8, "#ffd23f"], [660, 1.1, "#ff7a6a"]]) {
-        const by = 192;
+      // little sailing boats far out, on the horizon itself, so they always float on the sea and never under the bay's own water
+      for (const [bx, sc, col] of [[110, 0.55, "#ffffff"], [330, 0.45, "#ffd23f"], [720, 0.6, "#ff7a6a"]]) {
+        const by = 152;
         x.fillStyle = "#7a4a28"; x.beginPath(); x.moveTo(bx - 16 * sc, by - 6 * sc); x.lineTo(bx + 16 * sc, by - 6 * sc); x.lineTo(bx + 11 * sc, by); x.lineTo(bx - 11 * sc, by); x.closePath(); x.fill();
-        x.fillStyle = "#5a3418"; x.fillRect(bx - 1, by - 34 * sc, 2, 28 * sc);
-        x.fillStyle = col; x.beginPath(); x.moveTo(bx + 2, by - 33 * sc); x.lineTo(bx + 15 * sc, by - 9 * sc); x.lineTo(bx + 2, by - 9 * sc); x.closePath(); x.fill();
+        x.fillStyle = "#5a3418"; x.fillRect(Math.round(bx - 1), Math.round(by - 34 * sc), 1, Math.round(28 * sc));
+        x.fillStyle = col; x.beginPath(); x.moveTo(bx + 1, by - 33 * sc); x.lineTo(bx + 15 * sc, by - 9 * sc); x.lineTo(bx + 1, by - 9 * sc); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(bx - 2, by - 28 * sc); x.lineTo(bx - 12 * sc, by - 9 * sc); x.lineTo(bx - 2, by - 9 * sc); x.closePath(); x.fill();
       }
+    } else if (which === 1) { // the near bay: waves glinting in the sun
+      x.fillStyle = "#2e86c8"; x.fillRect(0, 190, W, H - 190);
+      x.fillStyle = "#6ac0ee"; for (let i = 0; i < 30; i++) x.fillRect((i * 71 + 20) % W, 198 + (i * 29) % 90, 14, 1);
     } else { // the dunes along the beach, with tufts of marram grass
       x.fillStyle = "#e8cf96"; x.beginPath(); x.moveTo(0, H);
       for (let i = 0; i <= W; i += 6) x.lineTo(i, 222 + Math.sin(i / 47) * 12 + Math.sin(i / 19) * 4);
@@ -1455,54 +1522,74 @@ function drawAmbient(room, cx, cy, t) {
 }
 
 // ---------- doors, the exit and pick-ups ----------
-// Outdoors a door is the front door of a little house, so it never stands alone in the landscape: when the room has
-// a sky, there is open air beside and above it, ground under the whole house and no other door right next to it.
-// Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
+// Outdoors a door sits in a little round hill (a mound) that grows out of the ground, so it never stands alone in the
+// landscape: when the room has a sky, there is open air beside and above it, ground under the whole mound and no other
+// door right next to it. Each theme has its own: a grassy hill in the forest and the sky, a mossy rock by the castle,
+// a snowdrift in the snow, a dune by the sea. Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
 const HOUSES = {
-  forest: { wall: "#ecdcb4", beam: "#7a4a28", roof: "#c0503e", roofSide: "#8e3428", chimney: true },
-  castle: { wall: "#9a9cb6", beam: "#5c5e78", roof: "#4a4c66", roofSide: "#34364c", chimney: true },
-  snow: { wall: "#a8744a", beam: "#6a4228", roof: "#6a4a3a", roofSide: "#4a3226", chimney: true, snow: true },
-  sky: { wall: "#f2e6cc", beam: "#9a6b3e", roof: "#3d7fc0", roofSide: "#2a5a90", chimney: false },
-  beach: { wall: "#f6f2e8", beam: "#4aa8d8", roof: "#e8c070", roofSide: "#b8903e", chimney: false, stripes: true }
+  forest: { fill: "#6cc04a", light: "#8ed85e", dark: "#3e8a34", stone: "#b0b0b8", tuft: "#4aa83a", chimney: true },
+  castle: { fill: "#6c6e88", light: "#8a8ca6", dark: "#4a4c66", stone: "#a9acc2", moss: "#4a7a4a", chimney: false },
+  snow: { fill: "#eef4fc", light: "#ffffff", dark: "#b4c4dc", stone: "#8a8ca6", chimney: true, sparkle: true },
+  sky: { fill: "#7ac85a", light: "#9ade70", dark: "#4a9a40", stone: "#c8c0d8", tuft: "#5ab048", chimney: false },
+  beach: { fill: "#ecd49a", light: "#f8e6b8", dark: "#c8a868", stone: "#d8d0c0", tuft: "#9ab85a", chimney: false, dots: true }
 };
+const HOUSE_BACK = { x: 2, y: -4 }; // from the middle of the top face a little way back, with ground still all round its foot
 function doorHouse(d) {
   if (d.house !== undefined) return d.house;
   const theme = themeOf(R), ground = (x, y) => isSolid(cell(x, y)) || isLedge(x, y);
   let ok = !!theme.sky && !!HOUSES[R.theme] && !R.doors.some((o) => o !== d && o.y === d.y && Math.abs(o.x - d.x) < 4);
-  for (let dx = -1; ok && dx <= 1; dx++) {
-    for (let y = d.y - 3; y <= d.y; y++) if (!(dx === 0 && y >= d.y - 1) && (isSolid(cell(d.x + dx, y)) || isLedge(d.x + dx, y))) ok = false;
-    if (!ground(d.x + dx, d.y + 1)) ok = false;
-  }
+  const room = (dx, rows) => { // air beside the door and ground under it in this column
+    for (let y = d.y - rows; y <= d.y; y++) if (!(dx === 0 && y >= d.y - 1) && (isSolid(cell(d.x + dx, y)) || isLedge(d.x + dx, y))) return false;
+    return ground(d.x + dx, d.y + 1);
+  };
+  for (let dx = -1; ok && dx <= 1; dx++) if (!room(dx, 3)) ok = false;
+  d.wide = ok && room(-2, 1) && room(2, 1); // room for a wide, low hill; else a narrower one
   return (d.house = ok ? HOUSES[R.theme] : null);
 }
-function drawHouse(x, y, h, t) {
-  const L = x - 18, Rr = x + TS + 18, top = y - 14, bot = y + TS * 2, mid = x + TS / 2;
-  // the side wall and the side of the roof, going back like every block (DX, DY)
-  g.beginPath(); g.moveTo(Rr, top); g.lineTo(Rr + DX, top - DY); g.lineTo(Rr + DX, bot - DY); g.lineTo(Rr, bot); g.closePath(); outlined(g, h.beam);
-  g.beginPath(); g.moveTo(mid, top - 34); g.lineTo(mid + DX, top - 34 - DY); g.lineTo(Rr + 8 + DX, top - DY); g.lineTo(Rr + 8, top); g.closePath(); outlined(g, h.roofSide);
-  // the front wall
-  g.beginPath(); g.rect(L, top, Rr - L, bot - top); outlined(g, h.wall);
-  if (h.stripes) { g.fillStyle = h.beam; for (let sx = L + 6; sx < Rr - 2; sx += 12) g.fillRect(sx, top + 1, 5, bot - top - 2); }
-  else { g.fillStyle = h.beam; g.fillRect(L + 1, top + 1, Rr - L - 2, 3); g.fillRect(L + 1, top + 1, 3, bot - top - 2); g.fillRect(Rr - 4, top + 1, 3, bot - top - 2); }
-  // little windows either side of the door, lit from inside
-  for (const wx of [L + 4, x + TS + 4]) { g.beginPath(); g.rect(wx, y + 10, 10, 11); outlined(g, "#ffe08a", 1.5); g.fillStyle = h.beam; g.fillRect(wx + 4, y + 10, 2, 11); g.fillRect(wx, y + 15, 10, 1); }
-  // a chimney with a curl of smoke
+function drawHouse(x, y, h, t, wide = true) {
+  const mid = x + TS / 2, bot = y + TS * 2, rx = wide ? 62 : 46, ry = TS * 2 + (wide ? 16 : 22);
+  const dome = (ox, oy) => { g.beginPath(); g.ellipse(mid + ox, bot + oy, rx, ry, 0, Math.PI, 0); g.closePath(); };
+  // a little chimney pipe with a curl of smoke
   if (h.chimney) {
-    g.beginPath(); g.rect(Rr - 14, top - 30, 8, 18); outlined(g, h.beam);
+    g.beginPath(); g.rect(mid + 22, bot - ry + 6, 8, 18); outlined(g, "#7a5a40");
     g.fillStyle = "rgba(235,235,245,.55)";
-    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(Rr - 10 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, top - 34 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(mid + 26 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, bot - ry + 2 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
   }
-  // the roof
-  g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.closePath(); outlined(g, h.roof);
-  g.fillStyle = "rgba(0,0,0,.14)"; for (let k = 1; k < 4; k++) g.fillRect(mid - 6 * k - 2, top - 34 + 8 * k, 12 * k + 4, 1);
-  if (h.snow) { g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.lineTo(Rr + 2, top - 2); g.lineTo(mid, top - 27); g.lineTo(L - 2, top - 2); g.closePath(); outlined(g, "#f4f8ff", 1.5); }
-  // a round window in the gable
-  g.beginPath(); g.arc(mid, top - 12, 5, 0, Math.PI * 2); outlined(g, "#ffe08a", 1.5);
+  // the hill itself: one round shape, lit from the top left and darker towards the right and the ground, so it looks
+  // round without a second outline behind it
+  const sh = g.createRadialGradient(mid - rx * 0.3, bot - ry * 0.72, 4, mid - rx * 0.1, bot - ry * 0.4, rx * 1.25);
+  sh.addColorStop(0, h.light); sh.addColorStop(0.35, h.fill); sh.addColorStop(0.8, h.fill); sh.addColorStop(1, h.dark);
+  dome(0, 0); outlined(g, sh);
+  g.save(); dome(0, 0); g.clip();
+  g.fillStyle = "rgba(0,0,0,.10)"; g.beginPath(); g.ellipse(mid + rx * 0.9, bot, rx * 0.45, ry * 1.05, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(mid - rx, bot - 6, rx * 2, 6);
+  if (h.moss) { g.fillStyle = h.moss; g.beginPath(); g.ellipse(mid - 4, bot - ry + 6, 34, 12, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = h.dark;
+  for (let i = 0; i < 14; i++) { // little texture: tufts, stones, specks of sand or snow
+    const k = hash(x + i, y, 7), px = Math.round(mid - rx + 8 + k * (rx * 2 - 16)), py = Math.round(bot - 6 - hash(x, y + i, 8) * (ry - 20));
+    if (h.dots) g.fillRect(px, py, 2, 1);
+    else if (h.sparkle) { g.fillStyle = "#ffffff"; g.fillRect(px, py, 1, 1); g.fillStyle = h.dark; }
+    else if (h.moss !== undefined) g.fillRect(px, py, 5, 1);
+    else { g.fillRect(px, py, 1, 3); g.fillRect(px + 2, py + 1, 1, 2); }
+  }
+  g.restore();
+  // grass or marram on top
+  if (h.tuft) { g.strokeStyle = h.tuft; g.lineWidth = 1.5; g.beginPath(); for (const [tx, k] of [[-14, -1], [-10, 1], [8, -1], [12, 1], [16, 0]]) { const ty = bot - Math.sqrt(Math.max(0, 1 - (tx / rx) ** 2)) * ry + 1; g.moveTo(mid + tx, ty); g.lineTo(mid + tx + k * 3, ty - 6); } g.stroke(); }
+  // a round window beside the door, lit from inside
+  const wx = x + TS + 15, wy = y + 16;
+  g.beginPath(); g.arc(wx, wy, 7, 0, Math.PI * 2); outlined(g, h.stone, 1.5);
+  g.beginPath(); g.arc(wx, wy, 5, 0, Math.PI * 2); g.fillStyle = "#ffe08a"; g.fill();
+  g.fillStyle = "#7a5a40"; g.fillRect(wx - 1, wy - 5, 2, 10); g.fillRect(wx - 5, wy - 1, 10, 2);
+  // a frame of stones round the door
+  rr(g, x - 5, y - 8, TS + 10, TS * 2 + 8, 19); outlined(g, h.stone);
+  g.fillStyle = "rgba(0,0,0,.25)";
+  for (const [jx, jy] of [[-4, 10], [-4, 30], [-4, 50], [TS + 1, 18], [TS + 1, 40], [6, -6], [TS - 8, -6]]) g.fillRect(x + jx, y + jy, 3, 1);
 }
 function drawDoor(d, t, near) {
-  const x = d.x * TS, y = (d.y - 1) * TS, hue = (parseInt(d.n, 10) * 67) % 360;
   const house = doorHouse(d);
-  if (house) drawHouse(x, y, house, t);
+  // the hill stands a little way back on the top face (HOUSE_BACK), with a stone doorstep down to the path
+  const x = d.x * TS + (house ? HOUSE_BACK.x : 0), y = (d.y - 1) * TS + (house ? HOUSE_BACK.y : 0), hue = (parseInt(d.n, 10) * 67) % 360;
+  if (house) { g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(x + TS / 2 + DX / 2, y + TS * 2 + 1, d.wide ? 68 : 52, 5, 0, 0, Math.PI * 2); g.fill(); drawHouse(x, y, house, t, d.wide); } // a soft shadow round its foot
   else {
   // stone arch
   x0(g, x - 6, y - 10, TS + 12, TS * 2 + 10, 18, "#8a8ca6");
@@ -1519,6 +1606,11 @@ function drawDoor(d, t, near) {
   g.fillStyle = OL; g.fillRect(x + 1, y + 22, TS - 2, 4); g.fillRect(x + 1, y + 48, TS - 2, 4);
   g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
+  if (house) { // the doorstep: a flat stone on the top face, from the door to the path
+    const b = y + TS * 2, f = b - HOUSE_BACK.y; // the hill's foot and the middle of the top face
+    quad(g, x + 2, b, x + TS - 2, b, x + TS - 2 - HOUSE_BACK.x, f + 1, x + 2 - HOUSE_BACK.x, f + 1); outlined(g, "#c8c0ae", 1);
+    g.fillStyle = "#a8a08e"; g.fillRect(x + 4 - HOUSE_BACK.x, f, TS - 6, 2);
+  }
   if (near) hint(x + 16, y - 24, t);
 }
 function x0(c, x, y, w, h, r, fill) { rr(c, x, y, w, h, r); outlined(c, fill); }
@@ -2127,7 +2219,7 @@ function render(alpha) {
   if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)
     g.save(); g.translate(-cx, -cy);
     drawWater(R, t);
-    for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 400 && m.y < cy + vh + 60) drawMover(m, ix, t);
+    for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 60 && (m.lift ? m.min - 20 : m.y) < cy + vh + 60) drawMover(m, ix, t); // a lift's ropes reach up to its pulley
     g.restore();
   }
 
