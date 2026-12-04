@@ -2,6 +2,8 @@
 
 Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met een oranje muts, een groene jas en een gele rugzak. Je zoekt **sleutels**, opent **sloten** van dezelfde kleur en gaat door **deuren** naar andere ruimtes. Codes hoef je niet te onthouden.
 
+▶ [Bekijk de promovideo op YouTube](https://www.youtube.com/watch?v=yF36LKbzvcc) (Engels, 47 seconden).
+
 - **Een wereldkaart:** Timmy loopt over een pad langs zijn huis, de eik, het kasteel, de mijn en de berghut in de sneeuw. Kies zelf welk level je eerst speelt: de levels van dit land zijn meteen open. Over de kloof ligt een oude brug met een poort: die gaat pas open als elk level aan deze kant een vlag heeft (de lampjes op de poort tellen mee), net als in Commander Keen. Daarachter liggen de winderige hooglanden met de windmolen, aan de kust de vuurtoren van de zonnige baai, en verder naar het noorden de speelgoedfabriek. Haal je een level, dan gaat er een vlag omhoog, en het paneel bovenaan toont je beste score en welk gereedschap je in dat level vindt.
 - **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een bos van meer dan 200 kolommen). Elk level is lang, met aan het eind nog een grote ruimte: de boomtoppen, de kantelen, de kristalzalen, de bergkam, de wolkenbrug of de lange steiger.
 - **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.

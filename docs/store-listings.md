@@ -70,7 +70,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
   - [`store-world-map-en.png`](screenshots/store-world-map-en.png)
   - [`treetops-spring-ladder.png`](screenshots/treetops-spring-ladder.png)
   - [`spider-old-oak.png`](screenshots/spider-old-oak.png)
-- **Promo video:** Play takes a YouTube link. Upload [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) to YouTube (public or unlisted, ads off) and paste its URL; use [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) for the Dutch listing.
+- **Promo video:** Play takes a YouTube link: `https://www.youtube.com/watch?v=yF36LKbzvcc` (the English [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) on YouTube). A Dutch upload of [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) can go with the Dutch listing.
 - **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. Add it in Play Console and review the data-safety answers against the policy before release.
 - **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. The game keeps progress on the device; GitHub Pages may process technical visit data under GitHub's privacy statement.
@@ -83,6 +83,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Single purpose:** `Play Timmy, an offline platform game, in a Chrome tab.`
 - **Store icon:** [`docs/store-assets/chrome/store-icon.png`](store-assets/chrome/store-icon.png), exactly 128×128. It has 96×96 artwork with a 16 px transparent border. This is the listing image; the extension package separately uses `chrome/chrome-icons/icon-128.png`.
 - **Screenshots:** upload the four 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-treetops.jpg` and `screenshot-spider.jpg`.
+- **Promo video:** the YouTube field takes `https://www.youtube.com/watch?v=yF36LKbzvcc`.
 - **Promotional tiles:** `small-promo-tile.jpg` is 440×280; `marquee-promo-tile.jpg` is 1400×560 if the dashboard offers the optional large tile.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
 - **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
@@ -94,7 +95,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Icon:** [`icons/icon-512.png`](../icons/icon-512.png), 512×512.
 - **Featured banner:** [`docs/store-assets/snap/featured-banner.png`](store-assets/snap/featured-banner.png), 720×240.
 - **Screenshots:** use the same English gameplay captures listed for Google Play; they are 1280×720.
-- **Video:** the listing takes a YouTube, Vimeo or asciinema link: the same YouTube upload of [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4).
+- **Video:** the listing takes a YouTube, Vimeo or asciinema link: `https://www.youtube.com/watch?v=yF36LKbzvcc`, the same YouTube upload of [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4).
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
