@@ -75,8 +75,9 @@ function roomCache(room) {
   const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T" || fake(cx, cy); };
   const solid = (cx, cy) => fake(cx, cy) || (at(cx, cy) !== "*" && at(cx, cy) !== "Z" && isSolid(at(cx, cy))); // spring mushrooms and gates are drawn per tile
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
-  for (const d of room.doors) { busy.add(`${d.x},${d.y}`); busy.add(`${d.x},${d.y - 1}`); }
+  for (const d of room.doors) for (let i = th.sky ? -2 : 0; i <= (th.sky ? 2 : 0); i++) { busy.add(`${d.x + i},${d.y}`); busy.add(`${d.x + i},${d.y - 1}`); } // outdoors the door has a little house round it: no flowers or mushrooms under it
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
+  room.busy = busy; // for the tests
   room.anim = [];
 
   // 1. the back wall behind everything (indoor themes)
@@ -1531,6 +1532,7 @@ const HOUSES = {
   sky: { wall: "#f2e6cc", beam: "#9a6b3e", roof: "#3d7fc0", roofSide: "#2a5a90", chimney: false },
   beach: { wall: "#f6f2e8", beam: "#4aa8d8", roof: "#e8c070", roofSide: "#b8903e", chimney: false, stripes: true }
 };
+const HOUSE_BACK = { x: 2, y: -4 }; // from the middle of the top face a little way back, with ground still all round its foot
 function doorHouse(d) {
   if (d.house !== undefined) return d.house;
   const theme = themeOf(R), ground = (x, y) => isSolid(cell(x, y)) || isLedge(x, y);
@@ -1566,9 +1568,10 @@ function drawHouse(x, y, h, t) {
   g.beginPath(); g.arc(mid, top - 12, 5, 0, Math.PI * 2); outlined(g, "#ffe08a", 1.5);
 }
 function drawDoor(d, t, near) {
-  const x = d.x * TS, y = (d.y - 1) * TS, hue = (parseInt(d.n, 10) * 67) % 360;
   const house = doorHouse(d);
-  if (house) drawHouse(x, y, house, t);
+  // a house stands at the back of the top face, behind the path (HOUSE_BACK), with a stone doorstep down to the path
+  const x = d.x * TS + (house ? HOUSE_BACK.x : 0), y = (d.y - 1) * TS + (house ? HOUSE_BACK.y : 0), hue = (parseInt(d.n, 10) * 67) % 360;
+  if (house) { g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(x + TS / 2 + DX / 2, y + TS * 2 + 1, TS + 22, 5, 0, 0, Math.PI * 2); g.fill(); drawHouse(x, y, house, t); } // a soft shadow round its foot
   else {
   // stone arch
   x0(g, x - 6, y - 10, TS + 12, TS * 2 + 10, 18, "#8a8ca6");
@@ -1585,6 +1588,11 @@ function drawDoor(d, t, near) {
   g.fillStyle = OL; g.fillRect(x + 1, y + 22, TS - 2, 4); g.fillRect(x + 1, y + 48, TS - 2, 4);
   g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
+  if (house) { // the doorstep: a flat stone on the top face, from the door to the path
+    const b = y + TS * 2, f = b - HOUSE_BACK.y; // the house's foot and the middle of the top face
+    quad(g, x + 2, b, x + TS - 2, b, x + TS - 2 - HOUSE_BACK.x, f + 1, x + 2 - HOUSE_BACK.x, f + 1); outlined(g, "#c8c0ae", 1);
+    g.fillStyle = "#a8a08e"; g.fillRect(x + 4 - HOUSE_BACK.x, f, TS - 6, 2);
+  }
   if (near) hint(x + 16, y - 24, t);
 }
 function x0(c, x, y, w, h, r, fill) { rr(c, x, y, w, h, r); outlined(c, fill); }
