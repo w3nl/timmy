@@ -263,14 +263,43 @@ function bindTouch() {
       // hold the tool button to open the tool wheel
       if (k === "act") longPress = setTimeout(() => { held.act = false; b.classList.remove("on"); openWheel(); }, 450);
     };
-    const up = () => { clearTimeout(longPress); b.classList.remove("on"); held[k] = false; };
-    b.addEventListener("pointerdown", down);
+    const up = (e) => {
+      clearTimeout(longPress);
+      if (k in ROLL) { const f = fingers.get(e.pointerId); if (f) { fingers.delete(e.pointerId); drop(f); } return; }
+      b.classList.remove("on"); held[k] = false;
+    };
+    // ◀ and ▶: roll the thumb from one to the other without lifting it and Timmy turns (the button keeps the pointer).
+    // Each finger (pointerId) holds its own direction and DIR_FINGERS counts them, so lifting one never lets go of another's.
+    const fingers = new Map();
+    const move = (e) => {
+      const f = fingers.get(e.pointerId);
+      if (!f) return;
+      const near = Math.abs(e.clientX - mid(touchBtn("left"))) < Math.abs(e.clientX - mid(touchBtn("right"))) ? "left" : "right";
+      if (near === f) return;
+      drop(f); fingers.set(e.pointerId, near); grab(near);
+    };
+    b.addEventListener("pointerdown", (e) => {
+      if (!(k in ROLL)) return down(e);
+      e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId);
+      if (fingers.has(e.pointerId)) drop(fingers.get(e.pointerId));
+      fingers.set(e.pointerId, k); grab(k);
+    });
+    b.addEventListener("pointermove", move);
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
     b.addEventListener("lostpointercapture", up);
   });
 }
 let touchOn = false;
+const ROLL = { left: "right", right: "left" };
+const DIR_FINGERS = { left: 0, right: 0 };
+function grab(d) { DIR_FINGERS[d]++; touchBtn(d).classList.add("on"); press(d); }
+function drop(d) {
+  DIR_FINGERS[d] = Math.max(0, DIR_FINGERS[d] - 1);
+  if (!DIR_FINGERS[d]) { held[d] = false; touchBtn(d).classList.remove("on"); }
+}
+const touchBtn = (k) => document.querySelector(`#touch [data-k="${k}"]`);
+const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
 
 // ---------- controller (standard layout) ----------
 const padPrev = {};
