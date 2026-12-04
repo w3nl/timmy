@@ -84,6 +84,7 @@ function roomCache(room) {
   if (th.back) for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (!hard(cx, cy)) backWall(x, th.back, cx * TS, cy * TS, cx, cy);
   // 2. things on the back wall: windows, torches, banners, chains
   if (th.back) wallDecor(x, room, th, at, hard, busy);
+  if (room.power) gearTrains(room);
   // 3. leafy crowns behind tree trunks
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++)
     if (at(cx, cy) === "T" && at(cx, cy - 1) !== "T" && at(cx - 1, cy) === "T" && at(cx - 2, cy) !== "T") crown(x, cx, cy, at);
@@ -164,6 +165,31 @@ function drawWater(room, t) {
 }
 
 // a raft (logs tied together) or a lift (a wooden platform on ropes): > in the map, moving along its track
+// Gear trains in a room with power (the windmill): cogs that mesh, from the pulley of every lift up to the ceiling,
+// and over every lever. They stand still until the lever is pulled (G.powered), then all turn together: next to each
+// other in opposite directions, a small cog faster than a big one (COG_SPIN / teeth), so the teeth stay in mesh.
+const COG_SPIN = 0.09;
+function gearTrains(room) {
+  const chain = (x, y, sizes, angles) => {
+    let prev = { x, y, r: sizes[0], n: sizes[0] / 4, dir: 1, ph: 0 };
+    room.anim.push({ k: "cog", power: true, ...prev });
+    for (let i = 1; i < sizes.length; i++) {
+      const r = sizes[i], n = r / 4, th = angles[i - 1], d = prev.r + r - 5;
+      const c = { x: prev.x + Math.cos(th) * d, y: prev.y + Math.sin(th) * d, r, n, dir: -prev.dir };
+      // where they touch, a tooth of the one cog sits in a gap of the other, and as they turn the two stay in step
+      const f = ((th - prev.ph - 0.5 * Math.PI / prev.n) / (2 * Math.PI / prev.n)) % 1;
+      c.ph = th + Math.PI - 1.5 * Math.PI / n + f * 2 * Math.PI / n;
+      room.anim.push({ k: "cog", power: true, ...c });
+      prev = c;
+    }
+  };
+  for (const m of room.movers) if (m.lift) chain(m.x + m.w / 2, m.min - 4, [16, 24, 32], [-Math.PI / 4, -Math.PI * 0.6]);
+  for (const s of room.switches) if (s.kind === "k") chain((s.x + 0.5) * TS, s.y * TS - 20, [20, 28], [Math.PI * 1.15]);
+  // a loose cog of the wall decorations in the way of a gear train goes
+  const train = room.anim.filter((a) => a.power);
+  room.anim = room.anim.filter((a) => a.k !== "cog" || a.power || !train.some((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 4));
+}
+
 function drawMover(m, ix, t) {
   const mx = Math.round(m.px + (m.x - m.px) * ix), my = Math.round(m.py + (m.y - m.py) * ix), n = Math.round(m.w / TS);
   if (m.lift) { // two ropes up to the top of the track, with a pulley
@@ -1454,8 +1480,8 @@ function drawAnim(a, t) {
     g.fillStyle = "#ff7a2a"; g.beginPath(); g.ellipse(a.x, a.y + 1, 5 * big + 1, 8 * big + fl * 0.6, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#ffd75a"; g.beginPath(); g.ellipse(a.x, a.y + 2, 3 * big + 0.5, 5 * big + fl * 0.4, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#fff6d0"; g.fillRect(a.x - 1, a.y + 2, 2, 3);
-  } else if (a.k === "cog") { // a big wooden cog inside the windmill, turning slowly
-    const r = a.r, n = Math.round(r / 4), ang = t * 0.012 * a.dir;
+  } else if (a.k === "cog") { // a big wooden cog inside the windmill, turning slowly (in a room with power only once the lever is pulled)
+    const r = a.r, n = Math.round(r / 4), time = a.power ? (G && G.powered ? G.powerT : 0) : t, ang = (a.ph || 0) + time * (a.n ? COG_SPIN / a.n : 0.012) * a.dir;
     g.save(); g.translate(a.x, a.y); g.rotate(ang);
     g.beginPath();
     for (let i = 0; i < n * 2; i++) { const rr2 = i % 2 ? r - 5 : r; const a0 = (i / (n * 2)) * Math.PI * 2, a1 = ((i + 1) / (n * 2)) * Math.PI * 2; g.lineTo(Math.cos(a0) * rr2, Math.sin(a0) * rr2); g.lineTo(Math.cos(a1) * rr2, Math.sin(a1) * rr2); }
@@ -2230,6 +2256,11 @@ function render(alpha) {
   const sx = Math.max(0, cx), sy = Math.max(0, cy);
   const sw = Math.min(cache.width - sx, vw - (sx - cx)), sh = Math.min(cache.height - sy, vh - (sy - cy));
   if (sw > 0 && sh > 0) g.drawImage(cache, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
+  { // the cogs on the back wall of the windmill: behind the lifts, whose pulleys turn on them
+    g.save(); g.translate(-cx, -cy - 6);
+    for (const a of R.anim) if (a.k === "cog" && a.x > cx - 80 && a.x < cx + vw + 80 && a.y > cy - 80 && a.y < cy + vh + 80) drawAnim(a, t);
+    g.restore();
+  }
   if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)
     g.save(); g.translate(-cx, -cy);
     drawWater(R, t);
@@ -2240,7 +2271,7 @@ function render(alpha) {
   g.save();
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
-  for (const a of R.anim) if (inView(a.x, a.y)) drawAnim(a, t);
+  for (const a of R.anim) if (a.k !== "cog" && inView(a.x, a.y)) drawAnim(a, t);
   for (const updraft of R.updrafts || []) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
       updraft.y * TS > cy - 80 && updraft.top * TS < cy + vh + 80) drawUpdraft(updraft, t);
   for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
