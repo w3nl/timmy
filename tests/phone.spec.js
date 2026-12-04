@@ -126,9 +126,31 @@ test("two fingers: lifting a rolled finger keeps the direction another finger st
   await expect.poll(held).toEqual([true, true]);
   await touch("touchMove", [{ id: 1, ...Rt }, { id: 2, x: Rt.x - 4, y: Rt.y }]); // and rolls onto ▶
   await expect.poll(held).toEqual([false, true]);
-  await touch("touchEnd", [{ id: 1, ...Rt }]);                         // finger 2 lifts
+  await touch("touchEnd", [{ id: 2, x: Rt.x - 4, y: Rt.y }]);         // finger 2 lifts (CDP: the points that end)
   await expect.poll(held).toEqual([false, true]);                      // finger 1 still holds ▶
   await expect(page.locator('#touch [data-k="right"]')).toHaveClass(/on/);
+  await touch("touchEnd", []);
+  await expect.poll(held).toEqual([false, false]);
+  await expect(page.locator("#touch button.on")).toHaveCount(0);
+});
+
+test("two fingers on the same button: rolling one away keeps the other's direction", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => play(0));
+  await page.touchscreen.tap(200, 200);
+  const l = await page.locator('#touch [data-k="left"]').boundingBox();
+  const r = await page.locator('#touch [data-k="right"]').boundingBox();
+  const L = { x: l.x + l.width / 2, y: l.y + l.height / 2 }, Rt = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const held = () => page.evaluate(() => [held.left, held.right]);
+  await touch("touchStart", [{ id: 1, ...L }]);                                  // finger 1 holds ◀
+  await touch("touchStart", [{ id: 1, ...L }, { id: 2, x: L.x + 4, y: L.y }]);   // finger 2 also on ◀
+  await touch("touchMove", [{ id: 1, ...L }, { id: 2, ...Rt }]);                 // finger 2 rolls onto ▶
+  await expect.poll(held).toEqual([true, true]);
+  await touch("touchEnd", [{ id: 2, ...Rt }]);                                   // finger 2 lifts (CDP: the points that end)
+  await expect.poll(held).toEqual([true, false]);                                // finger 1 still holds ◀
+  await expect(page.locator('#touch [data-k="left"]')).toHaveClass(/on/);
   await touch("touchEnd", []);
   await expect.poll(held).toEqual([false, false]);
   await expect(page.locator("#touch button.on")).toHaveCount(0);

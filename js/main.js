@@ -263,25 +263,26 @@ function bindTouch() {
       // hold the tool button to open the tool wheel
       if (k === "act") longPress = setTimeout(() => { held.act = false; b.classList.remove("on"); openWheel(); }, 450);
     };
-    const up = () => {
+    const up = (e) => {
       clearTimeout(longPress);
-      if (k in ROLL) { if (active) drop(cur); active = false; return; }
+      if (k in ROLL) { const f = fingers.get(e.pointerId); if (f) { fingers.delete(e.pointerId); drop(f); } return; }
       b.classList.remove("on"); held[k] = false;
     };
     // ◀ and ▶: roll the thumb from one to the other without lifting it and Timmy turns (the button keeps the pointer).
-    // Each finger holds its own direction (DIR_FINGERS counts them), so lifting one never lets go of another finger's.
-    let cur = k, active = false;
+    // Each finger (pointerId) holds its own direction and DIR_FINGERS counts them, so lifting one never lets go of another's.
+    const fingers = new Map();
     const move = (e) => {
-      if (!active) return;
+      const f = fingers.get(e.pointerId);
+      if (!f) return;
       const near = Math.abs(e.clientX - mid(touchBtn("left"))) < Math.abs(e.clientX - mid(touchBtn("right"))) ? "left" : "right";
-      if (near === cur) return;
-      drop(cur); cur = near; grab(cur);
+      if (near === f) return;
+      drop(f); fingers.set(e.pointerId, near); grab(near);
     };
     b.addEventListener("pointerdown", (e) => {
       if (!(k in ROLL)) return down(e);
       e.preventDefault(); unlockAudio(); b.setPointerCapture?.(e.pointerId);
-      if (active) drop(cur);
-      cur = k; active = true; grab(k);
+      if (fingers.has(e.pointerId)) drop(fingers.get(e.pointerId));
+      fingers.set(e.pointerId, k); grab(k);
     });
     b.addEventListener("pointermove", move);
     b.addEventListener("pointerup", up);
