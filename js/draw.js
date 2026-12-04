@@ -75,7 +75,7 @@ function roomCache(room) {
   const hard = (cx, cy) => { const t = at(cx, cy); return t === "#" || t === "T" || fake(cx, cy); };
   const solid = (cx, cy) => fake(cx, cy) || (at(cx, cy) !== "*" && at(cx, cy) !== "Z" && isSolid(at(cx, cy))); // spring mushrooms and gates are drawn per tile
   const busy = new Set(); // cells with a door, exit, key or start: no decoration there
-  for (const d of room.doors) for (let i = th.sky ? -2 : 0; i <= (th.sky ? 2 : 0); i++) { busy.add(`${d.x + i},${d.y}`); busy.add(`${d.x + i},${d.y - 1}`); } // outdoors the door has a little house round it: no flowers or mushrooms under it
+  for (const d of room.doors) for (let i = th.sky ? -2 : 0; i <= (th.sky ? 2 : 0); i++) { busy.add(`${d.x + i},${d.y}`); busy.add(`${d.x + i},${d.y - 1}`); } // outdoors the door sits in a little hill: no flowers or mushrooms under it
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
   room.busy = busy; // for the tests
   room.anim = [];
@@ -1522,56 +1522,73 @@ function drawAmbient(room, cx, cy, t) {
 }
 
 // ---------- doors, the exit and pick-ups ----------
-// Outdoors a door is the front door of a little house, so it never stands alone in the landscape: when the room has
-// a sky, there is open air beside and above it, ground under the whole house and no other door right next to it.
-// Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
+// Outdoors a door sits in a little round hill (a mound) that grows out of the ground, so it never stands alone in the
+// landscape: when the room has a sky, there is open air beside and above it, ground under the whole mound and no other
+// door right next to it. Each theme has its own: a grassy hill in the forest and the sky, a mossy rock by the castle,
+// a snowdrift in the snow, a dune by the sea. Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
 const HOUSES = {
-  forest: { wall: "#ecdcb4", beam: "#7a4a28", roof: "#c0503e", roofSide: "#8e3428", chimney: true },
-  castle: { wall: "#9a9cb6", beam: "#5c5e78", roof: "#4a4c66", roofSide: "#34364c", chimney: true },
-  snow: { wall: "#a8744a", beam: "#6a4228", roof: "#6a4a3a", roofSide: "#4a3226", chimney: true, snow: true },
-  sky: { wall: "#f2e6cc", beam: "#9a6b3e", roof: "#3d7fc0", roofSide: "#2a5a90", chimney: false },
-  beach: { wall: "#f6f2e8", beam: "#4aa8d8", roof: "#e8c070", roofSide: "#b8903e", chimney: false, stripes: true }
+  forest: { fill: "#6cc04a", light: "#8ed85e", dark: "#3e8a34", stone: "#b0b0b8", tuft: "#4aa83a", chimney: true },
+  castle: { fill: "#6c6e88", light: "#8a8ca6", dark: "#4a4c66", stone: "#a9acc2", moss: "#4a7a4a", chimney: false },
+  snow: { fill: "#eef4fc", light: "#ffffff", dark: "#b4c4dc", stone: "#8a8ca6", chimney: true, sparkle: true },
+  sky: { fill: "#7ac85a", light: "#9ade70", dark: "#4a9a40", stone: "#c8c0d8", tuft: "#5ab048", chimney: false },
+  beach: { fill: "#ecd49a", light: "#f8e6b8", dark: "#c8a868", stone: "#d8d0c0", tuft: "#9ab85a", chimney: false, dots: true }
 };
 const HOUSE_BACK = { x: 2, y: -4 }; // from the middle of the top face a little way back, with ground still all round its foot
 function doorHouse(d) {
   if (d.house !== undefined) return d.house;
   const theme = themeOf(R), ground = (x, y) => isSolid(cell(x, y)) || isLedge(x, y);
   let ok = !!theme.sky && !!HOUSES[R.theme] && !R.doors.some((o) => o !== d && o.y === d.y && Math.abs(o.x - d.x) < 4);
-  for (let dx = -1; ok && dx <= 1; dx++) {
-    for (let y = d.y - 3; y <= d.y; y++) if (!(dx === 0 && y >= d.y - 1) && (isSolid(cell(d.x + dx, y)) || isLedge(d.x + dx, y))) ok = false;
-    if (!ground(d.x + dx, d.y + 1)) ok = false;
-  }
+  const room = (dx, rows) => { // air beside the door and ground under it in this column
+    for (let y = d.y - rows; y <= d.y; y++) if (!(dx === 0 && y >= d.y - 1) && (isSolid(cell(d.x + dx, y)) || isLedge(d.x + dx, y))) return false;
+    return ground(d.x + dx, d.y + 1);
+  };
+  for (let dx = -1; ok && dx <= 1; dx++) if (!room(dx, 3)) ok = false;
+  d.wide = ok && room(-2, 1) && room(2, 1); // room for a wide, low hill; else a narrower one
   return (d.house = ok ? HOUSES[R.theme] : null);
 }
-function drawHouse(x, y, h, t) {
-  const L = x - 18, Rr = x + TS + 18, top = y - 14, bot = y + TS * 2, mid = x + TS / 2;
-  // the side wall and the side of the roof, going back like every block (DX, DY)
-  g.beginPath(); g.moveTo(Rr, top); g.lineTo(Rr + DX, top - DY); g.lineTo(Rr + DX, bot - DY); g.lineTo(Rr, bot); g.closePath(); outlined(g, h.beam);
-  g.beginPath(); g.moveTo(mid, top - 34); g.lineTo(mid + DX, top - 34 - DY); g.lineTo(Rr + 8 + DX, top - DY); g.lineTo(Rr + 8, top); g.closePath(); outlined(g, h.roofSide);
-  // the front wall
-  g.beginPath(); g.rect(L, top, Rr - L, bot - top); outlined(g, h.wall);
-  if (h.stripes) { g.fillStyle = h.beam; for (let sx = L + 6; sx < Rr - 2; sx += 12) g.fillRect(sx, top + 1, 5, bot - top - 2); }
-  else { g.fillStyle = h.beam; g.fillRect(L + 1, top + 1, Rr - L - 2, 3); g.fillRect(L + 1, top + 1, 3, bot - top - 2); g.fillRect(Rr - 4, top + 1, 3, bot - top - 2); }
-  // little windows either side of the door, lit from inside
-  for (const wx of [L + 4, x + TS + 4]) { g.beginPath(); g.rect(wx, y + 10, 10, 11); outlined(g, "#ffe08a", 1.5); g.fillStyle = h.beam; g.fillRect(wx + 4, y + 10, 2, 11); g.fillRect(wx, y + 15, 10, 1); }
-  // a chimney with a curl of smoke
+function drawHouse(x, y, h, t, wide = true) {
+  const mid = x + TS / 2, bot = y + TS * 2, rx = wide ? 62 : 46, ry = TS * 2 + (wide ? 16 : 22);
+  const dome = (ox, oy) => { g.beginPath(); g.ellipse(mid + ox, bot + oy, rx, ry, 0, Math.PI, 0); g.closePath(); };
+  // the back of the hill, going back like every block (DX, DY)
+  dome(DX * 0.7, -DY * 0.5); outlined(g, h.dark);
+  // a little chimney pipe with a curl of smoke
   if (h.chimney) {
-    g.beginPath(); g.rect(Rr - 14, top - 30, 8, 18); outlined(g, h.beam);
+    g.beginPath(); g.rect(mid + 22, bot - ry + 6, 8, 18); outlined(g, "#7a5a40");
     g.fillStyle = "rgba(235,235,245,.55)";
-    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(Rr - 10 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, top - 34 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 14) % 42; g.beginPath(); g.arc(mid + 26 + Math.sin((t + i * 30) / 20) * 3 + k * 0.2, bot - ry + 2 - k, 2.5 + k * 0.08, 0, Math.PI * 2); g.fill(); }
   }
-  // the roof
-  g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.closePath(); outlined(g, h.roof);
-  g.fillStyle = "rgba(0,0,0,.14)"; for (let k = 1; k < 4; k++) g.fillRect(mid - 6 * k - 2, top - 34 + 8 * k, 12 * k + 4, 1);
-  if (h.snow) { g.beginPath(); g.moveTo(L - 8, top + 2); g.lineTo(mid, top - 34); g.lineTo(Rr + 8, top + 2); g.lineTo(Rr + 2, top - 2); g.lineTo(mid, top - 27); g.lineTo(L - 2, top - 2); g.closePath(); outlined(g, "#f4f8ff", 1.5); }
-  // a round window in the gable
-  g.beginPath(); g.arc(mid, top - 12, 5, 0, Math.PI * 2); outlined(g, "#ffe08a", 1.5);
+  // the hill itself, lit from the top left
+  dome(0, 0); outlined(g, h.fill);
+  g.save(); dome(0, 0); g.clip();
+  g.fillStyle = h.light; g.beginPath(); g.ellipse(mid - 16, bot - ry + 18, 26, 16, -0.4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(0,0,0,.12)"; g.beginPath(); g.ellipse(mid + rx - 4, bot, 18, ry, 0, 0, Math.PI * 2); g.fill();
+  if (h.moss) { g.fillStyle = h.moss; g.beginPath(); g.ellipse(mid - 4, bot - ry + 6, 34, 12, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = h.dark;
+  for (let i = 0; i < 14; i++) { // little texture: tufts, stones, specks of sand or snow
+    const k = hash(x + i, y, 7), px = Math.round(mid - rx + 8 + k * (rx * 2 - 16)), py = Math.round(bot - 6 - hash(x, y + i, 8) * (ry - 20));
+    if (h.dots) g.fillRect(px, py, 2, 1);
+    else if (h.sparkle) { g.fillStyle = "#ffffff"; g.fillRect(px, py, 1, 1); g.fillStyle = h.dark; }
+    else if (h.moss !== undefined) g.fillRect(px, py, 5, 1);
+    else { g.fillRect(px, py, 1, 3); g.fillRect(px + 2, py + 1, 1, 2); }
+  }
+  g.restore();
+  // grass or marram on top
+  if (h.tuft) { g.strokeStyle = h.tuft; g.lineWidth = 1.5; g.beginPath(); for (const [tx, k] of [[-14, -1], [-10, 1], [8, -1], [12, 1], [16, 0]]) { const ty = bot - Math.sqrt(Math.max(0, 1 - (tx / rx) ** 2)) * ry + 1; g.moveTo(mid + tx, ty); g.lineTo(mid + tx + k * 3, ty - 6); } g.stroke(); }
+  // a round window beside the door, lit from inside
+  const wx = x + TS + 15, wy = y + 16;
+  g.beginPath(); g.arc(wx, wy, 7, 0, Math.PI * 2); outlined(g, h.stone, 1.5);
+  g.beginPath(); g.arc(wx, wy, 5, 0, Math.PI * 2); g.fillStyle = "#ffe08a"; g.fill();
+  g.fillStyle = "#7a5a40"; g.fillRect(wx - 1, wy - 5, 2, 10); g.fillRect(wx - 5, wy - 1, 10, 2);
+  // a frame of stones round the door
+  rr(g, x - 5, y - 8, TS + 10, TS * 2 + 8, 19); outlined(g, h.stone);
+  g.fillStyle = "rgba(0,0,0,.25)";
+  for (const [jx, jy] of [[-4, 10], [-4, 30], [-4, 50], [TS + 1, 18], [TS + 1, 40], [6, -6], [TS - 8, -6]]) g.fillRect(x + jx, y + jy, 3, 1);
 }
 function drawDoor(d, t, near) {
   const house = doorHouse(d);
-  // a house stands at the back of the top face, behind the path (HOUSE_BACK), with a stone doorstep down to the path
+  // the hill stands a little way back on the top face (HOUSE_BACK), with a stone doorstep down to the path
   const x = d.x * TS + (house ? HOUSE_BACK.x : 0), y = (d.y - 1) * TS + (house ? HOUSE_BACK.y : 0), hue = (parseInt(d.n, 10) * 67) % 360;
-  if (house) { g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(x + TS / 2 + DX / 2, y + TS * 2 + 1, TS + 22, 5, 0, 0, Math.PI * 2); g.fill(); drawHouse(x, y, house, t); } // a soft shadow round its foot
+  if (house) { g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(x + TS / 2 + DX / 2, y + TS * 2 + 1, d.wide ? 68 : 52, 5, 0, 0, Math.PI * 2); g.fill(); drawHouse(x, y, house, t, d.wide); } // a soft shadow round its foot
   else {
   // stone arch
   x0(g, x - 6, y - 10, TS + 12, TS * 2 + 10, 18, "#8a8ca6");
@@ -1589,7 +1606,7 @@ function drawDoor(d, t, near) {
   g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
   if (house) { // the doorstep: a flat stone on the top face, from the door to the path
-    const b = y + TS * 2, f = b - HOUSE_BACK.y; // the house's foot and the middle of the top face
+    const b = y + TS * 2, f = b - HOUSE_BACK.y; // the hill's foot and the middle of the top face
     quad(g, x + 2, b, x + TS - 2, b, x + TS - 2 - HOUSE_BACK.x, f + 1, x + 2 - HOUSE_BACK.x, f + 1); outlined(g, "#c8c0ae", 1);
     g.fillStyle = "#a8a08e"; g.fillRect(x + 4 - HOUSE_BACK.x, f, TS - 6, 2);
   }

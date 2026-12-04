@@ -177,17 +177,17 @@ test("a little robot rolling up to Timmy stops at a fake wall, too", async ({ pa
   expect(r.near).toBeGreaterThanOrEqual(r.wall);
 });
 
-test("a little house stands behind the path, with no flowers or mushrooms under it", async ({ page }) => {
+test("a door outdoors sits in a little hill behind the path, wide where there is room, with no flowers or mushrooms under it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                    #", "#                    #", "#                    #", "#   @      1         #", "######################"], "forest");
     roomCache(R);
     const d = R.doors[0];
-    return { house: !!doorHouse(d), clear: [-2, -1, 0, 1, 2].every((i) => R.busy.has(`${d.x + i},${d.y}`)), back: HOUSE_BACK.y < 0 };
+    return { house: !!doorHouse(d), wide: d.wide, clear: [-2, -1, 0, 1, 2].every((i) => R.busy.has(`${d.x + i},${d.y}`)), back: HOUSE_BACK.y < 0 };
   });
-  expect(r).toEqual({ house: true, clear: true, back: true });
+  expect(r).toEqual({ house: true, wide: true, clear: true, back: true });
 });
 
-test("outdoors a door with room around it is a little house; against a wall or indoors it keeps its arch", async ({ page }) => {
+test("outdoors a door with room around it sits in a little hill; against a wall or indoors it keeps its arch", async ({ page }) => {
   const r = await page.evaluate(() => {
     const open = ["#            #", "#            #", "#            #", "#            #", "#  @    1    #", "##############"];
     arena(open); const house = !!doorHouse(R.doors[0]); render(1);
