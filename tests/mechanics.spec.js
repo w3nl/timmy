@@ -216,6 +216,33 @@ test("a raft carries Timmy across the water", async ({ page }) => {
   expect(r.hearts).toBe(3);
 });
 
+test("a raft sails under a high jetty with Timmy on it, and the jetty has no piles in its way", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                  #", "#                  #", "#        =====     #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");
+    run(30, () => { held.right = P.x < 4.2 * TS; });
+    held.right = false;
+    const x0 = P.x, m = R.movers[0];
+    let under = false;
+    run(300, () => { if (P.x > 9 * TS && P.x < 13 * TS) under = true; });
+    const at = (x, y) => (R.grid[y] || [])[x] || "#";
+    return { moved: P.x - x0, riding: P.ride === m, hearts: P.hearts, under, pile: pileDown(at, 10, 2, R) };
+  });
+  expect(r.riding).toBe(true);
+  expect(r.under).toBe(true);
+  expect(r.moved).toBeGreaterThan(5 * TS);
+  expect(r.hearts).toBe(3);
+  expect(r.pile).toBe(0);
+});
+
+test("a jetty over open water stands on piles that reach into the water", async ({ page }) => {
+  const pile = await page.evaluate(() => {
+    arena(["#            #", "# @          #", "####=====   #", "####::::::::#", "####::::::::#"], "beach");
+    const at = (x, y) => (R.grid[y] || [])[x] || "#";
+    return pileDown(at, 4, 2, R);
+  });
+  expect(pile).toBeGreaterThan(TS);
+});
+
 test("a lift carries Timmy up, and he can step off at the top", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena([

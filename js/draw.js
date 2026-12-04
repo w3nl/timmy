@@ -121,7 +121,7 @@ function roomCache(room) {
     else if (t === "~") iceTile(x, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
     else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
-    else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
+    else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=", pileDown(at, cx, cy, room));
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "^") spikes(x, th, px, py, cx);
     else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":");
@@ -450,10 +450,29 @@ function plankFace(x, th, px, py, rightEnd) {
   }
 }
 
-function plank(x, th, px, py, left, right) {
+// a jetty over the water stands on piles: how far down from this plank a pile reaches into the water
+// (0: not over water, or a raft sails underneath, so no pile there). Piles stand at both ends and every 4 tiles.
+function pileDown(at, cx, cy, room) {
+  const end = at(cx - 1, cy) !== "=" || at(cx + 1, cy) !== "=";
+  if (!end && cx % 4) return 0;
+  for (let y = cy + 1; y < cy + 8; y++) {
+    const c = at(cx, y);
+    if (c === ":") return (room.movers || []).some((m) => !m.lift && m.y === y * TS && cx * TS + TS > m.min && cx * TS < m.max + m.w) ? 0 : (y - cy) * TS + 10; // a raft sails here
+    if (c !== " ") return 0;
+  }
+  return 0;
+}
+
+function plank(x, th, px, py, left, right, pile = 0) {
   const [d, m, l] = th.plank;
-  if (left) { x.fillStyle = OL; x.fillRect(px + 3, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + 4, py + 8, 5, 10); }
-  if (right) { x.fillStyle = OL; x.fillRect(px + TS - 10, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + TS - 9, py + 8, 5, 10); }
+  if (pile) { // a pile down into the water
+    const sx = left ? px + 3 : right ? px + TS - 10 : px + 12;
+    x.fillStyle = OL; x.fillRect(sx, py + 8, 7, pile - 8); x.fillStyle = d; x.fillRect(sx + 1, py + 8, 5, pile - 8);
+    x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(sx + 4, py + 10, 2, pile - 10);
+    x.fillStyle = OL; for (let y = py + 22; y < py + pile - 10; y += 18) x.fillRect(sx + 1, y, 5, 1);
+  }
+  if (left && !pile) { x.fillStyle = OL; x.fillRect(px + 3, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + 4, py + 8, 5, 10); }
+  if (right && !pile) { x.fillStyle = OL; x.fillRect(px + TS - 10, py + 8, 7, 12); x.fillStyle = d; x.fillRect(px + TS - 9, py + 8, 5, 10); }
   x.fillStyle = OL; x.fillRect(px, py - 1, TS, 12);
   x.fillStyle = m; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 10);
   x.fillStyle = l; x.fillRect(px + (left ? 1 : 0), py, TS - (left ? 1 : 0) - (right ? 1 : 0), 2);
@@ -1098,16 +1117,17 @@ function bgLayer(sky, which) {
       x.fillStyle = "#6a9a7a"; x.beginPath(); x.ellipse(560, 152, 70, 14, 0, Math.PI, 0); x.fill();
       x.fillStyle = "#f4f0e8"; x.fillRect(566, 112, 9, 30); x.fillStyle = "#d84a4a"; x.fillRect(566, 120, 9, 5); x.fillRect(566, 132, 9, 5);
       x.fillStyle = "#3a3a4a"; x.fillRect(564, 106, 13, 6); x.fillStyle = "#ffe066"; x.fillRect(567, 107, 7, 4);
-    } else if (which === 1) { // sailing boats on the bay
-      x.fillStyle = "#2e86c8"; x.fillRect(0, 190, W, H - 190);
-      x.fillStyle = "#6ac0ee"; for (let i = 0; i < 30; i++) x.fillRect((i * 71 + 20) % W, 198 + (i * 29) % 90, 14, 1);
-      for (const [bx, sc, col] of [[120, 1, "#ffffff"], [420, 0.8, "#ffd23f"], [660, 1.1, "#ff7a6a"]]) {
-        const by = 192;
+      // little sailing boats far out, on the horizon itself, so they always float on the sea and never under the bay's own water
+      for (const [bx, sc, col] of [[110, 0.55, "#ffffff"], [330, 0.45, "#ffd23f"], [720, 0.6, "#ff7a6a"]]) {
+        const by = 152;
         x.fillStyle = "#7a4a28"; x.beginPath(); x.moveTo(bx - 16 * sc, by - 6 * sc); x.lineTo(bx + 16 * sc, by - 6 * sc); x.lineTo(bx + 11 * sc, by); x.lineTo(bx - 11 * sc, by); x.closePath(); x.fill();
-        x.fillStyle = "#5a3418"; x.fillRect(bx - 1, by - 34 * sc, 2, 28 * sc);
-        x.fillStyle = col; x.beginPath(); x.moveTo(bx + 2, by - 33 * sc); x.lineTo(bx + 15 * sc, by - 9 * sc); x.lineTo(bx + 2, by - 9 * sc); x.closePath(); x.fill();
+        x.fillStyle = "#5a3418"; x.fillRect(Math.round(bx - 1), Math.round(by - 34 * sc), 1, Math.round(28 * sc));
+        x.fillStyle = col; x.beginPath(); x.moveTo(bx + 1, by - 33 * sc); x.lineTo(bx + 15 * sc, by - 9 * sc); x.lineTo(bx + 1, by - 9 * sc); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(bx - 2, by - 28 * sc); x.lineTo(bx - 12 * sc, by - 9 * sc); x.lineTo(bx - 2, by - 9 * sc); x.closePath(); x.fill();
       }
+    } else if (which === 1) { // the near bay: waves glinting in the sun
+      x.fillStyle = "#2e86c8"; x.fillRect(0, 190, W, H - 190);
+      x.fillStyle = "#6ac0ee"; for (let i = 0; i < 30; i++) x.fillRect((i * 71 + 20) % W, 198 + (i * 29) % 90, 14, 1);
     } else { // the dunes along the beach, with tufts of marram grass
       x.fillStyle = "#e8cf96"; x.beginPath(); x.moveTo(0, H);
       for (let i = 0; i <= W; i += 6) x.lineTo(i, 222 + Math.sin(i / 47) * 12 + Math.sin(i / 19) * 4);
