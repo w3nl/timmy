@@ -129,8 +129,8 @@ function roomCache(room) {
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
-  // iron eyes under the wooden planks, for the grappling hook
-  for (const r of room.rings) if (r.plank) plankEye(x, r.x * TS, r.y * TS);
+  // iron eyes under the wooden planks and rings under the ceiling, for the grappling hook
+  for (const r of room.rings) if (r.plank) plankEye(x, r.x * TS, r.y * TS); else if (r.ceiling) ringTile(x, r.x * TS, r.y * TS, true);
   // 5. decorations on top of the ground and hanging below it
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     if (!hard(cx, cy)) continue;

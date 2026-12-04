@@ -237,6 +237,26 @@ test("iron eyes sit under planks with room to hang below, one in the middle of a
   expect(eyes).toEqual([[[2, 1]], [[2, 1], [6, 1], [9, 1]], []]);
 });
 
+test("rings hang under a high ceiling indoors, where there is ground to hook from, and the hook catches them", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const tall = ["############", "#          #", "#          #", "#          #", "#          #", "#          #", "#          #", "############"];
+    const low = ["############", "#          #", "#          #", "#          #", "############"];
+    const rings = { tall: ceilingAnchors(tall, "cave"), low: ceilingAnchors(low, "cave"), outdoors: ceilingAnchors(tall, "forest") };
+    owned.add("hook"); tool = "hook";
+    arena(["############", "#          #", "#          #", "#          #", "#          #", "#   @      #", "############"], "cave");
+    const ring = R.rings.find((x) => x.ceiling);
+    P.face = ring && ring.cx > P.x ? 1 : -1;
+    run(1, () => { edges.act = true; });
+    run(60);
+    return { rings, hung: !!ring && P.hook && P.hook.phase === "hang" && P.hook.ring === ring };
+  });
+  expect(r.rings.tall.length).toBeGreaterThan(0);
+  expect(r.rings.tall.every(([, y]) => y === 1)).toBe(true);
+  expect(r.rings.low).toEqual([]); // a low corridor: you can jump there anyway
+  expect(r.rings.outdoors).toEqual([]); // outdoors the top row is sky
+  expect(r.hung).toBe(true);
+});
+
 test("a raft carries Timmy across the water", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                  #", "#                  #", "#                  #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");

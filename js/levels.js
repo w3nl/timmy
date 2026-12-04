@@ -1106,4 +1106,36 @@ function plankAnchors(map) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { LEVELS, plankAnchors };
+// Iron rings under a ceiling, for the grappling hook: along a run of ceiling (# with room to hang below it), about
+// one per 6 tiles, only in a tall space, with ground or a plank to hook from 5 to 8 rows further down, and not within 3
+// tiles of another ring or eye. The room's top row counts only indoors (outdoors it is sky). Each is a ring cell
+// (x, y): the cell just under the ceiling. Shared by the game (buildRoom()) and the level check.
+const INDOOR_THEMES = ["wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "hull"];
+function ceilingAnchors(map, theme) {
+  const out = [], at = (x, y) => (map[y] || "")[x] || " ";
+  const air = (c) => " o%".includes(c), floorC = (c) => "#~=T|".includes(c);
+  const taken = plankAnchors(map).concat([]);
+  map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "+") taken.push([x, y]); }));
+  const near = (x, y) => taken.some(([a, b]) => Math.abs(a - x) <= 3 && Math.abs(b - y) <= 3);
+  const ok = (x, y) => at(x, y) === "#" && air(at(x, y + 1)) && air(at(x, y + 2)) && air(at(x, y + 3)) &&
+    [5, 6, 7, 8].some((d) => floorC(at(x, y + 1 + d)) && [1, 2, 3, 4].every((k) => k >= d || air(at(x, y + k))) && air(at(x, y + d)));
+  map.forEach((row, y) => {
+    if (y === 0 && !INDOOR_THEMES.includes(theme)) return;
+    for (let x = 0; x < row.length; x++) {
+      if (!ok(x, y)) continue;
+      let x1 = x; while (ok(x1 + 1, y)) x1++;
+      const n = x1 - x + 1;
+      if (n >= 3) {
+        const k = Math.max(1, Math.round(n / 6));
+        for (let i = 0; i < k; i++) {
+          const ax = x + Math.floor(((i + 0.5) * n) / k);
+          if (!near(ax, y + 1)) { out.push([ax, y + 1]); taken.push([ax, y + 1]); }
+        }
+      }
+      x = x1;
+    }
+  });
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { LEVELS, plankAnchors, ceilingAnchors };

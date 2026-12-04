@@ -10,7 +10,7 @@
 
 const path = require("path");
 global.T = (en) => en;
-const { LEVELS, plankAnchors } = require(path.join(__dirname, "..", "js", "levels.js"));
+const { LEVELS, plankAnchors, ceilingAnchors } = require(path.join(__dirname, "..", "js", "levels.js"));
 
 // How far you get: 3 tiles up, and across 4 tiles on a flat or low jump, 3 when you also climb 2, 2 when you climb 3.
 // (Measured with the walking speed of 3.3 px per step; running gets further, so this is on the safe side.)
@@ -35,7 +35,7 @@ function parse(room) {
   const g = room.map.map((r) => r.padEnd(w, " ").split(""));
   // Rafts and lifts (>, with a track of , or ;): you can wait for one anywhere along its track, so in the search every
   // cell it passes is a plank: the whole row of a raft's track, every row of a lift's track.
-  const anchors = new Set(plankAnchors(room.map).map(([x, y]) => `${x},${y}`)); // from the map as drawn, before rafts and lifts become planks
+  const anchors = new Set([...plankAnchors(room.map), ...ceilingAnchors(room.map, room.theme)].map(([x, y]) => `${x},${y}`)); // from the map as drawn, before rafts and lifts become planks
   const planks = [];
   g.forEach((row, y) => row.forEach((c, x) => {
     if (c !== ">" || row[x - 1] === ">") return;
@@ -280,7 +280,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
       // the hook: from here to any ring in reach; you hang with your feet one row below the ring
       if (tools.has("hook")) {
         for (let ry = Math.max(0, y - 8); ry <= y; ry++) for (let rx = Math.max(0, x - 7); rx <= Math.min(g[0].length - 1, x + 7); rx++) {
-          if (g[ry][rx] !== "+" && !g.anchors.has(`${rx},${ry}`)) continue; // a ring, or an iron eye under a plank
+          if (g[ry][rx] !== "+" && !g.anchors.has(`${rx},${ry}`)) continue; // a ring, an iron eye under a plank or a ring under the ceiling
           if (Math.hypot(rx - x, ry - (y - 1)) > HOOK_TILES || ry > y - 1) continue;
           if (!free(g, rx, ry + 1) || !sight(g, x, y - 1, rx, ry)) continue;
           add(room, rx, ry + 1);
