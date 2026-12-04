@@ -229,17 +229,20 @@ addEventListener("keydown", (e) => {
   }
   menuKey(e);
 });
+// LT and RT are a second jump and a second tool button on a controller: a game action is held while either is down
+const PAD_ALSO = { jump: "hop", act: "tool" };
+const padHeld = (k) => !!padPrev[k] || (k in PAD_ALSO && !!padPrev[PAD_ALSO[k]]);
 addEventListener("keyup", (e) => {
   keysDown.delete(e.code);
   const k = KEYMAP[e.code];
-  if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k]; // another key or the controller may still hold it
+  if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k); // another key or the controller may still hold it
 });
 addEventListener("blur", () => { keysDown.clear(); Object.keys(held).forEach((k) => (held[k] = false)); });
 
 // Back in the game after a menu (the wheel, pause, settings): what is still held down on the keyboard, the controller
 // or the touch buttons counts as held again, so floating or walking goes on. One-shot presses (edges) are not repeated.
 function syncHeld() {
-  for (const k of Object.keys(held)) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || !!padPrev[k];
+  for (const k of Object.keys(held)) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k);
   document.querySelectorAll("#touch button.on").forEach((b) => { if (b.dataset.k in held && b.dataset.k !== "act") held[b.dataset.k] = true; });
 }
 
@@ -301,11 +304,9 @@ function pollPad() {
   const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), hop: f(6), tool: f(7) };
   const went = (k) => now[k] && (!padPrev[k] || tap[k]);
   if (Object.keys(now).some(went)) lastDevice = "pad";
-  // LT and RT are a second jump and a second tool button: a game action is held while either of its buttons is
-  const also = { jump: "hop", act: "tool" };
   const gameButtons = (keys) => {
     for (const k of keys) {
-      const a = also[k], on = now[k] || (a && now[a]), was = padPrev[k] || (a && padPrev[a]);
+      const a = PAD_ALSO[k], on = now[k] || (a && now[a]), was = padPrev[k] || (a && padPrev[a]);
       if (went(k) || (a && went(a))) press(k);
       else if (!on && was) held[k] = [...keysDown].some((c) => KEYMAP[c] === k); // a key may still hold it
     }

@@ -529,3 +529,30 @@ test("on a controller LT jumps like A, and RT uses the tool like Y", async ({ pa
   expect(r.ltJump).toBeGreaterThan(3);
   expect(r).toMatchObject({ same: true, hook: true, lightJump: false, mode: "play" });
 });
+
+test("LT and RT held through a menu or a released key still count as held", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const pad = (on) => {
+      const buttons = Array(17).fill(0), presses = (window.__nativePad && window.__nativePad.presses) || Array(17).fill(0);
+      for (const i of on) { buttons[i] = 1; presses[i]++; }
+      window.__nativePad = { buttons, presses: presses.slice(), axes: [0, 0, 0, 0] };
+      pollPad();
+    };
+    arena(["#           #", "#   @       #", "#############"]);
+    run(10);
+    pad([6, 7]); // LT and RT down, and kept down
+    pause(); const inMenu = held.jump || held.act; // a menu lets go of everything
+    resume(); pollPad();
+    const afterMenu = { jump: held.jump, act: held.act };
+    // Space (jump) and C (tool) pressed and let go on the keyboard while the triggers stay down
+    for (const code of ["Space", "KeyC"]) {
+      dispatchEvent(new KeyboardEvent("keydown", { code }));
+      dispatchEvent(new KeyboardEvent("keyup", { code }));
+    }
+    const afterKeys = { jump: held.jump, act: held.act };
+    pad([]); pollPad();
+    const released = { jump: held.jump, act: held.act };
+    return { inMenu, afterMenu, afterKeys, released };
+  });
+  expect(r).toEqual({ inMenu: false, afterMenu: { jump: true, act: true }, afterKeys: { jump: true, act: true }, released: { jump: false, act: false } });
+});
