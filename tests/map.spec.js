@@ -63,3 +63,15 @@ test("the map and its panel work in Dutch too", async ({ page }) => {
   await expect(page.locator("#mapInfo")).toContainText("Gehaald");
   await expect(page.locator("#mapPlay")).toHaveText("▶ Spelen");
 });
+
+test("every level has its own stop on the map, joined by the path, in order", async ({ page }) => {
+  await seed(page);
+  const r = await page.evaluate(() => ({
+    lvs: MAP_NODES.map((n) => n.lv).filter((lv) => lv != null),
+    legs: MAP_LEGS.length, nodes: MAP_NODES.length, n: LEVELS.length,
+    inside: MAP_NODES.every((n) => n.x > 0 && n.x < MW && n.y > 0 && n.y < MH)
+  }));
+  expect(r.lvs).toEqual([...Array(r.n).keys()]);
+  expect(r.legs).toBe(r.nodes - 1);
+  expect(r.inside).toBe(true);
+});

@@ -33,7 +33,7 @@ test("every room of every level is drawn without errors, in every theme", async 
   expect(r.length).toBeGreaterThan(15);
   for (const room of r) expect(room.w * room.h, `${room.li}:${room.id}`).toBeGreaterThan(0);
   const themes = new Set(r.map((x) => x.theme));
-  for (const t of ["forest", "castle", "snow", "sky", "wood", "cave", "tower", "dungeon", "hall", "ice", "mill"]) expect(themes).toContain(t);
+  for (const t of ["forest", "castle", "snow", "sky", "wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "beach", "hull"]) expect(themes).toContain(t);
 });
 
 test("one moon, one sun: no room shows the moon in more than one window", async ({ page }) => {

@@ -5,7 +5,7 @@
 // The landscape is drawn once into a cache (MAP_CV); flags, water glints and Timmy are drawn every frame.
 // Loaded after help.js and before main.js; it only uses things from main.js when it runs, not while loading.
 
-const MW = 1760, MH = 640; // the size of the map in pixels
+const MW = 2040, MH = 640; // the size of the map in pixels
 // the places on the path: Timmy's home, then one entrance per level (lv: index in LEVELS)
 const MAP_NODES = [
   { x: 150, y: 452, lv: null },
@@ -14,7 +14,8 @@ const MAP_NODES = [
   { x: 1040, y: 316, lv: 2 },
   { x: 1196, y: 236, lv: 3 },
   { x: 1262, y: 330, lv: null, gate: [0, 1, 2, 3] }, // the old bridge over the gorge: open when levels 1-4 are done
-  { x: 1520, y: 404, lv: 4 }
+  { x: 1520, y: 404, lv: 4 },
+  { x: 1800, y: 470, lv: 5 }
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
 const MAP_LEGS = [
@@ -23,7 +24,8 @@ const MAP_LEGS = [
   [[712, 432], [800, 414], [878, 336], [960, 308], [1040, 316]],
   [[1040, 316], [1102, 322], [1150, 296], [1170, 262], [1196, 236]],
   [[1196, 236], [1222, 262], [1236, 300], [1262, 330]],
-  [[1262, 330], [1300, 336], [1340, 334], [1400, 356], [1460, 404], [1520, 404]]
+  [[1262, 330], [1300, 336], [1340, 334], [1400, 356], [1460, 404], [1520, 404]],
+  [[1520, 404], [1590, 418], [1660, 462], [1730, 486], [1800, 470]]
 ];
 const MAP_GORGE = [[1302, -10], [1288, 150], [1306, 300], [1294, 470], [1304, 660]];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
@@ -48,6 +50,7 @@ const LEG_PTS = MAP_LEGS.map(smoothLine);
 const RIVER_PTS = smoothLine(MAP_RIVER);
 const GORGE_PTS = smoothLine(MAP_GORGE);
 const HIGHLANDS = 1310; // east of the gorge: the windy highlands
+const COAST = 1880; // the sea on the east side of the highlands, past the sunny bay
 
 // what is where on the map, so trees never grow on the path, the water or a landmark
 function nearLine(pts, x, y, d) { return pts.some(([a, b]) => Math.abs(a - x) < d && Math.abs(b - y) < d && Math.hypot(a - x, b - y) < d); }
@@ -59,6 +62,7 @@ function mapFree(x, y) {
   if (((x - MAP_LAKE.x) / (MAP_LAKE.rx + 26)) ** 2 + ((y - MAP_LAKE.y) / (MAP_LAKE.ry + 26)) ** 2 < 1) return false;
   if (x > 880 && x < 1290 && y < 250) return false; // the mountains
   if (Math.hypot(x - 1560, y - 230) < 120) return false; // the cloud isle above the highlands
+  if (x > COAST - 70) return false; // the beach and the sea
   return true;
 }
 
@@ -95,6 +99,7 @@ function mapCache() {
     x.beginPath(); x.moveTo(HIGHLANDS + 40 + i * 52, MH); x.lineTo(HIGHLANDS + 120 + i * 52, 470); x.lineTo(HIGHLANDS + 150 + i * 52, 470); x.lineTo(HIGHLANDS + 70 + i * 52, MH); x.closePath(); x.fill();
   }
   for (let i = 0; i < 400; i++) { const px = HIGHLANDS + hash(i, 5, 9) * (MW - HIGHLANDS), py = hash(i, 6, 9) * MH; x.fillStyle = "#8aa848"; x.fillRect(Math.round(px), Math.round(py), 1, 3); }
+  mapSea(x);
   // the gorge: a deep crack with rocky sides
   const gline = (w, col) => { x.beginPath(); GORGE_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
   gline(48, "#7a6a5a"); gline(40, "#5a4a42"); gline(28, "#2a2030"); gline(10, "#140f1c");
@@ -145,6 +150,7 @@ function mapCache() {
   mapPeak(x, MAP_NODES[4]);
   mapBridge(x, MAP_NODES[5]);
   mapMill(x, MAP_NODES[6]);
+  mapBay(x, MAP_NODES[7]);
   return (MAP_CV = c);
 }
 
@@ -267,6 +273,50 @@ function mapMill(x, n) {
   x.fillStyle = "#6a4426"; x.fillRect(ix + 14, iy - 22, 4, 20);
   x.fillStyle = "#3c8a3c"; x.beginPath(); x.arc(ix + 16, iy - 26, 12, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#72cc52"; x.beginPath(); x.arc(ix + 13, iy - 29, 6, 0, Math.PI * 2); x.fill();
+}
+
+// the sea along the east edge, with a sandy beach and a wavy shore
+function mapSea(x) {
+  const shore = (y) => COAST + Math.sin(y / 60) * 18 + Math.sin(y / 23) * 6;
+  const band = (off, col) => {
+    x.beginPath(); x.moveTo(MW, 0);
+    for (let y = 0; y <= MH; y += 8) x.lineTo(shore(y) + off, y);
+    x.lineTo(MW, MH); x.closePath(); x.fillStyle = col; x.fill();
+  };
+  band(-46, "#e7d39a"); band(-30, "#f2e2b0"); band(0, "#3b8fd0"); band(22, "#2f7fc0");
+  x.strokeStyle = "#ffffff"; x.lineWidth = 2;
+  x.beginPath(); for (let y = 0; y <= MH; y += 8) (y ? x.lineTo : x.moveTo).call(x, shore(y) + 3, y); x.stroke();
+  for (let i = 0; i < 60; i++) { // little waves
+    const py = Math.round(hash(i, 31) * MH), px = Math.round(shore(py) + 20 + hash(i, 32) * (MW - COAST));
+    x.fillStyle = "#8fc8f0"; x.fillRect(px, py, 8, 2); x.fillRect(px + 2, py - 1, 4, 1);
+  }
+}
+// level 6: a red-and-white lighthouse on the beach, with a palm and a little shipwreck in the water
+function mapBay(x, n) {
+  const bx = n.x + 64, by = n.y - 10;
+  x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(bx + 6, by + 4, 22, 6, 0, 0, Math.PI * 2); x.fill();
+  // the tower, in red and white bands
+  x.save(); x.beginPath(); x.moveTo(bx - 12, by); x.lineTo(bx - 8, by - 66); x.lineTo(bx + 8, by - 66); x.lineTo(bx + 12, by); x.closePath(); x.clip();
+  for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? "#ffffff" : "#d8403a"; x.fillRect(bx - 14, by - 66 + k * 11, 28, 11); }
+  x.fillStyle = "rgba(0,0,0,.14)"; x.fillRect(bx + 3, by - 70, 12, 72);
+  x.restore();
+  x.beginPath(); x.moveTo(bx - 12, by); x.lineTo(bx - 8, by - 66); x.lineTo(bx + 8, by - 66); x.lineTo(bx + 12, by); x.closePath(); x.lineWidth = 2; x.strokeStyle = OL; x.stroke();
+  // the lamp room and its roof
+  x.fillStyle = "#3a3a4a"; x.fillRect(bx - 11, by - 70, 22, 4);
+  x.fillStyle = "#ffe066"; x.fillRect(bx - 6, by - 80, 12, 10); x.strokeRect(bx - 6, by - 80, 12, 10);
+  x.beginPath(); x.moveTo(bx - 9, by - 80); x.lineTo(bx, by - 90); x.lineTo(bx + 9, by - 80); x.closePath(); x.fillStyle = "#d8403a"; x.fill(); x.stroke();
+  x.fillStyle = "#3a2210"; x.fillRect(bx - 3, by - 10, 6, 10);
+  // a palm on the dune
+  const px = n.x - 40, py = n.y - 8;
+  x.strokeStyle = "#8a5a30"; x.lineWidth = 4; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px - 4, py - 22, px + 4, py - 40); x.stroke();
+  x.fillStyle = "#3c9a3c";
+  for (const a of [-2.7, -2.1, -1.2, -0.5, 0.2]) { x.beginPath(); x.ellipse(px + 4 + Math.cos(a) * 12, py - 40 + Math.sin(a) * 6, 13, 4, a, 0, Math.PI * 2); x.fill(); }
+  // an old wreck in the sea
+  const wx = COAST + 90, wy = 560;
+  x.beginPath(); x.moveTo(wx - 30, wy - 10); x.lineTo(wx + 30, wy - 16); x.lineTo(wx + 20, wy + 4); x.lineTo(wx - 22, wy + 6); x.closePath();
+  x.fillStyle = "#7a4a28"; x.fill(); x.lineWidth = 2; x.strokeStyle = OL; x.stroke();
+  x.fillStyle = "#5a361c"; x.fillRect(wx - 2, wy - 44, 4, 32);
+  x.fillStyle = "#efe2c8"; x.beginPath(); x.moveTo(wx + 2, wy - 42); x.lineTo(wx + 20, wy - 22); x.lineTo(wx + 2, wy - 20); x.closePath(); x.fill();
 }
 
 // ---------- walking on the map ----------

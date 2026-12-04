@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1916" height="2662" viewBox="0 0 1916 2662" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1916" height="2682" viewBox="0 0 1916 2682" role="img">
 <title>Plattegrond van level 5: De wolkeneilanden</title>
 <desc>Alle kamers op schaal, met geheime plekken en verborgen inhoud zichtbaar.</desc>
 <defs><pattern id="room-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 H 0 V 10" fill="none" stroke="#293140" stroke-width="0.65"/></pattern></defs>
@@ -3939,8 +3939,9 @@
 <text x="28" y="2464" font-size="14">4: De zwevende eilanden ↔ De wolkenbrug</text>
 <text x="28" y="2486" font-size="14">5: De wolkenbrug ↔ Het holle eiland</text>
 <text x="28" y="2538" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2564" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs</text>
+<text x="28" y="2564" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
 <text x="28" y="2584" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
 <text x="28" y="2604" font-size="13">w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
 <text x="28" y="2624" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek</text>
+<text x="28" y="2644" font-size="13">&gt; vlot of lift   , vaarbaan van een vlot   ; liftschacht</text>
 </g></svg>

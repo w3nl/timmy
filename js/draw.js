@@ -53,6 +53,8 @@ const THEMES = {
   snow:    { kind: "rock", base: "#7d88a6", dark: "#565f7c", light: "#a8b3cc", cap: "snow", capC: ["#9fb8d8", "#e6f0fc", "#ffffff"], plank: ["#5a3a22", "#9a6b3e", "#d0a070"], spike: "icicle", sky: "snow", deco: "snow" },
   sky:     { kind: "earth", base: "#b8865e", dark: "#8a5c3e", light: "#dcac80", cap: "grass", capC: ["#3c8a3c", "#72cc52", "#bdf28e"], plank: ["#6e4420", "#b07a40", "#dca868"], spike: "thorn", sky: "sunset", deco: "sky" },
   mill:    { kind: "plank", base: "#a8784a", dark: "#7a522e", light: "#d4a46c", cap: "wood", capC: ["#6a4220", "#b88450", "#ecc890"], plank: ["#5a3418", "#b07a40", "#e4b474"], spike: "thorn", back: "boards", deco: "mill" },
+  beach:   { kind: "earth", base: "#c8925e", dark: "#9a6a40", light: "#e8bc86", cap: "sand", capC: ["#c8a464", "#f2da9e", "#fff4d0"], plank: ["#6e5038", "#ac8a64", "#d8be96"], spike: "urchin", sky: "sea", deco: "beach" },
+  hull:    { kind: "plank", base: "#7a5636", dark: "#523620", light: "#a47a50", cap: "wood", capC: ["#4a2e18", "#946640", "#c8986a"], plank: ["#4a2e18", "#946640", "#c8986a"], spike: "urchin", back: "hull", deco: "hull" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -122,6 +124,7 @@ function roomCache(room) {
     else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=");
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "^") spikes(x, th, px, py, cx);
+    else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":");
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
@@ -132,8 +135,63 @@ function roomCache(room) {
     if (up === " " && !busy.has(`${cx},${cy - 1}`) && !secretAt.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at); // nothing grows in a secret hollow
     if (at(cx, cy + 1) === " " && cy + 1 < room.h && !secretAt.has(`${cx},${cy + 1}`)) hangDecor(x, th, cx, cy);
   }
+  // the surface of deep water ripples: drawn every frame (drawWater)
+  room.water = [];
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (at(cx, cy) === ":" && at(cx, cy - 1) !== ":") room.water.push([cx, cy]);
   room.cache = c; room.dirty = false;
   return c;
+}
+
+// deep water (: in the map): see-through blue, darker further down, with a little light dancing in it
+function waterTile(x, px, py, cx, cy, top) {
+  x.fillStyle = top ? "rgba(70,170,230,.82)" : "rgba(40,120,200,.9)"; x.fillRect(px, py + (top ? 8 : 0), TS, TS - (top ? 8 : 0));
+  x.fillStyle = "rgba(150,220,255,.35)";
+  for (let i = 0; i < 2; i++) x.fillRect(px + Math.floor(hash(cx, cy, i) * 26), py + 12 + Math.floor(hash(cx, cy, i + 4) * 16), 5, 1);
+  if (!top && hash(cx, cy, 9) < 0.12) { x.fillStyle = "rgba(255,255,255,.4)"; x.beginPath(); x.arc(px + 16, py + 14, 2, 0, Math.PI * 2); x.fill(); }
+}
+// the top of the water, rippling (in room coordinates, before the 6 px lift of things standing on surfaces)
+function drawWater(room, t) {
+  for (const [cx, cy] of room.water) {
+    const px = cx * TS, py = cy * TS + 8;
+    g.fillStyle = "rgba(90,190,240,.85)";
+    for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); g.fillRect(px + i, py - 3 + h, 4, 4 - h); }
+    g.fillStyle = "#e8f8ff";
+    for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); if ((px + i + Math.floor(t / 6) * 4) % 24 < 8) g.fillRect(px + i, py - 3 + h, 4, 1); }
+  }
+}
+
+// a raft (logs tied together) or a lift (a wooden platform on ropes): > in the map, moving along its track
+function drawMover(m, ix, t) {
+  const mx = Math.round(m.px + (m.x - m.px) * ix), my = Math.round(m.py + (m.y - m.py) * ix), n = Math.round(m.w / TS);
+  if (m.lift) { // two ropes up to the top of the track, with a pulley
+    const top = m.min - 10;
+    for (const rx of [mx + 6, mx + m.w - 7]) { g.fillStyle = OL; g.fillRect(rx - 1, top, 3, my - top); g.fillStyle = "#d8c49a"; g.fillRect(rx, top, 1, my - top); }
+    g.fillStyle = OL; g.beginPath(); g.arc(mx + m.w / 2, top, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#8a8ca0"; g.beginPath(); g.arc(mx + m.w / 2, top, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OL; g.fillRect(mx + 6, top - 1, m.w - 12, 2);
+  }
+  // the top, seen a little from above, like a plank
+  quad(g, mx, my, mx + m.w, my, mx + m.w + DX, my - DY, mx + DX, my - DY);
+  g.fillStyle = m.lift ? "#c8a070" : "#b88a58"; g.fill();
+  g.fillStyle = OL; g.fillRect(mx + DX, my - DY - 1, m.w, 1);
+  quad(g, mx + m.w, my, mx + m.w + DX, my - DY, mx + m.w + DX, my - DY + 11, mx + m.w, my + 11); g.fillStyle = "#6a4a2a"; g.fill();
+  if (m.lift) {
+    g.fillStyle = OL; g.fillRect(mx, my - 1, m.w, 13);
+    g.fillStyle = "#a8784a"; g.fillRect(mx + 1, my, m.w - 2, 11);
+    g.fillStyle = "#d4a46c"; g.fillRect(mx + 1, my, m.w - 2, 2);
+    g.fillStyle = "#6a4426"; for (let i = 1; i < n; i++) g.fillRect(mx + i * TS, my, 1, 11);
+    g.fillStyle = "#3a2a2a"; g.fillRect(mx + 4, my + 5, 2, 2); g.fillRect(mx + m.w - 6, my + 5, 2, 2);
+  } else { // round logs, tied with rope, bobbing a little on the water
+    for (let i = 0; i < n * 2; i++) {
+      const lx = mx + i * 16;
+      rr(g, lx + 1, my - 1, 15, 13, 6); outlined(g, i % 2 ? "#9a6a3e" : "#a8784a", 2);
+      g.fillStyle = "#c89a64"; g.fillRect(lx + 4, my + 1, 9, 2);
+      g.fillStyle = "#6a4426"; g.fillRect(lx + 4, my + 8, 9, 1);
+    }
+    g.fillStyle = "#e8d8a8"; for (const rx of [mx + 10, mx + m.w - 12]) { g.fillRect(rx, my - 1, 3, 13); }
+    if (!m.dx && !m.dy) return;
+    g.fillStyle = "rgba(255,255,255,.8)"; const w = m.dx > 0 ? mx - 6 : mx + m.w + 2; g.fillRect(w + (t % 8 < 4 ? 0 : 2), my + 10, 4, 2);
+  }
 }
 
 // a path with a dark outline: stroke wide, then fill on top
@@ -250,6 +308,18 @@ function cap(x, th, px, py, cx, cy, left, right) {
     x.fillStyle = "#c4d8f0"; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, i + 50) * 26), py + 5, 2, 1);
     if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 10); }
     if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 10); }
+  } else if (th.cap === "sand") { // soft sand with a wavy edge and little shells
+    x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+    x.fillStyle = d;
+    x.beginPath(); x.moveTo(px, py);
+    for (let i = 0; i <= 4; i++) x.lineTo(px + i * 8, py + 7 + Math.floor(hash(cx * 5 + i, cy, 4) * 4));
+    x.lineTo(px + TS, py); x.closePath(); x.fill();
+    x.fillStyle = m; x.fillRect(px, py + 1, TS, 5);
+    x.fillStyle = l; x.fillRect(px, py + 1, TS, 2);
+    x.fillStyle = "#d8b878"; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, i + 50) * 26), py + 4, 1, 1);
+    if (hash(cx, cy, 57) < 0.2) { x.fillStyle = "#ffb8a8"; x.fillRect(px + 10 + Math.floor(hash(cx, cy, 58) * 12), py + 3, 3, 2); }
+    if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 9); }
+    if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 9); }
   } else if (th.cap === "wood") {
     x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
     x.fillStyle = m; x.fillRect(px, py + 1, TS, 5);
@@ -438,6 +508,16 @@ function spikes(x, th, px, py, cx) {
     }
     x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + TS, 17, 5, 0, Math.PI, 0); x.fill();
     x.fillStyle = "#f4f9ff"; x.beginPath(); x.ellipse(px + 16, py + TS, 15, 4, 0, Math.PI, 0); x.fill();
+  } else if (th.spike === "urchin") { // sea urchins: round and purple, full of sharp spines
+    for (const [ux, r] of [[px + 9, 7], [px + 23, 8]]) {
+      const uy = py + TS - r;
+      x.strokeStyle = OL; x.lineWidth = 3; x.beginPath();
+      for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 8) * Math.PI; x.moveTo(ux, uy); x.lineTo(ux + Math.cos(a) * (r + 7), uy + Math.sin(a) * (r + 7)); }
+      x.stroke();
+      x.strokeStyle = "#e0c8ff"; x.lineWidth = 1; x.stroke();
+      x.beginPath(); x.arc(ux, uy + 1, r, Math.PI, 0); x.lineTo(ux + r, py + TS); x.lineTo(ux - r, py + TS); x.closePath(); outlined(x, "#6a3a9a", 2);
+      x.fillStyle = "#9a6ac8"; x.fillRect(ux - 3, uy - r + 3, 3, 2);
+    }
   } else if (th.spike === "crystal") {
     const cols = ["#ff7ad0", "#c67aff", "#7ad6ff"];
     for (let i = 0; i < 4; i++) {
@@ -540,6 +620,13 @@ function backWall(x, kind, px, py, cx, cy) {
     x.fillStyle = "#c4ae88"; for (let i = 0; i < 4; i++) x.fillRect(px + i * 8 + 7, py, 1, TS);
     x.fillStyle = "#e6d6b6"; x.fillRect(px + Math.floor(hash(cx, 3) * 4) * 8 + 1, py + Math.floor(hash(cx, cy, 4) * 20), 4, 1);
     if (cy % 6 === 0) { x.fillStyle = "#8a5c34"; x.fillRect(px, py + 10, TS, 8); x.fillStyle = "#a8784a"; x.fillRect(px, py + 10, TS, 2); x.fillStyle = "#6a4426"; x.fillRect(px, py + 17, TS, 1); }
+  } else if (kind === "hull") { // the inside of an old ship: dark curved boards, a rib now and then, a nail or two
+    x.fillStyle = "#3e2a1a"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#4a3220"; for (let i = 0; i < 4; i++) x.fillRect(px, py + i * 8, TS, 7);
+    x.fillStyle = "#2e1e12"; for (let i = 0; i < 4; i++) x.fillRect(px + Math.floor(hash(cx, cy + i) * 30), py + i * 8, 1, 7);
+    x.fillStyle = "#56402a"; x.fillRect(px, py, TS, 1);
+    if (cx % 7 === 0) { x.fillStyle = "#5e4028"; x.fillRect(px + 10, py, 12, TS); x.fillStyle = "#7a5636"; x.fillRect(px + 10, py, 2, TS); x.fillStyle = "#2e1e12"; x.fillRect(px + 21, py, 1, TS); }
+    if (hash(cx, cy, 6) < 0.1) { x.fillStyle = "#8a8ca0"; x.fillRect(px + 5, py + 4, 2, 2); }
   } else if (kind === "tapestry") {
     x.fillStyle = "#4e1e2a"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#5e2a36";
@@ -569,6 +656,12 @@ function wallDecor(x, room, th, at, hard, busy) {
       if (h > 0.988 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", x: cx * TS + 16, y: cy * TS + 16, r: 26 + Math.floor(hash(cx, cy, 5) * 3) * 6, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
       if (h > 0.86 && h < 0.92 && free(cx, cy, 1, 1) && hard(cx, cy + 1)) { sack(x, cx * TS + 16, (cy + 1) * TS - 7); take(cx, cy, 1, 1); continue; }
     }
+    // inside the shipwreck: round portholes with the sea outside, and lanterns hanging from the beams
+    if (th.back === "hull") {
+      if (h < 0.04 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
+      if (h > 0.8 && free(cx, cy, 1, 3) && hard(cx, cy - 1) && !used.has(`${cx - 2},${cy}`)) { room.anim.push({ k: "lantern", x: cx * TS + 16, y: cy * TS + 10 }); take(cx - 1, cy, 3, 2); }
+      continue;
+    }
     // torches above the floor
     if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
       torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3); continue;
@@ -586,7 +679,7 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the moon (or the sun) is in the window nearest the top middle of the room; the other windows show only sky
   let best = -1, bestD = Infinity;
   windows.forEach(([cx, cy], i) => { const d = Math.abs(cx - room.w / 2) + cy * 3; if (d < bestD) { bestD = d; best = i; } });
-  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : windowArch)(x, cx * TS, cy * TS, i === best));
+  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : windowArch)(x, cx * TS, cy * TS, i === best));
   room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best })); // for the tests: one moon (or sun) at most
 }
 
@@ -604,6 +697,23 @@ function roundWindow(x, px, py, sun) {
   for (const [dx, dy, rr2] of [[-8, 10, 6], [-1, 7, 7], [7, 11, 5]]) { x.beginPath(); x.arc(mx + dx + o, my + dy, rr2, 0, Math.PI * 2); x.fill(); }
   x.restore();
   x.fillStyle = OL; x.fillRect(mx - 1, my - r + 3, 2, 2 * r - 6); x.fillRect(mx - r + 3, my - 1, 2 * r - 6, 2);
+}
+
+// a porthole in the shipwreck: brass ring and rivets, the sea and the sky outside, and the sun in only one of them
+function porthole(x, px, py, sun) {
+  const mx = px + TS, my = py + TS, r = 20;
+  x.fillStyle = OL; x.beginPath(); x.arc(mx, my, r + 4, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#c8a040"; x.beginPath(); x.arc(mx, my, r + 2, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#ffe08a"; x.beginPath(); x.arc(mx - 2, my - 2, r + 1, Math.PI * 1.1, Math.PI * 1.6); x.lineTo(mx, my); x.fill();
+  x.save(); x.beginPath(); x.arc(mx, my, r - 3, 0, Math.PI * 2); x.clip();
+  x.fillStyle = "#7fd0ff"; x.fillRect(mx - r, my - r, r * 2, r * 2);
+  x.fillStyle = "#2e86c8"; x.fillRect(mx - r, my + 3, r * 2, r);
+  x.fillStyle = "#8ad0f4"; x.fillRect(mx - 12, my + 7, 8, 1); x.fillRect(mx + 3, my + 11, 9, 1);
+  if (sun) { x.fillStyle = "rgba(255,246,200,.6)"; x.beginPath(); x.arc(mx + 6, my - 7, 8, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(mx + 6, my - 7, 5, 0, Math.PI * 2); x.fill(); }
+  else { x.fillStyle = "#ffffff"; const o = hash(px, py) * 12 - 6; x.beginPath(); x.arc(mx - 4 + o, my - 6, 4, 0, Math.PI * 2); x.arc(mx + 2 + o, my - 7, 5, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(mx - 10, my - 12, 3, 8);
+  x.restore();
+  x.fillStyle = OL; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; x.fillRect(Math.round(mx + Math.cos(a) * (r - 0.5)) - 1, Math.round(my + Math.sin(a) * (r - 0.5)) - 1, 2, 2); }
 }
 
 // a sack of flour leaning against the wall
@@ -694,6 +804,18 @@ function topDecor(x, room, th, cx, cy, at) {
     else if (h < 0.19) tufts(x, px, py);
     else if (h < 0.23) rock(x, px + 16, py);
     else if (h < 0.27) flower(x, px + 10, py, "#ffffff"), flower(x, px + 20, py, "#ff8ab0");
+  } else if (th.deco === "beach") {
+    if (h < 0.06 && at(cx, cy - 1) === " " && at(cx, cy - 2) === " " && at(cx, cy - 3) === " ") palm(x, px + 14, py, hash(cx, cy, 3));
+    else if (h < 0.12) shell(x, px + 8 + hash(cx, cy, 1) * 14, py, hash(cx, cy, 2));
+    else if (h < 0.16) starfish(x, px + 16, py);
+    else if (h < 0.19) sandcastle(x, px + 16, py);
+    else if (h < 0.25) tufts(x, px, py);
+    else if (h < 0.28) rock(x, px + 16, py);
+  } else if (th.deco === "hull") {
+    if (h < 0.08) barrel(x, px + 16, py);
+    else if (h < 0.14) crate(x, px + 16, py);
+    else if (h < 0.18) ropeCoil(x, px + 16, py);
+    else if (h < 0.2) shell(x, px + 16, py, 0.3);
   } else if (th.deco === "mill") {
     if (h < 0.1) sack(x, px + 14, py);
     else if (h < 0.15) barrel(x, px + 16, py);
@@ -719,6 +841,55 @@ function hangDecor(x, th, cx, cy) {
   } else if (th.cap === "slime" && h < 0.25) {
     x.fillStyle = "#5aa040"; x.fillRect(px + 10, py - 2, 3, 6 + hash(cx, cy) * 6);
   }
+}
+
+// a palm tree leaning a little, with coconuts
+function palm(x, tx, gy, k) {
+  const lean = (k - 0.5) * 24, top = gy - 84;
+  x.lineCap = "round";
+  x.strokeStyle = OL; x.lineWidth = 9; x.beginPath(); x.moveTo(tx, gy); x.quadraticCurveTo(tx + lean * 0.2, gy - 40, tx + lean, top); x.stroke();
+  x.strokeStyle = "#a87a4a"; x.lineWidth = 6; x.stroke();
+  x.strokeStyle = "#7a5432"; x.lineWidth = 1;
+  for (let i = 1; i < 9; i++) { const f = i / 9, sx = tx + lean * (0.2 * 2 * f * (1 - f) + f * f), sy = gy - 84 * f; x.beginPath(); x.moveTo(sx - 3, sy); x.lineTo(sx + 3, sy - 2); x.stroke(); }
+  const cx = tx + lean, cy = top;
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.62, ex = cx + Math.cos(a) * 30, ey = cy + Math.sin(a) * 14 + 16;
+    x.strokeStyle = OL; x.lineWidth = 7; x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 18 - 6, ex, ey); x.stroke();
+    x.strokeStyle = i % 2 ? "#3a9a3a" : "#5ac04a"; x.lineWidth = 4; x.stroke();
+  }
+  x.lineCap = "butt";
+  x.fillStyle = OL; x.beginPath(); x.arc(cx - 4, cy + 5, 5, 0, Math.PI * 2); x.arc(cx + 4, cy + 6, 5, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#6a4426"; x.beginPath(); x.arc(cx - 4, cy + 5, 3.5, 0, Math.PI * 2); x.arc(cx + 4, cy + 6, 3.5, 0, Math.PI * 2); x.fill();
+}
+function shell(x, sx, gy, k) {
+  x.beginPath(); x.moveTo(sx - 6, gy); x.quadraticCurveTo(sx, gy - 12, sx + 6, gy); x.closePath();
+  outlined(x, k < 0.5 ? "#ffd0c0" : "#fff0d8", 1.5);
+  x.strokeStyle = "#d89a88"; x.lineWidth = 1; x.beginPath();
+  for (const d of [-3, 0, 3]) { x.moveTo(sx, gy - 1); x.lineTo(sx + d, gy - 8); }
+  x.stroke();
+}
+function starfish(x, sx, gy) {
+  x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3 : 8; x.lineTo(sx + Math.cos(a) * r, gy - 6 + Math.sin(a) * r * 0.7); }
+  x.closePath(); outlined(x, "#ff8a5a", 1.5);
+  x.fillStyle = "#ffd0a8"; x.fillRect(sx - 1, gy - 7, 2, 2);
+}
+function sandcastle(x, sx, gy) {
+  x.fillStyle = OL; x.fillRect(sx - 12, gy - 12, 24, 12); x.fillRect(sx - 6, gy - 20, 12, 9);
+  x.fillStyle = "#f0d896"; x.fillRect(sx - 11, gy - 11, 22, 11); x.fillRect(sx - 5, gy - 19, 10, 9);
+  x.fillStyle = "#d8b878"; x.fillRect(sx - 11, gy - 3, 22, 3); x.fillRect(sx - 2, gy - 8, 4, 8);
+  x.fillStyle = OL; x.fillRect(sx, gy - 29, 1, 10); x.fillStyle = "#ff5a5a"; x.fillRect(sx + 1, gy - 29, 5, 3);
+}
+function crate(x, sx, gy) {
+  x.fillStyle = OL; x.fillRect(sx - 11, gy - 20, 22, 20);
+  x.fillStyle = "#b88a58"; x.fillRect(sx - 10, gy - 19, 20, 18);
+  x.fillStyle = "#8a5c34"; x.fillRect(sx - 10, gy - 19, 20, 2); x.fillRect(sx - 10, gy - 3, 20, 2);
+  x.strokeStyle = "#8a5c34"; x.lineWidth = 2; x.beginPath(); x.moveTo(sx - 9, gy - 17); x.lineTo(sx + 9, gy - 3); x.stroke();
+}
+function ropeCoil(x, sx, gy) {
+  x.beginPath(); x.ellipse(sx, gy - 4, 11, 5, 0, 0, Math.PI * 2); outlined(x, "#d8c49a", 1.5);
+  x.strokeStyle = "#a8946a"; x.lineWidth = 1; x.beginPath(); x.ellipse(sx, gy - 5, 7, 3, 0, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.ellipse(sx, gy - 5, 3, 1.5, 0, 0, Math.PI * 2); x.stroke();
 }
 
 // a little toy windmill on a stick, stuck in the grass of the cloud isles
@@ -873,6 +1044,36 @@ function bgLayer(sky, which) {
       for (let i = 0; i < 10; i++) { const tx = (i * 83 + 30) % W; x.fillStyle = "#3a2a1a"; x.fillRect(tx, 215, 8, H - 215); x.fillStyle = "#2f1f12"; x.fillRect(tx + 6, 215, 2, H - 215); }
       x.fillStyle = "#1a4220"; x.fillRect(0, 250, W, H - 250);
     }
+  } else if (sky === "sea") {
+    if (which === 0) { // the far sea, with an island and its lighthouse on the horizon
+      x.fillStyle = "#3a9ad8"; x.fillRect(0, 150, W, H - 150);
+      x.fillStyle = "#5ab4e8"; x.fillRect(0, 150, W, 3);
+      x.fillStyle = "#8ad0f4"; for (let i = 0; i < 40; i++) x.fillRect((i * 97) % W, 160 + (i * 37) % 120, 10 + (i % 3) * 6, 1);
+      x.fillStyle = "#6a9a7a"; x.beginPath(); x.ellipse(560, 152, 70, 14, 0, Math.PI, 0); x.fill();
+      x.fillStyle = "#f4f0e8"; x.fillRect(566, 112, 9, 30); x.fillStyle = "#d84a4a"; x.fillRect(566, 120, 9, 5); x.fillRect(566, 132, 9, 5);
+      x.fillStyle = "#3a3a4a"; x.fillRect(564, 106, 13, 6); x.fillStyle = "#ffe066"; x.fillRect(567, 107, 7, 4);
+    } else if (which === 1) { // sailing boats on the bay
+      x.fillStyle = "#2e86c8"; x.fillRect(0, 190, W, H - 190);
+      x.fillStyle = "#6ac0ee"; for (let i = 0; i < 30; i++) x.fillRect((i * 71 + 20) % W, 198 + (i * 29) % 90, 14, 1);
+      for (const [bx, sc, col] of [[120, 1, "#ffffff"], [420, 0.8, "#ffd23f"], [660, 1.1, "#ff7a6a"]]) {
+        const by = 192;
+        x.fillStyle = "#7a4a28"; x.beginPath(); x.moveTo(bx - 16 * sc, by - 6 * sc); x.lineTo(bx + 16 * sc, by - 6 * sc); x.lineTo(bx + 11 * sc, by); x.lineTo(bx - 11 * sc, by); x.closePath(); x.fill();
+        x.fillStyle = "#5a3418"; x.fillRect(bx - 1, by - 34 * sc, 2, 28 * sc);
+        x.fillStyle = col; x.beginPath(); x.moveTo(bx + 2, by - 33 * sc); x.lineTo(bx + 15 * sc, by - 9 * sc); x.lineTo(bx + 2, by - 9 * sc); x.closePath(); x.fill();
+        x.beginPath(); x.moveTo(bx - 2, by - 28 * sc); x.lineTo(bx - 12 * sc, by - 9 * sc); x.lineTo(bx - 2, by - 9 * sc); x.closePath(); x.fill();
+      }
+    } else { // the dunes along the beach, with tufts of marram grass
+      x.fillStyle = "#e8cf96"; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 6) x.lineTo(i, 222 + Math.sin(i / 47) * 12 + Math.sin(i / 19) * 4);
+      x.lineTo(W, H); x.fill();
+      x.fillStyle = "#f4e0b0"; for (let i = 0; i <= W; i += 6) x.fillRect(i, 222 + Math.sin(i / 47) * 12 + Math.sin(i / 19) * 4, 6, 2);
+      for (let i = 0; i < 24; i++) {
+        const tx = (i * 53 + 9) % W, ty = 224 + Math.sin(tx / 47) * 12 + Math.sin(tx / 19) * 4;
+        x.strokeStyle = i % 2 ? "#7a9a4a" : "#9ab85a"; x.lineWidth = 1.5; x.beginPath();
+        for (let k = -2; k <= 2; k++) { x.moveTo(tx, ty); x.quadraticCurveTo(tx + k * 3, ty - 8, tx + k * 5, ty - 14 - (k % 2) * 3); }
+        x.stroke();
+      }
+    }
   } else if (sky === "sunset") {
     if (which === 0) { // far cloud banks, lit pink from below
       for (let i = 0; i < 16; i++) {
@@ -1001,10 +1202,11 @@ function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
-  const day = th.sky === "day", snow = th.sky === "snow", sunset = th.sky === "sunset";
+  const sea = th.sky === "sea", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
   if (sunset) { gr.addColorStop(0, "#4f6cc8"); gr.addColorStop(0.45, "#b48ad0"); gr.addColorStop(0.75, "#f6a6a8"); gr.addColorStop(1, "#ffd49a"); }
   else if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
+  else if (sea) { gr.addColorStop(0, "#1f8ae8"); gr.addColorStop(0.6, "#7fd4ff"); gr.addColorStop(1, "#d8f6ff"); }
   else if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
   else { gr.addColorStop(0, "#0b0f2a"); gr.addColorStop(1, "#38357a"); }
   g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
@@ -1055,7 +1257,7 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (sunset ? "#fbe6ee" : snow ? "#cfdcee" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
 }
 
@@ -1188,6 +1390,16 @@ function drawAmbient(room, cx, cy, t) {
       const y = ((hash(i, 43) * 800 + Math.sin(t / 40 + i) * 14 - t * 0.12 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
       g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(Math.round(x), Math.round(y), 1, 1);
       g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 1); g.fillRect(Math.round(x), Math.round(y) - 3, 1, 3);
+    }
+    return;
+  }
+  if (th.deco === "beach") { // seagulls gliding high over the bay
+    for (let i = 0; i < 4; i++) {
+      const x = ((hash(i, 51) * 1400 + t * (0.35 + hash(i, 52) * 0.3) - cx * 0.3) % (vw + 60) + vw + 60) % (vw + 60) - 30;
+      const y = 30 + hash(i, 53) * 70 + Math.sin(t / 50 + i) * 8 - Math.min(40, cy * 0.05), f = Math.sin(t / 8 + i * 2) * 3;
+      g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.beginPath();
+      g.moveTo(Math.round(x) - 7, Math.round(y) - f); g.quadraticCurveTo(Math.round(x) - 3, Math.round(y) - 4, Math.round(x), Math.round(y));
+      g.quadraticCurveTo(Math.round(x) + 3, Math.round(y) - 4, Math.round(x) + 7, Math.round(y) - f); g.stroke();
     }
     return;
   }
@@ -1835,6 +2047,12 @@ function render(alpha) {
   const sx = Math.max(0, cx), sy = Math.max(0, cy);
   const sw = Math.min(cache.width - sx, vw - (sx - cx)), sh = Math.min(cache.height - sy, vh - (sy - cy));
   if (sw > 0 && sh > 0) g.drawImage(cache, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
+  if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)
+    g.save(); g.translate(-cx, -cy);
+    drawWater(R, t);
+    for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 400 && m.y < cy + vh + 60) drawMover(m, ix, t);
+    g.restore();
+  }
 
   g.save();
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
