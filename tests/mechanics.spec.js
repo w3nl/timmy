@@ -556,3 +556,26 @@ test("LT and RT held through a menu or a released key still count as held", asyn
   });
   expect(r).toEqual({ inMenu: false, afterMenu: { jump: true, act: true }, afterKeys: { jump: true, act: true }, released: { jump: false, act: false } });
 });
+
+test("in the great hall a second ring to the right of the high ring gets Timmy onto the ledge", async ({ page }) => {
+  await enter(page, 1, "zaal", 35, 6);
+  const r = await page.evaluate(() => {
+    owned.add("hook"); tool = "hook";
+    const ring0 = R.rings.find((q) => q.x === 35 && q.y === 1), ring1 = R.rings.find((q) => q.x === 41 && q.y === 1);
+    // hang from the high ring (as if he got there): stand under it on a plank of our own for a moment
+    R.grid[6][34] = R.grid[6][35] = R.grid[6][36] = "=";
+    P.x = 35 * TS + TS / 2 - P.w / 2; P.y = 6 * TS - P.h; P.vy = 0; P.face = 1;
+    run(1, () => { edges.act = true; }); run(60);
+    const hung0 = !!P.hook && P.hook.ring === ring0 && P.hook.phase === "hang";
+    // jump off forward, and hook the second ring in the air
+    let hooked = false;
+    run(60, (i) => { held.jump = i < 20; edges.jump = i === 0; held.right = i < 12;
+      if (!hooked && hookTarget() === ring1) { edges.act = true; hooked = true; } });
+    run(30);
+    const hung1 = !!P.hook && P.hook.ring === ring1 && P.hook.phase === "hang";
+    run(20, (i) => { edges.down = i === 0; held.down = i < 2; }); run(40);
+    return { ring1: !!ring1, hung0, hung1, onLedge: P.onGround && Math.round((P.y + P.h) / TS) === 5 && P.x > 38 * TS };
+  });
+  expect(r).toEqual({ ring1: true, hung0: true, hung1: true, onLedge: true });
+  noErrors(page);
+});
