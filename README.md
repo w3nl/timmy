@@ -4,7 +4,7 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 
 ▶ [Bekijk de promovideo op YouTube](https://www.youtube.com/watch?v=yF36LKbzvcc) (Engels, 47 seconden).
 
-- **Een wereldkaart:** Timmy loopt over een pad langs zijn huis, de eik, het kasteel, de mijn en de berghut in de sneeuw. Kies zelf welk level je eerst speelt: de levels van dit land zijn meteen open. Over de kloof ligt een oude brug met een poort: die gaat pas open als elk level aan deze kant een vlag heeft (de lampjes op de poort tellen mee), net als in Commander Keen. Daarachter liggen de winderige hooglanden met de windmolen, aan de kust de vuurtoren van de zonnige baai, en verder naar het noorden de speelgoedfabriek. Haal je een level, dan gaat er een vlag omhoog, en het paneel bovenaan toont je beste score en welk gereedschap je in dat level vindt.
+- **Een wereldkaart:** Timmy loopt langs zijn huis, de eik, het kasteel, de mijn en de berghut. De oude brug gaat open als alle vier levels in de Oude Landen een vlag hebben. Daarachter liggen de winderige hooglanden met de windmolen, de zonnige baai en de speelgoedfabriek. Na die drie levels opent de zeeoversteek naar de **Amberlanden**: kies zelf de route naar het mistige bos, de ruïnes, de sterrenwacht of het rietwatermoeras. Volg de paden met de vier richtingen en start een level met Enter of springen. Haal je een level, dan gaat er een vlag omhoog en toont het paneel je beste score.
 - **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een bos van meer dan 200 kolommen). Elk level is lang, met aan het eind nog een grote ruimte: de boomtoppen, de kantelen, de kristalzalen, de bergkam, de wolkenbrug of de lange steiger.
 - **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.
 - **Sleutels en sloten:** de sleutels zijn rood, groen, blauw en geel. Een slot is een muur van blokken in die kleur. Loop er met de juiste sleutel tegenaan en hij verdwijnt. Je houdt je sleutels het hele level, dus je kunt jezelf nooit vastzetten.
@@ -16,7 +16,9 @@ Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met 
 - **Wolken en wind:** in de wolkeneilanden (level 5) spring je bij zonsondergang van eiland naar eiland. **Slaperige wolkjes** dragen je, maar sta je er te lang op, dan wiebelen ze en puffen ze weg (later komen ze terug). In **opstijgende lucht** voert je paraplu je omhoog, ook in de windkolk, een toren van luchtstromen. Binnen in de windmolen staan de grote houten tandwielen stil: zoek de **hendel**, haal hem over en de tandwielen grijpen in elkaar, de molen draait weer en de zakkenlift brengt je naar boven, naar de rode sleutel.
 - **Zee en strand:** in de zonnige baai (level 6) loop je over een zonnig strand met palmbomen, schelpen en zandkastelen, door een scheepswrak met patrijspoorten (hoog in het schip zie je de horizon met een zeilbootje, laag klotsen de golven tegen het glas) en een kapiteinshut, een zeegrot en over een lange steiger naar de vuurtoren. **Vlotten** varen heen en weer over het water (soms zelfs onder een hoge steiger door; steigers staan op palen in het water) en **liften** gaan op en neer: stap erop en je rijdt mee. Maar ga niet onder een lift staan die naar beneden komt: dan word je platgedrukt (een hartje minder, terug naar de laatste deur). Val je in het **diepe water**, dan lig je er met een plons uit (een hartje minder) en begin je weer bij de laatste deur.
 - **De speelgoedfabriek:** in level 7 nemen **lopende banden** je mee in de richting van hun gele pijlen: loop je mee, dan ga je sneller, loop je ertegenin, dan ga je langzamer. Ze dragen je soms naar stekels, dus spring op tijd. Een **duveltje-uit-een-doosje** gooit je hoog op. Binnen zie je stalen tandwielen, buizen en planken vol teddyberen, blokken, ballen en speelgoedautootjes.
+- **De Amberlanden:** in het herfstbos loop je tussen bomen en dikke mist: vlak om Timmy zie je het pad, maar verderop is het zicht beperkt. Er groeit ook mos op stenen. Je springt tussen boomtoppen en wolken. De zalen van de ruïnes zijn onderling verbonden, met afgebrokkelde stenen, een bewegend platform en een oude poort. Bij de sterrenwacht leiden het archief en de donkere klokkentoren naar de grote telescoop en computers in de koepel. In het rietwatermoeras vaar je op vlotten en open je een luik naar een diepe sluis, waar je langs klimtouwen omhoog moet. Een spoor van stertekens verbindt de vier plekken.
 - **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur, met extra edelstenen of een hartje. Let op een klein scheurtje! De wereldkaart toont per level je beste score, zoals `🚩 Gehaald · 💎 29/36 · ✨ 1/3`.
+- **Dagboek van de vuurtorenwachter:** op enkele geheime plekken liggen optionele pagina’s. Lees gevonden pagina’s terug via **📜 Dagboek** op het titelscherm of in het pauzemenu; ze gaan mee met je savegame.
 - **Deuren:** buiten zit een deur in een rond heuveltje dat uit de grond groeit, met stenen rond de deur en een verlicht rond raampje: in het bos en de lucht een grasheuvel, bij het kasteel een rots met mos, in de sneeuw een sneeuwhoop, aan zee een duin. Het heuveltje staat achter het pad, met een stenen stoepje ervoor, en er groeien geen bloemen of paddenstoelen onder of tegenaan. Binnen en tegen een muur heeft een deur een stenen boog. Onder elke opstijgende luchtstroom staat een ventilator die de lucht omhoog blaast.
 - **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
 - **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
@@ -43,7 +45,7 @@ Open daarna http://127.0.0.1:4190/.
 
 **Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
 
-**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur of ladder op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Ook met een controller (A en LT springen, RT en Y gebruiken het gereedschap, LB gereedschapswiel, RB volgend gereedschap) en met aanraakknoppen.
+**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur gebruiken of ladder/touw op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder/touw af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Spring tussen touwen en houd ↑ vast om het volgende te grijpen. Ook met een controller (A en LT springen, RT en Y gebruiken het gereedschap, LB gereedschapswiel, RB volgend gereedschap) en met aanraakknoppen.
 
 ## Apps
 
@@ -70,6 +72,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `T` | boomstam (vast hout) |
 | `=` | plank: je staat er alleen van bovenaf op, ↓ zakt erdoor |
 | `\|` | ladder (de bovenkant is ook een plank) |
+| `q` | klimtouw: omhoog en omlaag klimmen, springen naar een ander touw |
 | `^` | stekels: direct een hartje kwijt, daarna elke halve seconde dat je erop blijft; bij nul hartjes terug naar de laatste deur |
 | `o` | edelsteen |
 | `r g b y` | sleutel (rood, groen, blauw, geel) |
@@ -84,7 +87,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `l` | de zaklamp (gereedschap) |
 | `%` | een verborgen edelsteen: onzichtbaar tot de zaklamp er een keer op schijnt, daarna blijft hij zichtbaar en kun je hem pakken |
 | `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
-| `k` / `Z` | een hendel / een hek dat de hendel opent (ook in een andere kamer); in een kamer met `power: true` (de windmolen) zet de hendel ook de tandwielen en liften in gang |
+| `k` / `Z` / `D` | een hendel / een hek / een luik dat de hendel opent (ook in een andere kamer); in een kamer met `power: true` (de windmolen) zet de hendel ook de tandwielen en liften in gang |
 | `?` / `_` / `H` | een geheime plek (een nepmuur waar je in loopt, nooit een nepvloer) / de holte erachter / een hartje |
 | `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
 | `~` | ijs: vast, maar glad (je glijdt door en draait langzaam om) |
@@ -97,7 +100,7 @@ Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is ee
 | `;` | de schacht van een lift, boven of onder de linkerkolom van de `>` |
 | `{` / `}` | een lopende band naar links / naar rechts (je kunt erop staan; hij neemt je mee) |
 
-Thema's: `forest`, `castle`, `snow` en `sky` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon`, `hall`, `ice`, `mill` en `factory` (binnen, met een achterwand; in `factory` is `*` een duveltje-uit-een-doosje), en voor de zee `beach` (een zonnig strand met zee) en `hull` (binnen in een scheepswrak). Versieringen zoals bloemen, palmen, schelpen, paddenstoelen, kristallen, dennetjes, sneeuwpoppen, fakkels, ramen, vaandels en kettingen komen er vanzelf bij, steeds op dezelfde plek.
+Thema's: `forest`, `castle`, `snow`, `sky`, `autumn` en `ruins` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon`, `hall`, `ice`, `mill`, `factory` en `observatory` (binnen, met een achterwand; in `factory` is `*` een duveltje-uit-een-doosje), en voor de zee `beach` en `hull`. Versieringen komen er vanzelf bij, steeds op dezelfde plek.
 
 **Controleer een level altijd** met:
 
@@ -123,6 +126,10 @@ npm test
 - [Level 4](docs/level-maps/level-4.svg)
 - [Level 5](docs/level-maps/level-5.svg)
 - [Level 6](docs/level-maps/level-6.svg)
+- [Level 7](docs/level-maps/level-7.svg)
+- [Level 8](docs/level-maps/level-8.svg)
+- [Level 9](docs/level-maps/level-9.svg)
+- [Level 10](docs/level-maps/level-10.svg)
 
 ```bash
 npm run maps

@@ -26,7 +26,7 @@ test("a better score is kept, a worse one does not replace it", async ({ page })
 });
 
 test("a save code goes out and comes back in", async ({ page }) => {
-  await seed(page, { save: { unlocked: 3, best: { 0: { gems: 12, secrets: 1 }, 1: { gems: 4 } }, tools: ["umbrella", "hook"], tool: "hook", at: 2 } });
+  await seed(page, { save: { unlocked: 3, best: { 0: { gems: 12, secrets: 1 }, 1: { gems: 4 } }, tools: ["umbrella", "hook"], tool: "hook", journal: ["forest", "bay"], at: 2 } });
   await page.click("#saveBtn");
   await expect(page.locator("#save")).toBeVisible();
   const code = await page.locator("#saveCodeOut").inputValue();
@@ -41,7 +41,63 @@ test("a save code goes out and comes back in", async ({ page }) => {
   expect(s.best[0].gems).toBe(12);
   expect(s.best[1].gems).toBe(4);
   expect(s.tools).toEqual(["umbrella", "hook"]);
+  expect(s.journal).toEqual(["forest", "bay"]);
   expect(s.at).toBe(2);
+});
+
+test("journal pages can be reread in both languages and the pause menu returns to the game", async ({ page }) => {
+  await seed(page, { save: { unlocked: 1, best: {}, tools: [], tool: "hands", journal: ["forest"] } });
+  await page.click("#journalBtn");
+  await expect(page.locator("#journalInfo")).toContainText("1 of 3");
+  await expect(page.locator("#journalPages")).toContainText("old oak");
+  await expect(page.locator("#journalPages")).not.toContainText("mine crystal");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+  await page.evaluate(() => { play(0); pause(); });
+  await page.getByRole("button", { name: "📜 Journal" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#cardTitle")).toHaveText("Paused");
+
+  await seed(page, { lang: "nl", save: { unlocked: 1, best: {}, tools: [], tool: "hands", journal: ["forest"] } });
+  await page.click("#journalBtn");
+  await expect(page.locator("#journalInfo")).toContainText("1 van de 3");
+  await expect(page.locator("#journalPages")).toContainText("oude eik");
+});
+
+test("journal pickups wait for a main script that can save them", async ({ page }) => {
+  const oldMain = /\/js\/main\.js$/;
+  await page.route(oldMain, async (route) => {
+    const res = await route.fetch();
+    const body = (await res.text()).replace(/onJournalFound = \(id\) => \{[\s\S]*?\n\};/, "");
+    await route.fulfill({ response: res, body });
+  });
+  await seed(page);
+  const before = await page.evaluate(() => {
+    play(0); enterRoom("bos", 81, 19);
+    for (const secret of R.secrets) secret.found = true;
+    step();
+    return { pages: R.journal.length, journal: save.journal };
+  });
+  expect(before).toEqual({ pages: 0, journal: [] });
+  await page.unroute(oldMain);
+  await page.reload();
+  const after = await page.evaluate(() => {
+    play(0); enterRoom("bos", 81, 19);
+    for (const secret of R.secrets) secret.found = true;
+    step();
+    return { taken: R.journal[0].taken, saved: JSON.parse(localStorage.getItem("timmy")).journal };
+  });
+  expect(after).toEqual({ taken: true, saved: ["forest"] });
+});
+
+test("old save codes remain valid and unknown journal pages are rejected", async ({ page }) => {
+  await seed(page);
+  const result = await page.evaluate(() => {
+    const old = decodeSave(encodeSave({ kind: "progress", progress: { unlocked: 1, best: {}, tools: [], tool: "hands" } }));
+    const bad = decodeSave(encodeSave({ kind: "progress", progress: { unlocked: 1, journal: ["unknown"] } }));
+    return { old: old.progress.journal, bad };
+  });
+  expect(result).toEqual({ old: [], bad: null });
 });
 
 test("a wrong save code is refused and changes nothing", async ({ page }) => {

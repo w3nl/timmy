@@ -4,6 +4,9 @@
 // the ambience switch and volume in the settings drive BUS.ambience (audio.js).
 
 const AMB = {
+  autumn: { bed: [460, 0.6, 0.07], events: ["gust", "bird", "woodpecker", "gust"], every: [2, 5] },
+  ruins: { bed: [300, 0.8, 0.07], events: ["gust", "owl", "drip", "bird"], every: [2, 5] },
+  observatory: { bed: [220, 0.7, 0.04], events: ["creak", "chime", "gust", "tinkle"], every: [3, 7] },
   forest:  { bed: [500, 0.5, 0.05], events: ["bird", "bird", "bird", "woodpecker"], every: [1.2, 3.5] },
   wood:    { bed: [220, 0.7, 0.04], events: ["creak", "drip", "owl"], every: [3, 7] },
   cave:    { bed: [160, 1.2, 0.08], events: ["drip", "drip", "drip", "rumble"], every: [1, 3] },

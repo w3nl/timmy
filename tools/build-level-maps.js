@@ -13,10 +13,10 @@ const ROOMS_TOP = 100;
 const ROOM_HEADER = 38;
 const ROOM_GAP = 28;
 const LEGEND = [
-  "# muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water",
+  "# muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water",
   "o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang",
   "w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje",
-  "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek",
+  "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik",
   "> vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts"
 ];
 const COLORS = {
@@ -25,6 +25,8 @@ const COLORS = {
   "=": "#b88a4e",
   "-": "#f1ecff",
   "|": "#9a7046",
+  q: "#d0a774",
+  D: "#79563a",
   "^": "#df6276",
   W: "#83e6d3",
   "~": "#79c4e7",

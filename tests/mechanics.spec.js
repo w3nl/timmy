@@ -65,10 +65,17 @@ test("spikes cost a heart, a pit sends Timmy back to the checkpoint", async ({ p
     const afterSpikes = P.hearts;
     arena(["#              #", "# @            #", "####    ########"]);
     const start = P.x;
-    run(200, () => { held.right = P.x < 6 * TS; });
-    return { afterSpikes, back: Math.abs(P.x - start) < 2, room: R.id };
+    for (let i = 0; i < 200 && mode === "play"; i++) {
+      held.right = P.x < 6 * TS;
+      step();
+    }
+    const dying = mode === "death";
+    held.right = false;
+    run(42);
+    return { afterSpikes, dying, back: Math.abs(P.x - start) < 2, room: R.id };
   });
   expect(r.afterSpikes).toBeLessThan(3);
+  expect(r.dying).toBe(true);
   expect(r.back).toBe(true);
   expect(r.room).toBe("arena");
 });
@@ -211,6 +218,27 @@ test("walking into a fake wall finds a secret place", async ({ page }) => {
   expect(r).toEqual({ found: 1, all: true });
 });
 
+test("journal pages are found inside existing secret places and remain collected", async ({ page }) => {
+  const found = await page.evaluate(() => {
+    const results = [];
+    for (const [li, room, wall, row] of [[0, "bos", 79, 19], [2, "mijningang", 31, 11], [5, "baai", 141, 18]]) {
+      play(li); enterRoom(room, wall - 2, row + 1);
+      const page = R.journal[0];
+      const hidden = !!page.secret && !page.secret.found && !page.taken;
+      run(80, () => { held.right = true; });
+      results.push({ hidden, revealed: page.secret.found, taken: page.taken, saved: save.journal.includes(page.id), mode });
+      held.right = false;
+    }
+    return results;
+  });
+  expect(found).toEqual(Array(3).fill({ hidden: true, revealed: true, taken: true, saved: true, mode: "play" }));
+  await page.reload();
+  expect(await page.evaluate(() => {
+    play(0);
+    return { pages: save.journal, taken: G.rooms.bos.journal[0].taken };
+  })).toEqual({ pages: ["forest", "mine", "bay"], taken: true });
+});
+
 test("a caterpillar never crawls into a secret place: the fake wall stops it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["####################", "#               ####", "#               ?__#", "#@            c ?__#", "####################"]);
@@ -233,6 +261,27 @@ test("a little robot rolling up to Timmy stops at a fake wall, too", async ({ pa
     return { near, wall: 7 * TS };
   });
   expect(r.near).toBeGreaterThanOrEqual(r.wall);
+});
+
+test("a few robot tips reveal the lighthouse story in English and Dutch", async ({ page }) => {
+  const hints = async () => page.evaluate(() => {
+    const lines = [];
+    for (const [li, room] of [[0, "bos"], [5, "baai"], [6, "erf"]]) {
+      play(li);
+      lines.push(G.rooms[room].friends.find((f) => f.kind === "n")?.say);
+    }
+    return lines;
+  });
+  const en = await hints();
+  expect(en[0]).toContain("keeper's map");
+  expect(en[1]).toContain("lighthouse lens");
+  expect(en[2]).toContain("spare lens");
+
+  await seed(page, { lang: "nl" });
+  const nl = await hints();
+  expect(nl[0]).toContain("vuurtorenwachter");
+  expect(nl[1]).toContain("vuurtorenlens");
+  expect(nl[2]).toContain("reservelens");
 });
 
 test("a door outdoors sits in a little hill behind the path, wide where there is room, with no flowers or mushrooms under it", async ({ page }) => {
@@ -417,6 +466,7 @@ test("a lift coming down squashes Timmy when he stands under it: a heart, and ba
     const under = P.x > 4 * TS && P.x + P.w < 6 * TS && P.onGround;
     let hearts = 3;
     for (let i = 0; i < 300 && hearts === 3; i++) { step(); hearts = P.hearts; }
+    if (mode === "death") run(42);
     return { under, hearts, back: Math.abs(P.x - x0) < 4 };
   });
   expect(r).toEqual({ under: true, hearts: 2, back: true });

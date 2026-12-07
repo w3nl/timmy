@@ -58,7 +58,9 @@ h2 { margin: 0 0 8px; color: var(--gold); }
   background: linear-gradient(#2e2450ee, #1a1430ee); border: 3px solid var(--gold); border-radius: 16px; padding: 8px 10px; box-shadow: 0 8px 30px #0007; }
 .mappanel .where { display: flex; flex-direction: column; min-width: 12em; max-width: 30em; padding: 0 4px; }
 .mappanel .where b { color: var(--gold); font-size: 17px; }
+.mappanel .where small { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .mappanel .where span { color: var(--muted); font-size: 14px; }
+.mappanel .where .story { color: var(--ink); font-size: 12px; line-height: 1.25; }
 .mappanel button { background: #ffffff14; border: 2px solid var(--edge); border-radius: 12px; padding: 8px 14px; font-weight: 700; white-space: nowrap; }
 .mappanel button.arrow { padding: 8px 10px; }
 .mappanel button.small { padding: 6px 10px; font-size: 14px; }
@@ -72,9 +74,11 @@ body.touched #mapHint { display: none; }
   .mappanel { gap: 5px; padding: 5px 6px; border-width: 2px; }
   .mappanel .where { min-width: 0; max-width: 18em; }
   .mappanel .where b { font-size: 15px; }
+  .mappanel .where small { font-size: 10px; }
   .mappanel .where span { font-size: 12px; }
+  .mappanel .where .story { font-size: 11px; }
   .mappanel button { padding: 6px 9px; font-size: 14px; }
-  .mappanel button.arrow { display: none; }
+  body.touched .mappanel button.arrow { display: none; }
 }
 
 /* The touch buttons grow with the screen: 64 px on a phone, up to 112 px on a tablet (--tb).
@@ -110,6 +114,9 @@ body.touched #mapHint { display: none; }
 .panel.settings h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); letter-spacing: .5px; text-transform: uppercase; }
 .panel.settings .row { justify-content: flex-start; align-items: center; margin-top: 6px; }
 .panel.settings > .row { justify-content: center; }
+#journal .panel { display: flex; flex-direction: column; }
+#journalPages { overflow-y: auto; min-height: 0; }
+#journal .panel > .row { flex-shrink: 0; }
 .srow { display: grid; grid-template-columns: 9.5em 4.5em 1fr 3em; gap: 10px; align-items: center; margin: 6px 0; }
 .panel.settings textarea { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 2px solid var(--edge); border-radius: 8px;
   color: #fff; background: #100d20; font: 12px/1.4 ui-monospace, monospace; resize: vertical; overflow-wrap: anywhere; }

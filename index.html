@@ -54,6 +54,7 @@
       <button type="button" class="small" id="helpBtn"></button>
       <button type="button" class="small" id="saveBtn"></button>
       <button type="button" class="small" id="settingsBtn"></button>
+      <button type="button" class="small" id="journalBtn" hidden></button>
     </div>
     <div class="row"><button type="button" class="small" id="titleInstall" hidden></button></div>
     <p class="credits"><a href="https://github.com/w3nl/timmy" target="_blank" rel="noopener noreferrer" id="srcLink"></a> · <a href="https://github.com/w3nl/timmy/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" id="licLink"></a> · <a href="https://w3nl.github.io/timmy/privacy.html" target="_blank" rel="noopener noreferrer" id="privacyLink">Privacy policy</a></p>
@@ -112,6 +113,15 @@
   </div>
 </div>
 
+<div id="journal" class="screen" hidden>
+  <div class="panel settings">
+    <h2 id="journalTitle"></h2>
+    <p class="note" id="journalInfo"></p>
+    <div id="journalPages"></div>
+    <div class="row"><button type="button" id="journalBack"></button></div>
+  </div>
+</div>
+
 <div id="fps" hidden></div>
 
 <div id="wheel" class="screen" hidden>
@@ -125,8 +135,10 @@
 <div id="map" hidden>
   <div class="mappanel">
     <button type="button" id="mapPrev" class="arrow">◀</button>
-    <div class="where"><b id="mapName"></b><span id="mapInfo"></span></div>
+    <div class="where"><b id="mapName"></b><small id="mapRegion"></small><span id="mapInfo"></span><span id="mapStory" class="story"></span></div>
     <button type="button" id="mapNext" class="arrow">▶</button>
+    <button type="button" id="mapUp" class="arrow" hidden>▲</button>
+    <button type="button" id="mapDown" class="arrow" hidden>▼</button>
     <button type="button" id="mapPlay"></button>
     <button type="button" id="mapMenu" class="small"></button>
   </div>

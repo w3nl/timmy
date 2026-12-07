@@ -1688,9 +1688,39 @@
 <rect x="928" y="830" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="938" y="830" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="338" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="348" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="358" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="368" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="378" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="388" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="398" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="408" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="418" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="428" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="438" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="448" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="458" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="468" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="478" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="488" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="498" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="508" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="518" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="528" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="538" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="548" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="558" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="568" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="578" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="588" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="828" y="840" width="10" height="10" fill="#817126" stroke="#10141c" stroke-width="0.7"/><text x="833" y="845.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">Y</text>
 <rect x="938" y="840" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="528" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="538" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="548" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="558" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="828" y="850" width="10" height="10" fill="#817126" stroke="#10141c" stroke-width="0.7"/><text x="833" y="855.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">Y</text>
 <rect x="938" y="850" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="860" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1779,6 +1809,8 @@
 <rect x="28" y="900" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="768" y="900" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="773" y="905.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="888" y="900" width="10" height="10" fill="#bce4f2" stroke="#10141c" stroke-width="0.7"/><text x="893" y="905.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">!</text>
+<rect x="918" y="900" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="928" y="900" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="938" y="900" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="910" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="178" y="910" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="183" y="915.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
@@ -1864,6 +1896,7 @@
 <rect x="318" y="1000" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="323" y="1005.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
 <rect x="328" y="1000" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="333" y="1005.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
 <rect x="338" y="1000" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="343" y="1005.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
+<rect x="398" y="1000" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="428" y="1000" width="10" height="10" fill="#bce4f2" stroke="#10141c" stroke-width="0.7"/><text x="433" y="1005.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">!</text>
 <rect x="768" y="1000" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="773" y="1005.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="788" y="1000" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="793" y="1005.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
@@ -1874,6 +1907,7 @@
 <rect x="258" y="1010" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="263" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
 <rect x="268" y="1010" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="273" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
 <rect x="278" y="1010" width="10" height="10" fill="#79c4e7" stroke="#10141c" stroke-width="0.7"/><text x="283" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">~</text>
+<rect x="398" y="1010" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="768" y="1010" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="773" y="1015.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="778" y="1010" width="10" height="10" fill="#b88a4e" stroke="#10141c" stroke-width="0.7"/><text x="783" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">=</text>
 <rect x="788" y="1010" width="10" height="10" fill="#b88a4e" stroke="#10141c" stroke-width="0.7"/><text x="793" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">=</text>
@@ -1882,6 +1916,7 @@
 <rect x="818" y="1010" width="10" height="10" fill="#b88a4e" stroke="#10141c" stroke-width="0.7"/><text x="823" y="1015.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">=</text>
 <rect x="938" y="1010" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1020" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="398" y="1020" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="768" y="1020" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="773" y="1025.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="938" y="1020" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1030" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4259,9 +4294,9 @@
 <text x="28" y="2122" font-size="14">3: De ijsgrot ↔ De bevroren waterval</text>
 <text x="28" y="2144" font-size="14">4: De bevroren waterval ↔ De bergkam</text>
 <text x="28" y="2196" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2222" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
+<text x="28" y="2222" font-size="13"># muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
 <text x="28" y="2242" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
 <text x="28" y="2262" font-size="13">w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
-<text x="28" y="2282" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek</text>
+<text x="28" y="2282" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik</text>
 <text x="28" y="2302" font-size="13">&gt; vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts</text>
 </g></svg>

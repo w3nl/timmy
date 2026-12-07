@@ -56,6 +56,9 @@ const THEMES = {
   beach:   { kind: "earth", base: "#c8925e", dark: "#9a6a40", light: "#e8bc86", cap: "sand", capC: ["#c8a464", "#f2da9e", "#fff4d0"], plank: ["#6e5038", "#ac8a64", "#d8be96"], spike: "urchin", sky: "sea", deco: "beach" },
   hull:    { kind: "plank", base: "#7a5636", dark: "#523620", light: "#a47a50", cap: "wood", capC: ["#4a2e18", "#946640", "#c8986a"], plank: ["#4a2e18", "#946640", "#c8986a"], spike: "urchin", back: "hull", deco: "hull" },
   factory: { kind: "metal", base: "#5f86a6", dark: "#3e5c78", light: "#8fb4d2", cap: "metal", capC: ["#4a5a6a", "#9aa8b8", "#d4dce6"], plank: ["#7a2e22", "#d8603a", "#f8a070"], spike: "iron", back: "factory", deco: "factory" },
+  autumn:  { kind: "earth", base: "#95603d", dark: "#633c28", light: "#bd8050", cap: "grass", capC: ["#87402b", "#c76d32", "#edaa48"], plank: ["#5d3b24", "#9e6841", "#d4a36a"], spike: "thorn", sky: "autumn", deco: "autumn" },
+  ruins:   { kind: "brick", base: "#8c806a", dark: "#625b4b", light: "#b8aa8e", cap: "slab", capC: ["#59623d", "#8d9b63", "#c1c79a"], plank: ["#5d3b24", "#9e6841", "#d4a36a"], spike: "iron", sky: "ruins", deco: "court" },
+  observatory: { kind: "brick", base: "#747490", dark: "#505069", light: "#a5a7bc", cap: "slab", capC: ["#4b4c66", "#969ab2", "#d0d5e5"], plank: ["#4a3450", "#826786", "#c1a8c2"], spike: "iron", back: "bricks", deco: "tower" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -80,6 +83,7 @@ function roomCache(room) {
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
   room.busy = busy; // for the tests
   room.anim = [];
+  room.gearBelts = [];
 
   // 1. the back wall behind everything (indoor themes)
   if (th.back) for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (!hard(cx, cy)) backWall(x, th.back, cx * TS, cy * TS, cx, cy);
@@ -88,11 +92,11 @@ function roomCache(room) {
   if (room.power) gearTrains(room);
   // 3. leafy crowns behind tree trunks
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++)
-    if (at(cx, cy) === "T" && at(cx, cy - 1) !== "T" && at(cx - 1, cy) === "T" && at(cx - 2, cy) !== "T") crown(x, cx, cy, at);
+    if (at(cx, cy) === "T" && at(cx, cy - 1) !== "T" && at(cx - 1, cy) === "T" && at(cx - 2, cy) !== "T") crown(x, cx, cy, at, th);
   // 4a. depth: the top of every surface you can stand on and the right side of every block, seen a little from
   // above (an oblique view, like the classic platformers). Drawn before the tiles, so a tile always covers a face.
   const lock = (c) => "RGBY".includes(c) && c !== " ";
-  const blocky = (c, cx, cy) => c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || lock(c) || fake(cx, cy);
+  const blocky = (c, cx, cy) => c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || c === "D" || lock(c) || fake(cx, cy);
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     const t = at(cx, cy), px = cx * TS, py = cy * TS;
     if (blocky(t, cx, cy)) {
@@ -124,9 +128,11 @@ function roomCache(room) {
     else if (t === "{" || t === "}") beltTile(x, px, py, cx, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t, t === "}" ? 1 : -1);
     else if (t === "~") iceTile(x, px, py, cx, cy, !solid(cx, cy - 1), !solid(cx - 1, cy), !solid(cx + 1, cy), !solid(cx, cy + 1));
     else if (t === "Z") gateTile(x, px, py, at(cx, cy - 1) !== "Z", at(cx, cy + 1) !== "Z");
-    else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T");
+    else if (t === "D") hatchTile(x, px, py);
+    else if (t === "T") trunk(x, px, py, cx, cy, at(cx, cy - 1) !== "T", at(cx - 1, cy) !== "T", at(cx + 1, cy) !== "T", th);
     else if (t === "=") plank(x, th, px, py, at(cx - 1, cy) !== "=", at(cx + 1, cy) !== "=", pileDown(at, cx, cy, room));
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
+    else if (t === "q") climbingRope(x, px, py, at(cx, cy - 1) !== "q");
     else if (t === "^") spikes(x, th, px, py, cx);
     else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":");
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
@@ -174,7 +180,8 @@ const COG_SPIN = 0.09;
 function gearTrains(room) {
   const chain = (x, y, sizes, angles) => {
     let prev = { x, y, r: sizes[0], n: sizes[0] / 4, dir: 1, ph: 0 };
-    room.anim.push({ k: "cog", power: true, ...prev });
+    const root = { k: "cog", power: true, ...prev };
+    room.anim.push(root);
     for (let i = 1; i < sizes.length; i++) {
       const r = sizes[i], n = r / 4, th = angles[i - 1], d = prev.r + r - 5;
       const c = { x: prev.x + Math.cos(th) * d, y: prev.y + Math.sin(th) * d, r, n, dir: -prev.dir };
@@ -184,13 +191,55 @@ function gearTrains(room) {
       room.anim.push({ k: "cog", power: true, ...c });
       prev = c;
     }
+    return root;
   };
-  for (const m of room.movers) if (m.lift) chain(m.x + m.w / 2, m.min - 4, [16, 24, 32], [-Math.PI / 4, -Math.PI * 0.6]);
-  for (const s of room.switches) if (s.kind === "k") chain((s.x + 0.5) * TS, s.y * TS - 20, [20, 28], [Math.PI * 1.15]);
-  // a loose cog of the wall decorations in the way of a gear train goes
-  const train = room.anim.filter((a) => a.power);
-  room.anim = room.anim.filter((a) => a.k !== "cog" || a.power || !train.some((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 4));
-  for (const a of room.anim) if (a.k === "cog") a.power = true; // and every cog in the mill waits for the lever too
+  const lifts = room.movers.filter((m) => m.lift).map((m) => chain(m.x + m.w / 2, m.min - 4, [16, 24, 32], [-Math.PI / 4, -Math.PI * 0.6]));
+  const levers = room.switches.filter((s) => s.kind === "k").map((s) => chain((s.x + 0.5) * TS, s.y * TS - 20, [20, 28], [Math.PI * 1.15]));
+  if (levers.length) for (const lift of lifts) room.gearBelts.push({ a: levers[0], b: lift, power: true });
+}
+
+// Two pulleys on the cog axles share a belt. Their radii follow the tooth counts, so the rims move at the same speed.
+function drawGearBelt(b, t) {
+  const a = b.a, c = b.b, ra = a.n * 2, rb = c.n * 2;
+  const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const k = (ra - rb) / d, side = Math.sqrt(1 - k * k);
+  const n1 = { x: ux * k - uy * side, y: uy * k + ux * side };
+  const n2 = { x: ux * k + uy * side, y: uy * k - ux * side };
+  const angle = (n) => Math.atan2(n.y, n.x);
+  const time = b.power ? (G && G.powered ? G.powerT : 0) : t;
+  g.save();
+  for (const [cog, r] of [[a, ra], [c, rb]]) {
+    g.beginPath(); g.arc(cog.x, cog.y, r, 0, Math.PI * 2);
+    g.fillStyle = b.metal ? "#47566a" : "#6a3e20"; g.fill();
+    g.strokeStyle = OL; g.lineWidth = 2; g.stroke();
+  }
+  g.beginPath();
+  g.moveTo(a.x + n1.x * ra, a.y + n1.y * ra);
+  g.lineTo(c.x + n1.x * rb, c.y + n1.y * rb);
+  g.arc(c.x, c.y, rb, angle(n1), angle(n2), true);
+  g.lineTo(a.x + n2.x * ra, a.y + n2.y * ra);
+  g.arc(a.x, a.y, ra, angle(n2), angle(n1), true);
+  g.closePath();
+  g.strokeStyle = OL; g.lineWidth = b.metal ? 5 : 6; g.stroke();
+  g.strokeStyle = b.metal ? "#9ba9b6" : "#bb8250"; g.lineWidth = b.metal ? 3 : 4; g.stroke();
+  g.strokeStyle = b.metal ? "#e1e5e8" : "#e4b47c"; g.lineWidth = 1;
+  g.setLineDash(b.metal ? [2, 4] : [4, 8]);
+  g.lineDashOffset = time * COG_SPIN * 2 * a.dir;
+  g.stroke();
+  g.setLineDash([]);
+  for (const cog of [a, c]) {
+    g.fillStyle = OL; g.beginPath(); g.arc(cog.x, cog.y, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = b.metal ? "#d9e2ec" : "#e4b47c"; g.fillRect(cog.x - 1, cog.y - 1, 2, 2);
+  }
+  g.restore();
+}
+
+function wallGearDrive(room, cx, cy, metal) {
+  const dir = hash(cx, cy, 6) < 0.5 ? 1 : -1;
+  const a = { k: "cog", metal, x: cx * TS + 16, y: cy * TS + 16, r: 24, n: 6, dir };
+  const b = { ...a, x: a.x + 3 * TS };
+  room.anim.push(a, b);
+  room.gearBelts.push({ a, b, metal });
 }
 
 function drawMover(m, ix, t) {
@@ -373,7 +422,7 @@ function cap(x, th, px, py, cx, cy, left, right) {
   }
 }
 
-function trunk(x, px, py, cx, cy, top, left, right) {
+function trunk(x, px, py, cx, cy, top, left, right, th) {
   x.fillStyle = "#7a4a28"; x.fillRect(px, py, TS, TS);
   x.fillStyle = "#5e3518";
   for (let i = 0; i < 3; i++) { const gx = px + 4 + i * 10 + Math.floor(hash(cx, cy, i) * 4); x.fillRect(gx, py, 3, TS); }
@@ -389,11 +438,11 @@ function trunk(x, px, py, cx, cy, top, left, right) {
   if (right) x.fillRect(px + TS - 3, py, 3, TS);
   x.fillStyle = "rgba(0,0,0,.25)"; if (right) x.fillRect(px + TS - 9, py, 6, TS);
   x.fillStyle = "rgba(255,255,255,.12)"; if (left) x.fillRect(px + 3, py, 4, TS);
-  if (top) cap(x, THEMES.forest, px, py, cx, cy, left, right);
+  if (top) cap(x, th.deco === "autumn" ? th : THEMES.forest, px, py, cx, cy, left, right);
 }
 
 // leaves above a tree trunk (drawn behind the trunk)
-function crown(x, cx, cy, at) {
+function crown(x, cx, cy, at, th) {
   let w = 0;
   while (at(cx - 1 + w, cy) === "T") w++;
   const mx = (cx - 1 + w / 2) * TS, my = cy * TS - 10;
@@ -401,9 +450,10 @@ function crown(x, cx, cy, at) {
   for (let i = 0; i < 9; i++) blobs.push([mx + (hash(cx, i) - 0.5) * w * TS * 1.5, my - 20 - hash(i, cy) * 50, 26 + hash(cx + i, cy) * 22]);
   blobs.push([mx - w * TS * 0.7, my - 6, 30], [mx + w * TS * 0.7, my - 6, 30]);
   for (const [bx, by, r] of blobs) { x.fillStyle = OL; x.beginPath(); x.arc(bx, by, r + 2, 0, Math.PI * 2); x.fill(); }
-  for (const [bx, by, r] of blobs) { x.fillStyle = "#2a7a22"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); }
-  for (const [bx, by, r] of blobs) { x.fillStyle = "#4fb236"; x.beginPath(); x.arc(bx - r * 0.2, by - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
-  for (const [bx, by, r] of blobs) { x.fillStyle = "#86dc5a"; x.beginPath(); x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2); x.fill(); }
+  const autumn = th.deco === "autumn";
+  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#87402b" : "#2a7a22"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#c76d32" : "#4fb236"; x.beginPath(); x.arc(bx - r * 0.2, by - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#edaa48" : "#86dc5a"; x.beginPath(); x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2); x.fill(); }
   for (let i = 0; i < 6; i++) { // apples
     const ax = mx + (hash(i, cx, 3) - 0.5) * w * TS * 1.6, ay = my - 10 - hash(cx, i, 4) * 60;
     x.fillStyle = OL; x.beginPath(); x.arc(ax, ay, 4, 0, Math.PI * 2); x.fill();
@@ -434,7 +484,7 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
     return;
   }
   const grass = t === "T" || th.cap === "grass";
-  const [d, m, l] = t === "T" ? THEMES.forest.capC : th.capC;
+  const [d, m, l] = t === "T" && th.deco !== "autumn" ? THEMES.forest.capC : th.capC;
   // the surface
   quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY);
   x.fillStyle = lockCol || (th.cap === "slab" ? l : th.cap === "wood" ? m : m); x.fill();
@@ -594,6 +644,22 @@ function ladder(x, px, py, top) {
     x.fillStyle = "#c08a50"; x.fillRect(px + 9, py + i, TS - 18, 3);
     x.fillStyle = "#e4b474"; x.fillRect(px + 9, py + i, TS - 18, 1);
   }
+}
+
+function climbingRope(x, px, py, top) {
+  x.fillStyle = OL; x.fillRect(px + 12, py, 8, TS);
+  x.fillStyle = "#b88752"; x.fillRect(px + 13, py, 6, TS);
+  x.fillStyle = "#ead09a";
+  for (let y = 2; y < TS; y += 7) { x.fillRect(px + 14, py + y, 4, 2); x.fillRect(px + 13, py + y + 2, 2, 1); }
+  if (top) { x.fillStyle = "#6b4c32"; x.fillRect(px + 10, py, 12, 4); }
+}
+
+function hatchTile(x, px, py) {
+  x.fillStyle = OL; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#79563a"; x.fillRect(px + 2, py + 2, TS - 4, TS - 4);
+  x.fillStyle = "#b68a5b"; x.fillRect(px + 3, py + 3, TS - 6, 4);
+  x.fillStyle = "#5b4534"; x.fillRect(px + 3, py + 14, TS - 6, 3); x.fillRect(px + 3, py + 25, TS - 6, 3);
+  x.fillStyle = "#c8bd9e"; x.fillRect(px + 5, py + 4, 4, 4); x.fillRect(px + TS - 9, py + 4, 4, 4);
 }
 
 function spikes(x, th, px, py, cx) {
@@ -765,9 +831,22 @@ function wallDecor(x, room, th, at, hard, busy) {
     return true;
   };
   const take = (cx, cy, w, h) => { for (let i = -1; i <= w; i++) for (let j = 0; j < h; j++) used.add(`${cx + i},${cy + j}`); };
+  if (room.observatory) {
+    const { x: cx, y: cy } = room.observatory;
+    grandObservatory(x, cx * TS, cy * TS);
+    take(cx, cy - 8, 17, 8);
+  }
   const windows = []; // drawn after the loop: there is only one moon (or sun) in the sky, so only one window shows it
   for (let cy = 1; cy < room.h - 1; cy++) for (let cx = 1; cx < room.w - 1; cx++) {
     const h = hash(cx, cy, 77);
+    if (room.theme === "observatory") {
+      if (h > 0.985 && free(cx, cy, 2, 2)) {
+        starChart(x, cx * TS, cy * TS); take(cx, cy, 2, 2); continue;
+      }
+      if (h > 0.8 && h < 0.88 && free(cx, cy, 2, 2) && hard(cx, cy + 2) && hard(cx + 1, cy + 2)) {
+        telescope(x, cx * TS, (cy + 2) * TS - 7); take(cx, cy, 2, 2); continue;
+      }
+    }
     // windows with a view of the night sky
     if ((th.back === "bricks" || th.back === "tapestry") && h < 0.03 && free(cx, cy, 2, 3) && free(cx - 1, cy, 4, 3)) {
       windows.push([cx, cy]); take(cx, cy, 2, 3); continue;
@@ -775,13 +854,13 @@ function wallDecor(x, room, th, at, hard, busy) {
     // inside the windmill: round windows with the evening sky, big wooden cogs turning, sacks of flour
     if (th.back === "boards") {
       if (h < 0.035 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
-      if (h > 0.988 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", x: cx * TS + 16, y: cy * TS + 16, r: 26 + Math.floor(hash(cx, cy, 5) * 3) * 6, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
+      if (!room.power && h > 0.96 && free(cx - 1, cy - 1, 6, 3)) { wallGearDrive(room, cx, cy, false); take(cx - 1, cy - 1, 6, 3); continue; }
       if (h > 0.86 && h < 0.92 && free(cx, cy, 1, 1) && hard(cx, cy + 1)) { sack(x, cx * TS + 16, (cy + 1) * TS - 7); take(cx, cy, 1, 1); continue; }
     }
     // inside the toy factory: big windows with the sky, steel cogs turning, pipes, lamps and shelves full of toys
     if (th.back === "factory") {
       if (h < 0.03 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
-      if (h > 0.985 && free(cx - 1, cy - 1, 3, 3) && !used.has(`${cx - 3},${cy}`)) { room.anim.push({ k: "cog", metal: true, x: cx * TS + 16, y: cy * TS + 16, r: 20 + Math.floor(hash(cx, cy, 5) * 3) * 4, dir: hash(cx, cy, 6) < 0.5 ? 1 : -1 }); take(cx - 1, cy - 1, 3, 3); continue; }
+      if (h > 0.96 && free(cx - 1, cy - 1, 6, 3)) { wallGearDrive(room, cx, cy, true); take(cx - 1, cy - 1, 6, 3); continue; }
       if (h > 0.9 && h < 0.93 && free(cx, cy, 4, 1) && !used.has(`${cx - 1},${cy}`)) { pipe(x, cx * TS, cy * TS + 12, 4 * TS, hash(cx, cy, 8) < 0.5); take(cx, cy, 4, 1); continue; }
       if (h > 0.6 && h < 0.625 && free(cx, cy, 2, 2) && !used.has(`${cx - 2},${cy}`)) { toyShelf(x, cx * TS, cy * TS + 20, cx, cy); take(cx, cy, 2, 2); continue; }
       if (h > 0.4 && h < 0.48 && hard(cx, cy - 1) && free(cx, cy, 1, 3) && !used.has(`${cx - 2},${cy}`)) { factoryLamp(x, cx * TS + 16, cy * TS); room.anim.push({ k: "glow", x: cx * TS + 16, y: cy * TS + 20, warm: true }); take(cx - 1, cy, 3, 2); }
@@ -815,6 +894,57 @@ function wallDecor(x, room, th, at, hard, busy) {
   for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
   windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : th.back === "factory" ? factoryWindow : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
   room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
+}
+
+// The instruments are painted on the back wall; the platforms and everything Timmy can collect stay in front.
+function grandObservatory(x, px, base) {
+  x.save(); x.translate(px, base);
+  x.fillStyle = "#1c2943";
+  x.beginPath(); x.arc(176, -170, 102, Math.PI, 0); x.lineTo(278, -56); x.lineTo(74, -56); x.closePath(); x.fill();
+  x.strokeStyle = "#bb9a64"; x.lineWidth = 5; x.stroke();
+  x.fillStyle = "#f4dfa5";
+  for (const [sx, sy] of [[100, -190], [134, -226], [190, -239], [227, -204], [249, -156], [109, -135]]) x.fillRect(sx, sy, 3, 3);
+  x.strokeStyle = "#9c7850"; x.lineWidth = 5; x.beginPath(); x.arc(176, -127, 66, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = "#e3c88a"; x.lineWidth = 2; x.beginPath(); x.arc(176, -127, 57, 0, Math.PI * 2); x.stroke();
+  // The telescope is mounted on a heavy pivot, aimed at the stars.
+  x.strokeStyle = "#302b36"; x.lineWidth = 28; x.beginPath(); x.moveTo(132, -94); x.lineTo(238, -195); x.stroke();
+  x.strokeStyle = "#b58b51"; x.lineWidth = 21; x.stroke();
+  x.strokeStyle = "#f6d79a"; x.lineWidth = 3; x.beginPath(); x.moveTo(128, -100); x.lineTo(234, -201); x.stroke();
+  x.fillStyle = "#353440"; x.beginPath(); x.arc(239, -195, 15, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#8fc6d7"; x.beginPath(); x.arc(239, -195, 9, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#a58b62"; x.lineWidth = 8; x.beginPath(); x.moveTo(176, -127); x.lineTo(151, -23); x.moveTo(176, -127); x.lineTo(202, -23); x.stroke();
+  x.fillStyle = "#e4c57c"; x.beginPath(); x.arc(176, -127, 10, 0, Math.PI * 2); x.fill();
+  // A listening dish and banks of instruments on either side of the great telescope.
+  x.strokeStyle = "#c3ae83"; x.lineWidth = 5; x.beginPath(); x.moveTo(41, -105); x.quadraticCurveTo(52, -47, 105, -80); x.stroke();
+  x.beginPath(); x.moveTo(72, -79); x.lineTo(70, -28); x.moveTo(70, -60); x.lineTo(97, -106); x.stroke();
+  x.fillStyle = "#f4d493"; x.beginPath(); x.arc(98, -108, 5, 0, Math.PI * 2); x.fill();
+  for (const sx of [0, 286, 366, 446]) {
+    x.fillStyle = "#363645"; x.fillRect(sx, -61, 68, 42);
+    x.fillStyle = "#8d775c"; x.fillRect(sx + 3, -58, 62, 35);
+    x.fillStyle = "#25394a"; x.fillRect(sx + 8, -54, 51, 22);
+    x.strokeStyle = "#83cbc5"; x.lineWidth = 2; x.beginPath();
+    x.moveTo(sx + 12, -43); x.lineTo(sx + 22, -43); x.lineTo(sx + 27, -50); x.lineTo(sx + 34, -37); x.lineTo(sx + 41, -46); x.lineTo(sx + 55, -46); x.stroke();
+    x.fillStyle = "#f3ca6d"; for (let i = 0; i < 5; i++) x.fillRect(sx + 10 + i * 10, -29, 4, 3);
+  }
+  x.restore();
+}
+
+function starChart(x, px, py) {
+  x.fillStyle = OL; x.fillRect(px + 2, py + 4, 56, 42);
+  x.fillStyle = "#b58e50"; x.fillRect(px + 4, py + 6, 52, 38);
+  x.fillStyle = "#293655"; x.fillRect(px + 7, py + 9, 46, 32);
+  const stars = [[12, 31], [20, 17], [30, 25], [39, 13], [47, 21]];
+  x.strokeStyle = "#8999b4"; x.lineWidth = 1; x.beginPath();
+  stars.forEach(([a, b], i) => i ? x.lineTo(px + a, py + b) : x.moveTo(px + a, py + b)); x.stroke();
+  x.fillStyle = "#ffe4a0"; for (const [a, b] of stars) x.fillRect(px + a - 1, py + b - 1, 3, 3);
+}
+
+function telescope(x, px, gy) {
+  x.strokeStyle = OL; x.lineWidth = 4; x.beginPath();
+  x.moveTo(px + 31, gy - 19); x.lineTo(px + 20, gy); x.moveTo(px + 31, gy - 19); x.lineTo(px + 43, gy); x.stroke();
+  x.strokeStyle = "#c69a55"; x.lineWidth = 7; x.beginPath(); x.moveTo(px + 18, gy - 17); x.lineTo(px + 46, gy - 39); x.stroke();
+  x.strokeStyle = "#f4d18c"; x.lineWidth = 2; x.stroke();
+  x.fillStyle = OL; x.fillRect(px + 43, gy - 43, 7, 9); x.fillStyle = "#aecdf0"; x.fillRect(px + 46, gy - 42, 3, 7);
 }
 
 // a big window in the toy factory: a steel frame with little panes, a blue day sky with a cloud, the sun in only one
@@ -1019,7 +1149,23 @@ function chain(x, mx, py, n) {
 // ---------- decorations on the ground and under it ----------
 function topDecor(x, room, th, cx, cy, at) {
   const h = hash(cx, cy, 99), px = cx * TS + 4, py = cy * TS - 7; // in the middle of the top face
-  if (th.deco === "forest") {
+  if (th.deco === "autumn") {
+    const treeSpace = room.mist && h < 0.4 && at(cx - 1, cy) === "#" && at(cx + 1, cy) === "#" &&
+      [1, 2, 3, 4].every((dy) => [-1, 0, 1].every((dx) => at(cx + dx, cy - dy) === " ")) &&
+      !room.doors.some((d) => Math.abs(d.x - cx) < 4 && Math.abs(d.y - cy) < 3) &&
+      !room.exits.some((e) => Math.abs(e.x - cx) < 4 && Math.abs(e.y - cy) < 3);
+    if (treeSpace) autumnPathTree(x, px + 16, py, h);
+    else if (h < 0.05) { rock(x, px + 16, py); starMark(x, px + 16, py - 7); }
+    else if (h < 0.1) mushroom(x, px + 16, py, "#ca6538", "#fff1bd");
+    else if (h < 0.19) {
+      rock(x, px + 16, py);
+      if (room.mist) { x.fillStyle = "#76934b"; x.fillRect(px + 11, py - 8, 10, 3); x.fillRect(px + 14, py - 10, 5, 2); }
+    }
+    else if (h < 0.32) {
+      x.fillStyle = h < 0.25 ? "#d87532" : "#edb24d";
+      x.fillRect(px + 4, py - 2, 5, 2); x.fillRect(px + 15, py - 3, 6, 3); x.fillRect(px + 25, py - 2, 4, 2);
+    }
+  } else if (th.deco === "forest") {
     if (h < 0.1) flower(x, px + 8 + hash(cx, cy, 1) * 14, py, ["#ff5a7a", "#ffd23f", "#ffffff", "#c67aff"][Math.floor(hash(cx, cy, 2) * 4)]);
     else if (h < 0.17) mushroom(x, px + 16, py, "#e8453c", "#fff");
     else if (h < 0.22) rock(x, px + 16, py);
@@ -1041,7 +1187,8 @@ function topDecor(x, room, th, cx, cy, at) {
     if (h < 0.12) mushroom(x, px + 14, py, "#d88a3a", "#fff3d6");
     else if (h < 0.18) acornPile(x, px + 16, py);
   } else if (th.deco === "court") {
-    if (h < 0.1) flower(x, px + 12, py, "#ffd23f");
+    if (room.theme === "ruins" && h < 0.05) { rock(x, px + 16, py); starMark(x, px + 16, py - 7); }
+    else if (h < 0.1) flower(x, px + 12, py, "#ffd23f");
     else if (h < 0.16) barrel(x, px + 16, py);
     else if (h < 0.22) tufts(x, px, py);
   } else if (th.deco === "dungeon") {
@@ -1075,6 +1222,43 @@ function topDecor(x, room, th, cx, cy, at) {
     else if (h < 0.15) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
     else if (h < 0.19 && th.deco === "hall") barrel(x, px + 16, py);
   }
+}
+
+function autumnPathTree(x, mx, ground, h) {
+  x.fillStyle = "#67442e"; x.fillRect(mx - 7, ground - 82, 14, 82);
+  x.fillStyle = "#9f6840"; x.fillRect(mx - 4, ground - 78, 4, 72);
+  x.fillStyle = "#67442e"; x.fillRect(mx - 20, ground - 75, 15, 6); x.fillRect(mx + 4, ground - 70, 18, 6);
+  const shades = h < 0.1 ? ["#88412d", "#bf6332", "#e6a14c"] : ["#8b512e", "#c58535", "#e6b45a"];
+  for (const [dx, dy, r] of [[-18, -87, 21], [4, -99, 27], [24, -82, 20], [-1, -78, 26]]) {
+    x.fillStyle = shades[0]; x.beginPath(); x.arc(mx + dx, ground + dy, r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = shades[1]; x.beginPath(); x.arc(mx + dx - 3, ground + dy - 4, r * 0.75, 0, Math.PI * 2); x.fill();
+    x.fillStyle = shades[2]; x.beginPath(); x.arc(mx + dx - 6, ground + dy - 7, r * 0.3, 0, Math.PI * 2); x.fill();
+  }
+}
+
+function starMark(x, px, py) {
+  x.fillStyle = "#f4d18c";
+  x.fillRect(px - 1, py - 4, 2, 8); x.fillRect(px - 4, py - 1, 8, 2);
+}
+
+function drawForestMist(cx, cy, t, vw, vh, px, py) {
+  g.save();
+  for (let row = Math.floor(cy / 90) - 1; row <= Math.ceil((cy + vh) / 90); row++) {
+    const y = row * 90 - cy + Math.sin(t / 180 + row) * 8;
+    const fog = g.createLinearGradient(0, y - 40, 0, y + 40);
+    fog.addColorStop(0, "rgba(239, 242, 229, 0)");
+    fog.addColorStop(0.5, "rgba(239, 242, 229, .12)");
+    fog.addColorStop(1, "rgba(239, 242, 229, 0)");
+    g.fillStyle = fog; g.fillRect(0, y - 40, vw, 80);
+  }
+  const radius = 175 + 18 * Math.sin(t / 210);
+  const fog = g.createRadialGradient(px - cx, py - cy - 6, 0, px - cx, py - cy - 6, radius);
+  fog.addColorStop(0, "rgba(218, 227, 216, .04)");
+  fog.addColorStop(0.4, "rgba(218, 227, 216, .08)");
+  fog.addColorStop(0.7, "rgba(218, 227, 216, .55)");
+  fog.addColorStop(1, "rgba(218, 227, 216, .95)");
+  g.fillStyle = fog; g.fillRect(0, 0, vw, vh);
+  g.restore();
 }
 
 function hangDecor(x, th, cx, cy) {
@@ -1266,7 +1450,27 @@ function bgLayer(sky, which) {
   c.width = 768; c.height = 300;
   const x = c.getContext("2d"), H = c.height, W = c.width;
   const wave = (i, a, b, c2) => Math.sin(i / a) * b + Math.sin(i / c2) * b * 0.4;
-  if (sky === "day") {
+  if (sky === "autumn" || sky === "ruins") {
+    const colors = ["#9a8791", "#b86746", "#734834"];
+    x.fillStyle = colors[which]; x.beginPath(); x.moveTo(0, H);
+    for (let i = 0; i <= W; i += 8) x.lineTo(i, 155 + which * 35 + wave(i, 70 + which * 15, 20, 31));
+    x.lineTo(W, H); x.closePath(); x.fill();
+    if (which > 0) for (let i = 0; i < 24; i++) {
+      const tx = (i * 43 + 17) % W, ty = 165 + which * 35 + wave(tx, 70 + which * 15, 20, 31);
+      x.fillStyle = "#604434"; x.fillRect(tx - 2, ty - 20, 4, 24);
+      x.fillStyle = which === 1 ? (i % 2 ? "#cb7545" : "#d99b56") : (i % 2 ? "#9a5034" : "#b96532");
+      x.beginPath(); x.arc(tx, ty - 27, 12 + i % 5, 0, Math.PI * 2);
+      x.arc(tx - 9, ty - 24, 9 + i % 3, 0, Math.PI * 2);
+      x.arc(tx + 9, ty - 24, 10 + i % 4, 0, Math.PI * 2); x.fill();
+    }
+    if (sky === "ruins" && which === 1) for (const rx of [95, 365, 625]) {
+      const ry = 200 + wave(rx, 85, 20, 31);
+      x.fillStyle = "#77746b"; x.fillRect(rx - 25, ry - 55, 10, 55); x.fillRect(rx + 18, ry - 45, 10, 45);
+      x.fillRect(rx - 29, ry - 60, 27, 8); x.fillRect(rx + 9, ry - 50, 23, 8);
+      x.fillStyle = "#aaa18c"; x.fillRect(rx - 25, ry - 54, 2, 50); x.fillRect(rx + 18, ry - 44, 2, 40);
+    }
+    x.fillStyle = "rgba(231,213,194,.35)"; x.fillRect(0, 205, W, 18);
+  } else if (sky === "day") {
     if (which === 0) { // blue mountains with snow
       x.beginPath(); x.moveTo(0, H);
       const pts = [];
@@ -1453,9 +1657,10 @@ function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
-  const sea = th.sky === "sea", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
+  const sea = th.sky === "sea", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
-  if (sunset) { gr.addColorStop(0, "#4f6cc8"); gr.addColorStop(0.45, "#b48ad0"); gr.addColorStop(0.75, "#f6a6a8"); gr.addColorStop(1, "#ffd49a"); }
+  if (autumn) { gr.addColorStop(0, "#8c9fb4"); gr.addColorStop(0.65, "#d5b9aa"); gr.addColorStop(1, "#f3d9bd"); }
+  else if (sunset) { gr.addColorStop(0, "#4f6cc8"); gr.addColorStop(0.45, "#b48ad0"); gr.addColorStop(0.75, "#f6a6a8"); gr.addColorStop(1, "#ffd49a"); }
   else if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
   else if (sea) { gr.addColorStop(0, "#1f8ae8"); gr.addColorStop(0.6, "#7fd4ff"); gr.addColorStop(1, "#d8f6ff"); }
   else if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
@@ -1472,6 +1677,14 @@ function drawSky(room, cx, cy, t) {
     for (const c of CLOUDS) {
       const x = ((c.x - cx * 0.08 + t * 0.08 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
       cloud(Math.round(x), Math.round(c.y), c.s, "#ffe4ec", "#f0b8cc");
+    }
+    g.globalAlpha = 1;
+  } else if (autumn) {
+    g.fillStyle = "rgba(255,235,202,.55)"; g.beginPath(); g.arc(vw * 0.72, 55, 22, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.55;
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.03 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y), c.s, "#f6e8df", "#d9c8c0");
     }
     g.globalAlpha = 1;
   } else if (snow) { // a pale winter sun behind thin clouds
@@ -1508,7 +1721,7 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? (autumn ? "#734834" : sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
 }
 
@@ -1713,6 +1926,8 @@ function drawAmbient(room, cx, cy, t) {
 // a snowdrift in the snow, a dune by the sea. Elsewhere (against a wall, in a corridor, indoors) it keeps its stone arch.
 const HOUSES = {
   forest: { fill: "#6cc04a", light: "#8ed85e", dark: "#3e8a34", stone: "#b0b0b8", tuft: "#4aa83a", chimney: true },
+  autumn: { fill: "#b9743b", light: "#e5aa5a", dark: "#82472f", stone: "#b4a58c", tuft: "#d9903c", chimney: true },
+  ruins: { fill: "#858270", light: "#aaa890", dark: "#5d6354", stone: "#c2b9a2", moss: "#82905c", chimney: false },
   castle: { fill: "#6c6e88", light: "#8a8ca6", dark: "#4a4c66", stone: "#a9acc2", moss: "#4a7a4a", chimney: false },
   snow: { fill: "#eef4fc", light: "#ffffff", dark: "#b4c4dc", stone: "#8a8ca6", chimney: true, sparkle: true },
   sky: { fill: "#7ac85a", light: "#9ade70", dark: "#4a9a40", stone: "#c8c0d8", tuft: "#5ab048", chimney: false },
@@ -1853,6 +2068,14 @@ function drawGem(gm, t) {
   g.fillStyle = d; g.beginPath(); g.moveTo(x + 8, y - 3); g.lineTo(x, y + 8); g.lineTo(x + 2, y - 3); g.closePath(); g.fill();
   g.fillStyle = "#fff"; g.fillRect(x - 4, y - 7, 2, 1);
   if ((t + gm.x * 13) % 100 < 10) star(x + 6, y - 9, 3 + ((t + gm.x * 13) % 100) * 0.2, "#ffffff");
+}
+
+function drawJournalPage(page, t) {
+  const x = Math.round((page.x + 0.5) * TS), y = Math.round((page.y + 0.5) * TS + Math.sin(t / 18) * 2);
+  g.save(); g.translate(x, y); g.rotate(-0.12);
+  rr(g, -7, -9, 14, 18, 2); outlined(g, "#fff1c8", 1.5);
+  g.fillStyle = "#b38c5a"; g.fillRect(-4, -5, 8, 1); g.fillRect(-4, -1, 8, 1); g.fillRect(-4, 3, 5, 1);
+  g.restore();
 }
 
 function drawKey(k, x, y, s = 1) {
@@ -2086,6 +2309,14 @@ function drawOverlay(cx, cy, alpha) {
   c.translate(-cx, -cy);
   c.lineJoin = "round";
   for (const o of OVERLAY) {
+    if (o.kind === "death") {
+      c.font = "800 18px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.globalAlpha = alpha * o.a;
+      c.lineWidth = 6; c.strokeStyle = OL; c.strokeText(o.text, o.x, o.y);
+      c.fillStyle = "#fff0ed"; c.fillText(o.text, o.x, o.y);
+      c.globalAlpha = alpha;
+      continue;
+    }
     if (o.kind === "pop") {
       c.font = "800 12px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.globalAlpha = alpha * o.a;
@@ -2257,11 +2488,13 @@ function drawEnemy(e, t) {
       g.globalAlpha = Math.max(0, 1 - e.dead / 24);
       g.translate(cx, cy); g.rotate(Math.sin(e.dead / 3) * 0.35); g.translate(-cx, -cy);
     }
-    for (const s of [-1, 1]) {
-      limb(cx + s * 3, cy - 2, cx + s * 9, cy - 7, 2, "#382b3b");
-      limb(cx + s * 4, cy, cx + s * 10, cy + 1, 2, "#382b3b");
-      limb(cx + s * 3, cy + 3, cx + s * 8, cy + 8, 2, "#382b3b");
-      limb(cx + s * 1, cy + 4, cx + s * 5, cy + 10, 2, "#382b3b");
+    g.strokeStyle = "#382b3b"; g.lineWidth = 1.5; g.lineCap = "round"; g.lineJoin = "round";
+    for (const s of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2] of [
+      [3, -3, 8, -8, 11, -6], [4, -1, 10, -4, 12, 0],
+      [4, 1, 10, 3, 12, 7], [3, 3, 7, 7, 9, 10]
+    ]) {
+      g.beginPath(); g.moveTo(cx + s * x0, cy + y0);
+      g.lineTo(cx + s * x1, cy + y1); g.lineTo(cx + s * x2, cy + y2); g.stroke();
     }
     g.beginPath(); g.ellipse(cx, cy + 2, 5, 6, 0, 0, Math.PI * 2); outlined(g, "#3d2c40");
     g.beginPath(); g.arc(cx, cy - 4, 4, 0, Math.PI * 2); outlined(g, "#51405a");
@@ -2310,8 +2543,81 @@ function drawEnemy(e, t) {
 }
 
 // Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
+function playerLook() {
+  return typeof LOOK_DISTANCE === "undefined" ? 0 : Math.max(-1, Math.min(1, (P.look || 0) / LOOK_DISTANCE));
+}
+
+function drawCrawlingPlayer(px, py) {
+  const fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h), skin = "#f4c9a0";
+  const stride = Math.sin(P.walk / 4) * 3, lift = Math.abs(Math.sin(P.walk / 4)) * 0.8;
+  const look = playerLook();
+  g.save(); g.translate(fx, fy); g.scale(P.face, 1);
+  limb(-6, -5, -15 + stride, -3 - lift, 4, "#2f4f98");
+  g.beginPath(); g.ellipse(-16 + stride, -3 - lift, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
+  limb(-6, -5, -15 - stride, -2, 4, "#3a5fb0");
+  g.beginPath(); g.ellipse(-16 - stride, -2, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
+  limb(2, -10, 11 - stride, -7, 3.5, "#2f8048");
+  rr(g, -12, -13, 20, 9, 4); outlined(g, "#3fa05a");
+  rr(g, -13, -15, 8, 8, 2); outlined(g, "#f2c230");
+  limb(4, -9, 15 + stride, -6 - lift, 4, "#3fa05a");
+  g.beginPath(); g.arc(16 + stride, -6 - lift, 2.2, 0, Math.PI * 2); outlined(g, skin, 1.3);
+  g.save(); g.translate(8, -18); g.rotate(look * 0.22); g.translate(-8, 18);
+  g.beginPath(); g.arc(8, -18, 7.5, 0, Math.PI * 2); outlined(g, skin);
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(11, -19 + look * 2, 2, 2.8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = OL; g.fillRect(12, -20 + look * 2, 1.5, 2.5);
+  g.beginPath(); g.arc(8, -19, 8, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+  rr(g, 0, -22, 16, 4, 2); outlined(g, "#c4641e", 1.2);
+  g.beginPath(); g.arc(-1, -24, 2.7, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.2);
+  g.restore();
+  g.restore();
+}
+
+function drawSittingPlayer(px, py, t) {
+  const cx = Math.round(px + P.w / 2), ground = Math.round(py + P.h), skin = "#f4c9a0", bob = Math.sin(t / 18), phone = P.idle >= 480;
+  g.save(); g.translate(cx, ground);
+  limb(-3, -8, -13, -5, 6, "#2f4f98");
+  limb(-13, -5, 5, -2, 6, "#2f4f98");
+  g.beginPath(); g.ellipse(6, -2, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
+  limb(3, -8, 13, -5, 6, "#3a5fb0");
+  limb(13, -5, -4, -2, 6, "#3a5fb0");
+  g.beginPath(); g.ellipse(-5, -2, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
+  g.fillStyle = "#fff"; g.fillRect(-6, -2, 3, 1);
+  rr(g, -10, -22, 20, 14, 5); outlined(g, "#3fa05a");
+  rr(g, -14, -20, 8, 10, 2); outlined(g, "#f2c230");
+  if (phone) {
+    limb(-5, -18, -5, -12, 4, "#3fa05a");
+    limb(5, -18, 5, -12, 4, "#3fa05a");
+    rr(g, -4, -19, 8, 11, 1.5); outlined(g, "#3c4658", 1.2);
+    g.fillStyle = "#9caec0"; g.fillRect(-2, -17, 2, 2);
+    g.fillStyle = skin;
+    for (const x of [-5, 5]) { g.beginPath(); g.arc(x, -11, 2, 0, Math.PI * 2); g.fill(); }
+  } else {
+    limb(-5, -18, -12, -9, 4, "#3fa05a");
+    limb(5, -18, 12, -9, 4, "#3fa05a");
+    g.fillStyle = skin;
+    for (const x of [-12, 12]) { g.beginPath(); g.arc(x, -8, 2.5, 0, Math.PI * 2); g.fill(); }
+  }
+  g.beginPath(); g.arc(0, -30 + bob, 9, 0, Math.PI * 2); outlined(g, skin);
+  if (t % 240 < 7) {
+    g.fillStyle = OL; g.fillRect(-6, -31 + bob, 4, 1); g.fillRect(2, -31 + bob, 4, 1);
+  }
+  else {
+    g.fillStyle = "#fff";
+    for (const x of [-4, 4]) { g.beginPath(); g.ellipse(x, -31 + bob, 2.2, 3, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = OL; g.fillRect(-4.5, -32 + bob + (phone ? 2 : 0), 1.5, 3); g.fillRect(3.5, -32 + bob + (phone ? 2 : 0), 1.5, 3);
+  }
+  g.fillStyle = "#f08a7a"; g.fillRect(-7, -27 + bob, 3, 2); g.fillRect(4, -27 + bob, 3, 2);
+  g.strokeStyle = OL; g.lineWidth = 1; g.beginPath(); g.arc(0, -27 + bob, 3, 0.2, Math.PI - 0.2); g.stroke();
+  g.beginPath(); g.arc(0, -31 + bob, 9.5, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+  rr(g, -10, -35 + bob, 20, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(0, -41 + bob, 3.2, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.3);
+  g.restore();
+}
+
 function drawPlayer(px, py, t) {
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
+  if (P.crawl) { drawCrawlingPlayer(px, py); return; }
+  if (P.idle >= 300 && P.onGround && !P.slide && !P.climb && !P.hook) { drawSittingPlayer(px, py, t); return; }
   if (P.slide) { // on his belly, like a penguin: flat on the ground, head up and looking ahead, arms out in front
     const fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h), skin = "#f4c9a0", k = Math.sin(t / 3);
     g.save(); g.translate(fx, fy); g.scale(P.face, 1); // drawn facing right, mirrored when he slides left
@@ -2393,14 +2699,15 @@ function drawPlayer(px, py, t) {
   g.beginPath(); g.ellipse(cx + f * 2 + l2 + f * 2, yy + 37.5, 5, 2.5, 0, 0, Math.PI * 2); outlined(g, shoe, 1.5);
   g.fillStyle = "#fff"; g.fillRect(cx + f * 2 + l2 - 2, yy + 38, 4, 1);
   // head
-  const hx = cx + f * 1, hy = yy + 8;
+  const hx = cx + f * 1, hy = yy + 8, look = playerLook();
+  g.save(); g.translate(hx, hy); g.rotate(f * look * 0.22); g.translate(-hx, -hy);
   g.beginPath(); g.arc(hx, hy, 9.5, 0, Math.PI * 2); outlined(g, skin);
   g.fillStyle = "#8a4a20"; g.fillRect(hx - f * 9, hy - 1, 4, 5);
   const blink = t % 200 < 6;
   if (blink) { g.fillStyle = OL; g.fillRect(hx + f * 4 - 2, hy + 1, 4, 1); }
   else {
-    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(hx + f * 4, hy + 1, 2.5, 3.5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = OL; g.fillRect(hx + f * 5 - 1, hy, 2, 3);
+    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(hx + f * 4, hy + 1 + look * 2, 2.5, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OL; g.fillRect(hx + f * 5 - 1, hy + look * 2, 2, 3);
   }
   g.fillStyle = "#f08a7a"; g.fillRect(hx + f * 1 - 1, hy + 4, 3, 2);
   g.fillStyle = OL; g.fillRect(hx + f * 6 - (f > 0 ? 2 : 0), hy + 6, 2, 1);
@@ -2409,6 +2716,7 @@ function drawPlayer(px, py, t) {
   g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
   rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
   g.beginPath(); g.arc(hx - f * 3, hy - 12, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
+  g.restore();
   // front arm (up to the handle or the rope while floating or hanging)
   const up = P.glide || (P.hook && (P.hook.phase === "hang" || P.hook.phase === "pull"));
   const ax2 = up ? f * 2 : air ? f * 6 : f * (4 + sw * 0.6), ay2 = up ? -14 : air ? -8 : 10;
@@ -2430,7 +2738,8 @@ function render(alpha) {
     cam.y = cam.py = Math.max(0, R.h * TS - vh);
   }
   const ix = mode === "play" ? alpha : 1;
-  const cx = Math.round(cam.px + (cam.x - cam.px) * ix), cy = Math.round(cam.py + (cam.y - cam.py) * ix);
+  const shake = mode === "death" ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
+  const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix);
   drawSky(R, cx, cy, t);
 
   // the room, copied 1:1
@@ -2438,9 +2747,24 @@ function render(alpha) {
   const sx = Math.max(0, cx), sy = Math.max(0, cy);
   const sw = Math.min(cache.width - sx, vw - (sx - cx)), sh = Math.min(cache.height - sy, vh - (sy - cy));
   if (sw > 0 && sh > 0) g.drawImage(cache, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
-  { // the cogs on the back wall of the windmill: behind the lifts, whose pulleys turn on them
+  { // machinery on the back wall, behind the lifts
     g.save(); g.translate(-cx, -cy - 6);
     for (const a of R.anim) if (a.k === "cog" && a.x > cx - 80 && a.x < cx + vw + 80 && a.y > cy - 80 && a.y < cy + vh + 80) drawAnim(a, t);
+    if (R.gearBelts.length) {
+      // The room cache includes both the back wall and the tiles; keep belts behind solid blocks and planks.
+      g.beginPath(); g.rect(cx - 80, cy - 80, vw + 160, vh + 160);
+      for (let y = Math.max(0, Math.floor((cy - 40) / TS)); y < Math.min(R.h, Math.ceil((cy + vh + 40) / TS)); y++)
+        for (let x = Math.max(0, Math.floor((cx - 40) / TS)); x < Math.min(R.w, Math.ceil((cx + vw + 40) / TS)); x++) {
+          const c = R.grid[y][x];
+          if (isSolid(c) || c === "?") g.rect(x * TS, y * TS + 6, TS, TS);
+          else if (c === "=") g.rect(x * TS, y * TS + 5, TS, 12);
+        }
+      g.clip("evenodd");
+      for (const b of R.gearBelts) {
+        if (Math.max(b.a.x, b.b.x) + 32 > cx && Math.min(b.a.x, b.b.x) - 32 < cx + vw &&
+            Math.max(b.a.y, b.b.y) + 32 > cy && Math.min(b.a.y, b.b.y) - 32 < cy + vh) drawGearBelt(b, t);
+      }
+    }
     g.restore();
   }
   if (R.belts.length) { // the conveyor belts: their bands run and their rollers turn (like the tiles: not lifted 6 px)
@@ -2454,7 +2778,6 @@ function render(alpha) {
     for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 60 && (m.lift ? m.min - 20 : m.y) < cy + vh + 60) drawMover(m, ix, t); // a lift's ropes reach up to its pulley
     g.restore();
   }
-
   g.save();
   g.translate(-cx, -cy - 6); // things stand in the middle of a surface, not on its front edge
   const inView = (x, y, m = 80) => x > cx - m && x < cx + vw + m && y > cy - m && y < cy + vh + m;
@@ -2471,6 +2794,7 @@ function render(alpha) {
   for (const h of R.hearts) if (!h.taken && (!h.secret || h.secret.found)) drawHeart(h, t);
   for (const e of R.exits) drawExit(e, t, near === "exit");
   for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
+  for (const page of R.journal || []) if (!page.taken && page.secret && page.secret.found && inView(page.x * TS, page.y * TS)) drawJournalPage(page, t);
   for (const it of R.items) if (!it.taken) {
     const kx = (it.x + 0.5) * TS, ky = (it.y + 0.5) * TS;
     g.globalCompositeOperation = "lighter";
@@ -2486,6 +2810,11 @@ function render(alpha) {
   for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
   for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
+  if (R.mist) {
+    g.restore();
+    drawForestMist(cx, cy, t, vw, vh, P.px + (P.x - P.px) * ix + P.w / 2, P.py + (P.y - P.py) * ix + P.h / 2);
+    g.save(); g.translate(-cx, -cy - 6);
+  }
   if (mode !== "title") { drawHookAim(t); drawRope(); }
   if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);
   for (const p of parts) { g.globalAlpha = Math.min(1, p.t / 20); g.fillStyle = p.col; g.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
@@ -2496,6 +2825,11 @@ function render(alpha) {
   if (R.dark) drawDarkness(cx, cy, t);
   drawAmbient(R, cx, cy, t);
 
+  if (mode === "death") {
+    const a = 0.1 + Math.sin(death.t / 4) ** 2 * 0.18;
+    g.fillStyle = `rgba(120, 12, 28, ${a})`; g.fillRect(0, 0, vw, vh);
+    OVERLAY.push({ kind: "death", text: death.msg, x: cx + vw / 2, y: cy + vh / 2, a: Math.min(1, death.t / 8) });
+  }
   let dim = 0;
   if (fade) {
     dim = fade.t < 14 ? fade.t / 14 : 1 - (fade.t - 14) / 14;

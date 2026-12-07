@@ -29,6 +29,7 @@ const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp" };
 // A rising-air marker (W) can be entered during a jump and ridden upward only with the umbrella.
 const BOUNCE_UP = 6, BOUNCERS = "*j";
 let errors = 0;
+const reached = []; // per level: the cells the search reached and touched (for tools that reshape rooms)
 
 function parse(room) {
   const w = Math.max(...room.map.map((r) => r.length));
@@ -124,6 +125,7 @@ function checkLevel(lv, li) {
     return { reach, keys, tools };
   };
   const { reach, keys, tools } = run(before);
+  reached[li] = reach;
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   // MAP=room: print that room with the cells you can stand on marked (·), to see where a level gets stuck
   if (process.env.MAP && rooms[process.env.MAP]) rooms[process.env.MAP].forEach((row, y) => console.log(String(y).padStart(3) + " " + row.map((c, x) => (c === " " && reach.has(`${process.env.MAP}:${x},${y}`) ? "·" : c)).join("")));
@@ -132,7 +134,7 @@ function checkLevel(lv, li) {
   if (secrets > 3) err(`${secrets} secret places: at most 3 per level, keep the nicest`);
   const lost = gems.filter((p) => !reach.touched.has(`${p.room}:${p.x},${p.y}`) || (p.hidden && !tools.has("lamp")));
   if (leversAt.length && !keys.has("k")) err("no lever (k) can be reached");
-  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z") || row.includes("P")))) console.log(`  · level ${li + 1}: a lever opens no gate`);
+  if (leversAt.length && !Object.values(rooms).some((g) => g.some((row) => row.includes("Z") || row.includes("D") || row.includes("P")))) console.log(`  · level ${li + 1}: a lever opens no gate or hatch`);
   for (const p of lost) console.log(`  · level ${li + 1}: gem in "${p.room}" (${p.x},${p.y}) unreachable`);
   // which tools does the level really need?
   const needs = [...tools].filter((t) => {
@@ -154,10 +156,12 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     const c = g[y][x];
     if (c === "#" || c === "T" || c === "~" || c === "{" || c === "}" || BOUNCERS.includes(c)) return true; // belts ({ }) are ground: a jump from one is the same
     if (/[RGBY]/.test(c)) return !keys.has(c.toLowerCase());
-    if (c === "Z") return !keys.has("k");
+    if (c === "Z" || c === "D") return !keys.has("k");
     return false;
   };
   const ladder = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "|";
+  const rope = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "q";
+  const climbable = (g, x, y) => ladder(g, x, y) || rope(g, x, y);
   const updraft = (g, x, y) => {
     if (!tools.has("umbrella") || y < 0 || y >= g.length) return false;
     for (let sy = y; sy < g.length; sy++) {
@@ -169,7 +173,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
   const plank = (g, x, y) => y < g.length && (g[y][x] === "=" || g[y][x] === "-" || (g[y][x] === "P" && keys.has("k")));
   const floor = (g, x, y) => solid(g, x, y) || plank(g, x, y) || (ladder(g, x, y) && !ladder(g, x, y - 1));
   const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && (g[y][x] === "^" || g[y][x] === ":")); // spikes and deep water
-  const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || ladder(g, x, y));
+  const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || climbable(g, x, y));
   // falls straight down from (x, y) until it lands; null in a pit or spikes
   const fall = (g, x, y) => {
     for (; y < g.length; y++) {
@@ -212,11 +216,11 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     while (q.length) {
       const [room, x, y, airborne] = q.shift();
       const g = rooms[room];
-      // ladders: up and down
-      if (ladder(g, x, y) || ladder(g, x, y + 1)) {
+      // ladders and ropes: up and down
+      if (climbable(g, x, y) || climbable(g, x, y + 1)) {
         for (const dy of [-1, 1]) {
           const ny = y + dy;
-          if ((ladder(g, x, ny) || ladder(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
+          if ((climbable(g, x, ny) || climbable(g, x, ny + 1)) && free(g, x, ny)) add(room, x, ny);
         }
       }
       const inUpdraft = updraft(g, x, y);
@@ -239,7 +243,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         // drop through a plank
         if (plank(g, x, y + 1)) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
         // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
-        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : UP;
+        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : rope(g, x, y) && !floor(g, x, y + 1) ? 2 : UP;
         for (let r = 0; r <= up; r++) {
           if (!free(g, x, y - r)) break;
           touch(room, x, y - r);
@@ -250,6 +254,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
               const nx = x + dir * d;
               if (!free(g, nx, y - r)) break;
               touch(room, nx, y - r);
+              if (rope(g, nx, y - r)) add(room, nx, y - r);
               if (updraft(g, nx, y - r)) add(room, nx, y - r, true);
               const ly = fall(g, nx, y - r);
               if (ly != null) add(room, nx, ly);
@@ -324,7 +329,9 @@ function checkUpdraftMidairEntry() {
   }
 }
 
-checkUpdraftMidairEntry();
-LEVELS.forEach(checkLevel);
-if (errors) { console.log(`${errors} problem(s)`); process.exit(1); }
-console.log("All levels OK");
+if (require.main === module) {
+  checkUpdraftMidairEntry();
+  LEVELS.forEach(checkLevel);
+  if (errors) { console.log(`${errors} problem(s)`); process.exit(1); }
+  console.log("All levels OK");
+} else module.exports = { checkLevel, reached };
