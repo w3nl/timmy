@@ -10,6 +10,7 @@
 //   1-9  map markers linking door pairs; digits are not shown on the doors (↑ to go through)
 //   X  the exit           @  the start (once per level)
 //   w  a walker           v  a bat             a  a spider (drops on a thread)
+//   f  a little frog (hops towards you)   m  the big bog toad (three stomps; its tongue shoots out when you are close)
 //   u  the umbrella       h  the grappling hook (tools: Timmy keeps them for good)
 //   +  a ring for the grappling hook (you hang below it)
 //   *  a spring mushroom (bounce up high)   j  a bouncy jelly (it hops; land on it to go up high)
@@ -1922,6 +1923,7 @@ const LEVELS = [
     rooms: {
       shore: {
         name: T("The Reed Shore", "De rietkade"),
+        reeds: true,
         theme: "autumn",
         talk: [T("A blue key opens the old waterside path.", "Een blauwe sleutel opent het oude pad langs het water.")],
         map: [
@@ -2043,7 +2045,7 @@ const LEVELS = [
       sluice: {
         name: T("The Sluice Passage", "De sluisgang"),
         theme: "hull",
-        talk: [T("The grotto lever opens the hatch. Climb the ropes below.", "De hendel in de grot opent het luik. Klim beneden langs de touwen.")],
+        talk: [T("The grotto lever opens the hatch. Down by the ropes lives a big bog toad: mind its tongue, and jump on its back three times!", "De hendel in de grot opent het luik. Beneden bij de touwen woont een grote moeraspad: pas op voor zijn tong, en spring drie keer op zijn rug!")],
         map: [
         "###############################################################################################################",
         "###############################################################################################################",
@@ -2062,15 +2064,15 @@ const LEVELS = [
         "###############################################################################################################",
         "###############################################################################################################",
         "###############################################################################################################",
-        "#                                                                                                             #",
-        "#                                                                                                             #",
-        "#                                                                                                             #",
-        "#                                                                                                             #",
-        "#                                                                                                             #",
-        "#                                                                                                             #",
-        "#                o o o                                                                                        #",
-        "#  4     n                    c                                                                               #",
-        "################################################DDDD###########################################################",
+        "#                                                    ########                a                  ###############",
+        "#                                                    ########                                   ###############",
+        "#                                                                      o o o                v                 #",
+        "#                                                                o o  =====                            o o    #",
+        "#                                                         o                                           ====    #",
+        "#                                                               ====                  o o                     #",
+        "#                o o o                                    ##                                                  #",
+        "#  4     n                    c         f                 ##       f            f                   f     c   #",
+        "################################################DDDD##################################^^^######################",
         "###################################              q                                  ###########################",
         "################################                 q                                     ########################",
         "##############################                   q                                       ######################",
@@ -2081,26 +2083,27 @@ const LEVELS = [
         "###################                              q               q    #                             ###########",
         "#################                                q               q    #                               #########",
         "###############                                  q               q    #                                 #######",
-        "#############                                    q               q    #                                   #####",
+        "#############                                    q               q    #                   o o             #####",
         "#############                                    q            q  q    #                                   #####",
-        "#############                                    q            q  q    #                                   #####",
-        "#############                                    q            q  q    #                                    ####",
+        "#############                                    q            q  q    #                  ====             #####",
+        "#############                                    q            q  q    #              o o                   ####",
         "#############                                    q            q       #                                    ####",
-        "#############                                    q            q       #                                    ####",
-        "#                                                q            q       #                                       #",
-        "#                                                q            q       #                                       #",
-        "#                                                q            q       #                                       #",
-        "#                                                q            q       #                                       #",
-        "#                                                q            q       #                                       #",
-        "#                            ########            q            q       #     o o o              o o o          #",
+        "#############                                    q            q       #             ====                   ####",
+        "#                                                q            q       #         o o                 v         #",
+        "#                                                q     o o    q       #                                       #",
+        "#                                        o o     q            q       #        ====                           #",
+        "#                                                q    =====   q       #    o o                                #",
+        "#                                       ====     q            q       #                                       #",
+        "#                            ########            q            q       #   ====o o              o o o          #",
         "#                            ?___####            q            q       #                                       #",
-        "#                            ?ooH####            q            q       #              w     r           5      #",
+        "#                            ?ooH####            q      m     q       #              w  f  r           5      #",
         "#############################################################################^^^################^^^############",
         "###############################################################################################################"
         ]
       },
       causeway: {
         name: T("The Moonlit Causeway", "De maanlichte dam"),
+        reeds: true,
         theme: "autumn",
         talk: [T("A lever in the flooded grotto opens the old gate.", "Een hendel in de overstroomde grot opent de oude poort.")],
         map: [

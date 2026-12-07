@@ -93,9 +93,12 @@ const SFX = {
   // a creature spots you: a grumpy grumble (beetle) or a squeak (bat), softer further away
   spot: (kind, loud = 1) => {
     if (kind === "w") { tone(110, 0.18, "square", 0.05 * loud, 40); tone(90, 0.22, "square", 0.05 * loud, -30, 0.16); }
+    else if (kind === "m") { tone(70, 0.3, "square", 0.06 * loud, 25); tone(55, 0.35, "triangle", 0.07 * loud, -15, 0.25); } // a deep croak
+    else if (kind === "f") { tone(420, 0.07, "square", 0.035 * loud, 160); tone(380, 0.07, "square", 0.035 * loud, 140, 0.09); } // ribbit
     else { tone(1800, 0.06, "sine", 0.05 * loud, 600); tone(2100, 0.06, "sine", 0.05 * loud, 500, 0.08); }
   },
   umbrella: () => { hiss(0.25, 1400, 0.08); tone(500, 0.12, "triangle", 0.04, 200); },
+  tongue: () => { tone(260, 0.14, "sawtooth", 0.04, 700); hiss(0.1, 1800, 0.05, "effects", 0.05); }, // a wet slurp
   hook: () => { hiss(0.22, 2600, 0.1, "effects", 0, 3); tone(700, 0.15, "square", 0.025, 500); },
   hookMiss: () => { hiss(0.2, 2400, 0.08, "effects", 0, 3); tone(500, 0.18, "triangle", 0.03, -250, 0.15); },
   clink: () => { tone(1800, 0.08, "triangle", 0.06); tone(2400, 0.12, "triangle", 0.04, 0, 0.03); },
