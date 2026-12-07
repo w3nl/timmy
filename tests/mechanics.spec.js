@@ -109,11 +109,35 @@ test("rising air lifts an open umbrella, but not empty hands", async ({ page }) 
   expect(r.umbrella).toBeGreaterThan(8 * TS);
 });
 
+test("the bog toad notices Timmy from further away than a beetle", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                                  #", "#                                  #", "#                                  #", "#  m        @              w       #", "####################################"], "cave");
+    const toad = R.enemies.find((e) => e.kind === "m"), beetle = R.enemies.find((e) => e.kind === "w");
+    toad.cool = toad.hopT = 9999;
+    run(10);
+    return { toad: !!toad.chase, toadTowards: toad.vx > 0, beetle: !!beetle.chase };
+  });
+  expect(r).toEqual({ toad: true, toadTowards: true, beetle: false });
+});
+
+test("the bog toad now and then makes a big hop towards Timmy and lands with a thud", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                              #", "#                              #", "#                              #", "#                              #", "#                              #", "#  m    @                      #", "################################"], "cave");
+    const toad = R.enemies.find((e) => e.kind === "m");
+    toad.cool = 9999; toad.hopT = 5;
+    const x0 = toad.x, floor = toad.y;
+    let top = toad.y, hopped = false;
+    run(80, () => { if (toad.air) hopped = true; top = Math.min(top, toad.y); });
+    return { hopped, high: floor - top > TS, towards: toad.x > x0 + TS, landed: !toad.air && toad.y === floor, hearts: P.hearts };
+  });
+  expect(r).toEqual({ hopped: true, high: true, towards: true, landed: true, hearts: 3 });
+});
+
 test("the big bog toad needs three stomps; sliding and the hook do not stop it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                    #", "#                    #", "#                    #", "#                    #", "#                    #", "#  @       m         #", "######################"], "cave");
     const toad = R.enemies.find((e) => e.kind === "m");
-    toad.cool = 9999; // no tongue in this test
+    toad.cool = 9999; toad.hopT = 9999; // no tongue and no hops in this test
     // a slide into it hurts Timmy instead
     P.x = toad.x - 60; held.right = true; run(10); edges.down = true; held.down = true; step(); held.down = false;
     let hurtBySlide = false;
@@ -138,7 +162,7 @@ test("the bog toad opens its mouth, then its tongue reaches Timmy; jumping over 
   const r = await page.evaluate(() => {
     arena(["#                          #", "#                          #", "#                          #", "#                          #", "#                          #", "#  m                  @    #", "############################"], "cave");
     const toad = R.enemies.find((e) => e.kind === "m");
-    toad.cool = 0; toad.spd = 0.0001;
+    toad.cool = 0; toad.spd = 0.0001; toad.hopT = 9999;
     P.x = toad.x + toad.w + 3 * TS; // three tiles in front of its mouth
     let wind = false, tongueOut = false;
     run(120, () => {

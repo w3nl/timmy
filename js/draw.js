@@ -2621,18 +2621,39 @@ function drawToad(e, ex, ey, t) {
     g.fillStyle = "#5a4630"; g.beginPath(); g.ellipse(cx, foot - 2, 26 + e.dead * 0.3, 5, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.rect(ex - 20, ey - 40, e.w + 40, e.h + 38); g.clip();
   }
-  const squash = e.flinch ? 0.68 : 1 + Math.sin(e.x / 5) * 0.035;
+  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : 1 + Math.sin(e.x / 5) * 0.035;
   g.translate(cx, foot + sink); g.scale(d, squash);
-  // back leg and front foot
-  g.beginPath(); g.ellipse(-19, -7, 13, 8, -0.2, 0, Math.PI * 2); outlined(g, "#4c7a2e");
-  g.beginPath(); g.ellipse(-12, -1, 9, 3, 0, 0, Math.PI * 2); outlined(g, "#6f9d3f");
-  g.beginPath(); g.ellipse(19, -2, 7, 3, 0, 0, Math.PI * 2); outlined(g, "#6f9d3f");
+  // big jumping back legs: a strong thigh folded against the body and a long webbed foot; stretched out in a hop
+  const webbedFoot = (x, y, ang) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.beginPath(); g.moveTo(0, -2); g.lineTo(-14, -4); g.lineTo(-12, -1); g.lineTo(-16, 0); g.lineTo(-12, 2); g.lineTo(-14, 4); g.lineTo(0, 3); g.closePath();
+    outlined(g, "#6f9d3f", 1.5);
+    g.fillStyle = "#86b84e"; g.fillRect(-11, -1, 8, 1);
+    g.restore();
+  };
+  if (e.air) {
+    limb(-24, -8, -36, 0, 7, "#5a8a34");        // shin, stretched out behind
+    webbedFoot(-38, 2, 0.4);
+    limb(14, -6, 24, 2, 4, "#6f9d3f");          // front leg reaching for the landing
+  } else {
+    limb(-14, -4, -30, -2, 6, "#5a8a34");       // folded shin
+    webbedFoot(-28, -1, 0);
+    g.beginPath(); g.ellipse(19, -2, 7, 3, 0, 0, Math.PI * 2); outlined(g, "#6f9d3f");
+  }
   // body, belly and spots
   g.beginPath(); g.ellipse(0, -19, 28, 19, 0, 0, Math.PI * 2); outlined(g, "#669a3c");
   g.fillStyle = "#86b84e"; g.beginPath(); g.ellipse(-6, -27, 16, 8, -0.2, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#dccf8a"; g.beginPath(); g.ellipse(8, -9, 17, 8, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#4b7a2c";
   for (const [x, y, r] of [[-14, -22, 4], [-4, -31, 3], [-20, -12, 3], [4, -24, 2.5]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  if (!e.air) { // the big, strong thigh of a jumping leg, folded against its side
+    g.beginPath(); g.ellipse(-15, -13, 14, 11, -0.4, 0, Math.PI * 2); outlined(g, "#5a8f35");
+    g.fillStyle = "#79ad47"; g.beginPath(); g.ellipse(-18, -18, 7, 4, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#4b7a2c"; g.beginPath(); g.arc(-10, -10, 2.5, 0, Math.PI * 2); g.fill();
+  } else { // in a hop the thigh pushes back and down
+    g.beginPath(); g.ellipse(-20, -12, 14, 9, 0.55, 0, Math.PI * 2); outlined(g, "#5a8f35");
+    g.fillStyle = "#79ad47"; g.beginPath(); g.ellipse(-22, -16, 7, 3.5, 0.55, 0, Math.PI * 2); g.fill();
+  }
   // reeds and a water lily on its back
   for (const [x, h, sway] of [[-14, 15, 0], [-9, 20, 1.3], [-4, 13, 2.1]]) {
     const tip = Math.sin(t / 30 + sway) * 2;
