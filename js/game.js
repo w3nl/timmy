@@ -492,7 +492,10 @@ function step() {
   // ladders and ropes
   if (!P.climb) {
     if (held.up && ladderAtBody() && P.buffer === 0) P.climb = true;
-    else if (held.down && P.onGround && isLadder(centreCol(), feetRow() + 1)) { P.climb = true; P.y += 4; }
+    else if (held.down && P.onGround && isClimbable(centreCol(), feetRow() + 1)) { P.climb = true; P.y += 4; }
+    else if (held.down && P.onGround && cell(centreCol(), feetRow() + 1) === "=" && cell(centreCol(), feetRow() + 2) === "q") {
+      P.climb = true; P.y += TS + 4; // a rope hanging under a plank: climb down past the plank onto it
+    }
     if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; }
   }
 

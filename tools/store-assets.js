@@ -11,8 +11,9 @@ const icon = dataUri("icons/icon-512.png");
 const shots = [
   { name: "title", file: "docs/screenshots/store-title-en.png" },
   { name: "map", file: "docs/screenshots/store-world-map-en.png" },
-  { name: "treetops", file: "docs/screenshots/treetops-spring-ladder.png" },
-  { name: "spider", file: "docs/screenshots/spider-old-oak.png" }
+  { name: "misty-forest", file: "docs/screenshots/store-misty-forest-en.png" },
+  { name: "observatory", file: "docs/screenshots/store-observatory-en.png" },
+  { name: "assembly-tower", file: "docs/screenshots/store-assembly-tower-en.png" }
 ].map((shot) => ({ ...shot, src: dataUri(shot.file) }));
 
 function dataUri(file) {
@@ -37,7 +38,7 @@ function bannerHtml(width, height, background, badge) {
 
 async function main() {
   for (const dir of ["play", "chrome", "snap"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
     const render = async (html, width, height, file, options = {}) => {
@@ -52,6 +53,8 @@ async function main() {
       128, 128, path.join(out, "chrome", "store-icon.png"), { omitBackground: true }
     );
 
+    // the Chrome Web Store takes at most five screenshots: remove ones from an earlier set
+    for (const f of fs.readdirSync(path.join(out, "chrome"))) if (f.startsWith("screenshot-")) fs.rmSync(path.join(out, "chrome", f));
     for (const shot of shots) {
       const html = `<body style="margin:0;width:1280px;height:800px;background:#1b1530;display:grid;place-items:center">
         <img src="${shot.src}" style="display:block;width:1280px;height:720px"></body>`;
@@ -61,10 +64,10 @@ async function main() {
     }
 
     const promo = [
-      ["play", "feature-graphic.png", 1024, 500, shots[2].src, "Find keys. Open locks. Explore!"],
+      ["play", "feature-graphic.png", 1024, 500, shots[3].src, "Find keys. Open locks. Explore!"],
       ["chrome", "small-promo-tile.jpg", 440, 280, shots[1].src, "Find keys. Open locks. Explore!"],
-      ["chrome", "marquee-promo-tile.jpg", 1400, 560, shots[2].src, "Find keys. Open locks. Explore!"],
-      ["snap", "featured-banner.png", 720, 240, shots[2].src, "Find keys. Open locks. Explore!"]
+      ["chrome", "marquee-promo-tile.jpg", 1400, 560, shots[3].src, "Find keys. Open locks. Explore!"],
+      ["snap", "featured-banner.png", 720, 240, shots[3].src, "Find keys. Open locks. Explore!"]
     ];
     for (const [dir, name, width, height, background, badge] of promo) {
       const file = path.join(out, dir, name);

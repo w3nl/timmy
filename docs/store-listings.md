@@ -23,7 +23,7 @@ Find coloured keys, open matching locks and explore Timmy's world.
 **Full description**
 
 ```text
-Help Timmy explore a colourful platform world. Find coloured keys, open matching locks and discover connected rooms. Jump, climb and slide through four big levels, collect gems, meet friendly creatures and find secret places.
+Help Timmy explore a colourful platform world. Find coloured keys, open matching locks and discover connected rooms. Jump, climb and slide through eleven big levels in three lands: mossy forests, a castle, a dark mine, frosty peaks, cloud isles, a sunny bay, a toy factory and the misty Amber Lands with ruins, an observatory and a marsh. Climb ladders and ropes, ride lifts and rafts, collect gems, meet friendly creatures and find secret places.
 
 Find an umbrella, a grappling hook and a flashlight. Use them to cross long gaps, reach high ledges and reveal hidden doors and gems. Pick any level from the world map and explore at your own pace.
 
@@ -49,7 +49,7 @@ Zoek gekleurde sleutels, open sloten en ontdek Timmys wereld.
 **Volledige beschrijving**
 
 ```text
-Help Timmy een kleurrijke platformwereld ontdekken. Zoek gekleurde sleutels, open bijpassende sloten en ontdek verbonden kamers. Spring, klim en glijd door vier grote levels, verzamel edelstenen, ontmoet vriendelijke wezens en vind geheime plekken.
+Help Timmy een kleurrijke platformwereld ontdekken. Zoek gekleurde sleutels, open bijpassende sloten en ontdek verbonden kamers. Spring, klim en glijd door elf grote levels in drie landen: mossige bossen, een kasteel, een donkere mijn, ijzige toppen, wolkeneilanden, een zonnige baai, een speelgoedfabriek en de mistige Amberlanden met ruïnes, een sterrenwacht en een moeras. Klim langs ladders en touwen, rijd mee op liften en vlotten, verzamel edelstenen, ontmoet vriendelijke wezens en vind geheime plekken.
 
 Vind een paraplu, grijphaak en zaklamp. Gebruik ze om grote afstanden te overbruggen, hoge richels te bereiken en verborgen deuren en edelstenen te ontdekken. Kies zelf een level op de wereldkaart en verken op je eigen tempo.
 
@@ -68,8 +68,11 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Phone screenshots:** upload at least two gameplay captures. These English captures are 1280×720 and have no browser chrome:
   - [`store-title-en.png`](screenshots/store-title-en.png)
   - [`store-world-map-en.png`](screenshots/store-world-map-en.png)
-  - [`treetops-spring-ladder.png`](screenshots/treetops-spring-ladder.png)
-  - [`spider-old-oak.png`](screenshots/spider-old-oak.png)
+  - [`store-misty-forest-en.png`](screenshots/store-misty-forest-en.png)
+  - [`store-observatory-en.png`](screenshots/store-observatory-en.png)
+  - [`store-assembly-tower-en.png`](screenshots/store-assembly-tower-en.png)
+  - [`store-deep-shaft-en.png`](screenshots/store-deep-shaft-en.png)
+  - [`store-battlements-en.png`](screenshots/store-battlements-en.png)
 - **Promo video:** Play takes a YouTube link: `https://www.youtube.com/watch?v=yF36LKbzvcc` (the English [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) on YouTube). A Dutch upload of [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) can go with the Dutch listing.
 - **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. Add it in Play Console and review the data-safety answers against the policy before release.
@@ -82,7 +85,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Summary / description:** the short description above. The full description can also be used if the dashboard allows a longer listing.
 - **Single purpose:** `Play Timmy, an offline platform game, in a Chrome tab.`
 - **Store icon:** [`docs/store-assets/chrome/store-icon.png`](store-assets/chrome/store-icon.png), exactly 128×128. It has 96×96 artwork with a 16 px transparent border. This is the listing image; the extension package separately uses `chrome/chrome-icons/icon-128.png`.
-- **Screenshots:** upload the four 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-treetops.jpg` and `screenshot-spider.jpg`.
+- **Screenshots:** upload the five 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/) (the most the store takes): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-misty-forest.jpg`, `screenshot-observatory.jpg` and `screenshot-assembly-tower.jpg`.
 - **Promo video:** the YouTube field takes `https://www.youtube.com/watch?v=yF36LKbzvcc`.
 - **Promotional tiles:** `small-promo-tile.jpg` is 440×280; `marquee-promo-tile.jpg` is 1400×560 if the dashboard offers the optional large tile.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
@@ -110,7 +113,7 @@ npm run store
 
 This uses Playwright (the same optional tool as `npm run icons`) and Timmy's existing screenshots and icon. It creates
 the feature graphic, Chrome store icon, Chrome screenshots and promotional tiles, and Snap featured banner in
-`docs/store-assets/`. Run it again after changing the icon or the source screenshots. The English screenshots remain
+`docs/store-assets/` (`PW_CHROMIUM=/path/to/chromium npm run store` uses a Chromium that is already installed). Run it again after changing the icon or the source screenshots. The English screenshots remain
 in `docs/screenshots/` and are reused for the Play and Snap listings.
 
 ### The promo video
@@ -122,8 +125,8 @@ npm run video
 This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
 the flashlight where a scene shows them) and records every frame at the game's fixed time step, so the video is smooth
 whatever the computer's speed. ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
-and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 47 seconds, with the game's own music, sound effects and ambience (no voices).
-It opens with a title card, shows a scene from each of the seven levels with a caption, walks along the world map, and
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 56 seconds, with the game's own music, sound effects and ambience (no voices).
+It opens with a title card, shows scenes from the levels with a caption (from the forest to the Amber Lands), walks along the world map, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
 It needs ffmpeg, and Playwright as for `npm run icons` (`PW_CHROMIUM=/path/to/chromium` uses a Chromium that is

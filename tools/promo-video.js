@@ -40,8 +40,12 @@ const SCENES = [
     cap: ["Explore jetties and shipwrecks by the sea", "Ontdek steigers en scheepswrakken aan zee"] },
   { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.5, dir: 1,
     cap: ["Ride the conveyor belts in the toy factory", "Rijd mee op de lopende banden in de speelgoedfabriek"] },
+  { id: "mist", lv: 7, room: "start", x: 3, y: 24, secs: 4.5, dir: 1,
+    cap: ["Find your way through the misty Amber Lands", "Vind je weg door de mistige Amberlanden"] },
+  { id: "observatory", lv: 9, room: "yellow", x: 14, y: 24, secs: 4.5, dir: 1,
+    cap: ["Climb to the stars in the old observatory", "Klim naar de sterren in de oude sterrenwacht"] },
   { id: "map", map: 4, secs: 4,
-    cap: ["Seven worlds to explore, in any order", "Zeven werelden om te ontdekken, in elke volgorde"] },
+    cap: ["Eleven levels in three lands, in any order", "Elf levels in drie landen, in elke volgorde"] },
   { id: "end", card: "end", secs: 4 }
 ];
 
@@ -197,7 +201,7 @@ async function main() {
         await page.evaluate((lang) => {
           localStorage.clear();
           localStorage.setItem("timmy-lang", lang);
-          localStorage.setItem("timmy", JSON.stringify({ unlocked: 7, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
+          localStorage.setItem("timmy", JSON.stringify({ unlocked: 11, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
         }, lang);
         await page.reload();
         await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");

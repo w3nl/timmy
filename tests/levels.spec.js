@@ -429,6 +429,163 @@ test("the sluice ropes let Timmy climb and jump over the wall to the red key", a
   expect(result).toEqual({ climbed: true, caught: true, overWall: true });
 });
 
+test("the mine's deep shaft is climbed by rope, cage and a jump between ropes; the lever opens a hatch back down", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(2); enterRoom("schacht", 19, 40);
+    R.enemies.length = 0; // this test is about the climb, not the beetle at the foot of the rope
+    const until = (keys, done, n = 400) => {
+      for (let i = 0; i < n && !done() && P.hearts === 3 && mode === "play"; i++) {
+        for (const k of ["left", "right", "up", "down", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    const steps = {};
+    steps.rope = until({ right: true }, () => P.x >= 21.6 * TS) && until({ up: true }, () => P.climb && P.y + P.h <= 30 * TS);
+    steps.ledge = until({ right: true, jump: true }, () => P.onGround && P.y + P.h === 29 * TS);
+    steps.toEdge = until({ right: true }, () => P.x >= 29.7 * TS) && until({}, () => R.movers[0].wait > 0 && R.movers[0].y === 28 * TS, 900);
+    steps.cage = until({ right: true, jump: true }, () => P.ride === R.movers[0], 120) && until({}, () => R.movers[0].y === 18 * TS, 900);
+    steps.top = until({ right: true }, () => P.x >= 38.5 * TS) && until({}, () => P.onGround && !P.ride, 60) && P.y + P.h === 18 * TS;
+    steps.edge2 = until({ left: true }, () => P.x <= 37.4 * TS) && until({}, () => Math.abs(P.vx) < 0.2, 30) && P.onGround && P.y + P.h === 18 * TS;
+    steps.rope2 = until({ left: true, jump: true, up: true }, () => P.climb && centreCol() === 33) && until({ up: true }, () => P.y + P.h <= 10 * TS);
+    steps.rope3 = until({ left: true, jump: true, up: true }, () => P.climb && centreCol() === 29) && until({ up: true }, () => P.y + P.h <= 7 * TS);
+    steps.landing = until({ left: true, jump: true }, () => P.onGround && P.y + P.h === 6 * TS);
+    steps.door = until({ left: true }, () => P.x <= 20.2 * TS, 120) && until({ left: true, jump: true }, () => P.onGround && P.y + P.h === 5 * TS, 120) &&
+      until({ left: true }, () => P.x <= 3.3 * TS, 300) && P.onGround && P.y + P.h === 5 * TS;
+    const shut = cell(10, 5) === "D";
+    G.rooms.machinekamer.switches.find((s) => s.kind === "k") && useSwitch(G.rooms.machinekamer.switches.find((s) => s.kind === "k"));
+    steps.hatch = shut && cell(10, 5) === " ";
+    steps.drop = until({ right: true }, () => P.y + P.h >= 40 * TS, 400);
+    return { steps, hearts: P.hearts };
+  });
+  expect(result).toEqual({ steps: { rope: true, ledge: true, toEdge: true, cage: true, top: true, edge2: true, rope2: true, rope3: true, landing: true, door: true, hatch: true, drop: true }, hearts: 3 });
+});
+
+test("Timmy can climb out of the glacier crevasses in the valley and on the ridge", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const until = (keys, done, n = 300) => {
+      for (let i = 0; i < n && !done() && mode === "play"; i++) {
+        for (const k of ["left", "right", "up", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    const settle = () => until({}, () => P.onGround && Math.abs(P.vx) < 0.05, 120);
+    const feet = () => (P.y + P.h) / TS;
+    play(3); enterRoom("dal", 137, 27); R.enemies.length = 0; settle();
+    const valley = [
+      until({ right: true, jump: true }, () => P.onGround && feet() === 25, 90) && settle(),
+      until({ left: true, jump: true }, () => P.onGround && feet() === 22, 90) && settle(),
+      until({ right: true, jump: true }, () => P.onGround && feet() === 20 && P.x >= 142 * TS - 4, 90)
+    ];
+    play(3); enterRoom("kam", 132, 18); R.enemies.length = 0; settle();
+    const ridge = [
+      until({ right: true, jump: true }, () => P.onGround && feet() === 16, 90) && settle(),
+      until({ left: true, jump: true }, () => P.onGround && feet() === 13, 90) && settle(),
+      until({ right: true, jump: true }, () => P.onGround && feet() === 12 && P.x >= 136 * TS - 4, 90)
+    ];
+    return { valley, ridge, hearts: P.hearts };
+  });
+  expect(result).toEqual({ valley: [true, true, true], ridge: [true, true, true], hearts: 3 });
+});
+
+test("the assembly tower is climbed floor by floor: belts, spikes, jack-in-the-boxes, the lift and the rope", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(6); enterRoom("montagetoren", 3, 30); R.enemies.length = 0;
+    const feet = () => (P.y + P.h) / TS;
+    const until = (keys, done, n = 400) => {
+      for (let i = 0; i < n && !done() && P.hearts === 3 && mode === "play"; i++) {
+        for (const k of ["left", "right", "up", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    const lift = R.movers.find((m) => m.lift);
+    const s = {};
+    s.spikes1 = until({ right: true }, () => P.x >= 21.5 * TS) && until({ right: true, jump: true }, () => P.onGround && P.x >= 27 * TS);
+    s.jack1 = until({ right: true }, () => P.x + P.w >= 34 * TS - 1) && until({}, () => Math.abs(P.vx) < 0.1, 30) &&
+      until({ right: true, jump: true }, () => P.x + P.w / 2 >= 34.4 * TS, 60) && until({ jump: true }, () => P.vy < -12, 120) &&
+      until({ left: true, jump: true }, () => P.onGround && feet() === 25, 200);
+    s.lift = until({ left: true }, () => P.x <= 8.4 * TS, 600) && until({}, () => Math.abs(P.vx) < 0.05, 60) && until({}, () => lift.y === 25 * TS && lift.wait > 20, 900) &&
+      until({ left: true }, () => P.ride === lift, 60) && until({}, () => lift.y === 19 * TS, 900) &&
+      until({ right: true }, () => P.onGround && !P.ride && P.x >= 7 * TS && feet() === 19, 120);
+    s.spikes2 = until({ right: true }, () => P.x >= 22.5 * TS) && until({ right: true, jump: true }, () => P.onGround && P.x >= 28 * TS && feet() === 19);
+    s.rope = until({ right: true }, () => P.x >= 35.4 * TS) && until({ up: true }, () => P.climb && feet() <= 13) &&
+      until({ left: true, jump: true }, () => P.onGround && feet() === 13, 120);
+    s.jack2 = until({ left: true }, () => P.x <= 6.1 * TS, 600) && until({}, () => Math.abs(P.vx) < 0.1, 30) &&
+      until({ left: true, jump: true }, () => P.x + P.w / 2 <= 5.6 * TS, 60) && until({ jump: true }, () => P.vy < -12, 120) &&
+      until({ right: true, jump: true }, () => P.onGround && feet() === 7, 200);
+    s.exit = until({ right: true }, () => P.x + P.w / 2 >= 35.35 * TS, 400) && until({}, () => Math.abs(P.vx) < 0.05, 60) && doorHere() === "exit";
+    return { s, hearts: P.hearts };
+  });
+  expect(result).toEqual({ s: { spikes1: true, jack1: true, lift: true, spikes2: true, rope: true, jack2: true, exit: true }, hearts: 3 });
+});
+
+test("the treetops' ropes: down to the gem ledge and back up, and from rope to rope", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const feet = () => (P.y + P.h) / TS;
+    const until = (keys, done, n = 300) => {
+      for (let i = 0; i < n && !done() && P.hearts === 3 && mode === "play"; i++) {
+        for (const k of ["left", "right", "up", "down", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    play(0); owned.clear(); tool = "hands";
+    enterRoom("tops", 28, 11); R.enemies.length = 0;
+    const one = [
+      until({ right: true }, () => P.x + P.w / 2 >= 29.3 * TS, 60) && until({}, () => Math.abs(P.vx) < 0.05, 30) &&
+        until({ down: true }, () => P.climb && centreCol() === 29, 30),
+      until({ down: true }, () => P.onGround && feet() === 22, 160),
+      until({ right: true }, () => P.onGround && feet() === 22 && P.x >= 31 * TS, 60),
+      until({ left: true }, () => P.x + P.w / 2 <= 29.7 * TS, 60) && until({}, () => Math.abs(P.vx) < 0.05, 30) &&
+        until({ up: true }, () => P.climb && feet() <= 13.05, 200),
+      until({ jump: true }, () => P.onGround && feet() === 12, 60)
+    ];
+    enterRoom("tops", 53, 10); R.enemies.length = 0;
+    const two = [
+      until({ right: true }, () => P.x + P.w / 2 >= 54.3 * TS, 60) && until({}, () => Math.abs(P.vx) < 0.05, 30) &&
+        until({ down: true }, () => P.climb && centreCol() === 54, 30),
+      until({ down: true }, () => feet() >= 18, 120),
+      until({ right: true, up: true, jump: true }, () => P.climb && centreCol() === 58, 80)
+    ];
+    return { one, two, hearts: P.hearts };
+  });
+  expect(result).toEqual({ one: [true, true, true, true, true], two: [true, true, true], hearts: 3 });
+});
+
+test("the bay's cliff is climbed in terraces to the lighthouse exit", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const feet = () => (P.y + P.h) / TS;
+    const until = (keys, done, n = 300) => {
+      for (let i = 0; i < n && !done() && P.hearts === 3 && mode === "play"; i++) {
+        for (const k of ["left", "right", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    play(5); enterRoom("steiger", 126, 13); R.enemies.length = 0; R.friends.length = 0;
+    const steps = [
+      until({ right: true }, () => P.x + P.w >= 130 * TS - 1, 120) && until({ right: true, jump: true }, () => P.onGround && feet() === 11, 90),
+      until({ right: true }, () => P.x + P.w >= 140 * TS - 1, 200) && until({ right: true, jump: true }, () => P.onGround && feet() === 9, 90),
+      until({ right: true, jump: true }, () => P.onGround && feet() === 7, 90),
+      until({ right: true }, () => P.x + P.w / 2 >= 163.4 * TS, 300) && until({}, () => Math.abs(P.vx) < 0.05, 60) && doorHere() === "exit"
+    ];
+    return { steps, hearts: P.hearts };
+  });
+  expect(result).toEqual({ steps: [true, true, true, true], hearts: 3 });
+});
+
 test("a level starts with three hearts, no keys and the start room on screen", async ({ page }) => {
   const r = await page.evaluate(() => LEVELS.map((lv, li) => {
     play(li);
