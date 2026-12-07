@@ -391,7 +391,7 @@ test("the grotto lever opens the sluice hatch and the distant gate", async ({ pa
     edges.up = true;
     step();
     const opened = gate.grid[30][107] === " " && sluice.grid[25][49] === " " && R.switches[0].on;
-    enterRoom("sluice", 49, 24); run(150);
+    enterRoom("sluice", 49, 24); R.enemies.length = 0; run(150); // this test is about the hatch, not the toad below
     return { blocked, supported, opened, fell: P.onGround && P.y + P.h === 50 * TS };
   });
   expect(result).toEqual({ blocked: true, supported: true, opened: true, fell: true });

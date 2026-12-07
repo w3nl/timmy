@@ -2611,7 +2611,7 @@ function drawEnemy(e, t) {
 // while it comes for you. A stomp squashes it flat for a moment, with stars; the last one sinks it into the mud.
 function drawToad(e, ex, ey, t) {
   const cx = ex + e.w / 2, foot = ey + e.h;
-  const d = e.tongue ? e.tongue.dir : e.vx > 0 ? 1 : e.vx < 0 ? -1 : (P && P.x > e.x ? 1 : -1);
+  const d = e.tongue ? e.tongue.dir : e.vx > 0 ? 1 : e.vx < 0 ? -1 : e.dir || -1;
   const open = e.tongue ? (e.tongue.phase === "wind" ? Math.min(1, e.tongue.t / 8) : 1) : 0;
   const sink = e.dead ? e.dead * 0.7 : 0;
   g.save();
@@ -2621,7 +2621,7 @@ function drawToad(e, ex, ey, t) {
     g.fillStyle = "#5a4630"; g.beginPath(); g.ellipse(cx, foot - 2, 26 + e.dead * 0.3, 5, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.rect(ex - 20, ey - 40, e.w + 40, e.h + 38); g.clip();
   }
-  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : 1 + Math.sin(e.x / 5) * 0.035;
+  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : e.hopT < 8 ? 0.9 : 1 + Math.sin(t / 25) * 0.025; // breathing; a crouch before a hop
   g.translate(cx, foot + sink); g.scale(d, squash);
   // big jumping back legs: a strong thigh folded against the body and a long webbed foot; stretched out in a hop
   const webbedFoot = (x, y, ang) => {
