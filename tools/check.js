@@ -97,6 +97,15 @@ function checkLevel(lv, li) {
     if (!("#T~?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
   }));
   if (!start) err("no start @");
+  // deep water lies below its banks: where the surface meets the ground, the ground rises at least one row above it
+  // (water level with the grass looked as if it stood higher than the land)
+  for (const [id, r] of Object.entries(lv.rooms)) r.map.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== ":" || (r.map[y - 1] || "")[x] === ":") return;
+    for (const nx of [x - 1, x + 1]) {
+      const bank = (r.map[y] || "")[nx];
+      if (bank && "#~".includes(bank) && !"#~".includes((r.map[y - 1] || "")[nx] || " ")) err(`water in "${id}" (${x},${y}) is level with its bank: lower the water or raise the bank`);
+    }
+  }));
   if (start && start.room !== lv.start) err(`start @ is in room "${start.room}", not in "${lv.start}"`);
   if (!exits.length) err("no exit X");
   for (const [d, list] of Object.entries(doors)) if (list.length !== 2) err(`door ${d} appears ${list.length}×, needs exactly 2`);
