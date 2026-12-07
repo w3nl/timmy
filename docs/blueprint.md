@@ -14,12 +14,24 @@ De uitgangspunten:
 ## De basis van het spel
 
 - De wereldkaart laat je zelf kiezen welk level je speelt; alle levels zijn vanaf het begin open.
-- Elk level bestaat uit verbonden kamers. Je kunt erin springen, klimmen, glijden, vallen, vijanden ontwijken of verslaan en edelstenen verzamelen.
+- De kaart vertelt een doorlopende, tweetalige zoektocht naar de vuurtorenlens en benoemt de oude landen en winderige hooglanden. Verhaalhints per level zijn los te begrijpen, zodat levels binnen een regio in elke volgorde speelbaar blijven.
+- De wereldkaart laat voortgang ook zonder tekst zien: bij behaalde levels brandt de mijnlamp en draaien de molen en fabrieksmachine; na alle levels schijnt de vuurtoren weer.
+- Verhaalaanwijzingen in levels zijn kort en schaars: gebruik waar mogelijk bestaande robot-hints en vermijd verplichte gesprekken of lange dialogen.
+- Drie optionele dagboekpagina’s liggen in geheime plekken; gevonden pagina’s zijn later terug te lezen en gaan mee met savegames.
+- Elk level bestaat uit verbonden kamers. Je kunt erin springen, klimmen, glijden of kruipen, vallen, vijanden ontwijken of verslaan en edelstenen verzamelen. Op open plekken draait Timmy zijn hoofd en ogen om omhoog of omlaag te kijken; de camera beweegt daarbij maximaal vier tegels en blijft binnen de kamer. Bij lang stilstaan gaat Timmy zitten.
 - Sleutels blijven bij je tijdens het level. Deurverbindingen blijven in de leveldata genummerd, maar cijfers zijn niet zichtbaar op de deuren.
-- Timmy heeft drie hartjes. Vijanden en vallende ijspegels kosten een hartje. Stekels kosten er direct één en daarna één per halve seconde van onafgebroken contact. Een val in een put kost een hartje en brengt je meteen terug naar het checkpoint. Na verlies van alle hartjes keer je ook terug; sleutels en edelstenen blijven behouden.
+- Timmy heeft drie hartjes. Vijanden en vallende ijspegels kosten een hartje. Stekels kosten er direct één en daarna één per halve seconde van onafgebroken contact. Een val in een put kost een hartje; na een korte shake en melding keer je terug naar het checkpoint. Na verlies van alle hartjes keer je ook terug; sleutels en edelstenen blijven behouden.
 - De paraplu, grijphaak en zaklamp openen verschillende routes. Elk level is speelbaar met alleen het gereedschap dat je daarin kunt vinden.
 - Geheime plekken en verborgen inhoud zijn extra's. Een level heeft hooguit drie geheime plekken.
 - Voortgang wordt lokaal bewaard. Savegames kunnen apart worden gekopieerd, gedownload en geïmporteerd.
+
+## Levelontwerp: knus, met hoogte die je gebruikt
+
+- Ieder level heeft een eigen opbouw en charme. Herhaal geen vast patroon tussen levels, zoals drie sloten achter elkaar aan het eind; verdeel sloten, sleutels en hendels over verschillende routes.
+- Hoogte is welkom, maar alleen als je die kunt gebruiken: plateaus, trappen van richels, ladders, touwen, liften en gangen boven elkaar, soms bijna een doolhof. Vermijd hoge, kale, lege binnenruimtes.
+- Binnenruimtes zijn knus, zoals de gangen in klassieke platformspellen: het plafond ligt een paar tegels boven het hoogste punt dat je kunt bereiken. Is een kamer lager dan het beeld, dan vult de wand van rots of hout de rest van het scherm; de camera blijft binnen de kamer.
+- Vul onbereikbare lucht alleen van het plafond omlaag op: zo ontstaat nooit een nieuwe vloer waarmee je een uitdaging overslaat. `npm run check` moet daarna evenveel cellen bereikbaar vinden als ervoor.
+- Buiten mag de lucht open blijven, maar ook daar horen hoogteverschillen bij de route: heuvels, bomen, eilanden en plateaus.
 
 ## Technische basis
 

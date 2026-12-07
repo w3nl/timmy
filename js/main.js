@@ -1,10 +1,31 @@
 // Timmy: input (keyboard, touch, controller), screens, saving and the game loop.
 
 const $ = (id) => document.getElementById(id);
+const journalPages = typeof JOURNAL_PAGES === "undefined" ? null : JOURNAL_PAGES;
+
+// A cached older page can meet newer scripts during an update.
+function journalDom() {
+  if (!$("journal")) {
+    const screen = document.createElement("div");
+    screen.id = "journal"; screen.className = "screen"; screen.hidden = true;
+    screen.innerHTML = '<div class="panel settings"><h2 id="journalTitle"></h2><p class="note" id="journalInfo"></p><div id="journalPages"></div><div class="row"><button type="button" id="journalBack"></button></div></div>';
+    document.body.appendChild(screen);
+  }
+  if (!$("journalBtn")) {
+    const button = document.createElement("button");
+    button.type = "button"; button.id = "journalBtn"; button.className = "small"; button.hidden = true;
+    const row = $("titleInstall")?.parentElement;
+    if (row) row.prepend(button);
+    else document.querySelector("#title .panel")?.appendChild(button);
+  }
+}
+journalDom();
 
 // ---------- saving (every access in try/catch: the game also works without storage) ----------
-let save = { unlocked: 1, best: {}, tools: [], tool: "hands" };
+let save = { unlocked: 1, best: {}, tools: [], tool: "hands", journal: [] };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
+if (!Array.isArray(save.journal)) save.journal = [];
+save.journal = [...new Set(save.journal.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,32}$/.test(id) && (!journalPages || Object.hasOwn(journalPages, id))))];
 function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
 const MAX_SAVE_INPUT_LENGTH = 16_384;
 
@@ -32,7 +53,9 @@ function cleanProgress(data) {
   if (!Array.isArray(toolsSource)) return null;
   const tools = [...new Set(toolsSource.filter((t) => TOOL_ORDER.includes(t) && t !== "hands"))];
   const selectedTool = tools.includes(data.tool) ? data.tool : "hands";
-  const clean = { unlocked, best, tools, tool: selectedTool };
+  const journal = data.journal === undefined ? [] : data.journal;
+  if (!Array.isArray(journal) || journal.some((id) => typeof id !== "string" || !/^[a-z0-9-]{1,32}$/.test(id) || (journalPages && !Object.hasOwn(journalPages, id)))) return null;
+  const clean = { unlocked, best, tools, tool: selectedTool, journal: [...new Set(journal)] };
   if (data.at !== undefined) {
     if (!Number.isInteger(data.at) || data.at < 0 || data.at >= MAP_NODES.length) return null;
     clean.at = data.at;
@@ -148,7 +171,7 @@ function buildSaveScreen() {
   $("saveExportTitle").textContent = T("Take your progress with you", "Neem je voortgang mee");
   $("saveExportHelp").textContent = ANDROID_APP
     ? T("Copy this code to move your progress to another device.", "Kopieer deze code om je voortgang naar een ander apparaat over te zetten.")
-    : T("Copy this code or download a file. It includes your progress and tools.", "Kopieer deze code of download een bestand. Je voortgang en gereedschap gaan mee.");
+    : T("Copy this code or download a file. It includes your progress, tools and journal pages.", "Kopieer deze code of download een bestand. Je voortgang, gereedschap en dagboekpagina’s gaan mee.");
   $("saveCodeOut").value = encodeSave({ kind: "progress", progress: cleanProgress(save) });
   $("saveCodeOut").setAttribute("aria-label", T("Save code", "Savecode"));
   $("saveCopy").textContent = T("Copy code", "Code kopiëren");
@@ -172,6 +195,32 @@ function buildSaveScreen() {
   $("saveImport").onclick = importSaveCode;
 }
 
+let journalFrom = "title";
+function openJournal(from) {
+  journalFrom = from;
+  const found = Object.entries(journalPages || {}).filter(([id]) => save.journal.includes(id));
+  $("journalTitle").textContent = T("The keeper's journal", "Het dagboek van de vuurtorenwachter");
+  $("journalInfo").textContent = found.length
+    ? T(`${found.length} of ${Object.keys(journalPages).length} pages found.`, `${found.length} van de ${Object.keys(journalPages).length} pagina’s gevonden.`)
+    : T("Look for pages in secret places.", "Zoek pagina’s in geheime plekken.");
+  const list = $("journalPages");
+  list.replaceChildren();
+  for (const [, text] of found) {
+    const section = document.createElement("section"), p = document.createElement("p");
+    p.textContent = text; section.appendChild(p); list.appendChild(section);
+  }
+  $("journalBack").textContent = T("Back", "Terug");
+  $("journalBack").onclick = closeJournal;
+  setScreen("journal");
+  $("journalPages").scrollTop = 0;
+  $("journalBack").focus({ preventScroll: true });
+}
+function closeJournal() {
+  if (journalFrom === "pause") { setScreen("pause"); showPause(); }
+  else { buildTitle(); setScreen("title"); $("journalBtn")?.focus(); }
+}
+function journalScroll(d) { $("journalPages").scrollBy({ top: d * 90, behavior: "smooth" }); }
+
 // tools Timmy has found stay his (also in levels he plays again)
 if (!Array.isArray(save.tools)) save.tools = [];
 owned = new Set(save.tools.filter((t) => TOOLS[t] && t !== "hands"));
@@ -179,6 +228,9 @@ tool = owned.has(save.tool) ? save.tool : "hands";
 
 onToolFound = (t) => {
   save.tools = [...owned]; save.tool = tool; persist(); onHud();
+};
+onJournalFound = (id) => {
+  if (!save.journal.includes(id)) { save.journal.push(id); persist(); }
 };
 function setTool(t) {
   if (t !== "hands" && !owned.has(t)) return;
@@ -205,6 +257,7 @@ const keysDown = new Set();
 addEventListener("keydown", (e) => {
   unlockAudio();
   keysDown.add(e.code);
+  if (mode === "death") { e.preventDefault(); return; }
   if (mode === "play" || mode === "fade") {
     const k = KEYMAP[e.code];
     if (k) {
@@ -222,7 +275,7 @@ addEventListener("keydown", (e) => {
   if (mode === "map") { // the world map: walk with the game's keys, Enter plays, Escape goes to the menu
     const k = KEYMAP[e.code];
     if (k === "jump" && e.code === "Space" && document.activeElement?.tagName === "BUTTON") return; // Space presses a focused button, like Enter
-    if (k) { e.preventDefault(); if (!e.repeat) { press(k); if (k === "left" || k === "right") mapGo(k === "right" ? 1 : -1); } return; } // a short tap walks too
+    if (k) { e.preventDefault(); if (!e.repeat) { press(k); if (["left", "right", "up", "down"].includes(k)) mapGo(k); } return; } // a short tap walks too
     if (e.code === "Enter" || e.code === "NumpadEnter") { if (document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mapEnter(); } return; }
     if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) toTitle(); }
     return;
@@ -333,6 +386,7 @@ function pollPad() {
   const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), hop: f(6), tool: f(7) };
   const went = (k) => now[k] && (!padPrev[k] || tap[k]);
   if (Object.keys(now).some(went)) lastDevice = "pad";
+  if (mode === "death") { Object.assign(padPrev, now); return; }
   const gameButtons = (keys) => {
     for (const k of keys) {
       const a = PAD_ALSO[k], on = now[k] || (a && now[a]), was = padPrev[k] || (a && padPrev[a]);
@@ -347,7 +401,7 @@ function pollPad() {
     if (went("next")) nextTool();
   } else if (mode === "map") {
     gameButtons(["left", "right", "up", "down", "jump", "act"]);
-    if (went("left") || went("right")) mapGo(went("right") ? 1 : -1);
+    for (const direction of ["left", "right", "up", "down"]) if (went(direction)) { mapGo(direction); break; }
     if (went("back") || went("pause")) toTitle();
   } else if (mode === "wheel") {
     if (went("left") || went("up")) wheelMove(-1);
@@ -356,7 +410,9 @@ function pollPad() {
     if (went("back") || went("pause")) closeWheel(false);
   } else {
     const el = document.activeElement, slider = el && el.type === "range";
-    if (mode === "help" && (went("up") || went("down"))) { helpScroll(went("up") ? -1 : 1); Object.assign(padPrev, now); return; }
+    if ((mode === "help" || mode === "journal") && (went("up") || went("down"))) {
+      (mode === "help" ? helpScroll : journalScroll)(went("up") ? -1 : 1); Object.assign(padPrev, now); return;
+    }
     if (slider && (went("left") || went("right"))) nudgeSlider(el, went("right") ? 1 : -1);
     else {
       if (went("up") || went("left")) moveFocus(-1);
@@ -371,7 +427,7 @@ function pollPad() {
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
   const ins = $("install"); // missing in a page from before the install screen
-  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("card").hidden ? $("card") : $("title");
+  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
@@ -390,7 +446,9 @@ function menuKey(e) {
     if (e.key === "Escape") { e.preventDefault(); document.activeElement.blur(); }
     return;
   }
-  if (mode === "help" && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); helpScroll(e.key === "ArrowUp" ? -1 : 1); return; }
+  if ((mode === "help" || mode === "journal") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault(); (mode === "help" ? helpScroll : journalScroll)(e.key === "ArrowUp" ? -1 : 1); return;
+  }
   // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
   if (["ArrowUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); moveFocus(-1); }
@@ -412,6 +470,7 @@ function menuBack() {
   else if (mode === "settings") closeSettings();
   else if (mode === "save") closeSave();
   else if (mode === "help") closeHelp();
+  else if (mode === "journal") closeJournal();
   else if (mode === "pause") resume();
   else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
 }
@@ -449,6 +508,8 @@ onHud = () => {
   const tt = document.querySelector('#touch [data-k="act"]');
   if (tt) { tt.hidden = owned.size === 0; tt.textContent = TOOLS[tool].icon; }
 };
+onDeath = () => { $("touch").hidden = true; };
+onRespawn = () => { $("touch").hidden = !touchOn; syncHeld(); };
 
 // ---------- the tool wheel (Tab or Q, LB on a controller, hold 🧰 on a touch screen) ----------
 let wheelPick = 0;
@@ -501,6 +562,7 @@ function setScreen(m) {
   if ($("install")) $("install").hidden = m !== "install";
   $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
+  $("journal").hidden = m !== "journal";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
@@ -528,6 +590,8 @@ function buildTitle() {
   const vb = $("saveBtn");
   vb.textContent = T("💾 Save games", "💾 Savegames");
   vb.onclick = () => openSave("title");
+  const jb = $("journalBtn");
+  if (jb) { jb.hidden = !journalPages; jb.textContent = T("📜 Journal", "📜 Dagboek"); jb.onclick = () => openJournal("title"); }
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -577,6 +641,7 @@ function showPause() {
     [T("Carry on", "Verder"), resume],
     [T("Start again", "Opnieuw"), () => play(G.li)],
     [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
+    ...(journalPages ? [[T("📜 Journal", "📜 Dagboek"), () => openJournal("pause")]] : []),
     [T("💾 Save games", "💾 Savegames"), () => openSave("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => openMap(mapNodeOf(G.li))]
@@ -595,11 +660,12 @@ finishLevel = () => {
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, li + 2));
   persist();
   setScreen("card");
-  const all = LEVELS.every((_, i) => save.best[i]);
+  const all = li < 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => save.best[i]);
+  const amber = li >= 7 && [7, 8, 9, ...(LEVELS.length >= 11 ? [10] : [])].every((i) => save.best[i]);
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("A flag at every level: you have finished them all. More soon!", "Een vlag bij elk level: je hebt ze allemaal gehaald. Binnenkort meer!") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam sweeps across every land again!", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel strijkt weer over alle landen!") : amber ? "<br>" + T("The star marks form a map of the lands. From the observatory, Timmy sees their lights twinkle below.", "De stertekens vormen samen een kaart van de landen. Vanaf de sterrenwacht ziet Timmy hun lichtjes beneden fonkelen.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
   showCard(T("Level complete!", "Level gehaald!"), text, [
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
     [T("Play again", "Nog een keer"), () => play(li)]

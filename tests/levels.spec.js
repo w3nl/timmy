@@ -36,6 +36,105 @@ test("every room of every level is drawn without errors, in every theme", async 
   for (const t of ["forest", "castle", "snow", "sky", "wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "beach", "hull"]) expect(themes).toContain(t);
 });
 
+test("the forest mist leaves Timmy's surroundings clear and hides the distance", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(7);
+    const canvas = document.createElement("canvas");
+    canvas.width = 600; canvas.height = 360;
+    const previous = g;
+    g = canvas.getContext("2d");
+    try {
+      const sample = (x, y) => g.getImageData(x, y, 1, 1).data[3];
+      drawForestMist(0, 0, 0, 600, 360, 250, 186);
+      const near = sample(250, 180), far = sample(500, 180), edge = sample(370, 180);
+      g.clearRect(0, 0, 600, 360);
+      drawForestMist(0, 0, 330, 600, 360, 250, 186);
+      return { mist: R.mist, near, far, edge, drifting: edge !== sample(370, 180) };
+    } finally { g = previous; }
+  });
+  expect(result.mist).toBe(true);
+  expect(result.near).toBeLessThan(50);
+  expect(result.far).toBeGreaterThan(235);
+  expect(result.drifting).toBe(true);
+});
+
+test("mill and factory gears form belt drives that move with their power source", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(4);
+    const mill = G.rooms.molen;
+    roomCache(mill);
+    const belt = mill.gearBelts[0];
+    const canvas = document.createElement("canvas");
+    canvas.width = mill.w * TS; canvas.height = mill.h * TS;
+    const previous = g;
+    g = canvas.getContext("2d");
+    const picture = (drive, t) => {
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      drawGearBelt(drive, t);
+      return canvas.toDataURL();
+    };
+    let stopped, running;
+    try {
+      G.powered = false; G.powerT = 0;
+      const before = picture(belt, 0);
+      stopped = before === picture(belt, 100);
+      G.powered = true; G.powerT = 100;
+      running = before !== picture(belt, 100);
+    } finally { g = previous; }
+    const connected = belt.a.power && belt.b.power && belt.a.dir === belt.b.dir;
+    mill.dirty = true; roomCache(mill);
+    const rebuilt = mill.gearBelts.length;
+
+    play(6);
+    const rooms = ["hal", "magazijn", "band"].map((id) => {
+      const room = G.rooms[id]; roomCache(room);
+      return {
+        drives: room.gearBelts.length,
+        allConnected: room.anim.filter((a) => a.k === "cog").every((a) =>
+          room.gearBelts.some((b) => (b.a === a || b.b === a) && b.metal && b.a.dir === b.b.dir && b.a.n === b.b.n))
+      };
+    });
+    const factory = G.rooms.hal.gearBelts[0];
+    g = canvas.getContext("2d");
+    let factoryMoves;
+    try { factoryMoves = picture(factory, 0) !== picture(factory, 85); }
+    finally { g = previous; }
+    return { connected, stopped, running, rebuilt, rooms, factoryMoves };
+  });
+  expect(result.connected).toBe(true);
+  expect(result.stopped).toBe(true);
+  expect(result.running).toBe(true);
+  expect(result.rebuilt).toBe(1);
+  expect(result.factoryMoves).toBe(true);
+  for (const room of result.rooms) {
+    expect(room.drives).toBeGreaterThan(0);
+    expect(room.allConnected).toBe(true);
+  }
+});
+
+test("the mill belt remains behind the plank it crosses", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(4); enterRoom("molen", 9, 10);
+    cam.x = cam.px = 200; cam.y = cam.py = 0;
+    roomCache(R);
+    const belts = R.gearBelts;
+    R.gearBelts = []; render(1);
+    const without = g.getImageData(0, 0, buf.width, buf.height).data;
+    R.gearBelts = belts; render(1);
+    const withBelt = g.getImageData(0, 0, buf.width, buf.height).data;
+    let all = 0, plank = 0;
+    for (let y = 0; y < buf.height; y++) for (let x = 0; x < buf.width; x++) {
+      const i = (y * buf.width + x) * 4;
+      if (without[i] === withBelt[i] && without[i + 1] === withBelt[i + 1] && without[i + 2] === withBelt[i + 2]) continue;
+      all++;
+      if (x + 200 >= 19 * TS && x + 200 < 20 * TS && y >= 5 * TS && y < 5 * TS + 10) plank++;
+    }
+    return { all, plank };
+  });
+  expect(result.all).toBeGreaterThan(0);
+  expect(result.plank).toBe(0);
+});
+
 test("one moon, one sun: no room shows the moon in more than one window", async ({ page }) => {
   const r = await page.evaluate(() => {
     const rooms = [];
@@ -73,6 +172,261 @@ test("every level is named in English and Dutch", async ({ page }) => {
   const nl = await page.evaluate(() => LEVELS.map((l) => l.name));
   expect(en.length).toBe(nl.length);
   en.forEach((name, i) => expect(name, `level ${i + 1}`).not.toBe(nl[i]));
+});
+
+test("each new level has several large rooms and a long final route", async ({ page }) => {
+  const sizes = await page.evaluate(() => LEVELS.slice(7).map((level) =>
+    Object.values(level.rooms).map((room) => ({ width: Math.max(...room.map.map((row) => row.length)), height: room.map.length }))));
+  expect(sizes).toHaveLength(4);
+  for (const rooms of sizes) {
+    expect(rooms.length).toBeGreaterThanOrEqual(5);
+    expect(rooms.reduce((sum, room) => sum + room.width, 0)).toBeGreaterThanOrEqual(450);
+    expect(Math.max(...rooms.map((room) => room.height))).toBeGreaterThanOrEqual(25);
+    expect(Math.max(...rooms.map((room) => room.width))).toBeGreaterThanOrEqual(150);
+  }
+});
+
+test("the new levels start safely when Timmy waits at the entrance", async ({ page }) => {
+  const states = await page.evaluate(() => [7, 8, 9, 10].map((li) => {
+    play(li);
+    for (let i = 0; i < 600; i++) step();
+    return { hearts: P.hearts, mode };
+  }));
+  for (const state of states) expect(state).toEqual({ hearts: 3, mode: "play" });
+});
+
+test("the first side route of each new level is reachable on foot", async ({ page }) => {
+  const states = await page.evaluate(() => [7, 8, 9].map((li) => {
+    play(li);
+    held.right = true;
+    for (let i = 0; i < 200 && P.x < 20 * TS; i++) step();
+    held.right = false;
+    edges.up = true;
+    for (let i = 0; i < 80; i++) step();
+    return { room: R.id, mode, hearts: P.hearts };
+  }));
+  for (const state of states) expect(state).toEqual({ room: "red", mode: "play", hearts: 3 });
+});
+
+test("the forest treetops can be crossed by jumping between trees and clouds", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(7);
+    enterRoom("end", 17, 30);
+    held.right = held.jump = true;
+    const takeOff = [17, 20, 26, 32, 38, 44, 50, 56, 62];
+    let jumps = 0;
+    for (let i = 0; i < 1400 && P.x < 70 * TS && P.hearts === 3; i++) {
+      edges.jump = P.onGround && jumps < takeOff.length && P.x / TS >= takeOff[jumps];
+      if (edges.jump) jumps++;
+      step();
+    }
+    return { crossed: P.x >= 70 * TS, hearts: P.hearts, jumps };
+  });
+  expect(result).toEqual({ crossed: true, hearts: 3, jumps: 9 });
+});
+
+test("the root cellar's spring reaches the high route to the yellow key", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(7);
+    enterRoom("yellow", 25, 28);
+    held.right = held.jump = edges.jump = true;
+    for (let i = 0; i < 120; i++) {
+      if (i) edges.jump = false;
+      if (P.x > 26.4 * TS) held.right = false;
+      step();
+    }
+    const onLedge = P.onGround && P.x >= 27 * TS && P.x < 32 * TS && P.y + P.h === 23 * TS;
+    const takeOff = [31, 38, 45, 54, 64], land = [36, 43, 50, 60, 70];
+    let jump = 0, airborne = false;
+    for (let i = 0; i < 1400 && jump < takeOff.length && P.hearts === 3; i++) {
+      edges.jump = false;
+      if (!airborne) {
+        held.right = P.x / TS < takeOff[jump];
+        if (P.onGround && !held.right) { edges.jump = held.right = true; airborne = true; }
+      } else {
+        held.right = P.x / TS < land[jump];
+        if (P.onGround) { airborne = false; jump++; }
+      }
+      step();
+    }
+    held.right = true;
+    edges.jump = false;
+    for (let i = 0; i < 80 && P.hearts === 3 && !G.keys.has("y"); i++) step();
+    return { onLedge, key: G.keys.has("y"), hearts: P.hearts };
+  });
+  expect(result).toEqual({ onLedge: true, key: true, hearts: 3 });
+});
+
+test("the ruins' moving platform carries Timmy across the broken hall", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(8);
+    enterRoom("red", 59, 28);
+    held.right = held.jump = edges.jump = true;
+    let phase = 0;
+    for (let i = 0; i < 1400 && P.x < 92 * TS && P.hearts === 3; i++) {
+      if (i) edges.jump = false;
+      if (phase === 0 && P.x > 62 * TS) { held.right = false; phase = 1; }
+      if (phase === 1 && P.ride && P.x > 85 * TS) { held.right = edges.jump = true; phase = 2; }
+      step();
+    }
+    return { crossed: P.x >= 92 * TS, hearts: P.hearts, rode: phase === 2 };
+  });
+  expect(result).toEqual({ crossed: true, hearts: 3, rode: true });
+});
+
+test("the observatory's lift reaches the upper tower route", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(9);
+    enterRoom("red", 42, 28);
+    held.right = held.jump = edges.jump = true;
+    let phase = 0;
+    for (let i = 0; i < 1000 && P.x < 54 * TS && P.hearts === 3; i++) {
+      if (i) edges.jump = false;
+      if (phase === 0 && P.x > 44.1 * TS) { held.right = false; phase = 1; }
+      if (phase === 1 && P.ride && P.y + P.h < 11.1 * TS) { held.right = edges.jump = true; phase = 2; }
+      step();
+    }
+    return { reached: P.x >= 54 * TS && P.y + P.h < 12 * TS, hearts: P.hearts, rode: phase === 2 };
+  });
+  expect(result).toEqual({ reached: true, hearts: 3, rode: true });
+});
+
+test("the ruins' return passage cannot bypass its blue lock", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(8);
+    enterRoom("yellow", 90, 24);
+    held.right = true;
+    for (let i = 0; i < 150; i++) step();
+    const blocked = P.x + P.w <= 97 * TS && cell(97, 24) === "B";
+    G.keys.add("b");
+    for (let i = 0; i < 200; i++) step();
+    return { blocked, crossed: P.x >= 99 * TS };
+  });
+  expect(result).toEqual({ blocked: true, crossed: true });
+});
+
+test("Amber locks are encountered on different routes and open with their keys", async ({ page }) => {
+  const states = await page.evaluate(() => [
+    [7, "yellow", 12, 28, 14, "B"],
+    [7, "red", 12, 28, 14, "Y"],
+    [8, "blue", 94, 28, 95, "R"],
+    [9, "red", 23, 28, 25, "B"],
+    [9, "end", 144, 30, 146, "Y"]
+  ].map(([level, room, x, y, lockX, colour]) => {
+    play(level); enterRoom(room, x, y);
+    held.right = true; run(45);
+    const blocked = P.x + P.w <= lockX * TS && cell(lockX, y) === colour;
+    G.keys.add(colour.toLowerCase()); run(45);
+    return { blocked, opened: cell(lockX, y) === " " };
+  }));
+  for (const state of states) expect(state).toEqual({ blocked: true, opened: true });
+});
+
+test("the red lock in the ruins still leaves a climb to the blue key", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(8); enterRoom("blue", 93, 28); G.keys.add("r");
+    held.right = true; run(50, () => { held.right = P.x < 96.2 * TS; });
+    held.right = false; held.jump = edges.jump = true; step();
+    run(60);
+    const first = P.onGround && P.y + P.h === 27 * TS;
+    held.right = held.jump = edges.jump = true; step();
+    run(100, () => { held.right = P.x < 100.5 * TS; });
+    return { first, key: G.keys.has("b"), hearts: P.hearts };
+  });
+  expect(result).toEqual({ first: true, key: true, hearts: 3 });
+});
+
+test("the marsh raft carries Timmy to the first island", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10);
+    enterRoom("shore", 23, 28);
+    held.right = held.jump = edges.jump = true;
+    let phase = 0;
+    for (let i = 0; i < 1200 && P.x < 42 * TS && P.hearts === 3; i++) {
+      if (i) edges.jump = false;
+      if (phase === 0 && P.x > 26 * TS) { held.right = false; phase = 1; }
+      if (phase === 1 && P.ride && P.x > 37.4 * TS) { held.right = edges.jump = true; phase = 2; }
+      step();
+    }
+    return { crossed: P.x >= 42 * TS, hearts: P.hearts, rode: phase === 2 };
+  });
+  expect(result).toEqual({ crossed: true, hearts: 3, rode: true });
+});
+
+test("the grotto lift reaches the door to the sluice", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10); enterRoom("grotto", 69, 28);
+    held.right = held.jump = edges.jump = true;
+    let phase = 0;
+    for (let i = 0; i < 1400 && phase < 3 && P.hearts === 3; i++) {
+      if (i) edges.jump = false;
+      if (phase === 0 && P.x > 71.1 * TS) { held.right = false; phase = 1; }
+      if (phase === 1 && P.ride && P.y + P.h < 18.1 * TS) {
+        held.right = edges.jump = true; phase = 2;
+      }
+      if (phase === 2 && P.x >= 77 * TS && P.onGround) {
+        held.right = false; phase = 3;
+      }
+      step();
+    }
+    held.right = true; run(50, () => { held.right = P.x < 79.5 * TS; });
+    held.right = held.jump = edges.jump = true; step();
+    run(80, () => { held.right = P.x < 86 * TS; });
+    held.right = false; edges.up = true; step();
+    run(40);
+    return { reached: phase === 3 && R.id === "sluice", hearts: P.hearts };
+  });
+  expect(result).toEqual({ reached: true, hearts: 3 });
+});
+
+test("the grotto lever opens the sluice hatch and the distant gate", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10);
+    const gate = G.rooms.causeway;
+    const sluice = G.rooms.sluice;
+    const blocked = gate.grid[30][107] === "Z" && sluice.grid[25][49] === "D";
+    enterRoom("sluice", 49, 24); run(30);
+    const supported = P.onGround && P.y + P.h === 25 * TS;
+    enterRoom("grotto", 66, 28);
+    edges.up = true;
+    step();
+    const opened = gate.grid[30][107] === " " && sluice.grid[25][49] === " " && R.switches[0].on;
+    enterRoom("sluice", 49, 24); run(150);
+    return { blocked, supported, opened, fell: P.onGround && P.y + P.h === 50 * TS };
+  });
+  expect(result).toEqual({ blocked: true, supported: true, opened: true, fell: true });
+});
+
+test("the red lock prevents entering the sluice from the far side first", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10); enterRoom("shore", 108, 28);
+    held.right = true; run(80);
+    return { blocked: P.x + P.w <= 112 * TS, lock: cell(112, 28), door: R.doors.find((d) => d.n === "5").x };
+  });
+  expect(result).toEqual({ blocked: true, lock: "R", door: 120 });
+});
+
+test("the sluice ropes let Timmy climb and jump over the wall to the red key", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10); enterRoom("grotto", 66, 28); edges.up = true; step();
+    enterRoom("sluice", 62, 49);
+    held.up = true;
+    run(200);
+    const climbed = P.climb && P.y + P.h < 38 * TS;
+    held.right = held.jump = edges.jump = true;
+    let caught = false;
+    for (let i = 0; i < 80; i++) {
+      if (i) edges.jump = false;
+      step();
+      if (P.climb && centreCol() === 65) { caught = true; break; }
+    }
+    held.right = held.jump = false; run(100);
+    held.up = false; held.right = held.jump = edges.jump = true;
+    run(100, (i) => { if (i) edges.jump = false; });
+    const overWall = P.x > 70 * TS && P.hearts === 3;
+    return { climbed, caught, overWall };
+  });
+  expect(result).toEqual({ climbed: true, caught: true, overWall: true });
 });
 
 test("a level starts with three hearts, no keys and the start room on screen", async ({ page }) => {

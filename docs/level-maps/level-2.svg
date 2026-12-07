@@ -860,6 +860,11 @@
 <rect x="208" y="464" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="218" y="464" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="38" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="48" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="58" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="68" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="78" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="218" y="474" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="484" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="38" y="484" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1182,10 +1187,33 @@
 <rect x="708" y="1030" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="718" y="1030" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="328" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="338" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="348" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="358" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="368" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="378" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="388" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="398" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="408" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="418" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="428" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="438" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="448" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="718" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="358" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="368" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="378" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="388" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="398" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="408" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="418" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="718" y="1050" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1060" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="378" y="1060" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="388" y="1060" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="398" y="1060" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="718" y="1060" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1070" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="58" y="1070" width="10" height="10" fill="#8791a0" stroke="#10141c" stroke-width="0.7"/><text x="63" y="1075.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">3</text>
@@ -2919,7 +2947,13 @@
 <rect x="508" y="1642" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="518" y="1642" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="38" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="48" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="58" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="68" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="78" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="378" y="1652" width="10" height="10" fill="#f0d26c" stroke="#10141c" stroke-width="0.7"/><text x="383" y="1657.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">+</text>
+<rect x="438" y="1652" width="10" height="10" fill="#f0d26c" stroke="#10141c" stroke-width="0.7"/><text x="443" y="1657.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">+</text>
 <rect x="518" y="1652" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="1662" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="38" y="1662" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3170,9 +3204,9 @@
 <text x="28" y="2046" font-size="14">5: De binnenplaats ↔ De grote zaal</text>
 <text x="28" y="2068" font-size="14">7: De kantelen ↔ De grote zaal</text>
 <text x="28" y="2120" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2146" font-size="13"># muur/grond   T boomstam   = plank   | ladder   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
+<text x="28" y="2146" font-size="13"># muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
 <text x="28" y="2166" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
 <text x="28" y="2186" font-size="13">w kever   v vleermuis   a spinnetje   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
-<text x="28" y="2206" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek</text>
+<text x="28" y="2206" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik</text>
 <text x="28" y="2226" font-size="13">&gt; vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts</text>
 </g></svg>

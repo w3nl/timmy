@@ -69,6 +69,36 @@ test("newer scripts still start with an older cached page without the install sc
   await expect(page.locator("#titleInstall")).toBeFocused();
 });
 
+test("the journal works when a cached page predates its screen", async ({ page }) => {
+  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text())
+      .replace(/<button[^>]*id="journalBtn"[^>]*><\/button>/, "")
+      .replace(/<div id="journal" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
+    await route.fulfill({ response: res, body: html });
+  });
+  await seed(page);
+  await page.click("#journalBtn");
+  await expect(page.locator("#journalInfo")).toContainText("secret places");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+});
+
+test("the renderer works with a cached game script without look support", async ({ page }) => {
+  await page.route(/\/js\/game\.js$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replaceAll("LOOK_DISTANCE", "LEGACY_LOOK_DISTANCE") });
+  });
+  await seed(page);
+  const result = await page.evaluate(() => {
+    play(0);
+    delete P.look;
+    render(1);
+    return { mode, look: playerLook() };
+  });
+  expect(result).toEqual({ mode: "play", look: 0 });
+});
+
 test("the game still starts when both the page and settings.js are from before the install screen", async ({ page }) => {
   // a stale page and settings.js from the browser's cache right after an update, with a newer main.js (seen on a phone)
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {

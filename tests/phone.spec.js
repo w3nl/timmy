@@ -34,7 +34,7 @@ test("the jump button makes Timmy jump", async ({ page }) => {
 test("nothing sticks out sideways: title, settings, controls and the map fit the phone", async ({ page }) => {
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(await fits()).toBe(true);
-  for (const btn of ["#settingsBtn", "#helpBtn", "#saveBtn", "#titleInstall"]) {
+  for (const btn of ["#settingsBtn", "#helpBtn", "#saveBtn", "#journalBtn", "#titleInstall"]) {
     await page.click(btn);
     expect(await fits(), btn).toBe(true);
     await page.keyboard.press("Escape");
@@ -64,6 +64,30 @@ test("the phone sideways (740×360) plays and pauses", async ({ page }) => {
   await expect(page.locator("#cardTitle")).toHaveText("Paused");
   const card = await page.locator("#card .panel").boundingBox();
   expect(card.height).toBeLessThanOrEqual(360);
+});
+
+test("touch controls choose a branch and jump starts its level", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.evaluate(() => { for (let i = 0; i < 7; i++) save.best[i] = { gems: 0 }; openMap(13); });
+  await page.touchscreen.tap(200, 150);
+  const down = await page.locator('#touch [data-k="down"]').boundingBox();
+  await page.touchscreen.tap(down.x + down.width / 2, down.y + down.height / 2);
+  await expect.poll(() => page.evaluate(() => MAPP.node), { timeout: 15000 }).toBe(10);
+  const jump = await page.locator('#touch [data-k="jump"]').boundingBox();
+  await page.touchscreen.tap(jump.x + jump.width / 2, jump.y + jump.height / 2);
+  await expect.poll(() => page.evaluate(() => mode)).toBe("play");
+  expect(await page.evaluate(() => G.li)).toBe(7);
+});
+
+test("the journal keeps its back button visible with all pages on a sideways phone", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await seed(page, { save: { unlocked: 1, best: {}, tools: [], tool: "hands", journal: ["forest", "mine", "bay"] } });
+  await page.click("#journalBtn");
+  const back = await page.locator("#journalBack").boundingBox();
+  expect(back.y).toBeGreaterThanOrEqual(0);
+  expect(back.y + back.height).toBeLessThanOrEqual(360);
+  await page.click("#journalBack");
+  await expect(page.locator("#title")).toBeVisible();
 });
 
 test("on a tablet the touch buttons are bigger; on a phone they stay 64 px", async ({ page }) => {

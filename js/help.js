@@ -33,14 +33,14 @@ function buildHelp() {
     [`${chip("←")} ${chip("→")} ${chip("A")} ${chip("D")}`, T("Walk. Keep going for a run-up: Timmy speeds up and jumps further.", "Lopen. Blijf lopen voor een aanloop: Timmy gaat harder en springt verder.")],
     [`${chip("Shift")} ${chip("X")}`, T("Run straight away (or tap a direction twice and hold it).", "Meteen rennen (of tik twee keer op een richting en houd vast).")],
     [`${chip("Space")} ${chip("Z")} ${chip("K")}`, T("Jump. Hold it for a higher jump.", "Springen. Langer vasthouden is hoger.")],
-    [`${chip("↑")} ${chip("W")}`, T("Go through a door, climb up a ladder.", "Door een deur gaan, een ladder op.")],
-    [`${chip("↓")} ${chip("S")}`, T("Walking: belly slide. Standing on a plank: drop through. Down a ladder.", "Tijdens het lopen: glijden. Stil op een plank: erdoor zakken. Een ladder af.")],
+    [`${chip("↑")} ${chip("W")}`, T("Look up; use a nearby door or switch; climb a ladder or rope.", "Omhoog kijken; een deur of schakelaar gebruiken; een ladder of touw op klimmen.")],
+    [`${chip("↓")} ${chip("S")}`, T("Look down and crouch or crawl. While moving: slide. On a plank: drop through. Climb down a ladder or rope.", "Omlaag kijken en bukken of kruipen. Tijdens het bewegen: glijden. Op een plank: erdoor zakken. Een ladder of touw af klimmen.")],
     [`${chip("C")} ${chip("E")} ${chip("F")}`, T("Use your tool.", "Je gereedschap gebruiken.")],
     [`${chip("Tab")} ${chip("Q")}`, T("Tool wheel.", "Gereedschapswiel.") + ` ${chip("1")} ${chip("2")} ${chip("3")} ` + T("choose a tool at once.", "kiest meteen.")],
     [`${chip("Esc")} ${chip("P")}`, T("Pause.", "Pauze.")]
   ])}</section>`;
   const pad = `<section data-dev="pad"><h3>🎮 ${T("Controller", "Controller")}</h3>${helpRows([
-    [T("Stick / D-pad", "Stick / kruisje"), T("Walk (and a run-up), ↑ door or ladder, ↓ slide, drop or ladder down.", "Lopen (en een aanloop), ↑ deur of ladder, ↓ glijden, zakken of ladder af.")],
+    [T("Stick / D-pad", "Stick / kruisje"), T("Walk (and a run-up); ↑ / ↓ look around; ↑ uses doors and switches; ↑ / ↓ climb ladders and ropes; ↓ slides, crawls or drops through planks.", "Lopen (en een aanloop); ↑ / ↓ kijken; ↑ bedient deuren en schakelaars; ↑ / ↓ klimt op ladders en touwen; ↓ laat je glijden, kruipen of door planken zakken.")],
     [`${chip("A")} ${chip("LT")}`, T("Jump.", "Springen.")],
     [`${chip("B")} ${chip("X")}`, T("Run.", "Rennen.")],
     [`${chip("Y")} ${chip("RT")}`, T("Use your tool.", "Je gereedschap gebruiken.")],
@@ -51,8 +51,8 @@ function buildHelp() {
   const touch = `<section data-dev="touch"><h3>👆 ${T("Touch screen", "Touchscreen")}</h3>${helpRows([
     [`${chip("◀")} ${chip("▶")}`, T("Walk. Keep holding for a run-up; tap twice and hold to run at once.", "Lopen. Blijf vasthouden voor een aanloop; twee keer tikken en vasthouden is meteen rennen.")],
     [chip("⤒"), T("Jump.", "Springen.")],
-    [chip("▲"), T("Door or ladder up.", "Deur of ladder op.")],
-    [chip("▼"), T("Slide, drop through a plank, ladder down.", "Glijden, door een plank zakken, ladder af.")],
+    [chip("▲"), T("Look up; use a door or switch; climb a ladder or rope.", "Omhoog kijken; een deur of schakelaar gebruiken; een ladder of touw op klimmen.")],
+    [chip("▼"), T("Look down and crawl at rest; slide while moving; drop through a plank or climb down a ladder or rope.", "Omlaag kijken en kruipen als je stilstaat; glijden tijdens het bewegen; door een plank zakken of een ladder of touw af klimmen.")],
     [chip("🧰"), T("Use your tool. Hold it for the tool wheel.", "Je gereedschap gebruiken. Vasthouden: gereedschapswiel.")],
     [chip("❚❚"), T("Pause.", "Pauze.")]
   ])}</section>`;
@@ -60,8 +60,9 @@ function buildHelp() {
     ["☂️", T("Umbrella: hold jump in the air to float down. In rising air, hold jump to ride the current up.", "Paraplu: houd springen vast in de lucht om omlaag te zweven. In opstijgende lucht houd je springen vast om met de stroom omhoog te gaan.")],
     ["🪝", T("Grappling hook: aim at a ring (also under a high ceiling) or the iron eye under a wooden plank (a dashed circle shows it) and use your tool. Timmy hangs from it: jump to let go, ↓ to drop. On the ground it can also catch a creature in front of you.", "Grijphaak: richt op een ring (ook aan een hoog plafond) of het ijzeren oogje onder een houten plank (een gestippelde cirkel laat zien welke) en gebruik je gereedschap. Timmy hangt eraan: springen laat los, ↓ laat je vallen. Op de grond vangt hij ook een dier voor je.")],
     ["🔦", T("Flashlight: in a dark room it lights the way ahead; hold ↑ or ↓ to aim it up or down. In its light hidden gems and doors show up, and bats fly off.", "Zaklamp: in een donkere kamer schijnt hij vooruit; houd ↑ of ↓ vast om omhoog of omlaag te schijnen. In zijn licht zie je verborgen edelstenen en deuren, en vliegen vleermuizen weg.")],
-    ["💡 🕹️", T("Stand at a light switch and press ↑ to light the lamps in that room. A lever (↑) opens a gate, sometimes in another room, or sets the cogs of a mill going.", "Sta bij een lichtschakelaar en druk ↑ om de lampen in die kamer aan te doen. Een hendel (↑) opent een hek, soms in een andere kamer, of zet de tandwielen van een molen in gang.")],
-    ["🗺️", T("World map: walk along the path to a level and press ↑, Enter or jump to play it. Play the levels in any order; a flag goes up at every level you finish. The gate at the old bridge opens to a new land once every level before it has its flag.", "Wereldkaart: loop over het pad naar een level en druk ↑, Enter of springen om het te spelen. Speel de levels in elke volgorde; bij elk level dat je haalt gaat een vlag omhoog. De poort bij de oude brug gaat open naar een nieuw land als elk level ervoor een vlag heeft.")],
+    ["💡 🕹️", T("Stand at a light switch and press ↑ to light the lamps in that room. A lever (↑) opens a gate or hatch, sometimes in another room, or sets the cogs of a mill going.", "Sta bij een lichtschakelaar en druk ↑ om de lampen in die kamer aan te doen. Een hendel (↑) opent een hek of luik, soms in een andere kamer, of zet de tandwielen van een molen in gang.")],
+    ["🪢", T("Hold ↑ or ↓ to climb a rope. Jump to leave it, or move sideways to let go; hold ↑ to grab another rope.", "Houd ↑ of ↓ vast om een touw op of af te klimmen. Spring om los te laten, of beweeg opzij; houd ↑ vast om een ander touw te grijpen.")],
+    ["🗺️", T("World map: follow the paths with the arrow keys and press Enter or jump to play a level. Play the levels in any order; a flag goes up at every level you finish. Gates open to a new land once every level before them has its flag.", "Wereldkaart: volg de paden met de pijltjestoetsen en druk Enter of springen om een level te spelen. Speel de levels in elke volgorde; bij elk level dat je haalt gaat een vlag omhoog. Poorten openen naar een nieuw land als elk level ervoor een vlag heeft.")],
     ["✨", T("Secret places: some walls are not as solid as they look. Look for a tiny crack!", "Geheime plekken: sommige muren zijn minder stevig dan ze lijken. Let op een klein scheurtje!")],
     ["🍄 🟢", T("Spring mushrooms and bouncy jellies throw you up high: land on them, and hold jump to go even higher.", "Springpaddenstoelen en stuiterdrilletjes gooien je hoog op: land erop, en houd springen vast om nog hoger te gaan.")],
     ["🐛 🐦 🤖", T("Caterpillars, birds and little robots are friends. A robot rolls up to you with a tip.", "Rupsjes, vogeltjes en robotjes zijn vrienden. Een robotje rolt naar je toe met een tip.")],

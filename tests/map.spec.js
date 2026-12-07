@@ -23,10 +23,23 @@ test("▶ Play opens the world map at Timmy's home, and he walks to the first le
   await expect(page.locator("#map")).toBeVisible();
   expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
   await expect(page.locator("#mapName")).toHaveText("Timmy's home");
+  await expect(page.locator("#mapRegion")).toHaveText("The Old Lands");
+  await expect(page.locator("#mapStory")).toContainText("lighthouse");
   expect(await walk(page, 1)).toBe(1);
   await expect(page.locator("#mapName")).toContainText("1 ·");
+  await expect(page.locator("#mapStory")).toContainText("old oak");
   await page.click("#mapPlay");
   expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 0]);
+});
+
+test("the map shows the matching region and story for each land", async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => openMap(6));
+  await expect(page.locator("#mapRegion")).toHaveText("Windy Highlands");
+  await expect(page.locator("#mapStory")).toContainText("signal mirror");
+  await page.evaluate(() => openMap(8));
+  await expect(page.locator("#mapName")).toContainText("The Toy Factory");
+  await expect(page.locator("#mapStory")).toContainText("spare lens");
 });
 
 test("the gate stays shut until every level before it has a flag", async ({ page }) => {
@@ -48,6 +61,89 @@ test("with every flag the gate is open and Timmy walks on to the highlands", asy
   expect(await page.evaluate(() => MAP_NODES[MAPP.node].lv)).toBe(4);
 });
 
+test("region arrivals briefly introduce the story without stopping the map", async ({ page }) => {
+  const progress = { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 5 };
+  await seed(page, { save: progress });
+  await page.evaluate(() => openMap(5));
+  expect(await walk(page, 1)).toBe(6);
+  await expect(page.locator("#mapInfo")).toContainText("Windmills turn");
+  expect(await walk(page, 1)).toBe(7);
+  await expect(page.locator("#mapInfo")).not.toContainText("Windmills turn");
+
+  await seed(page, { lang: "nl", save: progress });
+  await page.evaluate(() => openMap(9));
+  expect(await walk(page, 1)).toBe(13);
+  await expect(page.locator("#mapInfo")).toContainText("Stertekens verschijnen in de mist");
+  expect(await walk(page, -1)).toBe(9);
+  await expect(page.locator("#mapInfo")).not.toContainText("Stertekens verschijnen");
+});
+
+test("the second gate opens only after the highlands and leads to three separate branches", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5]), tools: [], tool: "hands", at: 9 } });
+  await page.evaluate(() => openMap(9));
+  await expect(page.locator("#mapInfo")).toContainText("2/3");
+  expect(await walk(page, 1)).toBe(9);
+  await page.evaluate(() => { save.best[6] = { gems: 0 }; buildMapPanel(); });
+  await expect(page.locator("#mapInfo")).toContainText("open");
+  expect(await walk(page, 1)).toBe(13);
+  await expect(page.locator("#mapName")).toContainText("crossroads");
+  for (const [direction, back, node] of [["down", "up", 10], ["right", "left", 11], ["up", "down", 12]]) {
+    const go = (d) => page.evaluate((dir) => {
+      mapGo(dir);
+      for (let i = 0; i < 2000 && MAPP.leg >= 0; i++) step();
+      return MAPP.node;
+    }, d);
+    expect(await go(direction)).toBe(node);
+    await expect(page.locator("#mapRegion")).toHaveText("The Amber Lands");
+    if (node === 10) {
+      await expect(page.locator("#mapPrev")).toBeDisabled();
+      await expect(page.locator("#mapNext")).toBeDisabled();
+      await expect(page.locator("#mapUp")).toBeVisible();
+    }
+    expect(await go(back)).toBe(13);
+  }
+});
+
+test("arrow keys choose a branch and Enter plays it", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 13 } });
+  await page.evaluate(() => openMap(13));
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => page.evaluate(() => MAPP.node), { timeout: 15000 }).toBe(12);
+  expect(await page.evaluate(() => mode)).toBe("map");
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 9]);
+});
+
+test("a controller can choose a vertical branch", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 13 } });
+  const node = await page.evaluate(() => {
+    openMap(13);
+    window.__nativePad = { buttons: Array(16).fill(false), axes: [] };
+    window.__nativePad.buttons[13] = true; pollPad();
+    window.__nativePad.buttons[13] = false; pollPad();
+    for (let i = 0; i < 2000 && MAPP.leg >= 0; i++) step();
+    window.__nativePad = null;
+    return MAPP.node;
+  });
+  expect(node).toBe(10);
+});
+
+test("the amber story resolves when all four levels are finished, in any order", async ({ page }) => {
+  await seed(page, { save: { unlocked: 10, best: done([0, 1, 2, 3, 4, 5, 6, 8, 9, 10]), tools: [], tool: "hands", at: 10 } });
+  await page.evaluate(() => { play(7); finishLevel(); });
+  await expect(page.locator("#cardText")).toContainText("star marks form a map");
+});
+
+test("the marsh can be reached from the ruins without playing them", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 11 } });
+  await page.evaluate(() => openMap(11));
+  expect(await walk(page, 1)).toBe(14);
+  await expect(page.locator("#mapName")).toContainText("The Reedwater Marsh");
+  await expect(page.locator("#mapRegion")).toHaveText("The Amber Lands");
+  await page.click("#mapPlay");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 10]);
+});
+
 test("finishing the last level before the gate says the gate is open", async ({ page }) => {
   await seed(page, { save: { unlocked: 4, best: done([0, 1, 2]), tools: [], tool: "hands", at: 0 } });
   await page.evaluate(() => { play(3); G.gems = 5; finishLevel(); });
@@ -61,7 +157,76 @@ test("the map and its panel work in Dutch too", async ({ page }) => {
   await seed(page, { lang: "nl", save: { unlocked: 4, best: done([0]), tools: [], tool: "hands", at: 1 } });
   await page.click("#playBtn");
   await expect(page.locator("#mapInfo")).toContainText("Gehaald");
+  await expect(page.locator("#mapRegion")).toHaveText("De Oude Landen");
+  await expect(page.locator("#mapStory")).toContainText("eik");
   await expect(page.locator("#mapPlay")).toHaveText("▶ Spelen");
+});
+
+test("finishing every level closes Timmy's lighthouse story", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5]), tools: [], tool: "hands", at: 0 } });
+  await page.evaluate(() => { play(6); finishLevel(); });
+  await expect(page.locator("#cardText")).toContainText("relights the lighthouse");
+});
+
+test("the map story reflects the relit lighthouse in both languages", async ({ page }) => {
+  for (const [lang, words] of [["en", ["again", "again", "again", "once more"]], ["nl", ["weer", "weer", "weer", "weer"]]]) {
+    await seed(page, { lang, save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 0 } });
+    for (const [i, node] of [0, 6, 7, 8].entries()) {
+      await page.evaluate((node) => openMap(node), node);
+      await expect(page.locator("#mapStory")).toContainText(words[i]);
+    }
+  }
+});
+
+test("landmarks change independently with their levels and the lighthouse waits for every level", async ({ page }) => {
+  await seed(page);
+  const result = await page.evaluate(() => {
+    const snapshot = (node, dx, dy, w, h, time) => {
+      openMap(node); MAPP.node = -1; tick = time; drawMap(1);
+      const n = MAP_NODES[node], x = Math.round(n.x + dx - MAPP.cx), y = Math.round(n.y + dy - MAPP.cy);
+      return Array.from(g.getImageData(x, y, w, h).data);
+    };
+    const different = (a, b) => a.some((value, i) => value !== b[i]);
+    const state = {};
+    for (const [name, node, li, dx, dy, w, h] of [
+      ["mine", 3, 2, -40, -74, 22, 24],
+      ["mill", 6, 4, -42, -96, 84, 42],
+      ["factory", 8, 6, -65, -47, 22, 22]
+    ]) {
+      save.best = {};
+      const before = snapshot(node, dx, dy, w, h, 100);
+      const waiting = snapshot(node, dx, dy, w, h, 140);
+      save.best[li] = { gems: 0 };
+      const after = snapshot(node, dx, dy, w, h, 100);
+      const moving = snapshot(node, dx, dy, w, h, 140);
+      state[name] = { changed: different(before, after), animated: different(after, moving), waiting: different(before, waiting) };
+    }
+    save.best = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [i, { gems: 0 }]));
+    delete save.best[0];
+    const dark = snapshot(7, 0, -110, 75, 50, 100);
+    save.best[0] = { gems: 0 };
+    const lit = snapshot(7, 0, -110, 75, 50, 100);
+    delete save.best[6];
+    const darkAgain = snapshot(7, 0, -110, 75, 50, 100);
+    return { state, lighthouseLit: different(dark, lit), lighthouseReset: !different(dark, darkAgain) };
+  });
+  expect(result.state.mine.changed).toBe(true);
+  expect(result.state.mill).toEqual({ changed: true, animated: true, waiting: false });
+  expect(result.state.factory).toEqual({ changed: true, animated: true, waiting: false });
+  expect(result.lighthouseLit).toBe(true);
+  expect(result.lighthouseReset).toBe(true);
+});
+
+test("landmark progress remains visible after reloading a saved game", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([2, 4, 6]), tools: [], tool: "hands", at: 6 } });
+  const picture = () => page.evaluate(() => {
+    openMap(6); tick = 100; drawMap(1);
+    const n = MAP_NODES[6];
+    return Array.from(g.getImageData(Math.round(n.x - 42 - MAPP.cx), Math.round(n.y - 96 - MAPP.cy), 84, 84).data);
+  });
+  const before = await picture();
+  await page.reload();
+  expect(await picture()).toEqual(before);
 });
 
 test("every level has its own stop on the map, joined by the path, in order", async ({ page }) => {
