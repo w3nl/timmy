@@ -81,7 +81,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, mist: !!def.mist, observatory: def.observatory,
+    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory,
     lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
@@ -142,6 +142,8 @@ function buildRoom(id, def) {
     else if (c === "a") room.enemies.push({ kind: "a", x: x * TS + 4, y: y * TS, top: y * TS, bottom: (y + 3) * TS, w: 16, h: 16, dir: 1, speed: 1.1, wait: 24, dead: 0 });
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
+    else if (c === "m") room.enemies.push({ kind: "m", x: x * TS + (TS - TOAD.w) / 2, y: (y + 1) * TS - TOAD.h, w: TOAD.w, h: TOAD.h, vx: 0, dir: -1, vy: 0, dead: 0, hp: TOAD.hp, flinch: 0, cool: 60, tongue: null });
+    else if (c === "f") room.enemies.push({ kind: "f", x: x * TS + 5, y: (y + 1) * TS - 16, w: 22, h: 16, vx: 0, vy: 0, dead: 0, wait: 30 + (x * 7) % 40, dir: x % 2 ? 1 : -1, ground: true });
     else keep = true;
     if (!keep) row[x] = " ";
   }));
@@ -803,15 +805,24 @@ function stepWorld() {
 
   for (const e of R.enemies) {
     if (e.dead) { e.dead++; continue; }
+    if (e.flinch > 0) e.flinch--;
     if (e.kind === "w") stepWalker(e);
+    else if (e.kind === "m") stepToad(e);
+    else if (e.kind === "f") stepFrog(e);
     else if (e.kind === "v") stepBat(e);
     else stepSpider(e);
+    if (e.kind === "m" && e.tongue && !P.inv && overlap(box, tongueBox(e))) { hurt(e.x + e.w / 2); continue; }
     if (!overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
+    if (e.kind === "m") { // the big bog toad: only a jump on its back counts, three times
+      if (stomp) toadStomp(e);
+      else if (!e.flinch) hurt(e.x + e.w / 2);
+      continue;
+    }
     if (stomp || P.slide) { // jump on it, or slide into it
       e.dead = 1; SFX.stomp();
       if (stomp) P.vy = held.jump ? -11 : -7;
-      burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : e.kind === "a" ? "#775064" : "#a58ad8", 10);
+      burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : e.kind === "a" ? "#775064" : e.kind === "f" ? "#7fcf5a" : "#a58ad8", 10);
     } else hurt(e.x + e.w / 2);
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
@@ -940,7 +951,10 @@ function stepIcicles(box) {
       const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
       const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
       const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
-      if (hit) { // it lands on a creature: knocked out, just like when you jump on it
+      if (hit && hit.kind === "m") { // the bog toad shrugs it off: one less to go, like a stomp
+        if (!hit.flinch) { hit.hp--; hit.flinch = TOAD.flinch; SFX.stomp(); if (hit.hp <= 0) hit.dead = 1; }
+        shatter(ic);
+      } else if (hit) { // it lands on a creature: knocked out, just like when you jump on it
         hit.dead = 1; SFX.stomp(); burst(hit.x + hit.w / 2, hit.y + hit.h / 2, hit.kind === "w" ? "#c79cff" : hit.kind === "a" ? "#775064" : "#a58ad8", 10);
         shatter(ic);
       } else if (overlap(box, spike)) {
@@ -960,6 +974,149 @@ function shatter(ic) {
 
 // a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
 const blocksCreature = (c) => isSolid(c) || c === "?";
+
+// The big bog toad (m in the map): twice Timmy's width, it never walks: it sits, and hops (little hops while it
+// wanders, big ones towards you once it notices you, from further away than a beetle). Sliding into
+// it, the hook and icicles do not stop it; jump on its back TOAD.hp times. Each stomp squashes it for a moment (it
+// cannot hurt you then) and makes it hop at you a little sooner; the last one sends it sinking into the mud.
+// Come close in front of it at about its height and it stops, opens its mouth (TOAD.wind steps: time to jump) and
+// shoots out its long tongue up to TOAD.reach px; the tongue hurts, then it pulls it back and waits TOAD.cool steps.
+const TOAD = { w: 60, h: 44, hp: 3, flinch: 50, wind: 26, reach: 4.5 * TS, out: 12, back: 12, hold: 6, cool: 110,
+  hop: -8.5, hopSpeed: 2.6, chaseWait: 50, wanderHop: -6, wanderSpeed: 1.4, hopWait: 110, sight: 11 };
+// would a hop of about dist px land on ground, without spikes or water under it or on the way?
+function toadSafe(e, dir, dist) {
+  const fr = Math.floor((e.y + e.h - 1) / TS);
+  for (let k = TS / 2; k <= dist + e.w / 2; k += TS / 2) {
+    const cx = Math.floor((e.x + e.w / 2 + dir * k) / TS);
+    if (cell(cx, fr + 1) === "^" || cell(cx, fr + 1) === ":" || cell(cx, fr) === "^") return false;
+  }
+  const lx0 = Math.floor((e.x + dir * dist) / TS), lx1 = Math.floor((e.x + e.w - 1 + dir * dist) / TS);
+  for (let x = lx0; x <= lx1; x++) if (!(isSolid(cell(x, fr + 1)) || isLedge(x, fr + 1))) return false;
+  return true;
+}
+// a hop: up and across, stopped by walls and ceilings, and a thud with a cloud of mud where it lands
+function toadHop(e) {
+  e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
+  if (e.vy < 0 && blocksCreature(cell(Math.floor((e.x + e.w / 2) / TS), Math.floor((e.y + e.vy) / TS)))) e.vy = 0;
+  e.y += e.vy;
+  e.x += e.vx;
+  const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
+  for (let y = Math.floor(e.y / TS); y <= Math.floor((e.y + e.h - 1) / TS); y++) if (blocksCreature(cell(front, y))) { e.x -= e.vx; e.vx = 0; break; }
+  if (e.vy <= 0) return;
+  const row = Math.floor((e.y + e.h) / TS);
+  for (let x = Math.floor(e.x / TS); x <= Math.floor((e.x + e.w - 1) / TS); x++) if (isSolid(cell(x, row)) || isLedge(x, row)) {
+    e.y = row * TS - e.h; e.vy = 0; e.air = false;
+    if (e.vx) e.dir = Math.sign(e.vx);
+    e.vx = 0; // it sits still between hops
+    SFX.stomp();
+    for (let i = 0; i < 12; i++) parts.push({ x: e.x + e.w / 2 + (Math.random() - 0.5) * e.w, y: e.y + e.h - 2, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2, t: 24, col: i % 2 ? "#6b5434" : "#8a7048" });
+    return;
+  }
+}
+const toadMouth = (e, dir) => ({ x: e.x + e.w / 2 + dir * 26, y: e.y + e.h - 15 });
+function tongueBox(e) {
+  const tg = e.tongue, m = toadMouth(e, tg.dir);
+  if (tg.len < 4) return { x: -999, y: -999, w: 0, h: 0 };
+  return { x: tg.dir > 0 ? m.x : m.x - tg.len, y: m.y - 4, w: tg.len, h: 8 };
+}
+function stepToad(e) {
+  if (e.cool > 0) e.cool--;
+  const tg = e.tongue;
+  if (tg) { // standing still while the tongue is out
+    tg.t++;
+    if (tg.phase === "wind" && tg.t >= TOAD.wind) { tg.phase = "out"; tg.t = 0; SFX.tongue(); }
+    else if (tg.phase === "out") {
+      const m = toadMouth(e, tg.dir), tip = m.x + tg.dir * (tg.len + TOAD.out);
+      if (tg.len >= TOAD.reach || isSolid(cell(Math.floor(tip / TS), Math.floor(m.y / TS)))) { tg.phase = "hold"; tg.t = 0; }
+      else tg.len += TOAD.out;
+    } else if (tg.phase === "hold" && tg.t >= TOAD.hold) { tg.phase = "in"; tg.t = 0; }
+    else if (tg.phase === "in" && (tg.len -= TOAD.back) <= 0) { e.tongue = null; e.cool = TOAD.cool; }
+    return;
+  }
+  if (e.flinch) { if (e.air) toadHop(e); return; } // squashed: it stays put for a moment (or drops, mid-hop)
+  if (e.air) return toadHop(e);
+  // it never walks: it sits, and hops. It notices Timmy from further away than the little creatures (TOAD.sight)
+  e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
+  const row = Math.floor((e.y + e.h + e.vy) / TS);
+  let ground = false;
+  for (let x = Math.floor(e.x / TS); x <= Math.floor((e.x + e.w - 1) / TS); x++) if (isSolid(cell(x, row)) || isLedge(x, row)) ground = true;
+  if (!ground) { e.air = true; return toadHop(e); } // nothing under it: it drops
+  e.y = row * TS - e.h; e.vy = 0;
+  const dx = P.x + P.w / 2 - (e.x + e.w / 2), dyP = P.y + P.h / 2 - (e.y + e.h / 2);
+  const near = P.inv <= 0 && Math.abs(dx) < TOAD.sight * TS && Math.abs(dyP) < 3 * TS;
+  if (near && !e.chase && G.time - (e.spotted ?? -999) > 300) { e.spotted = G.time; SFX.spot("m"); e.hopT = Math.min(e.hopT ?? 99, 40); }
+  e.chase = near;
+  if (near) e.dir = Math.sign(dx) || e.dir;
+  if (e.hopT === undefined) e.hopT = TOAD.hopWait;
+  if (--e.hopT <= 0 && !(near && Math.abs(dx) < e.w / 2)) {
+    const big = near, dist = big ? TOAD.hopSpeed * 31 : TOAD.wanderSpeed * 22;
+    if (!toadSafe(e, e.dir, dist)) { if (!near) e.dir = -e.dir; e.hopT = 30; }
+    else {
+      e.air = true; e.vy = big ? TOAD.hop : TOAD.wanderHop; e.vx = e.dir * (big ? TOAD.hopSpeed : TOAD.wanderSpeed);
+      e.hopT = (big ? TOAD.chaseWait - (TOAD.hp - e.hp) * 10 : TOAD.hopWait) + Math.floor(gameNoise(e.x, 7) * 30);
+      if (big) SFX.spot("m", 0.5);
+      return;
+    }
+  }
+  const level = P.y + P.h > e.y + 12 && P.y < e.y + e.h; // about its height: in line with its mouth
+  if (!e.cool && P.inv <= 0 && mode === "play" && level && Math.abs(dx) > e.w / 2 && Math.abs(dx) < TOAD.reach + e.w / 2 - 8) {
+    e.tongue = { phase: "wind", t: 0, len: 0, dir: Math.sign(dx) };
+    e.dir = Math.sign(dx);
+    SFX.spot("m");
+  }
+}
+
+// Little frogs (f in the map): they sit, then hop, towards you when you are near (about 7 tiles), else back and forth.
+// They turn at walls and never hop into spikes or off an edge. Jump on one, slide into it or catch it, like a beetle.
+// a repeatable "random" number from a position and the level clock, so creatures behave the same every run
+const gameNoise = (x, s) => { const n = Math.sin(Math.round(x) * 12.9898 + G.time * 78.233 + s * 37.719) * 43758.5453; return n - Math.floor(n); };
+const FROG = { hop: -7.5, speed: 1.9, wait: 55 };
+function stepFrog(e) {
+  e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
+  if (e.vy < 0 && blocksCreature(cell(Math.floor((e.x + e.w / 2) / TS), Math.floor((e.y + e.vy) / TS)))) e.vy = 0; // a ceiling
+  e.y += e.vy;
+  e.ground = false;
+  const row = Math.floor((e.y + e.h) / TS);
+  const l = Math.floor(e.x / TS), r = Math.floor((e.x + e.w - 1) / TS);
+  if (e.vy >= 0) for (let x = l; x <= r; x++) if (isSolid(cell(x, row)) || isLedge(x, row)) { e.y = row * TS - e.h; e.vy = 0; e.ground = true; break; }
+  if (!e.ground) {
+    e.x += e.vx;
+    const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
+    for (let y = Math.floor(e.y / TS); y <= Math.floor((e.y + e.h - 1) / TS); y++) if (blocksCreature(cell(front, y))) { e.x -= e.vx; e.vx = -e.vx; e.dir = -e.dir; break; }
+    return;
+  }
+  e.vx = 0;
+  if (--e.wait > 0) return;
+  const dx = P.x + P.w / 2 - (e.x + e.w / 2), dy = P.y + P.h / 2 - (e.y + e.h / 2);
+  if (P.inv <= 0 && Math.abs(dx) < 7 * TS && Math.abs(dy) < 3 * TS) e.dir = Math.sign(dx) || e.dir;
+  // look where it would land, one to two tiles on: no spikes, no water, no edge
+  const safe = (dir) => {
+    const fr = Math.floor((e.y + e.h - 1) / TS);
+    for (const k of [1, 2]) {
+      const lx = Math.floor((e.x + e.w / 2 + dir * k * TS) / TS);
+      if (blocksCreature(cell(lx, fr))) return k > 1; // a wall right in front: no hop that way
+      for (let y = fr; y <= fr + 1; y++) if (cell(lx, y) === "^" || cell(lx, y) === ":") return false;
+      if (!(isSolid(cell(lx, fr + 1)) || isLedge(lx, fr + 1))) return false;
+    }
+    return true;
+  };
+  if (!safe(e.dir)) e.dir = -e.dir;
+  if (safe(e.dir)) { e.vy = FROG.hop; e.vx = e.dir * FROG.speed; e.ground = false; }
+  e.wait = FROG.wait + Math.floor(gameNoise(e.x, 5) * 30);
+}
+function toadStomp(e) {
+  e.tongue = null; e.cool = Math.max(e.cool, 40);
+  if (e.flinch) { P.vy = -8; return; } // still squashed: a bounce, not another hit
+  e.hp--; e.flinch = TOAD.flinch; SFX.stomp();
+  P.vy = held.jump ? -12 : -9;
+  burst(e.x + e.w / 2, e.y + 8, "#7fb04a", 12);
+  if (e.hp <= 0) {
+    e.dead = 1;
+    pop(T("The bog toad sinks into the mud!", "De moeraspad zakt weg in de modder!"), e.x + e.w / 2, e.y - 10, "#c9f08a", true);
+  } else {
+    pop(e.hp === 1 ? T("One more!", "Nog één keer!") : T("Again!", "Nog een keer!"), e.x + e.w / 2, e.y - 10, "#ffe08a");
+  }
+}
 
 // walkers turn at walls, edges and spikes (or wait there while they chase you)
 function stepWalker(e) {
@@ -1055,7 +1212,7 @@ function catchTarget() {
   const hx = P.x + P.w / 2, hy = P.y + 12;
   let best = null, bd = Infinity;
   for (const e of R.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.kind === "m") continue; // the bog toad is too big to lasso
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = ex - hx, dy = ey - hy, d = Math.hypot(dx, dy);
     if (d > 5 * TS || dx * P.face <= 0 || Math.abs(dy) > 3 * TS) continue;
     if (d < bd && clearLine(hx, hy, ex, ey)) { bd = d; best = e; }

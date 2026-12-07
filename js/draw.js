@@ -163,12 +163,49 @@ function waterTile(x, px, py, cx, cy, top) {
 }
 // the top of the water, rippling (in room coordinates, before the 6 px lift of things standing on surfaces)
 function drawWater(room, t) {
+  if (room.reeds) drawWaterPlants(room, t, false);
   for (const [cx, cy] of room.water) {
     const px = cx * TS, py = cy * TS + 8;
     g.fillStyle = "rgba(90,190,240,.85)";
     for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); g.fillRect(px + i, py - 3 + h, 4, 4 - h); }
     g.fillStyle = "#e8f8ff";
     for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); if ((px + i + Math.floor(t / 6) * 4) % 24 < 8) g.fillRect(px + i, py - 3 + h, 4, 1); }
+  }
+  if (room.reeds) drawWaterPlants(room, t, true);
+}
+
+// In a reed room: reeds standing in the water by the banks and swaying (behind the ripples), and water lilies and
+// little water plants floating on top (in front of them), bobbing with the waves
+function drawWaterPlants(room, t, floating) {
+  const at = (x, y) => (room.grid[y] || [])[x];
+  for (const [cx, cy] of room.water) {
+    const px = cx * TS, py = cy * TS + 8, h = hash(cx, cy, 41), bob = Math.round(Math.sin(t / 22 + cx) * 1.5);
+    if (!floating) {
+      const bank = at(cx - 1, cy) === "#" || at(cx + 1, cy) === "#" || at(cx - 2, cy) === "#" || at(cx + 2, cy) === "#";
+      if (!bank) continue;
+      for (let i = 0; i < 4; i++) {
+        const bx = px + 5 + i * 7, top = py - 24 - Math.round(hash(cx, cy, 120 + i) * 28), sway = Math.sin(t / 40 + cx + i) * 2.5;
+        g.strokeStyle = i % 2 ? "#6f9a3a" : "#5a8530"; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(bx, py + 6); g.quadraticCurveTo(bx, (py + top) / 2, bx + sway, top); g.stroke();
+        if (hash(cx, cy, 130 + i) < 0.4) {
+          const tx = Math.round(bx + sway);
+          g.fillStyle = OL; g.fillRect(tx - 3, top + 3, 6, 12);
+          g.fillStyle = "#6e3f20"; g.fillRect(tx - 2, top + 4, 4, 10);
+        }
+      }
+      continue;
+    }
+    if (h < 0.2) { // a water lily pad, sometimes with a flower
+      const lx = px + 6 + Math.round(hash(cx, cy, 42) * 20), ly = py + bob;
+      g.fillStyle = OL; g.beginPath(); g.ellipse(lx, ly, 8, 3, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#3f9b4f"; g.beginPath(); g.ellipse(lx, ly, 7, 2.2, 0, 0.35, Math.PI * 2); g.lineTo(lx, ly); g.closePath(); g.fill();
+      g.fillStyle = "#62c06a"; g.fillRect(lx - 4, ly - 1, 3, 1);
+      if (h < 0.08) { g.fillStyle = "#ff9cc8"; g.fillRect(lx - 1, ly - 4, 4, 3); g.fillStyle = "#fff0f6"; g.fillRect(lx, ly - 5, 2, 2); g.fillStyle = "#ffd23f"; g.fillRect(lx, ly - 3, 2, 1); }
+    } else if (h < 0.32) { // a little floating water plant
+      const lx = px + 8 + Math.round(hash(cx, cy, 43) * 16), ly = py + bob;
+      g.fillStyle = "#4f9e3e"; g.fillRect(lx - 3, ly - 1, 7, 2);
+      g.fillStyle = "#79c25a"; g.fillRect(lx - 1, ly - 4, 2, 3); g.fillRect(lx + 2, ly - 3, 2, 2);
+    }
   }
 }
 
@@ -1150,6 +1187,9 @@ function chain(x, mx, py, n) {
 function topDecor(x, room, th, cx, cy, at) {
   const h = hash(cx, cy, 99), px = cx * TS + 4, py = cy * TS - 7; // in the middle of the top face
   if (th.deco === "autumn") {
+    // by the water in a reed room: tall reeds, some with cattails, growing on the banks
+    const wet = room.reeds && [-3, -2, -1, 0, 1, 2, 3].some((dx) => [0, 1, 2].some((dy) => at(cx + dx, cy + dy) === ":"));
+    if (wet ? h < 0.75 : room.reeds && h < 0.12) { reedClump(x, px + 16, py, cx, cy); return; }
     const treeSpace = room.mist && h < 0.4 && at(cx - 1, cy) === "#" && at(cx + 1, cy) === "#" &&
       [1, 2, 3, 4].every((dy) => [-1, 0, 1].every((dx) => at(cx + dx, cy - dy) === " ")) &&
       !room.doors.some((d) => Math.abs(d.x - cx) < 4 && Math.abs(d.y - cy) < 3) &&
@@ -1221,6 +1261,29 @@ function topDecor(x, room, th, cx, cy, at) {
     if (h < 0.08) vase(x, px + 16, py);
     else if (h < 0.15) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
     else if (h < 0.19 && th.deco === "hall") barrel(x, px + 16, py);
+  }
+}
+
+// A clump of tall reeds on a bank: green and straw-coloured stalks with long leaves, some with a brown cattail on top
+function reedClump(x, mx, ground, cx, cy) {
+  const n = 4 + Math.floor(hash(cx, cy, 51) * 4);
+  for (let i = 0; i < n; i++) {
+    const r = hash(cx, cy, 60 + i), bx = mx - 13 + Math.round(r * 26), top = ground - 34 - Math.round(hash(cx, cy, 70 + i) * 34);
+    const lean = (hash(cx, cy, 80 + i) - 0.5) * 8;
+    x.strokeStyle = i % 3 === 2 ? "#b9a35c" : i % 2 ? "#7e9a3e" : "#5f8a34"; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(bx, ground); x.quadraticCurveTo(bx + lean * 0.3, (ground + top) / 2, bx + lean, top); x.stroke();
+    if (i % 2 === 0) { // a long leaf curving away
+      x.strokeStyle = "#6f9a3a"; x.lineWidth = 1.5;
+      const s = r < 0.5 ? -1 : 1;
+      x.beginPath(); x.moveTo(bx, ground - 6); x.quadraticCurveTo(bx + s * 6, ground - 24, bx + s * 12, ground - 30); x.stroke();
+    }
+    if (hash(cx, cy, 90 + i) < 0.45) { // a cattail: a brown velvet spike with a thin tip
+      const tx = Math.round(bx + lean), ty = top + 4;
+      x.fillStyle = OL; x.fillRect(tx - 3, ty - 1, 6, 13);
+      x.fillStyle = "#6e3f20"; x.fillRect(tx - 2, ty, 4, 11);
+      x.fillStyle = "#8f5a30"; x.fillRect(tx - 2, ty + 1, 1, 8);
+      x.strokeStyle = "#7e9a3e"; x.lineWidth = 1; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx, ty - 7); x.stroke();
+    }
   }
 }
 
@@ -2480,6 +2543,8 @@ function drawEnemy(e, t) {
     return;
   }
   const ex = Math.round(e.x), ey = Math.round(e.y);
+  if (e.kind === "m") return drawToad(e, ex, ey, t);
+  if (e.kind === "f") return drawFrog(e, ex, ey, t);
   if (e.kind === "a") {
     const cx = ex + e.w / 2, cy = ey + e.h / 2;
     g.strokeStyle = "#eee5dc"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, e.top); g.lineTo(cx, cy - 3); g.stroke();
@@ -2540,6 +2605,116 @@ function drawEnemy(e, t) {
     g.fillStyle = "#fff"; g.fillRect(x - 2, y + 3, 1, 2); g.fillRect(x + 1, y + 3, 1, 2);
     g.globalAlpha = 1;
   }
+}
+
+// The big bog toad: a mossy marsh toad with reeds and a water lily on its back, eyes that follow Timmy, and a frown
+// while it comes for you. A stomp squashes it flat for a moment, with stars; the last one sinks it into the mud.
+function drawToad(e, ex, ey, t) {
+  const cx = ex + e.w / 2, foot = ey + e.h;
+  const d = e.tongue ? e.tongue.dir : e.vx > 0 ? 1 : e.vx < 0 ? -1 : e.dir || -1;
+  const open = e.tongue ? (e.tongue.phase === "wind" ? Math.min(1, e.tongue.t / 8) : 1) : 0;
+  const sink = e.dead ? e.dead * 0.7 : 0;
+  g.save();
+  if (e.dead) g.globalAlpha = Math.max(0, 1 - e.dead / 36);
+  g.fillStyle = "rgba(40,30,20,.3)"; g.beginPath(); g.ellipse(cx, foot - 1, 30, 4, 0, 0, Math.PI * 2); g.fill();
+  if (e.dead) { // a ring of mud where it sinks
+    g.fillStyle = "#5a4630"; g.beginPath(); g.ellipse(cx, foot - 2, 26 + e.dead * 0.3, 5, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.rect(ex - 20, ey - 40, e.w + 40, e.h + 38); g.clip();
+  }
+  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : e.hopT < 8 ? 0.9 : 1 + Math.sin(t / 25) * 0.025; // breathing; a crouch before a hop
+  g.translate(cx, foot + sink); g.scale(d, squash);
+  // big jumping back legs: a strong thigh folded against the body and a long webbed foot; stretched out in a hop
+  const webbedFoot = (x, y, ang) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.beginPath(); g.moveTo(0, -2); g.lineTo(-14, -4); g.lineTo(-12, -1); g.lineTo(-16, 0); g.lineTo(-12, 2); g.lineTo(-14, 4); g.lineTo(0, 3); g.closePath();
+    outlined(g, "#6f9d3f", 1.5);
+    g.fillStyle = "#86b84e"; g.fillRect(-11, -1, 8, 1);
+    g.restore();
+  };
+  if (e.air) {
+    limb(-24, -8, -36, 0, 7, "#5a8a34");        // shin, stretched out behind
+    webbedFoot(-38, 2, 0.4);
+    limb(14, -6, 24, 2, 4, "#6f9d3f");          // front leg reaching for the landing
+  } else {
+    limb(-14, -4, -30, -2, 6, "#5a8a34");       // folded shin
+    webbedFoot(-28, -1, 0);
+    g.beginPath(); g.ellipse(19, -2, 7, 3, 0, 0, Math.PI * 2); outlined(g, "#6f9d3f");
+  }
+  // body, belly and spots
+  g.beginPath(); g.ellipse(0, -19, 28, 19, 0, 0, Math.PI * 2); outlined(g, "#669a3c");
+  g.fillStyle = "#86b84e"; g.beginPath(); g.ellipse(-6, -27, 16, 8, -0.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#dccf8a"; g.beginPath(); g.ellipse(8, -9, 17, 8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#4b7a2c";
+  for (const [x, y, r] of [[-14, -22, 4], [-4, -31, 3], [-20, -12, 3], [4, -24, 2.5]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  if (!e.air) { // the big, strong thigh of a jumping leg, folded against its side
+    g.beginPath(); g.ellipse(-15, -13, 14, 11, -0.4, 0, Math.PI * 2); outlined(g, "#5a8f35");
+    g.fillStyle = "#79ad47"; g.beginPath(); g.ellipse(-18, -18, 7, 4, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#4b7a2c"; g.beginPath(); g.arc(-10, -10, 2.5, 0, Math.PI * 2); g.fill();
+  } else { // in a hop the thigh pushes back and down
+    g.beginPath(); g.ellipse(-20, -12, 14, 9, 0.55, 0, Math.PI * 2); outlined(g, "#5a8f35");
+    g.fillStyle = "#79ad47"; g.beginPath(); g.ellipse(-22, -16, 7, 3.5, 0.55, 0, Math.PI * 2); g.fill();
+  }
+  // reeds and a water lily on its back
+  for (const [x, h, sway] of [[-14, 15, 0], [-9, 20, 1.3], [-4, 13, 2.1]]) {
+    const tip = Math.sin(t / 30 + sway) * 2;
+    g.strokeStyle = "#3d6a26"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, -34); g.lineTo(x + tip, -34 - h); g.stroke();
+    g.fillStyle = "#7a4a26"; g.fillRect(Math.round(x + tip) - 1, -34 - h, 3, 6);
+  }
+  g.beginPath(); g.ellipse(5, -37, 8, 2.5, 0, 0, Math.PI * 2); outlined(g, "#3f9b4f", 1.5);
+  g.fillStyle = "#ff9cc8"; g.fillRect(4, -41, 3, 3); g.fillStyle = "#fff4f8"; g.fillRect(5, -42, 1, 1);
+  // a wide mouth; it opens before the tongue shoots out (a warning: jump!)
+  if (open) {
+    g.beginPath(); g.moveTo(6, -14); g.quadraticCurveTo(18, -8 + open * 6, 28, -16); g.lineTo(28, -16 + open * 2); g.quadraticCurveTo(18, -4 + open * 8, 6, -13); g.closePath();
+    outlined(g, "#7a2b3a", 1.5);
+    if (e.tongue.phase === "wind") { g.fillStyle = "#e9e0a6"; g.beginPath(); g.ellipse(14, -6, 7 + open * 2, 4 + open * 2, 0, 0, Math.PI * 2); g.fill(); } // its throat puffs up
+  } else {
+    g.strokeStyle = OL; g.lineWidth = 2; g.beginPath(); g.moveTo(6, -13); g.quadraticCurveTo(18, -8, 28, -16); g.stroke();
+  }
+  // two bulging eyes on top that follow Timmy (or spin, squashed)
+  const lx = P ? Math.max(-1.5, Math.min(1.5, (P.x + P.w / 2 - cx) * d / 40)) : 0;
+  const ly = P ? Math.max(-1.5, Math.min(1.5, (P.y + P.h / 2 - (foot - 30)) / 40)) : 0;
+  for (const [x, y] of [[10, -34], [22, -30]]) {
+    g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); outlined(g, "#7fb04a");
+    g.fillStyle = "#fffbe8"; g.beginPath(); g.arc(x, y - 1, 4, 0, Math.PI * 2); g.fill();
+    if (e.flinch) { g.strokeStyle = OL; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 2, y - 3); g.lineTo(x + 2, y + 1); g.moveTo(x + 2, y - 3); g.lineTo(x - 2, y + 1); g.stroke(); }
+    else { g.fillStyle = OL; g.fillRect(Math.round(x + lx) - 1, Math.round(y - 1 + ly) - 1, 3, 3); }
+  }
+  if (e.chase && !e.flinch) { // a frown while it comes for you
+    g.strokeStyle = OL; g.lineWidth = 2; g.beginPath(); g.moveTo(5, -41); g.lineTo(13, -38); g.moveTo(18, -37); g.lineTo(26, -35); g.stroke();
+  }
+  g.restore();
+  if (e.tongue && e.tongue.len > 0 && !e.dead) { // the long sticky tongue, with a round tip
+    const tb = tongueBox(e), y = Math.round(tb.y + 4), x0 = e.tongue.dir > 0 ? tb.x : tb.x + tb.w, x1 = e.tongue.dir > 0 ? tb.x + tb.w : tb.x;
+    g.strokeStyle = OL; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    g.strokeStyle = "#ff7d9a"; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = "#ffb3c4"; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y - 1); g.lineTo(x1, y - 1); g.stroke();
+    g.beginPath(); g.arc(x1, y, 5, 0, Math.PI * 2); outlined(g, "#ff5f84", 1.5);
+    g.lineCap = "butt";
+  }
+  if (e.flinch && !e.dead) for (let i = 0; i < 3; i++) star(cx + Math.cos(t / 5 + i * 2.1) * 18, foot - 36 + Math.sin(t / 5 + i * 2.1) * 4, 3, "#ffd23f");
+}
+
+// A little frog: sits with its legs folded, stretches out while it hops; flat and fading when knocked out
+function drawFrog(e, ex, ey, t) {
+  const cx = ex + e.w / 2, foot = ey + e.h, d = e.dir > 0 ? 1 : -1, air = !e.ground;
+  g.save();
+  if (e.dead) { g.globalAlpha = Math.max(0, 1 - e.dead / 24); g.translate(cx, foot); g.scale(1, 0.4); g.translate(-cx, -foot); }
+  g.translate(cx, foot); g.scale(d, 1);
+  const crouch = !air && e.wait < 10 ? 2 : 0; // a little crouch just before it hops
+  if (air) { // legs stretched out behind
+    limb(-6, -6, -13, 0, 2.5, "#3f8a34"); limb(-3, -6, -9, 2, 2.5, "#3f8a34");
+  } else {
+    g.beginPath(); g.ellipse(-7, -3, 5, 3, 0, 0, Math.PI * 2); outlined(g, "#4a9a3c", 1.5);
+  }
+  g.beginPath(); g.ellipse(0, -7 + crouch, 10, 7 - crouch / 2, air ? -0.25 : 0, 0, Math.PI * 2); outlined(g, "#5cbf48");
+  g.fillStyle = "#e7f0a0"; g.beginPath(); g.ellipse(3, -4 + crouch, 6, 3, 0, 0, Math.PI * 2); g.fill();
+  for (const x of [1, 7]) {
+    g.beginPath(); g.arc(x, -13 + crouch, 3.5, 0, Math.PI * 2); outlined(g, "#5cbf48", 1.5);
+    g.fillStyle = OL; g.fillRect(x, -14 + crouch, 2, 2);
+  }
+  g.strokeStyle = OL; g.lineWidth = 1; g.beginPath(); g.moveTo(4, -6 + crouch); g.quadraticCurveTo(7, -4 + crouch, 10, -7 + crouch); g.stroke();
+  limb(6, -3, 9, 0, 2, "#3f8a34");
+  g.restore();
 }
 
 // Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
