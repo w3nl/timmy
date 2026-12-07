@@ -254,6 +254,13 @@ const KEYMAP = {
 };
 // which keys are down right now, so held input comes back after a menu (syncHeld())
 const keysDown = new Set();
+// The world map with branches (MAP_BRANCHES) takes a direction name; an older cached map.js only knows ±1 along one road.
+function mapWalk(direction) {
+  if (!["left", "right", "up", "down"].includes(direction)) return;
+  if (typeof MAP_BRANCHES !== "undefined") mapGo(direction);
+  else if (direction === "left" || direction === "right") mapGo(direction === "right" ? 1 : -1);
+}
+
 addEventListener("keydown", (e) => {
   unlockAudio();
   keysDown.add(e.code);
@@ -275,7 +282,7 @@ addEventListener("keydown", (e) => {
   if (mode === "map") { // the world map: walk with the game's keys, Enter plays, Escape goes to the menu
     const k = KEYMAP[e.code];
     if (k === "jump" && e.code === "Space" && document.activeElement?.tagName === "BUTTON") return; // Space presses a focused button, like Enter
-    if (k) { e.preventDefault(); if (!e.repeat) { press(k); if (["left", "right", "up", "down"].includes(k)) mapGo(k); } return; } // a short tap walks too
+    if (k) { e.preventDefault(); if (!e.repeat) { press(k); mapWalk(k); } return; } // a short tap walks too
     if (e.code === "Enter" || e.code === "NumpadEnter") { if (document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mapEnter(); } return; }
     if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) toTitle(); }
     return;
@@ -401,7 +408,7 @@ function pollPad() {
     if (went("next")) nextTool();
   } else if (mode === "map") {
     gameButtons(["left", "right", "up", "down", "jump", "act"]);
-    for (const direction of ["left", "right", "up", "down"]) if (went(direction)) { mapGo(direction); break; }
+    for (const direction of ["left", "right", "up", "down"]) if (went(direction)) { mapWalk(direction); break; }
     if (went("back") || went("pause")) toTitle();
   } else if (mode === "wheel") {
     if (went("left") || went("up")) wheelMove(-1);

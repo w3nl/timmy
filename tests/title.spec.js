@@ -99,6 +99,41 @@ test("the renderer works with a cached game script without look support", async 
   expect(result).toEqual({ mode: "play", look: 0 });
 });
 
+test("map keys and the controller still walk with a cached map.js from before the branches", async ({ page }) => {
+  // the previous map.js: no MAP_BRANCHES, and mapGo() took only a numeric step along one road
+  await page.route(/\/js\/map\.js$/, async (route) => {
+    const res = await route.fetch();
+    const legacy = `
+function mapGo(d) {
+  const to = MAPP.node + d;
+  if (MAPP.leg >= 0 || to < 0 || to >= MAP_NODES.length) return;
+  const leg = d > 0 ? MAPP.node : to;
+  Object.assign(MAPP, { leg, dir: d, i: d > 0 ? 0 : LEG_PTS[leg].length - 1, node: -1, target: to });
+}`;
+    const body = (await res.text()).replaceAll("MAP_BRANCHES", "LEGACY_MAP_BRANCHES")
+      .replace('if (edges.up) mapGo("up");\n    else if (edges.down) mapGo("down");\n    else ', "");
+    await route.fulfill({ response: res, body: body + legacy });
+  });
+  await seed(page);
+  await page.evaluate(() => openMap(0));
+  await page.keyboard.press("ArrowUp");
+  const stayed = await page.evaluate(() => MAPP.leg);
+  await page.keyboard.press("ArrowRight");
+  const walking = await page.evaluate(() => ({ leg: MAPP.leg, target: MAPP.target }));
+  // the controller: ↑ on the D-pad, then ← once Timmy has arrived at the first level
+  const pad = await page.evaluate(() => {
+    for (let i = 0; i < 600 && MAPP.leg >= 0; i++) step();
+    const press = (i) => { const buttons = Array(17).fill(0); if (i >= 0) buttons[i] = 1; window.__nativePad = { buttons, presses: buttons.slice(), axes: [0, 0, 0, 0] }; pollPad(); };
+    press(12); press(-1);
+    const stayed = MAPP.leg;
+    press(14);
+    return { stayed, leg: MAPP.leg, target: MAPP.target };
+  });
+  expect(stayed).toBe(-1);
+  expect(walking).toEqual({ leg: 0, target: 1 });
+  expect(pad).toEqual({ stayed: -1, leg: 0, target: 0 });
+});
+
 test("the game still starts when both the page and settings.js are from before the install screen", async ({ page }) => {
   // a stale page and settings.js from the browser's cache right after an update, with a newer main.js (seen on a phone)
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
