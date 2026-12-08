@@ -208,8 +208,8 @@ function mapCache() {
     }
     for (const dy of [-12, 12]) line(crossing.map(([a, b]) => [a, b + dy]), 3, "#563927");
   }
-  if (HAS_SWEET_LAND) { // a wafer bridge where the path crosses the chocolate river
-    const p = LEG_PTS[14].reduce((best, q) => { const d = Math.min(...CHOC_PTS.map(([a, b]) => Math.hypot(a - q[0], b - q[1]))); return d < best.d ? { d, q } : best; }, { d: 1e9, q: null }).q;
+  if (HAS_SWEET_LAND) { // a wafer bridge where the path from the gate to the first sweet stop crosses the chocolate river
+    const p = LEG_PTS[15].reduce((best, q) => { const d = Math.min(...CHOC_PTS.map(([a, b]) => Math.hypot(a - q[0], b - q[1]))); return d < best.d ? { d, q } : best; }, { d: 1e9, q: null }).q;
     x.save(); x.translate(p[0], p[1]); x.rotate(0.12);
     x.fillStyle = OL; x.fillRect(-32, -15, 64, 30);
     x.fillStyle = "#e8b878"; x.fillRect(-30, -13, 60, 26);
