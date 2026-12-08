@@ -1,0 +1,65 @@
+<!doctype html>
+<!--
+  Tiny Chicken: a pink farm platform game in the browser, on the same foundations as Timmy.
+  Plain HTML, CSS and JavaScript with canvas; everything is drawn and every sound is made in code.
+  Licence: GPL-3.0 (see ../LICENSE). Source: https://github.com/w3nl/timmy
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#ff8fc6">
+  <title>Tiny Chicken</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐔</text></svg>">
+  <link rel="stylesheet" href="css/chicken.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" hidden>
+    <div class="pill" id="feathers"></div>
+    <div class="pill"><span>🪱</span><b id="worms">0</b></div>
+    <div class="pill"><span>🐥</span><b id="chicks">0/3</b></div>
+    <div class="spacer"></div>
+    <button type="button" class="pill" id="musicBtn">🎵</button>
+    <button type="button" class="pill" id="soundBtn">🔊</button>
+    <button type="button" class="pill" id="pauseBtn">❚❚</button>
+  </div>
+
+  <div id="touch" hidden>
+    <div class="pad left"><button type="button" data-k="left" aria-label="left">◀</button><button type="button" data-k="right" aria-label="right">▶</button></div>
+    <div class="pad right"><button type="button" data-k="down" aria-label="peck">▼</button><button type="button" data-k="up" class="jump" aria-label="jump">▲</button></div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="card title">
+      <h1><span class="t1">Tiny</span> <span class="t2">Chicken</span></h1>
+      <p class="level" id="levelName"></p>
+      <p id="story"></p>
+      <button type="button" id="playBtn" class="big"></button>
+      <div class="row">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="nl">Nederlands</button>
+        <button type="button" id="titleMusic"></button>
+      </div>
+      <p id="keys" class="small"></p>
+      <p id="best" class="small"></p>
+    </div>
+  </div>
+
+  <div id="card" class="screen" hidden>
+    <div class="card">
+      <h2 id="cardTitle"></h2>
+      <div id="cardBody"></div>
+      <div id="cardBtns" class="row"></div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
