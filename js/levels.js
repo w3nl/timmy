@@ -1912,7 +1912,7 @@ const LEVELS = [
         name: T("The Star Walk", "De sterrenroute"),
         theme: "castle",
         scene: "observatory",
-        landmarks: [{k: "dish", x: 14, y: 21}, {k: "scope", x: 54, y: 9}, {k: "dome", x: 103, y: 9, s: 0.85}, {k: "dish", x: 120, y: 19, dir: -1}],
+        landmarks: [{k: "dish", x: 14, y: 21}, {k: "scope", x: 63, y: 9}, {k: "dome", x: 103, y: 9, s: 0.85}, {k: "dish", x: 120, y: 19, dir: -1}],
         talk: [T("Over the roofs to the top! Don't wait on a sleepy cloud.", "Over de daken naar boven! Blijf niet staan op een slaperige wolk.")],
         map: [
         "######################################################################################################################################################",
