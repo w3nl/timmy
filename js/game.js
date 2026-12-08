@@ -37,7 +37,11 @@ const TOOLS = {
   hook: { icon: "🪝", letter: "h", name: T("Grappling hook", "Grijphaak"),
     found: T("A grappling hook! Aim at a ring and press the tool button.", "Een grijphaak! Richt op een ring en druk op de gereedschapsknop.") },
   lamp: { icon: "🔦", letter: "l", name: T("Flashlight", "Zaklamp"),
-    found: T("A flashlight! Shine it into the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Schijn ermee in het donker. Houd ↑ of ↓ vast om te richten.") }
+    found: T("A flashlight! Shine it into the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Schijn ermee in het donker. Houd ↑ of ↓ vast om te richten.") },
+  // diving gear (d in the map): a mask, flippers and a little air tank. Timmy always wears it once he has it (it is not
+  // in the tool wheel): in deep water he dives and swims anywhere, ← → ↑ ↓, and never runs out of air.
+  dive: { icon: "🤿", letter: "d", passive: true, name: T("Diving gear", "Duikspullen"),
+    found: T("Diving gear! Now Timmy can swim under water. Hold ↓ to dive, ↑ or jump to swim up.", "Duikspullen! Nu kan Timmy onder water zwemmen. Houd ↓ om te duiken, ↑ of springen om omhoog te zwemmen.") }
 };
 const TOOL_ORDER = ["hands", "umbrella", "hook", "lamp"];
 
@@ -80,8 +84,8 @@ function buildRoom(id, def) {
   const grid = def.map.map((r) => r.padEnd(w, " ").split(""));
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
-    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks, train: !!def.train,
+    gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], fish: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
+    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks, train: !!def.train, sea: SEA_THEMES.includes(def.theme),
     lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
@@ -102,6 +106,7 @@ function buildRoom(id, def) {
     if (!m.lift) for (let i = a; i <= b; i++) if ((grid[y + 1] || [])[i] === ":") wet.push([i, y]); // a raft floats in the water
   }));
   for (const [x, y] of wet) grid[y][x] = ":";
+  const soaked = soakCells(grid); // a gem, a key or a creature in the water: its cell is water too (soakCells() in levels.js)
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
     if (c === "o") room.gems.push({ x, y, taken: false });
@@ -131,7 +136,7 @@ function buildRoom(id, def) {
     else if ("rgby".includes(c)) room.items.push({ k: c, x, y, taken: false });
     else if (/[1-9]/.test(c)) room.doors.push({ n: c, x, y, room: id });
     else if (c === "X") room.exits.push({ x, y });
-    else if (c === "u" || c === "h" || c === "l") { const t = { u: "umbrella", h: "hook", l: "lamp" }[c]; room.tools.push({ t, x, y, taken: owned.has(t) }); }
+    else if (c === "u" || c === "h" || c === "l" || c === "d") { const t = { u: "umbrella", h: "hook", l: "lamp", d: "dive" }[c]; room.tools.push({ t, x, y, taken: owned.has(t) }); }
     else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
     else if (c === "*") { room.springs.push({ x, y, squash: 0 }); keep = true; }
     else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
@@ -143,10 +148,14 @@ function buildRoom(id, def) {
     else if (c === "w") room.enemies.push({ kind: "w", x: x * TS + 3, y: (y + 1) * TS - 22, w: 26, h: 22, vx: -0.9, vy: 0, dead: 0 });
     else if (c === "v") room.enemies.push({ kind: "v", x: x * TS + 4, y: y * TS + 8, y0: y * TS + 8, w: 24, h: 16, vx: 1.3, t: x * 0.7, dead: 0 });
     else if (c === "m") room.enemies.push({ kind: "m", x: x * TS + (TS - TOAD.w) / 2, y: (y + 1) * TS - TOAD.h, w: TOAD.w, h: TOAD.h, vx: 0, dir: -1, vy: 0, dead: 0, hp: TOAD.hp, flinch: 0, cool: 60, tongue: null });
+    else if (c === "J") room.enemies.push({ kind: "J", x: x * TS + 6, y: y * TS + 4, y0: y * TS + 4, w: 20, h: 24, t: x * 1.3 + y, dead: 0 });
+    else if (c === "M") room.enemies.push({ kind: "M", x: x * TS + (TS - SEA_MONSTER.w) / 2, y: (y + 1) * TS - SEA_MONSTER.h, y0: (y + 1) * TS - SEA_MONSTER.h, w: SEA_MONSTER.w, h: SEA_MONSTER.h,
+      dir: -1, vx: 0, dead: 0, hp: SEA_MONSTER.hp, flinch: 0, state: "swim", t: 0, cool: 60, run: 0 });
     else if (c === "f") room.enemies.push({ kind: "f", x: x * TS + 5, y: (y + 1) * TS - 16, w: 22, h: 16, vx: 0, vy: 0, dead: 0, wait: 30 + (x * 7) % 40, dir: x % 2 ? 1 : -1, ground: true });
     else keep = true;
     if (!keep) row[x] = " ";
   }));
+  for (const [x, y] of soaked) grid[y][x] = ":";
   // iron eyes under the wooden planks: the hook catches those too (plankAnchors() in levels.js)
   // a room with power (the windmill) gets no automatic eyes or rings: there the sack hoist is the way up, not the hook
   if (!def.power) for (const [x, y] of ceilingAnchors(def.map, def.theme)) room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS, ceiling: true }); // and rings under the ceiling
@@ -181,6 +190,15 @@ function buildRoom(id, def) {
       if (c === "#" && y > 0 && grid[y - 1][x] === " " && grid[y - 1][x - 1] === " " && grid[y - 1][x + 1] === " " &&
           ((x * 92821 + y * 68917) % 97) < 5 && !room.doors.some((d) => Math.abs(d.x - x) < 3 && d.y === y - 1))
         room.birds.push({ hx: x * TS + 16, hy: y * TS, x: x * TS + 16, y: y * TS, vx: 0, vy: 0, fly: 0, gone: 0, t: x * 11, col: (x + y) % 3, face: x % 2 ? 1 : -1 });
+    }));
+  }
+  // little schools of fish in the open water of the sea rooms; they dart away from Timmy and come back
+  if (SEA_THEMES.includes(def.theme)) {
+    const wet = (x, y) => (grid[y] || [])[x] === ":";
+    grid.forEach((row, y) => row.forEach((c, x) => {
+      if (wet(x, y) && wet(x - 1, y) && wet(x + 1, y) && wet(x, y - 1) && wet(x, y + 1) && hash(x, y, 91) < 0.035 &&
+          !room.fish.some((f) => Math.abs(f.hx - x * TS) < 6 * TS && Math.abs(f.hy - y * TS) < 3 * TS))
+        room.fish.push({ hx: (x + 0.5) * TS, hy: (y + 0.5) * TS, x: (x + 0.5) * TS, y: (y + 0.5) * TS, vx: 0, vy: 0, n: 4 + Math.floor(hash(x, y, 92) * 4), col: Math.floor(hash(x, y, 93) * 3), t: x * 17 + y, face: 1, flee: 0 });
     }));
   }
   return room;
@@ -298,16 +316,19 @@ function ladderAtBody() {
 }
 
 function doorHere() {
-  if (!P.onGround) return null;
+  const diving = P.swim && P.swim.dive; // a diver swims up to a door under water: anywhere in front of it will do
+  if (!P.onGround && !diving) return null;
   const mx = P.x + P.w / 2, feet = P.y + P.h;
-  const near = (d) => Math.abs(mx - (d.x + 0.5) * TS) < 14 && Math.abs(feet - (d.y + 1) * TS) < 3;
+  const near = diving
+    ? (d) => Math.abs(mx - (d.x + 0.5) * TS) < 16 && P.y < (d.y + 1) * TS && feet > d.y * TS - 4
+    : (d) => Math.abs(mx - (d.x + 0.5) * TS) < 14 && Math.abs(feet - (d.y + 1) * TS) < 3;
   return R.doors.find((d) => near(d) && (!d.hidden || d.seen)) || (R.exits.find(near) ? "exit" : null);
 }
 
 // a light switch or a lever in front of you
 function switchHere() {
-  const mx = P.x + P.w / 2, feet = P.y + P.h;
-  return R.switches.find((s) => Math.abs(mx - (s.x + 0.5) * TS) < 18 && Math.abs(feet - (s.y + 1) * TS) < 6);
+  const mx = P.x + P.w / 2, feet = P.y + P.h, diving = P.swim && P.swim.dive; // a diver can pull a lever under water
+  return R.switches.find((s) => Math.abs(mx - (s.x + 0.5) * TS) < 18 && (diving ? P.y < (s.y + 1) * TS && feet > s.y * TS - 4 : Math.abs(feet - (s.y + 1) * TS) < 6));
 }
 
 function useSwitch(sw) {
@@ -318,9 +339,7 @@ function useSwitch(sw) {
     pop(sw.on ? T("Lights on!", "Licht aan!") : T("Lights off.", "Licht uit."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a");
   } else if (!sw.on) {
     sw.on = true; SFX.lever();
-    let opened = 0, hatches = 0;
-    for (const room of Object.values(G.rooms)) room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z" || c === "D") { row[x] = " "; room.dirty = true; opened++; if (c === "D") hatches++; } }));
-    if (opened) setTimeout(() => SFX.gate(), 300);
+    const { opened, hatches } = openGates();
     // in a level with a mill (a room with power) the lever engages the cogs: the mill turns and its lifts work
     if (Object.values(G.rooms).some((r) => r.power)) {
       G.powered = true;
@@ -329,6 +348,27 @@ function useSwitch(sw) {
     } else pop(hatches
       ? T("Clunk! A hatch or gate opens somewhere.", "Klonk! Er gaat ergens een luik of hek open.")
       : T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), (sw.x + 0.5) * TS, sw.y * TS - 10, "#ffe08a", true);
+  }
+}
+
+// a lever (or the sea monster, once it gives up) opens every gate (Z) and hatch (D) in the whole level
+function openGates() {
+  let opened = 0, hatches = 0;
+  for (const room of Object.values(G.rooms)) {
+    const cells = [];
+    room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z" || c === "D") { row[x] = " "; room.dirty = true; opened++; cells.push([x, y]); if (c === "D") hatches++; } }));
+    floodOpened(room, cells);
+  }
+  if (opened) setTimeout(() => SFX.gate(), 300);
+  return { opened, hatches };
+}
+
+// under water, the sea flows into the place where a lock or gate stood (from the side or from above), so no bubble of air is left
+function floodOpened(room, cells) {
+  const at = (x, y) => (room.grid[y] || [])[x];
+  for (let more = true; more;) {
+    more = false;
+    for (const [x, y] of cells) if (at(x, y) === " " && (at(x - 1, y) === ":" || at(x + 1, y) === ":" || at(x, y - 1) === ":")) { room.grid[y][x] = ":"; more = true; }
   }
 }
 
@@ -345,14 +385,16 @@ function touchLock(x, y) {
 }
 
 function openLock(x, y, c) {
-  const todo = [[x, y]];
+  const todo = [[x, y]], opened = [];
   while (todo.length) {
     const [cx, cy] = todo.pop();
     if (cell(cx, cy) !== c) continue;
     R.grid[cy][cx] = cell(cx, cy - 1) === "|" && cell(cx, cy + 1) === "|" ? "|" : " "; // a lock in a ladder leaves the ladder whole
+    opened.push([cx, cy]);
     burst((cx + 0.5) * TS, (cy + 0.5) * TS, KEY_COLOUR[c.toLowerCase()], 6);
     todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
   }
+  floodOpened(R, opened);
   R.dirty = true;
   SFX.unlock();
 }
@@ -471,7 +513,7 @@ function step() {
     if (d === "exit") { clearEdges(); return finishLevel(); }
     if (d) { clearEdges(); return useDoor(d); }
     const sw = switchHere();
-    if (sw && P.onGround) { edges.up = false; useSwitch(sw); }
+    if (sw && (P.onGround || (P.swim && P.swim.dive))) { edges.up = false; useSwitch(sw); }
   }
   // aim the flashlight: ↑ / ↓ tilt it up or down (slowly back to straight ahead when you let go)
   const tiltTo = tool === "lamp" ? (held.up ? -0.6 : held.down ? 0.55 : 0) : 0;
@@ -505,7 +547,7 @@ function step() {
   if (held.down && P.onGround && !P.climb && !P.hook && !P.slide && !startingSlide && !standingOnPlank() && !P.ride) {
     if (P.h > CRAWL_H) { P.y += P.h - CRAWL_H; P.h = CRAWL_H; }
     P.crawl = true;
-  } else if (P.h < PLAYER_H) standPlayer();
+  } else if (P.h < PLAYER_H && !(P.swim && P.swim.dive)) standPlayer(); // a diver stays stretched out (stepDive())
 
   if (P.swim) stepSwim(ax);
   else if (P.climb) stepClimb(ax);
@@ -715,6 +757,7 @@ function stepFriends(box) {
       }
     }
   }
+  stepFish();
   for (const b of R.birds) {
     b.t++;
     if (b.gone > 0) { // away for a while; back home when you are not near
@@ -798,7 +841,7 @@ function stepWorld() {
   }
 
   for (const t of R.tools) if (!t.taken && overlap(box, { x: t.x * TS + 2, y: t.y * TS + 2, w: 28, h: 28 })) {
-    t.taken = true; owned.add(t.t); tool = t.t;
+    t.taken = true; owned.add(t.t); if (!TOOLS[t.t].passive) tool = t.t; // gear you wear (diving gear) leaves the tool in your hand
     SFX.key(); burst((t.x + 0.5) * TS, (t.y + 0.5) * TS, "#ffe08a", 24);
     pops.push({ text: TOOLS[t.t].found, x: (t.x + 0.5) * TS, y: t.y * TS - 10, t: 200, col: "#ffe08a" });
     if (typeof speak === "function") speak(TOOLS[t.t].found);
@@ -812,10 +855,21 @@ function stepWorld() {
     else if (e.kind === "m") stepToad(e);
     else if (e.kind === "f") stepFrog(e);
     else if (e.kind === "v") stepBat(e);
+    else if (e.kind === "J") stepJelly(e);
+    else if (e.kind === "M") stepMonster(e);
     else stepSpider(e);
     if (e.kind === "m" && e.tongue && !P.inv && tongueTouches(e, box)) { hurt(e.x + e.w / 2); continue; }
     if (!overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
+    if (e.kind === "J") { // a jellyfish stings: it cannot be beaten, only avoided
+      if (P.inv <= 0) { SFX.sting(); pop(T("Ouch, a jellyfish!", "Au, een kwal!"), P.x + P.w / 2, P.y - 12, "#ffb8e8"); }
+      hurt(e.x + e.w / 2); continue;
+    }
+    if (e.kind === "M") { // the sea monster: only a bop on its head while it is dizzy counts, three times
+      if (e.state === "stun" && !e.flinch) { if (P.y + P.h / 2 < e.y + e.h * 0.55) monsterBop(e); }
+      else if (e.state !== "stun" && !e.flinch) hurt(e.x + e.w / 2);
+      continue;
+    }
     if (e.kind === "m") { // the big bog toad: only a jump on its back counts, three times
       if (stomp) toadStomp(e);
       else if (!e.flinch) hurt(e.x + e.w / 2);
@@ -933,7 +987,7 @@ function waterSurface() { // the top of the water under him (a raft's track over
 }
 function startSwim() {
   const surf = waterSurface();
-  P.swim = { surf, air: P.swimAir ?? SWIM.air, sink: 0, t: 0 };
+  P.swim = { surf, air: P.swimAir ?? SWIM.air, sink: 0, t: 0, dive: owned.has("dive") && !CHOC_THEMES.includes(R.theme) }; // chocolate is too thick to dive in
   P.vy = Math.min(P.vy, 2); P.vx *= 0.3;
   P.onGround = false; P.ride = null; P.glide = false; P.hook = null; P.slide = 0; P.runup = 0; P.dash = false;
   if (P.h < PLAYER_H) standPlayer();
@@ -951,6 +1005,7 @@ function canClimbOut() { // a bank, a plank or a raft within reach to pull himse
   return R.movers.some((m) => m.x < P.x + P.w + SWIM.reach && m.x + m.w > P.x - SWIM.reach && m.y > P.swim.surf - 2.2 * TS && m.y < P.swim.surf + TS);
 }
 function stepSwim(ax) {
+  if (P.swim.dive) return stepDive(ax);
   const s = P.swim;
   s.t++;
   P.onGround = false; P.climb = false; P.ride = null;
@@ -974,6 +1029,49 @@ function stepSwim(ax) {
   P.swimAir = s.air;
   if (s.air <= 0) { s.sink = 1; SFX.splash(); return; }
   if (P.buffer > 0 && canClimbOut()) { // a jump out onto the bank, plank or raft
+    P.buffer = 0; P.swim = null; P.vy = SWIM.jump; P.vx = ax * 2.4; P.climbOut = 16; SFX.jump();
+    parts.push({ x: P.x + P.w / 2, y: P.y + P.h, vx: 0, vy: -1, t: 14, col: "#ffffff" });
+  }
+}
+// Diving (with the diving gear): Timmy swims anywhere in the water, ← → ↑ ↓ (jump swims up too), stretched out like a
+// fish, so his body is as low as when he crawls and he fits through a tunnel one tile high. He never runs out of air.
+// At the top of open water he floats with his head out, and a jump takes him out onto a bank, a plank or a raft in reach,
+// as when he swims without the gear. Where the water reaches the rock above (a flooded tunnel) there is no surface.
+const DIVE = { speed: 2.4, acc: 0.12, head: 14 };
+function diveTop() { // the surface of the water he is in: the top of the water column, or null under a ceiling of rock
+  const cx = centreCol();
+  let row = Math.floor((P.y + P.h / 2) / TS);
+  if (cell(cx, row) !== ":") row = Math.floor((P.y + P.h - 4) / TS);
+  if (cell(cx, row) !== ":") return undefined;
+  while (row > 0 && cell(cx, row - 1) === ":") row--;
+  return isSolid(cell(cx, row - 1)) ? null : row * TS + 8;
+}
+function stepDive(ax) {
+  const s = P.swim;
+  s.t++; s.air = SWIM.air; P.swimAir = null;
+  P.onGround = false; P.climb = false; P.ride = null; P.crawl = false;
+  if (P.h > CRAWL_H) { P.y += P.h - CRAWL_H; P.h = CRAWL_H; }
+  const ay = (held.down ? 1 : 0) - (held.up || held.jump ? 1 : 0);
+  if (ax) P.face = ax;
+  P.vx += (ax * DIVE.speed - P.vx) * DIVE.acc;
+  P.vy += (ay * DIVE.speed - P.vy) * DIVE.acc;
+  moveX(P.vx);
+  moveY(P.vy);
+  P.onGround = false;
+  const surf = diveTop();
+  if (surf === undefined) { // out of the water: into an air pocket from the side, or onto a step
+    P.swim = null; standPlayer(); return;
+  }
+  s.under = surf === null || P.y > surf - DIVE.head + 6;
+  if (surf !== null) {
+    s.surf = surf;
+    const top = surf - DIVE.head + Math.sin(s.t / 9) * 1.5; // head out, bobbing
+    if (P.y < top) { P.y = top; P.vy = Math.max(P.vy, 0); }
+  }
+  s.moving = Math.abs(P.vx) > 0.4 || Math.abs(P.vy) > 0.4;
+  if (s.under && s.t % 24 === 0) parts.push({ x: P.x + P.w / 2 + P.face * 10, y: P.y + 4, vx: (Math.random() - 0.5) * 0.5, vy: -1.1, t: 40, col: "#dff6ff", bubble: true });
+  if (!s.under && ax && s.t % 9 === 0) parts.push({ x: P.x + P.w / 2 + P.face * 12, y: s.surf - 2, vx: P.face * 0.8, vy: -1.5 - Math.random(), t: 16, col: "#e8f8ff" });
+  if (!s.under && P.buffer > 0 && canClimbOut() && standPlayer()) { // a jump out onto the bank, plank or raft
     P.buffer = 0; P.swim = null; P.vy = SWIM.jump; P.vx = ax * 2.4; P.climbOut = 16; SFX.jump();
     parts.push({ x: P.x + P.w / 2, y: P.y + P.h, vx: 0, vy: -1, t: 14, col: "#ffffff" });
   }
@@ -1018,7 +1116,8 @@ function stepIcicles(box) {
       const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
       const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
       const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
-      if (hit && hit.kind === "m") { // the bog toad shrugs it off: one less to go, like a stomp
+      if (hit && (hit.kind === "J" || hit.kind === "M")) shatter(ic); // too soft or too big
+      else if (hit && hit.kind === "m") { // the bog toad shrugs it off: one less to go, like a stomp
         if (!hit.flinch) { hit.hp--; hit.flinch = TOAD.flinch; SFX.stomp(); if (hit.hp <= 0) hit.dead = 1; }
         shatter(ic);
       } else if (hit) { // it lands on a creature: knocked out, just like when you jump on it
@@ -1041,6 +1140,98 @@ function shatter(ic) {
 
 // a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
 const blocksCreature = (c) => isSolid(c) || c === "?";
+
+// ---------- the Underwater Realm ----------
+const SEA_THEMES = ["reef", "sunken", "deep"];
+const CHOC_THEMES = ["candy", "sweets"]; // their rivers are chocolate: you swim at the top, never dive (and so never stay stuck in one)
+// Jellyfish (J in the map): they drift slowly up and down in the water (JELLY.range tiles), glowing a little, and sting
+// when you touch them. They cannot be beaten: wait until one has drifted past, or swim round it.
+const JELLY = { range: 2, speed: 0.012 };
+function stepJelly(e) {
+  if (e.top === undefined) { // how far it can drift: up to JELLY.range tiles up and down, in the water
+    const col = Math.floor((e.x + e.w / 2) / TS), row = Math.floor(e.y0 / TS);
+    let up = 0, down = 0;
+    while (up < JELLY.range && cell(col, row - up - 1) === ":") up++;
+    while (down < JELLY.range && cell(col, row + down + 1) === ":") down++;
+    e.top = e.y0 - up * TS; e.bottom = e.y0 + down * TS;
+  }
+  e.t += JELLY.speed * TS / Math.max(TS, e.bottom - e.top) * 2;
+  e.py = e.y;
+  e.y = e.top + (e.bottom - e.top) * (0.5 - Math.cos(e.t) / 2);
+}
+
+// The sea monster (M in the map, in the monster's lair): a great sea beast with a glowing lure on its head. It patrols
+// its cave; when it sees Timmy at about its height it stops, its lure flashes and its mouth opens (the warning, for
+// SEA_MONSTER.warn steps), then it charges straight at him. Swim out of the way: it rams the rock and sits there dizzy
+// (SEA_MONSTER.stun steps). Then bop it on the head (swim down onto it): it shakes itself awake and swims off. After
+// SEA_MONSTER.hp bops it has had enough, swims away for good and, like a lever, opens every gate in the level.
+const SEA_MONSTER = { w: 104, h: 58, hp: 3, sight: 11 * TS, rangeY: 2.5 * TS, warn: 55, charge: 5.2, far: 40 * TS, stun: 210, cool: 80, patrol: 0.8, flinch: 50 };
+function monsterFits(e, nx, ny) {
+  for (let y = Math.floor((ny + 6) / TS); y <= Math.floor((ny + e.h - 7) / TS); y++)
+    for (let x = Math.floor((nx + 6) / TS); x <= Math.floor((nx + e.w - 7) / TS); x++) if (cell(x, y) !== ":") return false;
+  return true;
+}
+function stepMonster(e) {
+  e.t++;
+  if (e.cool > 0) e.cool--;
+  const mx = e.x + e.w / 2, my = e.y + e.h / 2, dx = P.x + P.w / 2 - mx, dy = P.y + P.h / 2 - my;
+  const toward = (target, sp) => { // drift up or down to a height, staying in the water
+    const ny = e.y + Math.max(-sp, Math.min(sp, target - e.y));
+    if (monsterFits(e, e.x, ny)) e.y = ny;
+  };
+  if (e.state === "swim") {
+    e.vx = e.dir * SEA_MONSTER.patrol;
+    if (monsterFits(e, e.x + e.vx, e.y)) e.x += e.vx; else e.dir = -e.dir;
+    toward(e.y0 + Math.sin(e.t / 50) * 10, 0.4);
+    if (!e.cool && P.inv <= 0 && Math.abs(dx) < SEA_MONSTER.sight && Math.abs(dy) < SEA_MONSTER.rangeY && clearLine(mx, my, mx + dx, my + dy)) {
+      e.state = "warn"; e.wait = SEA_MONSTER.warn; e.dir = Math.sign(dx) || e.dir; SFX.spot("M");
+    }
+  } else if (e.state === "warn") {
+    e.dir = Math.sign(dx) || e.dir;
+    toward(P.y + P.h / 2 - e.h / 2, 0.9);
+    if (--e.wait <= 0) { e.state = "charge"; e.run = 0; }
+  } else if (e.state === "charge") {
+    const nx = e.x + e.dir * SEA_MONSTER.charge;
+    if (monsterFits(e, nx, e.y)) { e.x = nx; e.run += SEA_MONSTER.charge; if (e.run > SEA_MONSTER.far) { e.state = "swim"; e.cool = SEA_MONSTER.cool; } }
+    else { // bonk: it rams the rock and sits there, dizzy
+      e.state = "stun"; e.wait = SEA_MONSTER.stun; rumble = 16; SFX.crash();
+      burst(e.dir > 0 ? e.x + e.w : e.x, my, "#cfe8ff", 14);
+    }
+  } else if (e.state === "stun") {
+    toward(e.y + Math.sin(e.t / 12) * 2, 0.3);
+    if (--e.wait <= 0) { e.state = "swim"; e.dir = -e.dir; e.cool = SEA_MONSTER.cool; }
+  }
+}
+function monsterBop(e) {
+  e.hp--; e.flinch = SEA_MONSTER.flinch; SFX.stomp();
+  P.vy = -7; if (P.swim) P.swim.vy = -3;
+  burst(e.x + e.w / 2, e.y + 8, "#9af0e0", 14);
+  e.state = "swim"; e.cool = SEA_MONSTER.cool + 40; e.dir = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1; // it swims off, away from you
+  if (e.hp <= 0) {
+    e.dead = 1;
+    const { opened } = openGates();
+    pop(T("The sea monster swims away for good!", "Het zeemonster zwemt voorgoed weg!"), e.x + e.w / 2, e.y - 10, "#9af0e0", true);
+    if (opened) setTimeout(() => pop(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), P.x + P.w / 2, P.y - 30, "#ffe08a", true), 700);
+  } else pop(e.hp === 1 ? T("One more!", "Nog één keer!") : T("Again!", "Nog een keer!"), e.x + e.w / 2, e.y - 10, "#ffe08a");
+}
+
+// little schools of fish: they turn round their home, dart away from Timmy when he comes close and swim back later
+function stepFish() {
+  for (const f of R.fish) {
+    f.t++;
+    const dx = f.x - (P.x + P.w / 2), dy = f.y - (P.y + P.h / 2), d = Math.hypot(dx, dy);
+    if (d < 3 * TS) { f.flee = 90; f.vx += (dx / (d || 1)) * 0.5; f.vy += (dy / (d || 1)) * 0.4; }
+    else if (f.flee > 0) f.flee--;
+    else { f.vx += (f.hx + Math.sin(f.t / 90) * 2 * TS - f.x) * 0.002; f.vy += (f.hy + Math.sin(f.t / 70) * 0.6 * TS - f.y) * 0.002; }
+    const sp = Math.hypot(f.vx, f.vy), max = f.flee ? 3.2 : 1.1;
+    if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
+    f.vx *= 0.97; f.vy *= 0.97;
+    const nx = f.x + f.vx, ny = f.y + f.vy;
+    if (cell(Math.floor(nx / TS), Math.floor(f.y / TS)) === ":") f.x = nx; else f.vx = -f.vx;
+    if (cell(Math.floor(f.x / TS), Math.floor(ny / TS)) === ":") f.y = ny; else f.vy = -f.vy;
+    if (Math.abs(f.vx) > 0.15) f.face = Math.sign(f.vx);
+  }
+}
 
 // The big bog toad (m in the map): twice Timmy's width, it never walks: it sits, and hops. While it wanders it takes
 // little hops; once it notices you (from further away than a beetle, TOAD.sight) it crouches (TOAD.crouch steps: a
@@ -1289,7 +1480,8 @@ function stepBat(e) {
   if (dy !== null && Math.abs(dy) > 4) {
     const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor((e.x + e.w / 2) / TS);
     const edgeY = dy > 0 ? ny + e.h + 14 : ny - 14;
-    if (!blocksCreature(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny;
+    const c2 = cell(col, Math.floor(edgeY / TS));
+    if (!blocksCreature(c2) && !(R.sea && c2 !== ":")) e.y0 = ny; // a pufferfish never leaves the water
   }
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
@@ -1328,7 +1520,7 @@ function catchTarget() {
   const hx = P.x + P.w / 2, hy = P.y + 12;
   let best = null, bd = Infinity;
   for (const e of R.enemies) {
-    if (e.dead || e.kind === "m") continue; // the bog toad is too big to lasso
+    if (e.dead || e.kind === "m" || e.kind === "M" || e.kind === "J") continue; // the bog toad and the sea monster are too big to lasso, a jellyfish too soft
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = ex - hx, dy = ey - hy, d = Math.hypot(dx, dy);
     if (d > 5 * TS || dx * P.face <= 0 || Math.abs(dy) > 3 * TS) continue;
     if (d < bd && clearLine(hx, hy, ex, ey)) { bd = d; best = e; }

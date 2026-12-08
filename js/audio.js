@@ -94,6 +94,7 @@ const SFX = {
   spot: (kind, loud = 1) => {
     if (kind === "w") { tone(110, 0.18, "square", 0.05 * loud, 40); tone(90, 0.22, "square", 0.05 * loud, -30, 0.16); }
     else if (kind === "m") { tone(70, 0.3, "square", 0.06 * loud, 25); tone(55, 0.35, "triangle", 0.07 * loud, -15, 0.25); } // a deep croak
+    else if (kind === "M") { tone(60, 0.6, "sawtooth", 0.05 * loud, 30); tone(45, 0.7, "sine", 0.08 * loud, -10, 0.2); hiss(0.5, 400, 0.08, "effects", 0.1, 0.6); } // a deep rumbling growl through the water
     else if (kind === "f") { tone(420, 0.07, "square", 0.035 * loud, 160); tone(380, 0.07, "square", 0.035 * loud, 140, 0.09); } // ribbit
     else { tone(1800, 0.06, "sine", 0.05 * loud, 600); tone(2100, 0.06, "sine", 0.05 * loud, 500, 0.08); }
   },
@@ -115,6 +116,8 @@ const SFX = {
   splash: () => (hiss(0.5, 900, 0.16, "effects", 0, 0.8), tone(320, 0.3, "sine", 0.05, -200)),
   puff: (k) => (k ? (hiss(0.4, 1300, 0.12, "effects", 0, 0.7), tone(500, 0.25, "sine", 0.03, -260)) : tone(700, 0.18, "sine", 0.03, 200)),
   tool: () => tone(660, 0.07, "triangle", 0.05, 120),
+  crash: () => { tone(70, 0.4, "square", 0.08, -30); hiss(0.4, 600, 0.14, "effects", 0, 1); [900, 1200, 1500].forEach((f, i) => tone(f, 0.08, "sine", 0.03, 0, 0.25 + i * 0.08)); }, // the sea monster hits the rock: a bump and dizzy chimes
+  sting: () => { tone(1400, 0.06, "square", 0.04, -600); hiss(0.12, 3000, 0.06); },
   crack: () => { hiss(0.12, 3200, 0.1, "effects", 0, 4); tone(1400, 0.05, "square", 0.02, -300, 0.06); },
   shatter: () => { hiss(0.25, 4200, 0.14, "effects", 0, 2); [2600, 3300, 2900].forEach((f, i) => tone(f, 0.12, "sine", 0.03, 0, 0.02 + i * 0.05)); },
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))

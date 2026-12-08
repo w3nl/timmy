@@ -2424,13 +2424,14 @@
 <rect x="948" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="958" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="968" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
-<rect x="978" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="978" y="664" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="669.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="988" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="998" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1008" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1018" y="664" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="674" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="268" y="674" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="273" y="679.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
+<rect x="978" y="674" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="679.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="1018" y="674" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="684" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="268" y="684" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="273" y="689.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
@@ -2438,6 +2439,7 @@
 <rect x="398" y="684" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="403" y="689.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="558" y="684" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="563" y="689.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="578" y="684" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="583" y="689.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
+<rect x="978" y="684" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="689.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="1018" y="684" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="694" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="268" y="694" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="273" y="699.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
@@ -2452,6 +2454,7 @@
 <rect x="578" y="694" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="588" y="694" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="598" y="694" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="978" y="694" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="699.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="1018" y="694" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="704" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="268" y="704" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="273" y="709.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
@@ -2466,6 +2469,7 @@
 <rect x="578" y="704" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="588" y="704" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="598" y="704" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="978" y="704" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="709.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="1018" y="704" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="714" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="58" y="714" width="10" height="10" fill="#8791a0" stroke="#10141c" stroke-width="0.7"/><text x="63" y="719.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">1</text>
@@ -2515,6 +2519,7 @@
 <rect x="828" y="714" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="833" y="719.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="868" y="714" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="873" y="719.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="948" y="714" width="10" height="10" fill="#70b880" stroke="#10141c" stroke-width="0.7"/><text x="953" y="719.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">c</text>
+<rect x="978" y="714" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="983" y="719.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="1018" y="714" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="724" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="38" y="724" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

@@ -24,7 +24,10 @@ const AMB = {
   beach:   { bed: [420, 0.4, 0.13], events: ["wave", "gull", "wave", "gull"], every: [1.5, 4] },
   hull:    { bed: [180, 1.1, 0.06], events: ["creak", "creak", "drip", "wave"], every: [2, 5] },
   ice:     { bed: [200, 1.3, 0.07], events: ["drip", "tinkle", "tinkle", "crack"], every: [1.5, 4] },
-  factory: { bed: [120, 1.6, 0.06], events: ["clank", "steam", "boing", "clank", "squeak"], every: [1.2, 3.5] }
+  factory: { bed: [120, 1.6, 0.06], events: ["clank", "steam", "boing", "clank", "squeak"], every: [1.2, 3.5] },
+  reef:    { bed: [300, 0.9, 0.08], events: ["bubble", "bubble", "glub", "tinkle"], every: [1.2, 3.5] },
+  sunken:  { bed: [220, 1.1, 0.07], events: ["bubble", "glub", "bell", "creak"], every: [1.8, 4.5] },
+  deep:    { bed: [110, 1.6, 0.08], events: ["whale", "bubble", "glub", "rumble"], every: [2.5, 6] }
 };
 
 let AMBI = null;
@@ -94,5 +97,8 @@ function ambEvent(k) {
   else if (k === "steam") hiss(0.7, 2400 + r() * 800, 0.08, "ambience", 0, 1.2); // a puff of steam from a pipe
   else if (k === "boing") ambTone(220 + r() * 80, 0.4, "sine", 0.03, 260); // a toy being tried out
   else if (k === "squeak") { ambTone(1800 + r() * 400, 0.1, "sine", 0.02, 500); ambTone(1600, 0.12, "sine", 0.015, -300, 0.14); } // a squeaky toy
+  else if (k === "bubble") { const n = 2 + Math.floor(r() * 4); for (let i = 0; i < n; i++) ambTone(500 + r() * 500, 0.07, "sine", 0.03, 700, i * 0.1 + r() * 0.05); } // bubbles rising
+  else if (k === "glub") { ambTone(260 + r() * 80, 0.18, "sine", 0.04, 240); ambTone(200, 0.2, "sine", 0.03, 180, 0.2); }
+  else if (k === "whale") { ambTone(160 + r() * 40, 1.6, "sine", 0.035, 90); ambTone(240, 1.2, "sine", 0.02, -60, 1.3); } // a far, slow song in the deep
   else if (k === "bell") { ambTone(392, 2.2, "sine", 0.04); ambTone(784, 1.5, "sine", 0.015); ambTone(1176, 1, "sine", 0.008); }
 }

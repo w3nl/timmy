@@ -63,6 +63,10 @@ const THEMES = {
   fair:    { kind: "earth", base: "#7a4e34", dark: "#54321e", light: "#a8724a", cap: "grass", capC: ["#235a34", "#3f8a44", "#7cc062"], plank: ["#7a1e2e", "#d0485a", "#ffb0b4"], spike: "iron", sky: "fair", deco: "fair", canopy: false },
   sweets:  { kind: "ginger", base: "#b8703a", dark: "#84461e", light: "#dc9a5c", cap: "icing", capC: ["#d8c8e0", "#fff8fc", "#ffffff"], plank: ["#a8607a", "#f0a8c0", "#ffe0ea"], spike: "candy", back: "wafer", deco: "sweets", water: "choc" },
   toys:    { kind: "blocks", base: "#e0c08a", dark: "#8a6a44", light: "#f4e0b0", cap: "wood", capC: ["#7a4a28", "#c89060", "#f0c890"], plank: ["#24609e", "#4a8ad8", "#9ac8ff"], spike: "tack", back: "wallpaper", deco: "toys" },
+  // the Underwater Realm: a coral reef under a sunny lagoon, a sunken city of old green stone, and the deep trench
+  reef:    { kind: "rock", base: "#c98a6a", dark: "#9a5e48", light: "#ecb898", cap: "sand", capC: ["#c8a464", "#f2da9e", "#fff4d0"], plank: ["#6e5038", "#ac8a64", "#d8be96"], spike: "urchin", sky: "reef", deco: "reef", water: "sea" },
+  sunken:  { kind: "brick", base: "#5f8a86", dark: "#3e605e", light: "#8ab8b0", cap: "slab", capC: ["#3e605e", "#7aa8a0", "#b8dcd2"], plank: ["#4a3a2a", "#7a6448", "#a8906a"], spike: "urchin", back: "sunken", deco: "sunken", water: "sea" },
+  deep:    { kind: "rock", base: "#3a4a6a", dark: "#252f48", light: "#5a6e94", cap: "moss", capC: ["#1a4a5a", "#2a9a9a", "#7fe8d8"], plank: ["#3a3a4a", "#6a6a7a", "#9a9aaa"], spike: "urchin", back: "deep", deco: "deep", water: "sea" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -140,7 +144,7 @@ function roomCache(room) {
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "q") climbingRope(x, px, py, at(cx, cy - 1) !== "q");
     else if (t === "^") spikes(x, th, px, py, cx);
-    else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":", th.water === "choc");
+    else if (t === ":") { if (th.water === "sea") seaWaterTile(x, room, px, py, cx, cy, at); else waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":", th.water === "choc"); }
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
@@ -152,12 +156,13 @@ function roomCache(room) {
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) {
     if (!hard(cx, cy)) continue;
     const up = at(cx, cy - 1);
-    if (up === " " && !busy.has(`${cx},${cy - 1}`) && !secretAt.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at); // nothing grows in a secret hollow
-    if (at(cx, cy + 1) === " " && cy + 1 < room.h && !secretAt.has(`${cx},${cy + 1}`)) hangDecor(x, th, cx, cy);
+    const sea = th.water === "sea"; // under the sea, things grow on the bottom and hang from the rock in the water too
+    if ((up === " " || (sea && up === ":")) && !busy.has(`${cx},${cy - 1}`) && !secretAt.has(`${cx},${cy - 1}`)) topDecor(x, room, th, cx, cy, at); // nothing grows in a secret hollow
+    if ((at(cx, cy + 1) === " " || (sea && at(cx, cy + 1) === ":")) && cy + 1 < room.h && !secretAt.has(`${cx},${cy + 1}`)) hangDecor(x, th, cx, cy);
   }
   // the surface of deep water ripples: drawn every frame (drawWater)
   room.water = [];
-  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (at(cx, cy) === ":" && at(cx, cy - 1) !== ":") room.water.push([cx, cy]);
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (at(cx, cy) === ":" && at(cx, cy - 1) !== ":" && !hard(cx, cy - 1) && !isSolid(at(cx, cy - 1))) room.water.push([cx, cy]); // under rock there is no surface
   room.cache = c; room.dirty = false;
   return c;
 }
@@ -876,6 +881,7 @@ function lockTile(x, px, py, col, top, bottom, left, right) {
 // ---------- back walls ----------
 function backWall(x, kind, px, py, cx, cy) {
   if (kind === "wafer" || kind === "wallpaper") return sweetWall(x, kind, px, py, cx, cy);
+  if (kind === "sunken" || kind === "deep") return seaWall(x, kind, px, py, cx, cy);
   if (kind === "rings") {
     x.fillStyle = "#4a2c16"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#3e2412";
@@ -932,6 +938,7 @@ function backWall(x, kind, px, py, cx, cy) {
 }
 
 function wallDecor(x, room, th, at, hard, busy) {
+  if (th.back === "sunken" || th.back === "deep") return seaWallDecor(x, room, th, at, hard, busy);
   const air = (cx, cy) => at(cx, cy) === " " && !busy.has(`${cx},${cy}`);
   const used = new Set();
   const free = (cx, cy, w, h) => {
@@ -1475,6 +1482,7 @@ function willow(x, mx, gy, s) {
 // ---------- decorations on the ground and under it ----------
 function topDecor(x, room, th, cx, cy, at) {
   const h = hash(cx, cy, 99), px = cx * TS + 4, py = cy * TS - 7; // in the middle of the top face
+  if (th.water === "sea") return seaFloorDecor(x, room, th, cx, cy, at, h, px + 16, py);
   if (th.deco === "autumn") {
     // by the water in a reed room: tall reeds, some with cattails, growing on the banks
     const wet = room.reeds && [-3, -2, -1, 0, 1, 2, 3].some((dx) => [0, 1, 2].some((dy) => at(cx + dx, cy + dy) === ":"));
@@ -1643,6 +1651,7 @@ function drawForestMist(cx, cy, t, vw, vh, px, py) {
 
 function hangDecor(x, th, cx, cy) {
   const h = hash(cx, cy, 55), px = cx * TS, py = (cy + 1) * TS;
+  if (th.water === "sea") return seaHang(x, th, cx, cy, h, px, py);
   if (th.kind === "earth" && h < 0.35) { // roots and vines
     const len = 8 + hash(cx, cy, 1) * 22, vx = px + 6 + hash(cx, cy, 2) * 20;
     x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(vx, py - 2); x.quadraticCurveTo(vx + 4, py + len / 2, vx, py + len); x.stroke();
@@ -2400,6 +2409,7 @@ function bgLayer(sky, which, scene) {
   if (SCENES.includes(scene)) c.fill = sceneLayer(x, scene, which, W, H, wave);
   else if (sky === "candy") c.fill = sweetLayer(x, which, W, H, wave);
   else if (sky === "fair") c.fill = fairLayer(x, which, W, H, wave);
+  else if (sky === "reef") c.fill = reefLayer(x, which, W, H, wave);
   else if (sky === "autumn" || sky === "ruins") {
     const colors = ["#9a8791", "#b86746", "#734834"];
     x.fillStyle = colors[which]; x.beginPath(); x.moveTo(0, H);
@@ -2607,7 +2617,7 @@ function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
-  const sea = th.sky === "sea", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
+  const sea = th.sky === "sea" || th.sky === "reef", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
   if (autumn) { gr.addColorStop(0, "#8c9fb4"); gr.addColorStop(0.65, "#d5b9aa"); gr.addColorStop(1, "#f3d9bd"); }
   else if (sunset) { gr.addColorStop(0, "#4f6cc8"); gr.addColorStop(0.45, "#b48ad0"); gr.addColorStop(0.75, "#f6a6a8"); gr.addColorStop(1, "#ffd49a"); }
@@ -2699,7 +2709,7 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? img.fill || (th.sky === "candy" ? "#f4a8c8" : th.sky === "fair" ? "#1c1834" : autumn ? "#734834" : sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? img.fill || (th.sky === "candy" ? "#f4a8c8" : th.sky === "fair" ? "#1c1834" : autumn ? "#734834" : sunset ? "#fbe6ee" : snow ? "#cfdcee" : th.sky === "reef" ? "#1d5e8a" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
 }
 
@@ -2845,6 +2855,7 @@ function drawAnim(a, t) {
     if (on) { g.fillStyle = "rgba(255,240,200,.28)"; g.beginPath(); g.arc(a.x, a.y, 5, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = OL; g.fillRect(a.x - 2, a.y - 2, 4, 4);
     g.fillStyle = on ? a.c : "#4a4058"; g.fillRect(a.x - 1, a.y - 1, 3, 3);
+  } else if (a.k === "weed" || a.k === "glowc") { drawSeaAnim(a, t);
   } else if (a.k === "beacon") { // the red light on top of a radio dish, blinking slowly
     const on = (t + a.x) % 90 < 45;
     g.fillStyle = on ? "#ff5a4a" : "#7a2a30"; g.fillRect(a.x - 2, a.y - 2, 4, 4);
@@ -2855,6 +2866,7 @@ function drawAnim(a, t) {
 // fireflies in the forest and the cave, dust in the rooms
 function drawAmbient(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
+  if (th.water === "sea") drawSeaAmbient(room, cx, cy, t, vw, vh);
   const fire = th.deco === "forest" || th.deco === "cave" || th.deco === "wood";
   if (th.deco === "snow") { // snow falling, drifting a little in the wind; near flakes are bigger and move faster
     for (let i = 0; i < 60; i++) {
@@ -3133,8 +3145,73 @@ function drawToolItem(t, time) {
   gl.addColorStop(0, "rgba(255,224,138,.6)"); gl.addColorStop(1, "rgba(255,224,138,0)");
   g.fillStyle = gl; g.fillRect(x - 30, y - 30, 60, 60);
   g.globalCompositeOperation = "source-over";
-  if (t.t === "umbrella") drawUmbrellaItem(x, y, 1.3); else if (t.t === "hook") drawHookItem(x, y, 1.2); else drawFlashlight(x, y, -0.3, 1.4, false);
+  if (t.t === "umbrella") drawUmbrellaItem(x, y, 1.3); else if (t.t === "hook") drawHookItem(x, y, 1.2); else if (t.t === "dive") drawDivingGearItem(x, y); else drawFlashlight(x, y, -0.3, 1.4, false);
   if (time % 50 < 10) star(x + 12, y - 12, 3, "#fff");
+}
+
+// the diving gear lying in the level: a pair of yellow flippers behind a mask with its snorkel
+function drawDivingGearItem(x, y) {
+  for (const [dx, rot] of [[-7, -0.5], [6, 0.4]]) { // the flippers
+    g.save(); g.translate(x + dx, y + 6); g.rotate(rot);
+    g.beginPath(); g.moveTo(-3, -8); g.lineTo(3, -8); g.lineTo(7, 8); g.quadraticCurveTo(0, 11, -7, 8); g.closePath(); outlined(g, "#f2c230", 1.5);
+    g.fillStyle = "#c89a20"; g.fillRect(-1, -2, 2, 8);
+    g.restore();
+  }
+  limb(x + 9, y - 2, x + 10, y - 16, 3, "#2f8fd8"); // the snorkel
+  rr(g, x + 7, y - 19, 6, 4, 2); outlined(g, "#e8453c", 1.2);
+  rr(g, x - 11, y - 9, 22, 11, 5); outlined(g, "#2a5fa8"); // the mask: a blue rim round the glass
+  g.fillStyle = "#bfe8ff"; rr(g, x - 9, y - 7, 18, 7, 3); g.fill();
+  g.fillStyle = "#ffffff"; g.fillRect(x - 7, y - 6, 4, 2);
+}
+
+// Timmy diving (with the diving gear): stretched out like a fish, flippers kicking behind, arms sweeping, a mask on
+// his face, a snorkel by his beanie and a little air tank on his back; a trail of bubbles when he swims under water
+function drawDiver(px, py, t) {
+  if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
+  const s = P.swim, fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h / 2 + 2), skin = "#f4c9a0";
+  const kick = Math.sin(t / (s.moving ? 4 : 10)) * (s.moving ? 1 : 0.5), sweep = Math.sin(t / (s.moving ? 6 : 14));
+  const tilt = s.under ? Math.max(-0.5, Math.min(0.5, P.vy * 0.16)) * P.face : 0;
+  g.save(); g.translate(fx, fy); g.scale(P.face, 1); g.rotate(tilt * P.face);
+  // legs out behind, kicking, with flippers
+  for (const [ly, k, col] of [[-2, kick, "#2f4f98"], [2, -kick, "#3a5fb0"]]) {
+    limb(-6, ly, -18, ly + k * 3, 5, col);
+    g.save(); g.translate(-19, ly + k * 3); g.rotate(k * 0.4);
+    g.beginPath(); g.moveTo(0, -2.5); g.lineTo(-11, -5); g.lineTo(-11, 5); g.lineTo(0, 2.5); g.closePath(); outlined(g, "#f2c230", 1.2);
+    g.restore();
+  }
+  // the back arm sweeping
+  limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#2f8048");
+  // the body, the air tank on his back
+  rr(g, -10, -6, 20, 12, 5); outlined(g, "#3fa05a");
+  rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#e8862e");
+  g.fillStyle = "#ffb05a"; g.fillRect(-7, -11, 9, 1);
+  g.fillStyle = "#9aa8b8"; g.fillRect(6, -11, 3, 5);
+  // the front arm sweeping, the hand
+  const ax = 8 + sweep * 10, ay = 4 - Math.abs(sweep) * 3;
+  limb(5, 0, ax, ay, 4, "#3fa05a");
+  g.beginPath(); g.arc(ax + 1, ay, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
+  // the head, looking ahead, with the mask, the snorkel and the beanie
+  g.save(); g.translate(15, -3);
+  g.beginPath(); g.arc(0, 0, 9.5, 0, Math.PI * 2); outlined(g, skin);
+  g.fillStyle = "#8a4a20"; g.fillRect(-9, -1, 4, 5);
+  rr(g, -1, -5, 11, 8, 3.5); outlined(g, "#2a5fa8", 1.5); // the mask
+  g.fillStyle = "#bfe8ff"; rr(g, 1, -3.5, 7.5, 5, 2); g.fill();
+  g.fillStyle = OL; g.fillRect(5, -2, 2, 3); // his eye behind the glass
+  g.fillStyle = "#ffffff"; g.fillRect(2, -3, 2, 1);
+  g.fillStyle = "#2a5fa8"; g.fillRect(-9, -3, 8, 2); // the strap
+  g.fillStyle = OL; g.beginPath(); g.arc(5, 5.5, 2, 0.1, Math.PI - 0.1); g.fill(); // a little smile
+  limb(-3, -6, -2, -17, 2.5, "#2f8fd8"); // the snorkel
+  g.fillStyle = "#e8453c"; g.fillRect(-4, -19, 4, 3);
+  g.beginPath(); g.arc(0, -1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+  rr(g, -10.5, -3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(-12, -7 + Math.sin(t / 8), 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5); // the pompom floats
+  g.restore();
+  g.restore();
+  if (!s.under) for (let i = 0; i < 2; i++) { // rings spreading on the water at the surface
+    const k = ((t + i * 20) % 40) / 40, wl = Math.round(s.surf + 3);
+    g.strokeStyle = `rgba(255,255,255,${0.6 * (1 - k)})`; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(fx, wl + 1, 14 + k * 18, 2 + k * 2, 0, 0, Math.PI * 2); g.stroke();
+  }
 }
 
 // the open umbrella above Timmy's head, red and white
@@ -3444,7 +3521,7 @@ function drawDarkness(cx, cy, t) {
   };
   if (mode !== "title") light(P.x + P.w / 2, P.y + P.h / 2, 46, 0.85); // a little glow around Timmy, always
   for (const l of R.lamps) if (l.on) light((l.x + 0.5) * TS, l.y * TS + 12, 120 + Math.sin(t / 20 + l.x) * 3);
-  for (const a of R.anim) light(a.x, a.y, a.k === "torch" ? 80 : a.k === "glow" ? 26 : a.k === "glint" ? 18 : 55, a.k === "glint" ? 0.5 : 1);
+  for (const a of R.anim) if (a.k !== "weed") light(a.x, a.y, a.k === "torch" ? 80 : a.k === "glow" ? 26 : a.k === "glint" ? 18 : a.k === "glowc" ? 42 : 55, a.k === "glint" ? 0.5 : 1);
   for (const e of R.exits) light((e.x + 0.5) * TS, e.y * TS, 64, 0.9);
   for (const it of R.items) if (!it.taken) light((it.x + 0.5) * TS, (it.y + 0.5) * TS, 22, 0.7);
   for (const tl of R.tools) if (!tl.taken) light((tl.x + 0.5) * TS, (tl.y + 0.5) * TS, 30, 0.8);
@@ -3492,6 +3569,10 @@ function drawEnemy(e, t) {
   }
   const ex = Math.round(e.x), ey = Math.round(e.y);
   if (e.kind === "m") return drawToad(e, ex, ey, t);
+  if (e.kind === "M") return drawSeaMonster(e, ex, ey, t);
+  if (e.kind === "J") return drawJellyfish(e, ex, ey, t);
+  if (R.sea && e.kind === "w") return drawCrab(e, ex, ey, t);
+  if (R.sea && e.kind === "v") return drawPuffer(e, ex, ey, t);
   if (e.kind === "f") return drawFrog(e, ex, ey, t);
   if (e.kind === "a") {
     const cx = ex + e.w / 2, cy = ey + e.h / 2;
@@ -3812,6 +3893,7 @@ function drawSwimmer(px, py, t) {
 }
 
 function drawPlayer(px, py, t) {
+  if (P.swim && P.swim.dive) return drawDiver(px, py, t);
   if (P.swim && !drawSwimmer.inner) return drawSwimmer(px, py, t);
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
   if (P.crawl) { drawCrawlingPlayer(px, py); return; }
@@ -4007,8 +4089,9 @@ function render(alpha) {
   for (const tl of R.tools) if (!tl.taken) drawToolItem(tl, t);
   for (const sp of R.springs) if (inView(sp.x * TS, sp.y * TS)) drawSpring(sp, t);
   for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
+  for (const f of R.fish || []) if (inView(f.x, f.y)) drawFishSchool(f, t);
   for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot })[f.kind](f, t);
-  for (const e of R.enemies) if (inView(e.x, e.y)) drawEnemy(e, t);
+  for (const e of R.enemies) if (inView(e.x, e.y) || inView(e.x + e.w, e.y + e.h)) drawEnemy(e, t);
   if (R.mist) {
     g.restore();
     drawForestMist(cx, cy, t, vw, vh, P.px + (P.x - P.px) * ix + P.w / 2, P.py + (P.y - P.py) * ix + P.h / 2);
@@ -4046,4 +4129,433 @@ function render(alpha) {
 function present() {
   out.imageSmoothingEnabled = false;
   out.drawImage(buf, 0, 0, buf.width * scale, buf.height * scale);
+}
+
+// ---------- the Underwater Realm ----------
+// Three themes with water: "sea": the reef (outdoors: the bay's sky above a lagoon), the sunken city and the deep
+// trench (indoors, with a back wall). The water is a see-through blue over what is behind it, deeper is darker; on the
+// bottom grow corals, seaweed (swaying, room.anim "weed") and, in the deep, glowing anemones and tube worms (room.anim
+// "glowc", which also light up a dark room). Specks drift and bubbles rise in the water (drawSeaAmbient()).
+
+// the water: lighter near the surface, darker further down; in a flooded tunnel under rock just as deep as around it
+function seaWaterTile(x, room, px, py, cx, cy, at) {
+  let d = 0; while (d < 12 && at(cx, cy - d - 1) === ":") d++;
+  const top = d === 0 && !isSolid(at(cx, cy - 1)) && at(cx, cy - 1) !== "#";
+  const deep = room.theme === "deep";
+  const a = Math.min(deep ? 0.7 : 0.62, (deep ? 0.46 : 0.32) + d * 0.03);
+  x.fillStyle = deep ? `rgba(8,36,84,${a})` : room.theme === "sunken" ? `rgba(20,96,140,${a})` : `rgba(24,120,196,${a})`;
+  x.fillRect(px, py + (top ? 8 : 0), TS, TS - (top ? 8 : 0));
+  if (top) { x.fillStyle = "rgba(120,210,250,.35)"; x.fillRect(px, py + 8, TS, 3); }
+  x.fillStyle = "rgba(170,230,255,.16)";
+  if (hash(cx, cy, 31) < 0.35) x.fillRect(px + Math.floor(hash(cx, cy, 32) * 26), py + 4 + Math.floor(hash(cx, cy, 33) * 24), 4, 1);
+}
+
+// the walls behind: old green stone blocks with barnacles in the sunken city, dark basalt in the deep
+function seaWall(x, kind, px, py, cx, cy) {
+  if (kind === "sunken") {
+    x.fillStyle = "#26403f"; x.fillRect(px, py, TS, TS);
+    for (let i = 0; i < 2; i++) {
+      const ly = py + i * 16, shift = (cy * 2 + i) % 2 ? 16 : 0;
+      for (let j = -1; j < 2; j++) {
+        const bx = px + j * 32 + shift, l0 = Math.max(px, bx + 1), r0 = Math.min(px + TS, bx + 31);
+        if (r0 <= l0) continue;
+        x.fillStyle = "#33524f"; x.fillRect(l0, ly + 1, r0 - l0, 14);
+        x.fillStyle = "#3e625c"; x.fillRect(l0, ly + 1, r0 - l0, 2);
+      }
+    }
+    if (hash(cx, cy, 3) < 0.25) { x.fillStyle = "#c8d4c0"; x.fillRect(px + 4 + Math.floor(hash(cx, cy, 4) * 22), py + 6 + Math.floor(hash(cx, cy, 5) * 20), 2, 2); } // a barnacle
+    if (hash(cx, cy, 6) < 0.18) { x.fillStyle = "#2f6a48"; x.fillRect(px + Math.floor(hash(cx, cy, 7) * 26), py, 2, 6 + Math.floor(hash(cx, cy, 8) * 10)); } // a strand of weed
+  } else {
+    x.fillStyle = "#0e1526"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#141d33";
+    x.beginPath(); x.moveTo(px + 4, py); x.lineTo(px + 14, py); x.lineTo(px + 18, py + TS); x.lineTo(px + 6, py + TS); x.closePath(); x.fill(); // basalt columns
+    x.fillRect(px + 22, py, 7, TS);
+    if (hash(cx, cy, 9) < 0.08) { x.fillStyle = "#2a6a8a"; x.fillRect(px + Math.floor(hash(cx, cy, 10) * 28), py + Math.floor(hash(cx, cy, 11) * 28), 2, 2); }
+  }
+}
+
+// on the back wall: arched windows onto the deep sea and broken columns in the sunken city; glowing crystals in the deep
+function seaWallDecor(x, room, th, at, hard, busy) {
+  const air = (cx, cy) => (at(cx, cy) === " " || at(cx, cy) === ":") && !busy.has(`${cx},${cy}`);
+  const used = new Set();
+  const free = (cx, cy, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!air(cx + i, cy + j) || used.has(`${cx + i},${cy + j}`)) return false; return true; };
+  const take = (cx, cy, w, h) => { for (let i = -1; i <= w; i++) for (let j = -1; j <= h; j++) used.add(`${cx + i},${cy + j}`); };
+  for (let cy = 1; cy < room.h - 1; cy++) for (let cx = 1; cx < room.w - 1; cx++) {
+    const h = hash(cx, cy, 78);
+    if (th.back === "sunken") {
+      if (h < 0.025 && free(cx - 1, cy - 1, 4, 5)) { seaArchWindow(x, cx * TS, cy * TS, cx); take(cx, cy, 2, 3); continue; }
+      if (h > 0.93 && free(cx, cy, 1, 4) && hard(cx, cy + 4) && !used.has(`${cx - 1},${cy}`)) { sunkenColumn(x, cx * TS + 16, (cy + 4) * TS, 4 * TS - 10 - Math.floor(hash(cx, cy, 2) * 40)); take(cx, cy, 1, 4); continue; }
+    } else if (h > 0.975 && free(cx, cy, 1, 1)) { // the deep: a cluster of glowing crystals on the rock
+      const col = hash(cx, cy, 3) < 0.5 ? "#7fe8ff" : "#d89aff";
+      for (let i = 0; i < 3; i++) { const ox = cx * TS + 10 + i * 6, oy = cy * TS + 24 - i % 2 * 6; x.fillStyle = OL; x.beginPath(); x.moveTo(ox - 3, oy); x.lineTo(ox, oy - 12); x.lineTo(ox + 3, oy); x.fill(); x.fillStyle = col; x.beginPath(); x.moveTo(ox - 2, oy - 1); x.lineTo(ox, oy - 10); x.lineTo(ox + 2, oy - 1); x.fill(); }
+      room.anim.push({ k: "glowc", x: cx * TS + 16, y: cy * TS + 18, col, s: 0.6 });
+      take(cx, cy, 1, 1);
+    }
+  }
+  room.windows = [];
+}
+// an arched window in the sunken city, looking out into the deep blue: rays of light and a fish swimming by
+function seaArchWindow(x, px, py, cx) {
+  x.save();
+  x.beginPath(); x.moveTo(px + 2, py + 3 * TS); x.lineTo(px + 2, py + 20); x.arc(px + 32, py + 20, 30, Math.PI, 0); x.lineTo(px + 62, py + 3 * TS); x.closePath();
+  x.fillStyle = OL; x.fill();
+  x.beginPath(); x.moveTo(px + 6, py + 3 * TS - 4); x.lineTo(px + 6, py + 22); x.arc(px + 32, py + 22, 26, Math.PI, 0); x.lineTo(px + 58, py + 3 * TS - 4); x.closePath(); x.clip();
+  const gr = x.createLinearGradient(0, py - 6, 0, py + 3 * TS); gr.addColorStop(0, "#3a9ad8"); gr.addColorStop(1, "#0a2a5a");
+  x.fillStyle = gr; x.fillRect(px, py - 10, 64, 3 * TS + 10);
+  x.fillStyle = "rgba(200,240,255,.18)"; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(px + 8 + i * 18, py - 6); x.lineTo(px + 16 + i * 18, py - 6); x.lineTo(px + 4 + i * 18, py + 3 * TS); x.lineTo(px - 4 + i * 18, py + 3 * TS); x.closePath(); x.fill(); }
+  x.fillStyle = "#0a1e40"; // a far fish and the top of a far tower
+  const fy = py + 40 + Math.floor(hash(cx, 5) * 20); x.beginPath(); x.ellipse(px + 30, fy, 7, 3, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.moveTo(px + 23, fy); x.lineTo(px + 17, fy - 4); x.lineTo(px + 17, fy + 4); x.fill();
+  x.fillRect(px + 44, py + 60, 10, 40); x.beginPath(); x.moveTo(px + 42, py + 60); x.lineTo(px + 49, py + 50); x.lineTo(px + 56, py + 60); x.fill();
+  x.restore();
+  x.strokeStyle = "#7aa8a0"; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 5, py + 3 * TS - 3); x.lineTo(px + 5, py + 22); x.arc(px + 32, py + 22, 27, Math.PI, 0); x.lineTo(px + 59, py + 3 * TS - 3); x.stroke();
+}
+// a broken column standing in the sunken city
+function sunkenColumn(x, cx, gy, hgt) {
+  x.fillStyle = OL; x.fillRect(cx - 11, gy - hgt - 2, 22, hgt + 2);
+  x.fillStyle = "#5f8a86"; x.fillRect(cx - 9, gy - hgt, 18, hgt);
+  x.fillStyle = "#7aa8a0"; for (let i = -6; i < 9; i += 5) x.fillRect(cx + i, gy - hgt, 2, hgt);
+  x.fillStyle = "#3e605e"; x.fillRect(cx - 12, gy - 8, 24, 8); x.fillRect(cx - 9, gy - hgt, 18, 3);
+  x.fillStyle = OL; x.beginPath(); x.moveTo(cx - 10, gy - hgt); x.lineTo(cx - 3, gy - hgt - 7); x.lineTo(cx + 2, gy - hgt - 2); x.lineTo(cx + 9, gy - hgt - 8); x.lineTo(cx + 10, gy - hgt); x.fill(); // the broken top
+  x.fillStyle = "#2f6a48"; x.fillRect(cx - 2, gy - hgt + 4, 2, Math.min(30, hgt - 10)); // weed growing up it
+}
+
+// what grows on the bottom: corals, sea anemones, seaweed, shells and starfish on the reef; jars, statues and treasure
+// in the sunken city; tube worms, glowing anemones and giant clams in the deep
+function seaFloorDecor(x, room, th, cx, cy, at, h, sx, gy) {
+  const open = (n) => [1, 2, 3, 4].slice(0, n).every((dy) => at(cx, cy - dy) === " " || at(cx, cy - dy) === ":");
+  const k = hash(cx, cy, 3);
+  const weed = (n, col) => room.anim.push({ k: "weed", x: sx, y: gy + 2, n, col, len: 18 + Math.floor(hash(cx, cy, 5) * 28) });
+  if (th.deco === "reef") {
+    if (h < 0.1 && open(2)) branchCoral(x, sx, gy, k);
+    else if (h < 0.18 && open(3)) weed(3, "#3aa04a");
+    else if (h < 0.24) brainCoral(x, sx, gy, k);
+    else if (h < 0.29) { anemone(x, sx, gy, k < 0.5 ? "#ff7aa8" : "#ffb04a"); }
+    else if (h < 0.33) shell(x, sx - 8 + k * 14, gy, k);
+    else if (h < 0.36) starfish(x, sx, gy);
+  } else if (th.deco === "sunken") {
+    if (h < 0.06 && open(2)) amphora(x, sx, gy, k);
+    else if (h < 0.13 && open(3)) weed(2, "#2f7a48");
+    else if (h < 0.16 && open(2)) statueHead(x, sx, gy);
+    else if (h < 0.2) branchCoral(x, sx, gy, k * 0.4);
+    else if (h < 0.23) shell(x, sx - 6, gy, k);
+    else if (h < 0.245) treasureChest(x, sx, gy);
+  } else {
+    if (h < 0.08 && open(2)) { tubeWorms(x, sx, gy, k); room.anim.push({ k: "glowc", x: sx, y: gy - 14, col: "#ff6a5a", s: 0.5 }); }
+    else if (h < 0.15 && open(2)) { anemone(x, sx, gy, "#7fe8d8"); room.anim.push({ k: "glowc", x: sx, y: gy - 8, col: "#7fe8d8", s: 0.7 }); }
+    else if (h < 0.2) giantClam(x, room, sx, gy);
+    else if (h < 0.26 && open(3)) weed(2, "#1f5a5a");
+  }
+}
+function seaHang(x, th, cx, cy, h, px, py) {
+  if (th.deco === "deep" && h < 0.2) { // little glowing drips of slime
+    const dx = px + 6 + Math.floor(hash(cx, cy, 3) * 20), len = 3 + Math.floor(hash(cx, cy, 4) * 8);
+    x.fillStyle = "#1a4a5a"; x.fillRect(dx - 1, py - 2, 3, len); x.fillStyle = "#7fe8d8"; x.fillRect(dx, py + len - 3, 2, 2);
+  } else if (h < 0.3) { // weed and barnacles hanging under the rock
+    const vx = px + 6 + hash(cx, cy, 2) * 20, len = 6 + hash(cx, cy, 1) * 14;
+    x.strokeStyle = th.deco === "reef" ? "#3aa04a" : "#2f6a48"; x.lineWidth = 2; x.beginPath(); x.moveTo(vx, py - 2); x.quadraticCurveTo(vx + 4, py + len / 2, vx, py + len); x.stroke();
+    if (h < 0.12) { x.fillStyle = "#c8d4c0"; x.fillRect(px + 4 + Math.floor(hash(cx, cy, 6) * 22), py - 2, 3, 2); }
+  }
+}
+function branchCoral(x, sx, gy, k) {
+  const col = k < 0.33 ? "#ff7a8a" : k < 0.66 ? "#ff9a4a" : "#c87aff";
+  x.lineCap = "round";
+  const branch = (x0, y0, ang, len, w, n) => {
+    const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+    x.strokeStyle = OL; x.lineWidth = w + 2; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+    x.strokeStyle = col; x.lineWidth = w; x.stroke();
+    if (n > 0) { branch(x1, y1, ang - 0.5, len * 0.7, Math.max(2, w - 1), n - 1); branch(x1, y1, ang + 0.45, len * 0.75, Math.max(2, w - 1), n - 1); }
+  };
+  branch(sx, gy, -Math.PI / 2 + (k - 0.5) * 0.3, 10, 4, 2);
+  x.lineCap = "butt";
+}
+function brainCoral(x, sx, gy, k) {
+  x.beginPath(); x.ellipse(sx, gy - 6, 11, 8, 0, Math.PI, 0); x.closePath(); outlined(x, k < 0.5 ? "#e8c06a" : "#9ad06a");
+  x.strokeStyle = k < 0.5 ? "#b8903a" : "#6aa040"; x.lineWidth = 1;
+  for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(sx, gy - 3, 3 + i * 3, 2 + i * 2, 0, Math.PI, 0); x.stroke(); }
+}
+function anemone(x, sx, gy, col) {
+  x.fillStyle = OL; x.fillRect(sx - 5, gy - 6, 10, 6);
+  x.fillStyle = "#a85a7a"; x.fillRect(sx - 4, gy - 5, 8, 5);
+  for (let i = -2; i <= 2; i++) { x.fillStyle = OL; x.fillRect(sx + i * 3 - 1, gy - 13 + Math.abs(i), 3, 8); x.fillStyle = col; x.fillRect(sx + i * 3, gy - 12 + Math.abs(i), 1, 7); }
+}
+function amphora(x, sx, gy, k) {
+  x.save(); x.translate(sx, gy); if (k < 0.3) x.rotate(1.2); // some lie on their side
+  x.beginPath(); x.moveTo(-3, -22); x.lineTo(3, -22); x.lineTo(4, -17); x.quadraticCurveTo(10, -12, 6, -2); x.lineTo(-6, -2); x.quadraticCurveTo(-10, -12, -4, -17); x.closePath(); outlined(x, "#b8704a");
+  x.fillStyle = "#8a4a2a"; x.fillRect(-6, -11, 12, 2);
+  x.strokeStyle = OL; x.lineWidth = 2; x.beginPath(); x.arc(-6, -17, 3, Math.PI / 2, Math.PI * 1.5); x.stroke(); x.beginPath(); x.arc(6, -17, 3, -Math.PI / 2, Math.PI / 2); x.stroke();
+  x.restore();
+}
+function statueHead(x, sx, gy) {
+  x.beginPath(); x.arc(sx, gy - 11, 10, 0, Math.PI * 2); outlined(x, "#8ab8b0");
+  x.fillStyle = "#5f8a86"; x.fillRect(sx - 6, gy - 14, 3, 2); x.fillRect(sx + 3, gy - 14, 3, 2); x.fillRect(sx - 1, gy - 11, 2, 4); x.fillRect(sx - 4, gy - 5, 8, 1);
+  x.fillStyle = "#2f6a48"; x.fillRect(sx - 9, gy - 18, 6, 2); // moss on its head
+}
+function treasureChest(x, sx, gy) {
+  rr(x, sx - 10, gy - 14, 20, 14, 2); outlined(x, "#8a5a2a");
+  x.beginPath(); x.moveTo(sx - 10, gy - 12); x.quadraticCurveTo(sx, gy - 22, sx + 10, gy - 12); x.closePath(); outlined(x, "#a86a32");
+  x.fillStyle = "#ffd23f"; x.fillRect(sx - 10, gy - 11, 20, 2); x.fillRect(sx - 2, gy - 12, 4, 5);
+  x.fillStyle = "#ffe08a"; x.fillRect(sx + 4, gy - 16, 2, 2);
+}
+function tubeWorms(x, sx, gy, k) {
+  for (let i = 0; i < 4; i++) {
+    const tx = sx - 9 + i * 6, top = gy - 12 - Math.floor(hash(i, k * 99) * 12);
+    x.fillStyle = OL; x.fillRect(tx - 2, top, 5, gy - top); x.fillStyle = "#e8e0d0"; x.fillRect(tx - 1, top + 1, 3, gy - top - 1);
+    x.fillStyle = "#ff5a4a"; x.fillRect(tx - 2, top - 3, 5, 4);
+  }
+}
+function giantClam(x, room, sx, gy) {
+  x.beginPath(); x.ellipse(sx, gy - 5, 13, 6, 0, Math.PI, 0); x.closePath(); outlined(x, "#8a7ab8");
+  x.beginPath(); x.ellipse(sx, gy - 4, 13, 5, 0, 0, Math.PI); outlined(x, "#6a5a98");
+  x.fillStyle = "#4a3a78"; for (let i = -9; i <= 9; i += 6) x.fillRect(sx + i, gy - 10, 1, 6);
+  x.beginPath(); x.arc(sx, gy - 4, 3, 0, Math.PI * 2); outlined(x, "#fff4e8", 1); // a pearl
+  room.anim.push({ k: "glowc", x: sx, y: gy - 4, col: "#fff4e8", s: 0.4 });
+}
+// swaying seaweed and soft glowing things on the bottom (per frame)
+function drawSeaAnim(a, t) {
+  if (a.k === "weed") {
+    g.lineCap = "round";
+    for (let i = 0; i < a.n; i++) {
+      const bx = a.x - (a.n - 1) * 4 + i * 8, len = a.len - i * 5 + (i % 2) * 8, sway = Math.sin(t / 30 + a.x / 40 + i) * 6;
+      g.strokeStyle = OL; g.lineWidth = 5; g.beginPath(); g.moveTo(bx, a.y); g.quadraticCurveTo(bx - sway, a.y - len / 2, bx + sway, a.y - len); g.stroke();
+      g.strokeStyle = a.col; g.lineWidth = 3; g.stroke();
+    }
+    g.lineCap = "butt";
+    return;
+  }
+  g.globalCompositeOperation = "lighter";
+  const r = 18 * (a.s || 1) + Math.sin(t / 25 + a.x) * 4;
+  const gr = g.createRadialGradient(a.x, a.y, 1, a.x, a.y, r);
+  const [cr, cg, cb] = hexRGB(a.col);
+  gr.addColorStop(0, `rgba(${cr},${cg},${cb},.45)`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+  g.fillStyle = gr; g.fillRect(a.x - r, a.y - r, r * 2, r * 2);
+  g.globalCompositeOperation = "source-over";
+}
+// in the water: specks drifting, bubbles rising from the bottom, and near the surface of the reef rays of sunlight
+function drawSeaAmbient(room, cx, cy, t, vw, vh) {
+  const wet = (px, py) => { const c = (room.grid[Math.floor(py / TS)] || [])[Math.floor(px / TS)]; return c === ":"; };
+  g.fillStyle = room.theme === "deep" ? "rgba(140,230,255,.5)" : "rgba(230,250,255,.55)";
+  for (let i = 0; i < 70; i++) { // specks, drifting slowly (more in view the bigger the screen)
+    const x = ((hash(i, 61) * 2000 + Math.sin(t / 90 + i) * 10 + t * 0.12) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+    const y = ((hash(i, 62) * 1600 - t * 0.08 * (1 + hash(i, 63))) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+    if (wet(x + cx, y + cy)) g.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+  for (let i = 0; i < 10; i++) { // a stream of bubbles from a spot on the bottom
+    const col = Math.floor(hash(i, 64) * room.w), k = (t * 0.6 + hash(i, 65) * 400) % 400;
+    let row = room.h - 1; while (row > 0 && room.grid[row][col] !== ":") row--;
+    if (row <= 0) continue;
+    const bx = col * TS + 16 + Math.sin(k / 12 + i) * 3 - cx, by = (row + 1) * TS - k - cy;
+    if (bx < -10 || bx > vw + 10 || by < -10 || by > vh + 10 || !wet(bx + cx, by + cy)) continue;
+    g.strokeStyle = "rgba(220,245,255,.7)"; g.lineWidth = 1;
+    g.beginPath(); g.arc(Math.round(bx), Math.round(by), 2 + (i % 2), 0, Math.PI * 2); g.stroke();
+  }
+  if (room.theme === "reef") { // rays of sunlight slanting down from the surface
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) {
+      const rx = ((i * 260 + Math.sin(t / 200 + i) * 30 - cx * 0.5) % (vw + 300) + vw + 300) % (vw + 300) - 150;
+      const gr = g.createLinearGradient(0, -cy, 0, -cy + 18 * TS);
+      gr.addColorStop(0, "rgba(200,240,255,.13)"); gr.addColorStop(1, "rgba(200,240,255,0)");
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(rx, -cy); g.lineTo(rx + 40, -cy); g.lineTo(rx - 60, -cy + 18 * TS); g.lineTo(rx - 120, -cy + 18 * TS); g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+}
+
+// the reef's far layers: an open lagoon with a little island of palms on the horizon, then, under the water line,
+// far blue rocks and coral heads fading into the deep (no dunes, no lighthouse: the lagoon is far from the bay)
+function reefLayer(x, which, W, H, wave) {
+  if (which === 0) {
+    x.fillStyle = "#3aa4dc"; x.fillRect(0, 150, W, H - 150);
+    x.fillStyle = "#6cc4ee"; x.fillRect(0, 150, W, 3);
+    x.fillStyle = "#9adcf8"; for (let i = 0; i < 40; i++) x.fillRect((i * 97) % W, 160 + (i * 37) % 120, 10 + (i % 3) * 6, 1);
+    for (const [ix, iw] of [[200, 46], [610, 30]]) {
+      x.fillStyle = "#e8d49a"; x.beginPath(); x.ellipse(ix, 152, iw, 9, 0, Math.PI, 0); x.fill();
+      x.fillStyle = "#5aa060"; x.beginPath(); x.ellipse(ix + 4, 150, iw * 0.6, 7, 0, Math.PI, 0); x.fill();
+      for (let p = -1; p <= 1; p += 2) { // two little palms
+        const px = ix + p * iw * 0.3, top = 120 + (p > 0 ? 4 : 0);
+        x.strokeStyle = "#7a5a3a"; x.lineWidth = 2; x.beginPath(); x.moveTo(px, 148); x.quadraticCurveTo(px + p * 4, 135, px + p * 2, top); x.stroke();
+        x.fillStyle = "#3f8a48";
+        for (let f = 0; f < 5; f++) { const a = Math.PI + f * Math.PI / 4; x.beginPath(); x.ellipse(px + p * 2 + Math.cos(a) * 7, top + Math.sin(a) * 3 + 3, 8, 2, a, 0, Math.PI * 2); x.fill(); }
+      }
+    }
+    return "#2f8cc4";
+  }
+  const base = which === 1 ? 190 : 225, col = which === 1 ? "#2f7fae" : "#246a96", hi = which === 1 ? "#4496c4" : "#3584b0";
+  x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
+  for (let i = 0; i <= W; i += 6) x.lineTo(i, base + wave(i, 60 + which * 20, 18, 23) - Math.abs(Math.sin(i / 17)) * 8);
+  x.lineTo(W, H); x.closePath(); x.fill();
+  for (let i = 0; i < 14 + which * 4; i++) { // coral heads and fans in silhouette
+    const tx = (i * 59 + which * 31) % W, ty = base + wave(tx, 60 + which * 20, 18, 23) + 2, s = 8 + (i % 4) * 3;
+    x.fillStyle = i % 2 ? col : hi;
+    if (i % 3 === 0) { x.beginPath(); x.arc(tx, ty - s * 0.6, s, Math.PI, 0); x.fill(); }
+    else { x.strokeStyle = x.fillStyle; x.lineWidth = 2; x.beginPath();
+      for (let b = -2; b <= 2; b++) { x.moveTo(tx, ty); x.lineTo(tx + b * s * 0.35, ty - s * 1.3 + Math.abs(b) * 3); } x.stroke(); }
+  }
+  return which === 1 ? col : "#1d5e8a";
+}
+
+// ---------- creatures of the sea ----------
+// a jellyfish: a see-through pink bell that pulses as it drifts, with frilly arms and trailing tentacles, glowing a little
+function drawJellyfish(e, ex, ey, t) {
+  const cx = ex + e.w / 2, top = ey + 2, pulse = Math.sin(t / 9 + e.t * 3);
+  const bw = 11 + pulse * 1.5, bh = 10 - pulse;
+  g.save();
+  g.fillStyle = "rgba(255,170,230,.18)"; g.beginPath(); g.arc(cx, top + 8, 18, 0, Math.PI * 2); g.fill(); // its glow
+  g.strokeStyle = "rgba(255,190,235,.8)"; g.lineWidth = 1.5;
+  for (let i = -2; i <= 2; i++) { // tentacles, waving
+    const x0 = cx + i * 4; g.beginPath(); g.moveTo(x0, top + bh);
+    for (let k = 1; k <= 4; k++) g.lineTo(x0 + Math.sin(t / 10 + i + k) * 2.5, top + bh + k * 4);
+    g.stroke();
+  }
+  g.fillStyle = "#e890d0"; for (let i = -1; i <= 1; i += 2) g.fillRect(Math.round(cx + i * 3 - 1), top + bh, 3, 8 + Math.round(Math.sin(t / 8 + i)));
+  g.globalAlpha = 0.88;
+  g.beginPath(); g.ellipse(cx, top + bh, bw, bh, 0, Math.PI, 0); g.lineTo(cx + bw, top + bh + 2); g.lineTo(cx - bw, top + bh + 2); g.closePath();
+  outlined(g, "#ff9ad8", 1.5);
+  g.fillStyle = "#ffc8ec"; g.beginPath(); g.ellipse(cx - 3, top + bh - 4, 4, 3, -0.4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#ffffff"; g.fillRect(Math.round(cx - 5), top + Math.round(bh / 2) - 1, 2, 2);
+  g.fillStyle = "#c860a8"; for (let i = -1; i <= 1; i++) g.fillRect(Math.round(cx + i * 4 - 1), top + bh, 2, 2); // a frilly rim
+  g.fillStyle = OL; g.fillRect(Math.round(cx - 4), top + bh - 3, 2, 2); g.fillRect(Math.round(cx + 2), top + bh - 3, 2, 2); // sleepy little eyes
+  g.restore();
+}
+
+// a crab instead of a beetle under the sea: a red shell, eyes on stalks and two big claws, scuttling sideways
+function drawCrab(e, ex, ey, t) {
+  const cx = ex + e.w / 2, by = ey + e.h;
+  if (e.dead) {
+    g.beginPath(); g.ellipse(cx, by - 4, 13, 5, 0, 0, Math.PI * 2); outlined(g, "#e05a3a");
+    for (let i = 0; i < 3; i++) star(cx + Math.cos(t / 6 + i * 2.1) * 12, by - 14 + Math.sin(t / 6 + i * 2.1) * 3, 3, "#ffd23f");
+    return;
+  }
+  const step = Math.sin(e.x / 2.5);
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) limb(cx + s * (5 + i * 3), by - 8, cx + s * (10 + i * 3), by - 1 + (i % 2 ? step : -step), 1.6, "#a83a24");
+  for (const s of [-1, 1]) { // claws, snapping now and then
+    const snap = Math.sin(t / 7 + s) > 0.6 ? 2 : 0, kx = cx + s * 15, ky = by - 15;
+    limb(cx + s * 8, by - 10, kx, ky + 3, 2, "#a83a24");
+    g.beginPath(); g.arc(kx, ky, 5, 0, Math.PI * 2); outlined(g, "#f06a44", 1.5);
+    g.fillStyle = OL; g.fillRect(kx + s * 1 - 1, ky - 1 - snap, 4, 1 + snap);
+  }
+  g.beginPath(); g.ellipse(cx, by - 9, 12, 8, 0, Math.PI, 0); g.lineTo(cx + 12, by - 6); g.lineTo(cx - 12, by - 6); g.closePath(); outlined(g, "#f06a44");
+  g.fillStyle = "#ff9a6a"; g.fillRect(cx - 7, by - 15, 5, 2); g.fillStyle = "#c84a30"; g.fillRect(cx - 11, by - 8, 22, 2);
+  for (const s of [-1, 1]) { // eyes on stalks
+    g.fillStyle = "#a83a24"; g.fillRect(cx + s * 4 - 1, by - 21, 2, 5);
+    g.fillStyle = "#fff"; g.fillRect(cx + s * 4 - 2, by - 24, 4, 4); g.fillStyle = OL; g.fillRect(cx + s * 4 + (e.vx > 0 ? 0 : -1), by - 23, 2, 2);
+  }
+}
+
+// a pufferfish instead of a bat: round and spiky, puffed up when it comes for you, with little fins that whirr
+function drawPuffer(e, ex, ey, t) {
+  const cx = ex + e.w / 2, cy = ey + e.h / 2, d = e.vx >= 0 ? 1 : -1, r = e.chase ? 11 : 8;
+  g.save();
+  if (e.dead) g.globalAlpha = Math.max(0, 1 - e.dead / 20);
+  g.fillStyle = "#e8c040";
+  const fin = Math.sin(t / 2) * 3;
+  g.beginPath(); g.moveTo(cx - d * r, cy); g.lineTo(cx - d * (r + 7), cy - 5 + fin * 0.5); g.lineTo(cx - d * (r + 7), cy + 5 - fin * 0.5); g.closePath(); outlined(g, "#e8c040", 1.5); // tail
+  g.strokeStyle = OL; g.lineWidth = 1.5;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3)); g.stroke(); }
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); outlined(g, "#f4d860");
+  g.fillStyle = "#fff4c0"; g.beginPath(); g.ellipse(cx, cy + r * 0.45, r * 0.7, r * 0.4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#c89a20"; g.fillRect(cx - 3, cy - r + 3, 2, 2); g.fillRect(cx + 2, cy - r + 5, 2, 2); g.fillRect(cx - 6, cy - 2, 2, 2);
+  g.fillStyle = "#fff"; g.fillRect(cx + d * 3 - 2, cy - 4, 5, 5); g.fillStyle = OL; g.fillRect(cx + d * 4 - 1, cy - 3, 2, 3);
+  g.fillStyle = "#ff7a8a"; g.fillRect(cx + d * (r - 2) - 1, cy + 1, 3, 2); // pouting lips
+  g.fillStyle = "#e8c040"; g.fillRect(cx - 2, cy + 2 + Math.round(fin / 2), 4, 3);
+  g.restore();
+}
+
+// a little school of fish: each fish a small bright body with a tail, flicking along, all turned the same way
+function drawFishSchool(f, t) {
+  const cols = [["#ffb030", "#fff2c0"], ["#40c8f0", "#d8f6ff"], ["#ff7aa8", "#ffe0ec"]][f.col];
+  for (let i = 0; i < f.n; i++) {
+    const ox = Math.cos(i * 2.4 + f.t / 40) * (6 + (i % 3) * 6), oy = Math.sin(i * 1.7 + f.t / 33) * 7 + (i - f.n / 2) * 3;
+    const x = Math.round(f.x + ox), y = Math.round(f.y + oy), d = f.face, wig = Math.sin(t / 3 + i) > 0 ? 1 : 0;
+    g.fillStyle = OL; g.fillRect(x - 5, y - 2, 10, 5); g.fillRect(x - d * 7 - 1, y - 2 - wig, 3, 5 + wig);
+    g.fillStyle = cols[0]; g.fillRect(x - 4, y - 1, 8, 3); g.fillRect(x - d * 6 - (d > 0 ? 0 : 1), y - 1 - wig, 2, 3 + wig);
+    g.fillStyle = cols[1]; g.fillRect(x - 3, y + 1, 5, 1);
+    g.fillStyle = OL; g.fillRect(x + d * 2 - (d > 0 ? 0 : 1), y - 1, 1, 1);
+  }
+}
+
+// The sea monster: a great round sea beast of teal and green, with a frilly crest, a glowing lure on a stalk over its
+// head, big eyes and a wide mouth with little blunt teeth. Its state shows: the lure flashes and its mouth opens before
+// it charges (the warning), it streaks forward with bubbles behind while it charges, after a bump it sits dizzy with
+// spiral eyes and stars, a bop squashes it for a moment, and beaten it swims away up and out of sight.
+function drawSeaMonster(e, ex, ey, t) {
+  const W = e.w, H = e.h, d = e.dir || 1;
+  const warn = e.state === "warn", charge = e.state === "charge", stun = e.state === "stun", flinch = e.flinch > 0;
+  g.save();
+  let cx = ex + W / 2, cy = ey + H / 2;
+  if (e.dead) { g.globalAlpha = Math.max(0, 1 - e.dead / 40); cy -= e.dead * 1.5; }
+  if (warn) cx += Math.sin(t * 1.3) * 1.5;
+  g.translate(Math.round(cx), Math.round(cy)); g.scale(d, 1);
+  const sq = flinch ? 0.82 : 1; g.scale(2 - sq, sq);
+  const swish = Math.sin(t / (charge ? 3 : 9)) * (charge ? 7 : 4);
+  if (charge) { // speed bubbles and streaks behind it
+    g.strokeStyle = "rgba(220,245,255,.7)"; g.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(-W / 2 - 30, i * 12); g.lineTo(-W / 2 - 12, i * 12); g.stroke(); }
+  }
+  // tail fin
+  g.beginPath(); g.moveTo(-W / 2 + 8, 0); g.lineTo(-W / 2 - 14, -16 + swish); g.quadraticCurveTo(-W / 2 - 6, 0, -W / 2 - 14, 16 + swish); g.closePath(); outlined(g, "#2f8a7a");
+  g.strokeStyle = "#1f6a5c"; g.lineWidth = 1; g.beginPath(); g.moveTo(-W / 2 + 2, 0); g.lineTo(-W / 2 - 10, -10 + swish); g.moveTo(-W / 2 + 2, 0); g.lineTo(-W / 2 - 10, 10 + swish); g.stroke();
+  // frilly crest along its back
+  for (let i = 0; i < 5; i++) {
+    const fx = -W / 2 + 16 + i * 13, fy = -H / 2 + 2 + Math.abs(i - 2) * 3, wv = Math.sin(t / 8 + i) * 3;
+    g.beginPath(); g.moveTo(fx - 8, fy + 6); g.quadraticCurveTo(fx - 2 + wv, fy - 20, fx + 8, fy + 6); g.closePath(); outlined(g, "#e85a8a", 1.5);
+    g.strokeStyle = "#b83a6a"; g.lineWidth = 1; g.beginPath(); g.moveTo(fx, fy + 4); g.lineTo(fx - 1 + wv / 2, fy - 10); g.stroke();
+  }
+  // the lure: a stalk curling up and forward from its brow, with a glowing bulb that flashes when it is about to charge
+  const lx = W / 2 - 4, ly = -H / 2 - 18 + Math.sin(t / 14) * 2;
+  g.strokeStyle = OL; g.lineWidth = 3.5; g.beginPath(); g.moveTo(W / 2 - 22, -H / 2 + 6); g.quadraticCurveTo(W / 2 - 18, ly - 8, lx, ly); g.stroke();
+  g.strokeStyle = "#2f8a7a"; g.lineWidth = 2; g.stroke();
+  const flash = warn ? (Math.floor(t / 4) % 2 ? 1 : 0.35) : stun ? 0.25 : 0.7;
+  const gl = g.createRadialGradient(lx, ly, 1, lx, ly, 18);
+  gl.addColorStop(0, `rgba(255,250,170,${flash})`); gl.addColorStop(1, "rgba(255,250,170,0)");
+  g.fillStyle = gl; g.fillRect(lx - 18, ly - 18, 36, 36);
+  g.beginPath(); g.arc(lx, ly, 5, 0, Math.PI * 2); outlined(g, flash > 0.6 ? "#fffbb0" : "#d8d080", 1.5);
+  // the body: a big rounded shape, darker towards its back
+  g.beginPath(); g.ellipse(0, 0, W / 2 - 4, H / 2, 0, 0, Math.PI * 2); outlined(g, "#3aa08a");
+  g.fillStyle = "#2f8a7a"; g.beginPath(); g.ellipse(-6, -H / 4 + 2, W / 2 - 14, H / 4, 0, Math.PI, 0); g.fill();
+  g.fillStyle = "#b8ecc8"; g.beginPath(); g.ellipse(4, H / 4, W / 2 - 16, H / 4 - 2, 0, 0, Math.PI); g.fill(); // its pale belly
+  g.fillStyle = "#62c0a8"; for (const [sx, sy, r] of [[-24, -10, 3], [-12, -14, 2], [-30, 2, 2], [-4, -8, 2]]) { g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill(); }
+  // two stubby horns over its eye, and long whiskers swaying under its chin
+  for (const [hx, hl] of [[W / 2 - 34, 12], [W / 2 - 20, 9]]) { g.beginPath(); g.moveTo(hx - 5, -H / 2 + 8); g.lineTo(hx + 3, -H / 2 - hl + 6); g.lineTo(hx + 5, -H / 2 + 9); g.closePath(); outlined(g, "#f2e2b0", 1.5); }
+  g.strokeStyle = OL; g.lineWidth = 3;
+  for (const k of [0, 1]) { g.beginPath(); g.moveTo(W / 2 - 18 - k * 8, H / 2 - 10); g.quadraticCurveTo(W / 2 - 14 - k * 10 + Math.sin(t / 11 + k) * 5, H / 2 + 6, W / 2 - 24 - k * 10 + Math.sin(t / 9 + k) * 6, H / 2 + 14); g.stroke(); }
+  g.strokeStyle = "#3aa08a"; g.lineWidth = 1.5;
+  for (const k of [0, 1]) { g.beginPath(); g.moveTo(W / 2 - 18 - k * 8, H / 2 - 10); g.quadraticCurveTo(W / 2 - 14 - k * 10 + Math.sin(t / 11 + k) * 5, H / 2 + 6, W / 2 - 24 - k * 10 + Math.sin(t / 9 + k) * 6, H / 2 + 14); g.stroke(); }
+  // a side fin that paddles
+  g.beginPath(); g.moveTo(-6, 6); g.quadraticCurveTo(-18, 18 + swish * 0.6, -4, 20 + swish * 0.4); g.closePath(); outlined(g, "#2f8a7a", 1.5);
+  // the mouth: shut with a grumpy line, wide open with blunt teeth when it warns or charges
+  const mouthX = W / 2 - 22, open = warn || charge ? (charge ? 11 : 4 + Math.min(7, (SEA_MONSTER.warn - e.wait) / 5)) : 0;
+  if (open > 0) {
+    g.beginPath(); g.moveTo(mouthX - 6, 6); g.quadraticCurveTo(mouthX + 8, 6 - open * 0.3, W / 2 - 4, 4); g.quadraticCurveTo(mouthX + 8, 6 + open * 1.4, mouthX - 6, 6); g.closePath();
+    outlined(g, "#5a1a3a", 1.5);
+    g.fillStyle = "#ff8aa8"; g.beginPath(); g.ellipse(mouthX + 5, 8 + open * 0.6, 6, 2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffaf0"; for (let i = 0; i < 4; i++) { g.fillRect(mouthX - 2 + i * 5, 5, 3, 3); g.fillRect(mouthX + i * 5, 4 + open * 1.05, 3, 3); }
+  } else {
+    g.strokeStyle = OL; g.lineWidth = 2; g.beginPath(); g.moveTo(mouthX - 6, 7); g.quadraticCurveTo(mouthX + 6, stun ? 12 : 4, W / 2 - 6, 6); g.stroke();
+    if (stun) { g.fillStyle = "#ff8aa8"; g.fillRect(mouthX + 2, 9, 5, 4); } // its tongue lolls out, dizzy
+    g.fillStyle = "#fffaf0"; g.fillRect(mouthX - 1, 7, 3, 3); g.fillRect(mouthX + 8, 6, 3, 3);
+  }
+  // the eye: big, following Timmy, a frown while it hunts; spirals when it is dizzy
+  const exx = W / 2 - 24, eyy = -10;
+  g.beginPath(); g.arc(exx, eyy, 9, 0, Math.PI * 2); outlined(g, "#ffffff", 2);
+  if (stun) {
+    g.strokeStyle = OL; g.lineWidth = 1.5; g.beginPath();
+    for (let a = 0; a < Math.PI * 5; a += 0.3) { const r = a * 1.1; g.lineTo(exx + Math.cos(a + t / 5) * r * 0.5, eyy + Math.sin(a + t / 5) * r * 0.5); }
+    g.stroke();
+  } else {
+    const lookY = Math.max(-3, Math.min(3, (P.y + P.h / 2 - (e.y + e.h / 2)) / 20));
+    g.fillStyle = OL; g.beginPath(); g.arc(exx + 3, eyy + lookY, flinch ? 2 : 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff"; g.fillRect(exx + 3, eyy + lookY - 3, 2, 2);
+    g.strokeStyle = OL; g.lineWidth = 3; g.beginPath(); // its brow
+    if (warn || charge) { g.moveTo(exx - 10, eyy - 14); g.lineTo(exx + 9, eyy - 8); } else { g.moveTo(exx - 9, eyy - 11); g.lineTo(exx + 9, eyy - 12); }
+    g.stroke();
+  }
+  // its hearts: little pearls over its head, one for each bop left
+  g.restore();
+  if (!e.dead) for (let i = 0; i < SEA_MONSTER.hp; i++) {
+    const px = Math.round(ex + W / 2 + (i - 1) * 10), py = Math.round(ey - 30);
+    g.beginPath(); g.arc(px, py, 3.5, 0, Math.PI * 2); outlined(g, i < e.hp ? "#f4f0ff" : "rgba(80,90,120,.5)", 1.5);
+    if (i < e.hp) { g.fillStyle = "#ffffff"; g.fillRect(px - 2, py - 2, 2, 2); }
+  }
+  if (stun) for (let i = 0; i < 3; i++) star(ex + W / 2 + Math.cos(t / 6 + i * 2.1) * 26, ey - 6 + Math.sin(t / 6 + i * 2.1) * 5, 4, "#ffd23f");
 }

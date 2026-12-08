@@ -187,7 +187,7 @@ test("each new level has several large rooms and a long final route", async ({ p
 });
 
 test("the sweet lands: four levels of four big rooms each, in the new themes", async ({ page }) => {
-  const levels = await page.evaluate(() => LEVELS.slice(11).map((level) => ({
+  const levels = await page.evaluate(() => LEVELS.slice(11, 15).map((level) => ({
     rooms: Object.values(level.rooms).map((room) => ({ theme: room.theme, train: !!room.train, width: Math.max(...room.map.map((row) => row.length)) })),
     tool: mapLevelTool(LEVELS.indexOf(level))
   })));
@@ -534,4 +534,32 @@ test("a level starts with three hearts, no keys and the start room on screen", a
     expect(lv.total).toBeGreaterThan(20);
     expect(lv.hud).toBe(true);
   }
+});
+
+test("the underwater realm: four levels under the sea, each with the diving gear, and the sea monster in the last", async ({ page }) => {
+  const levels = await page.evaluate(() => LEVELS.slice(15).map((level) => ({
+    themes: [...new Set(Object.values(level.rooms).map((room) => room.theme))],
+    rooms: Object.keys(level.rooms).length,
+    tool: mapLevelTool(LEVELS.indexOf(level)),
+    monster: Object.values(level.rooms).some((room) => room.map.some((row) => row.includes("M"))),
+    dark: Object.values(level.rooms).some((room) => room.dark)
+  })));
+  expect(levels).toHaveLength(4);
+  for (const level of levels) {
+    expect(level.rooms).toBeGreaterThanOrEqual(4);
+    for (const theme of level.themes) expect(["reef", "sunken", "deep"]).toContain(theme);
+    expect(level.tool).toBe("dive");
+  }
+  expect(levels.map((level) => level.monster)).toEqual([false, false, false, true]);
+  expect(levels[2].dark).toBe(true); // the deep trench is dark, with lamps to switch on
+  expect(await page.evaluate(() => mapLevelTool(10))).toBe("dive"); // the gear itself lies in the marsh
+});
+
+test("the sea levels start safely when Timmy waits at the entrance", async ({ page }) => {
+  const states = await page.evaluate(() => [15, 16, 17, 18].map((li) => {
+    play(li);
+    for (let i = 0; i < 600; i++) step();
+    return { hearts: P.hearts, mode };
+  }));
+  for (const state of states) expect(state).toEqual({ hearts: 3, mode: "play" });
 });
