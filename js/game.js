@@ -81,7 +81,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory,
+    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks,
     lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
@@ -232,7 +232,7 @@ function enterRoom(id, cx, cy) {
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
   P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.crawl = false; P.idle = 0; P.look = 0;
-  P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null; P.ropeRelease = 0;
+  P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null; P.ropeRelease = 0; P.swim = null; P.swimAir = null; P.climbOut = 0;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -417,9 +417,9 @@ function hurt(fromX) {
 }
 
 // back to the last door you came through (or the start); keys and gems stay
-function respawn(msg) {
+function respawn(msg, water = false) {
   if (death) return;
-  death = { t: 0, msg };
+  death = { t: 0, msg, water }; // sinking in water: a calm blue fade, no shake
   mode = "death";
   P.vx = P.vy = 0;
   P.inv = Math.max(P.inv, 90);
@@ -478,7 +478,7 @@ function step() {
   P.tilt = (P.tilt || 0) + (tiltTo - (P.tilt || 0)) * 0.15;
 
   // the tool in your hand
-  if (edges.act && tool === "hook" && !P.hook) fireHook();
+  if (edges.act && tool === "hook" && !P.hook && !P.swim) fireHook();
   if (P.hook && P.hook.phase !== "miss" && P.hook.phase !== "catch") {
     stepHook(ax);
     stepWorld();
@@ -498,7 +498,7 @@ function step() {
     else if (held.down && P.onGround && cell(centreCol(), feetRow() + 1) === "=" && cell(centreCol(), feetRow() + 2) === "q") {
       P.climb = true; P.y += TS + 4; // a rope hanging under a plank: climb down past the plank onto it
     }
-    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; }
+    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; P.swim = null; }
   }
 
   const startingSlide = edges.down && P.onGround && Math.abs(P.vx) > 1.5;
@@ -507,8 +507,10 @@ function step() {
     P.crawl = true;
   } else if (P.h < PLAYER_H) standPlayer();
 
-  if (P.climb) stepClimb(ax);
+  if (P.swim) stepSwim(ax);
+  else if (P.climb) stepClimb(ax);
   else stepWalk(ax);
+  if (P.onGround || P.climb) P.swimAir = null; // firm ground: his breath comes back
 
   stepWorld();
   if (mode === "death") return;
@@ -628,7 +630,8 @@ function stepWalk(ax) {
     if (Math.abs(P.vx) < 0.1) P.vx = 0;
     if (ice && Math.abs(P.vx) > 1.2 && G.time % 6 === 0) parts.push({ x: P.x + P.w / 2, y: P.y + P.h - 2, vx: -Math.sign(P.vx) * 0.5, vy: -0.4 - Math.random() * 0.6, t: 12, col: "#e8f8ff" });
   }
-  P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
+  if (P.climbOut > 0) P.climbOut--;
+  P.vy += P.vy < 0 && !held.jump && !P.climbOut ? PHYS.gravCut : PHYS.grav; // climbing out of the water is a full hop, even on a tap
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
   // The umbrella floats down normally, but an open umbrella catches a marked rising-air current.
   const glide = tool === "umbrella" && !P.onGround && P.vy > 0 && (held.jump || held.act) && !P.slide;
@@ -751,13 +754,8 @@ function stepWorld() {
     P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
-  // deep water (:): a big splash, and back to the last door, like a pit
-  if (inWater()) {
-    const sx = P.x + P.w / 2, sy = Math.floor((P.y + P.h) / TS) * TS;
-    for (let i = 0; i < 18; i++) parts.push({ x: sx + (Math.random() - 0.5) * 20, y: sy, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 4, t: 30, col: i % 3 ? "#8fd8f8" : "#ffffff" });
-    P.hearts--; SFX.splash();
-    return respawn(T("Splash!", "Plons!"));
-  }
+  // deep water (:): a big splash, and Timmy swims (stepSwim)
+  if (!P.swim && !P.climb && P.vy >= 0 && inWater()) startSwim(); // not on the way up, jumping out
 
   // the flashlight finds hidden gems and doors, and scares bats away
   const b = beam();
@@ -839,7 +837,7 @@ function stepWorld() {
 
 function stepEffects() {
   if (rumble > 0) rumble--;
-  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += p.bubble ? 0 : 0.15; p.t--; } // bubbles rise steadily
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);
   for (const p of pops) { p.t--; p.y -= 0.5; }
   for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
@@ -913,7 +911,71 @@ function stepMovers() {
       P.hearts--; SFX.hurt();
       return respawn(T("Squashed!", "Platgedrukt!"));
     }
+    if (P.swim) { P.swim.sink = Math.max(P.swim.sink, 1); continue; } // pushed under the water by a lift
     P.y = l.y + MOVER.thick; P.vy = Math.max(P.vy, l.dy);
+  }
+}
+// Swimming: in deep water Timmy paddles at the surface, head and shoulders out, for a few seconds (SWIM.air steps,
+// twice as fast when he lies still). He can paddle to a bank, a plank or a raft and jump out (only where there is one
+// within reach, so he cannot hop across a lake). Out of breath, he sinks with a trail of bubbles: a heart, and back
+// to the checkpoint. His breath only comes back once he stands on firm ground again.
+const SWIM = { air: 160, speed: 1.1, jump: -9, sink: 0.7, under: 56, reach: 26 };
+function waterSurface() { // the top of the water under him (a raft's track over the water is water too)
+  const l = Math.floor((P.x + 3) / TS), r = Math.floor((P.x + P.w - 3) / TS), feet = Math.floor((P.y + P.h - 10) / TS);
+  let best = null;
+  for (let x = l; x <= r; x++) {
+    let row = feet;
+    if (cell(x, row) !== ":") continue;
+    while (row > 0 && cell(x, row - 1) === ":") row--;
+    if (best === null || row < best) best = row;
+  }
+  return best === null ? null : best * TS + 8;
+}
+function startSwim() {
+  const surf = waterSurface();
+  P.swim = { surf, air: P.swimAir ?? SWIM.air, sink: 0, t: 0 };
+  P.vy = Math.min(P.vy, 2); P.vx *= 0.3;
+  P.onGround = false; P.ride = null; P.glide = false; P.hook = null; P.slide = 0; P.runup = 0; P.dash = false;
+  if (P.h < PLAYER_H) standPlayer();
+  const sx = P.x + P.w / 2;
+  for (let i = 0; i < 18; i++) parts.push({ x: sx + (Math.random() - 0.5) * 20, y: surf, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 4, t: 30, col: i % 3 ? "#8fd8f8" : "#ffffff" });
+  SFX.splash();
+  pop(T("Splash!", "Plons!"), sx, P.y - 10, "#cfeeff");
+}
+function canClimbOut() { // a bank, a plank or a raft within reach to pull himself up onto
+  const row = Math.floor(P.swim.surf / TS), x0 = Math.floor((P.x - SWIM.reach) / TS), x1 = Math.floor((P.x + P.w + SWIM.reach) / TS);
+  for (let x = x0; x <= x1; x++) for (const y of [row - 1, row]) {
+    const c = cell(x, y);
+    if (c !== ":" && (isSolid(c) || isLedge(x, y)) && !isSolid(cell(x, y - 1))) return true;
+  }
+  return R.movers.some((m) => m.x < P.x + P.w + SWIM.reach && m.x + m.w > P.x - SWIM.reach && m.y > P.swim.surf - 2.2 * TS && m.y < P.swim.surf + TS);
+}
+function stepSwim(ax) {
+  const s = P.swim;
+  s.t++;
+  P.onGround = false; P.climb = false; P.ride = null;
+  if (s.sink > 0) { // out of breath: he slowly goes under, bubbles rising
+    s.sink++;
+    P.vx *= 0.9; P.y += SWIM.sink;
+    if (s.sink % 7 === 0) parts.push({ x: P.x + P.w / 2 + (Math.random() - 0.5) * 10, y: P.y + 8, vx: (Math.random() - 0.5) * 0.6, vy: -1.2, t: 26, col: "#dff6ff", bubble: true });
+    if (s.sink >= SWIM.under) { P.hearts--; SFX.hurt(); respawn(T("Glug glug!", "Blub blub!"), true); }
+    return;
+  }
+  if (ax) P.face = ax;
+  P.vx += (ax * SWIM.speed - P.vx) * 0.15;
+  moveX(P.vx);
+  const surf = waterSurface();
+  if (surf === null) { P.swim = null; return; } // paddled out of the water (into a shallow bit or onto a step)
+  s.surf += (surf - s.surf) * 0.3;
+  const target = s.surf - P.h * 0.6 + Math.sin(s.t / 9) * 1.5; // head and shoulders above the water, bobbing
+  P.vy = 0; P.y += (target - P.y) * 0.2;
+  if (ax && s.t % 9 === 0) parts.push({ x: P.x + P.w / 2 + P.face * 12, y: s.surf - 2, vx: P.face * 0.8, vy: -1.5 - Math.random(), t: 16, col: "#e8f8ff" });
+  s.air -= ax ? 1 : 2; // lying still in the water, he tires twice as fast
+  P.swimAir = s.air;
+  if (s.air <= 0) { s.sink = 1; SFX.splash(); return; }
+  if (P.buffer > 0 && canClimbOut()) { // a jump out onto the bank, plank or raft
+    P.buffer = 0; P.swim = null; P.vy = SWIM.jump; P.vx = ax * 2.4; P.climbOut = 16; SFX.jump();
+    parts.push({ x: P.x + P.w / 2, y: P.y + P.h, vx: 0, vy: -1, t: 14, col: "#ffffff" });
   }
 }
 // deep water: the feet more than a third of a tile into a : cell
@@ -1021,6 +1083,7 @@ function toadHop(e) {
     e.vx = 0; // it sits still between hops
     SFX.stomp();
     const big = e.leaping; e.leaping = false;
+    e.land = big ? 14 : 8; // it lands with its legs splayed (drawToad)
     for (let i = 0; i < (big ? 20 : 12); i++) parts.push({ x: e.x + e.w / 2 + (Math.random() - 0.5) * e.w * (big ? 1.6 : 1), y: e.y + e.h - 2, vx: (Math.random() - 0.5) * (big ? 6 : 4), vy: -1 - Math.random() * (big ? 3 : 2), t: 24, col: i % 2 ? "#6b5434" : "#8a7048" });
     if (big) { // a big leap shakes the ground: standing close by, Timmy is bounced up a little
       rumble = 14; SFX.spot("m", 0.6);
@@ -1053,6 +1116,7 @@ function tongueTouches(e, box) { // along the tongue, a few points: is one of th
 }
 function stepToad(e) {
   if (e.cool > 0) e.cool--;
+  if (e.land > 0) e.land--;
   const tg = e.tongue, lost = TOAD.hp - e.hp;
   if (tg) { // standing still while the tongue is out
     tg.t++;

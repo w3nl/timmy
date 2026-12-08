@@ -270,7 +270,7 @@ test("the toad's pool: the bog toad leaps and shoots its tongue, and a player wh
   const result = await page.evaluate(() => {
     play(10); enterRoom("poel", 20, 19);
     const toad = R.enemies.find((e) => e.kind === "m");
-    let leaps = 0, tongues = 0, wasAir = false, wasTongue = false, hearts = 3;
+    let leaps = 0, tongues = 0, wasAir = false, wasTongue = false, hearts = 3, splayed = false;
     const ai = () => { // dodge the leap, jump the tongue, stomp it while it sits
       held.left = held.right = false; edges.jump = false;
       if (!R.enemies.includes(toad)) return;
@@ -290,10 +290,48 @@ test("the toad's pool: the bog toad leaps and shoots its tongue, and a player wh
       if (out && !wasTongue) tongues++;
       wasTongue = out;
       hearts = Math.min(hearts, P.hearts);
+      if (toad.land > 0) splayed = true;
     }
-    return { beaten: !R.enemies.includes(toad), leaps: leaps >= 2, tongues: tongues >= 1, hearts };
+    return { beaten: !R.enemies.includes(toad), leaps: leaps >= 2, tongues: tongues >= 1, hearts, splayed };
   });
-  expect(result).toEqual({ beaten: true, leaps: true, tongues: true, hearts: 3 });
+  expect(result).toEqual({ beaten: true, leaps: true, tongues: true, hearts: 3, splayed: true });
+});
+
+test("each Amber level shows its theme: forest trees, ruins, the observatory's domes, dishes and telescope, and the marsh's pond and willows", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const scenes = [7, 8, 9, 10].map((li) => { play(li); return Object.values(G.rooms).filter((room) => room.scene).map((room) => room.scene); });
+    play(9);
+    const grounds = G.rooms.terrein; roomCache(grounds);
+    const kinds = new Set([...grounds.landmarks, ...G.rooms.sterren.landmarks].map((l) => l.k));
+    play(10);
+    const pool = G.rooms.poel; roomCache(pool);
+    const willows = Object.values(G.rooms).flatMap((room) => room.landmarks || []).filter((l) => l.k === "willow").length;
+    const sky = (scene) => { const c = bgLayer("autumn", 1, scene); return [...c.getContext("2d").getImageData(0, 150, 768, 100).data].some((v, i) => i % 4 === 3 && v > 0); };
+    return { scenes, kinds: [...kinds].sort(), beacons: grounds.anim.filter((a) => a.k === "beacon").length, pond: pool.water.length >= 10, willows, layers: ["forest", "ruins", "marsh"].every(sky) };
+  });
+  expect(r).toEqual({ scenes: [["forest", "forest", "forest"], ["ruins", "ruins", "ruins"], ["observatory", "observatory"], ["marsh", "marsh", "marsh"]],
+    kinds: ["dish", "dome", "scope"], beacons: 2, pond: true, willows: 8, layers: true });
+});
+
+test("the bog toad is drawn in every pose: sitting, croaking, crouching, leaping, landing, its tongue rolled up, out and slanting", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(10); enterRoom("poel", 20, 19);
+    const toad = R.enemies.find((e) => e.kind === "m"), base = { ...toad };
+    const poses = [{}, { crouch: 10, plan: { big: true } }, { air: true, vy: -6, vx: -3 }, { air: true, vy: 5, vx: -3 }, { land: 12 }, { flinch: 20 },
+      { tongue: { phase: "wind", t: 14, len: 0, dir: -1, ang: 0 } }, { tongue: { phase: "hold", t: 8, len: 150, dir: -1, ang: 0 } }, { tongue: { phase: "in", t: 2, len: 20, dir: 1, ang: 0.5 } }];
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 400;
+    const previous = g; g = canvas.getContext("2d");
+    const painted = [];
+    try {
+      for (const [i, pose] of poses.entries()) for (const t of [0, 40, 100]) {
+        Object.assign(toad, base, pose); g.clearRect(0, 0, 400, 400);
+        drawToad(toad, 150, 200, 1000 + t * 7 + i);
+        painted.push(g.getImageData(0, 0, 400, 400).data.some((v, k) => k % 4 === 3 && v > 0));
+      }
+    } finally { g = previous; Object.assign(toad, base); }
+    return painted.every(Boolean);
+  });
+  expect(r).toBe(true);
 });
 
 test("Amber locks are encountered on different routes and open with their keys", async ({ page }) => {

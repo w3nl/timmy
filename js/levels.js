@@ -1346,6 +1346,7 @@ const LEVELS = [
         name: T("The Amber Path", "Het amberpad"),
         theme: "autumn",
         mist: true,
+        scene: "forest",
         talk: [T("An umbrella lies on the old stump. Hold jump in the wind and it lifts you up!", "Op de oude stronk ligt een paraplu. Hou springen ingedrukt in de wind, dan til je op!")],
         map: [
         "######################################################################################################################################################",
@@ -1432,6 +1433,7 @@ const LEVELS = [
         name: T("The Leafy Ravine", "Het bladerdal"),
         theme: "autumn",
         mist: true,
+        scene: "forest",
         talk: [T("Glide across with the umbrella. The way back is along the bottom.", "Zweef eroverheen met de paraplu. De weg terug gaat langs de bodem.")],
         map: [
         "########################################################################################################################",
@@ -1508,6 +1510,7 @@ const LEVELS = [
         name: T("The Misty Treetops", "De mistige boomtoppen"),
         theme: "autumn",
         mist: true,
+        scene: "forest",
         map: [
         "########################################################################################################################################################################################",
         "#                                                                                                                                                                                      #",
@@ -1547,6 +1550,7 @@ const LEVELS = [
       plein: {
         name: T("The Broken Courtyard", "De vervallen binnenplaats"),
         theme: "ruins",
+        scene: "ruins",
         talk: [T("A hook on the pillar! Aim at an iron ring and press the tool button to swing over.", "Een haak op de zuil! Mik op een ijzeren ring en druk op de gereedschapsknop om eroverheen te gaan.")],
         map: [
         "######################################################################################################################################################",
@@ -1664,6 +1668,7 @@ const LEVELS = [
       gang: {
         name: T("The Overgrown Passage", "De overwoekerde gang"),
         theme: "ruins",
+        scene: "ruins",
         talk: [T("Jump from vine to vine. Climb up or down to line up the next one.", "Spring van rank naar rank. Klim omhoog of omlaag om bij de volgende te komen.")],
         map: [
         "########################################################################################################################",
@@ -1697,6 +1702,7 @@ const LEVELS = [
       wallen: {
         name: T("The Ancient Ramparts", "De oude vestingmuur"),
         theme: "ruins",
+        scene: "ruins",
         talk: [T("The lever in the overgrown passage opens the gate. Hook the rings over the gaps.", "De hendel in de overwoekerde gang opent de poort. Haak de ringen boven de gaten.")],
         map: [
         "################################################################################################################################################################",
@@ -1739,6 +1745,8 @@ const LEVELS = [
       terrein: {
         name: T("The Observatory Grounds", "Het terrein van de sterrenwacht"),
         theme: "castle",
+        scene: "observatory",
+        landmarks: [{k: "dome", x: 6, y: 21}, {k: "dish", x: 20, y: 21}, {k: "dish", x: 85, y: 21, dir: -1}, {k: "scope", x: 102, y: 21}, {k: "dome", x: 124, y: 21, s: 0.8}],
         talk: [T("A flashlight! Its light shows what hides in the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Zijn licht laat zien wat zich in het donker verstopt. Hou ↑ of ↓ ingedrukt om te richten.")],
         map: [
         "##################################################################################################################################",
@@ -1903,6 +1911,8 @@ const LEVELS = [
       sterren: {
         name: T("The Star Walk", "De sterrenroute"),
         theme: "castle",
+        scene: "observatory",
+        landmarks: [{k: "dish", x: 14, y: 21}, {k: "scope", x: 54, y: 9}, {k: "dome", x: 103, y: 9, s: 0.85}, {k: "dish", x: 120, y: 19, dir: -1}],
         talk: [T("Over the roofs to the top! Don't wait on a sleepy cloud.", "Over de daken naar boven! Blijf niet staan op een slaperige wolk.")],
         map: [
         "######################################################################################################################################################",
@@ -1948,6 +1958,8 @@ const LEVELS = [
         name: T("The Reed Shore", "De rietkade"),
         theme: "autumn",
         reeds: true,
+        scene: "marsh",
+        landmarks: [{k: "willow", x: 44, y: 21}, {k: "willow", x: 93, y: 21, s: 0.8}, {k: "willow", x: 137, y: 21}],
         talk: [T("The marsh is deep: ride the raft and hop the stones. Little frogs hop after you!", "Het moeras is diep: vaar mee op het vlot en spring over de stenen. Kleine kikkers springen je achterna!")],
         map: [
         "################################################################################################################################################################",
@@ -2054,6 +2066,8 @@ const LEVELS = [
         name: T("The Toad's Pool", "De poel van de pad"),
         theme: "autumn",
         reeds: true,
+        scene: "marsh",
+        landmarks: [{k: "willow", x: 19, y: 19}, {k: "willow", x: 69, y: 19, s: 1.2}],
         talk: [T("A big bog toad lives here! Stomp on its back three times, and mind its tongue.", "Hier woont een grote moeraspad! Spring drie keer op zijn rug, en pas op voor zijn tong.")],
         map: [
         "############################################################################################",
@@ -2073,13 +2087,13 @@ const LEVELS = [
         "#                           =====            =====                                         #",
         "#                                                                          o o r  o o      #",
         "#                      o o                           o o                  ###########      #",
-        "#                     =====                         =====                 ###########      #",
+        "#                     =====                         =====     o     o     ###########      #",
         "#                                                                       #############      #",
-        "#  3    n o of        o  o  o  o            m   o  o  o  o          f   ############# o o  #",
-        "###############   ############################################   ###########################",
-        "###############:::############################################:::###########################",
-        "###############:::############################################:::###########################",
-        "###############:::############################################:::###########################",
+        "#  3    n o of        o  o  o  o            m   o  o  o  o       f      ############# o o  #",
+        "###############   #########################################   #  #  #  #####################",
+        "###############:::#########################################:::#::#::#::#####################",
+        "###############:::#########################################:::#::#::#::#####################",
+        "###############:::#########################################:::#::#::#::#####################",
         "############################################################################################",
         "############################################################################################"
         ]
@@ -2088,6 +2102,8 @@ const LEVELS = [
         name: T("The Moonlit Causeway", "De maanlichte dam"),
         theme: "autumn",
         reeds: true,
+        scene: "marsh",
+        landmarks: [{k: "willow", x: 15, y: 19}, {k: "willow", x: 65, y: 19, s: 0.9}, {k: "willow", x: 112, y: 19}],
         talk: [T("The lever in the grotto opened the old gate. The lift takes you up the hill.", "De hendel in de grot opende de oude poort. De lift brengt je de heuvel op.")],
         map: [
         "##########################################################################################################################################################################",

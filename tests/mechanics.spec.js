@@ -711,14 +711,39 @@ test("the windmill of the cloud isles has power, no automatic eyes or rings, and
   expect(r).toEqual({ power: true, still: true, rings: 0, lever: 1, lifts: 1 });
 });
 
-test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
+test("in deep water Timmy swims; lying still he runs out of breath and sinks: a heart, and back to the checkpoint", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");
     const x0 = P.x;
-    run(120, () => { held.right = P.hearts === 3 && P.x < 4 * TS; });
-    return { hearts: P.hearts, back: Math.abs(P.x - x0) < 4 };
+    let swam = false, still = 0, water = false;
+    run(300, () => {
+      held.right = P.hearts === 3 && !P.swim && P.x < 4 * TS;
+      if (P.swim) { swam = true; if (!P.swim.sink) still++; }
+      if (mode === "death") water = death.water;
+    });
+    return { swam, still: still > 60 && still < 100, water, hearts: P.hearts, back: Math.abs(P.x - x0) < 4 };
   });
-  expect(r).toEqual({ hearts: 2, back: true });
+  expect(r).toEqual({ swam: true, still: true, water: true, hearts: 2, back: true });
+});
+
+test("Timmy can paddle to a bank and jump out without losing a heart, but cannot hop across open water", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                #", "#                #", "# @              #", "####    #########", "####::::#########", "#################"], "beach");
+    let swam = false;
+    run(260, () => {
+      held.right = true;
+      if (P.swim) swam = true;
+      edges.jump = held.jump = !!P.swim && P.x > 6 * TS;
+    });
+    const out = { swam, hearts: P.hearts, onBank: P.onGround && P.x > 8 * TS && !P.swim };
+    arena(["#                    #", "#                    #", "# @                  #", "####            #####", "####::::::::::::#####", "#####################"], "beach");
+    P.x = 9 * TS; P.y = 3 * TS;
+    run(20);
+    const y = P.y;
+    run(10, () => { edges.jump = held.jump = true; });
+    return { ...out, stillSwimming: !!P.swim && Math.abs(P.y - y) < 6 };
+  });
+  expect(r).toEqual({ swam: true, hearts: 3, onBank: true, stillSwimming: true });
 });
 
 test("reaching the exit finishes the level", async ({ page }) => {
