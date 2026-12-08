@@ -81,7 +81,7 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory,
+    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks,
     lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
@@ -232,7 +232,7 @@ function enterRoom(id, cx, cy) {
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
   P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.crawl = false; P.idle = 0; P.look = 0;
-  P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null; P.ropeRelease = 0;
+  P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null; P.ropeRelease = 0; P.swim = null; P.swimAir = null; P.climbOut = 0;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -349,7 +349,7 @@ function openLock(x, y, c) {
   while (todo.length) {
     const [cx, cy] = todo.pop();
     if (cell(cx, cy) !== c) continue;
-    R.grid[cy][cx] = " ";
+    R.grid[cy][cx] = cell(cx, cy - 1) === "|" && cell(cx, cy + 1) === "|" ? "|" : " "; // a lock in a ladder leaves the ladder whole
     burst((cx + 0.5) * TS, (cy + 0.5) * TS, KEY_COLOUR[c.toLowerCase()], 6);
     todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
   }
@@ -417,9 +417,9 @@ function hurt(fromX) {
 }
 
 // back to the last door you came through (or the start); keys and gems stay
-function respawn(msg) {
+function respawn(msg, water = false) {
   if (death) return;
-  death = { t: 0, msg };
+  death = { t: 0, msg, water }; // sinking in water: a calm blue fade, no shake
   mode = "death";
   P.vx = P.vy = 0;
   P.inv = Math.max(P.inv, 90);
@@ -478,7 +478,7 @@ function step() {
   P.tilt = (P.tilt || 0) + (tiltTo - (P.tilt || 0)) * 0.15;
 
   // the tool in your hand
-  if (edges.act && tool === "hook" && !P.hook) fireHook();
+  if (edges.act && tool === "hook" && !P.hook && !P.swim) fireHook();
   if (P.hook && P.hook.phase !== "miss" && P.hook.phase !== "catch") {
     stepHook(ax);
     stepWorld();
@@ -498,7 +498,7 @@ function step() {
     else if (held.down && P.onGround && cell(centreCol(), feetRow() + 1) === "=" && cell(centreCol(), feetRow() + 2) === "q") {
       P.climb = true; P.y += TS + 4; // a rope hanging under a plank: climb down past the plank onto it
     }
-    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; }
+    if (P.climb) { P.vx = 0; P.vy = 0; P.onGround = false; P.slide = 0; P.runup = 0; P.swim = null; }
   }
 
   const startingSlide = edges.down && P.onGround && Math.abs(P.vx) > 1.5;
@@ -507,8 +507,10 @@ function step() {
     P.crawl = true;
   } else if (P.h < PLAYER_H) standPlayer();
 
-  if (P.climb) stepClimb(ax);
+  if (P.swim) stepSwim(ax);
+  else if (P.climb) stepClimb(ax);
   else stepWalk(ax);
+  if (P.onGround || P.climb) P.swimAir = null; // firm ground: his breath comes back
 
   stepWorld();
   if (mode === "death") return;
@@ -558,7 +560,11 @@ function stepClimb(ax) {
   if (!vy) return;
   P.walk += Math.abs(vy);
   P.y += vy;
-  if (vy < 0 && isSolid(cell(cx, Math.floor(P.y / TS)))) P.y = (Math.floor(P.y / TS) + 1) * TS;
+  if (vy < 0 && isSolid(cell(cx, Math.floor(P.y / TS)))) { // bumped his head: a lock over the ladder opens with its key
+    const row = Math.floor(P.y / TS);
+    touchLock(cx, row);
+    if (isSolid(cell(cx, row))) P.y = (row + 1) * TS;
+  }
   const fr = feetRow();
   if (!isClimbable(cx, fr)) {
     if (vy < 0 && isClimbable(cx, fr + 1)) {
@@ -624,7 +630,8 @@ function stepWalk(ax) {
     if (Math.abs(P.vx) < 0.1) P.vx = 0;
     if (ice && Math.abs(P.vx) > 1.2 && G.time % 6 === 0) parts.push({ x: P.x + P.w / 2, y: P.y + P.h - 2, vx: -Math.sign(P.vx) * 0.5, vy: -0.4 - Math.random() * 0.6, t: 12, col: "#e8f8ff" });
   }
-  P.vy += P.vy < 0 && !held.jump ? PHYS.gravCut : PHYS.grav;
+  if (P.climbOut > 0) P.climbOut--;
+  P.vy += P.vy < 0 && !held.jump && !P.climbOut ? PHYS.gravCut : PHYS.grav; // climbing out of the water is a full hop, even on a tap
   if (P.vy > PHYS.maxFall) P.vy = PHYS.maxFall;
   // The umbrella floats down normally, but an open umbrella catches a marked rising-air current.
   const glide = tool === "umbrella" && !P.onGround && P.vy > 0 && (held.jump || held.act) && !P.slide;
@@ -747,13 +754,8 @@ function stepWorld() {
     P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
-  // deep water (:): a big splash, and back to the last door, like a pit
-  if (inWater()) {
-    const sx = P.x + P.w / 2, sy = Math.floor((P.y + P.h) / TS) * TS;
-    for (let i = 0; i < 18; i++) parts.push({ x: sx + (Math.random() - 0.5) * 20, y: sy, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 4, t: 30, col: i % 3 ? "#8fd8f8" : "#ffffff" });
-    P.hearts--; SFX.splash();
-    return respawn(T("Splash!", "Plons!"));
-  }
+  // deep water (:): a big splash, and Timmy swims (stepSwim)
+  if (!P.swim && !P.climb && P.vy >= 0 && inWater()) startSwim(); // not on the way up, jumping out
 
   // the flashlight finds hidden gems and doors, and scares bats away
   const b = beam();
@@ -811,7 +813,7 @@ function stepWorld() {
     else if (e.kind === "f") stepFrog(e);
     else if (e.kind === "v") stepBat(e);
     else stepSpider(e);
-    if (e.kind === "m" && e.tongue && !P.inv && overlap(box, tongueBox(e))) { hurt(e.x + e.w / 2); continue; }
+    if (e.kind === "m" && e.tongue && !P.inv && tongueTouches(e, box)) { hurt(e.x + e.w / 2); continue; }
     if (!overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
     if (e.kind === "m") { // the big bog toad: only a jump on its back counts, three times
@@ -834,7 +836,8 @@ function stepWorld() {
 }
 
 function stepEffects() {
-  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.t--; }
+  if (rumble > 0) rumble--;
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += p.bubble ? 0 : 0.15; p.t--; } // bubbles rise steadily
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);
   for (const p of pops) { p.t--; p.y -= 0.5; }
   for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
@@ -908,7 +911,71 @@ function stepMovers() {
       P.hearts--; SFX.hurt();
       return respawn(T("Squashed!", "Platgedrukt!"));
     }
+    if (P.swim) { P.swim.sink = Math.max(P.swim.sink, 1); continue; } // pushed under the water by a lift
     P.y = l.y + MOVER.thick; P.vy = Math.max(P.vy, l.dy);
+  }
+}
+// Swimming: in deep water Timmy paddles at the surface, head and shoulders out, for a few seconds (SWIM.air steps,
+// twice as fast when he lies still). He can paddle to a bank, a plank or a raft and jump out (only where there is one
+// within reach, so he cannot hop across a lake). Out of breath, he sinks with a trail of bubbles: a heart, and back
+// to the checkpoint. His breath only comes back once he stands on firm ground again.
+const SWIM = { air: 160, speed: 1.1, jump: -9, sink: 0.7, under: 56, reach: 26 };
+function waterSurface() { // the top of the water under him (a raft's track over the water is water too)
+  const l = Math.floor((P.x + 3) / TS), r = Math.floor((P.x + P.w - 3) / TS), feet = Math.floor((P.y + P.h - 10) / TS);
+  let best = null;
+  for (let x = l; x <= r; x++) {
+    let row = feet;
+    if (cell(x, row) !== ":") continue;
+    while (row > 0 && cell(x, row - 1) === ":") row--;
+    if (best === null || row < best) best = row;
+  }
+  return best === null ? null : best * TS + 8;
+}
+function startSwim() {
+  const surf = waterSurface();
+  P.swim = { surf, air: P.swimAir ?? SWIM.air, sink: 0, t: 0 };
+  P.vy = Math.min(P.vy, 2); P.vx *= 0.3;
+  P.onGround = false; P.ride = null; P.glide = false; P.hook = null; P.slide = 0; P.runup = 0; P.dash = false;
+  if (P.h < PLAYER_H) standPlayer();
+  const sx = P.x + P.w / 2;
+  for (let i = 0; i < 18; i++) parts.push({ x: sx + (Math.random() - 0.5) * 20, y: surf, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 4, t: 30, col: i % 3 ? "#8fd8f8" : "#ffffff" });
+  SFX.splash();
+  pop(T("Splash!", "Plons!"), sx, P.y - 10, "#cfeeff");
+}
+function canClimbOut() { // a bank, a plank or a raft within reach to pull himself up onto
+  const row = Math.floor(P.swim.surf / TS), x0 = Math.floor((P.x - SWIM.reach) / TS), x1 = Math.floor((P.x + P.w + SWIM.reach) / TS);
+  for (let x = x0; x <= x1; x++) for (const y of [row - 1, row]) {
+    const c = cell(x, y);
+    if (c !== ":" && (isSolid(c) || isLedge(x, y)) && !isSolid(cell(x, y - 1))) return true;
+  }
+  return R.movers.some((m) => m.x < P.x + P.w + SWIM.reach && m.x + m.w > P.x - SWIM.reach && m.y > P.swim.surf - 2.2 * TS && m.y < P.swim.surf + TS);
+}
+function stepSwim(ax) {
+  const s = P.swim;
+  s.t++;
+  P.onGround = false; P.climb = false; P.ride = null;
+  if (s.sink > 0) { // out of breath: he slowly goes under, bubbles rising
+    s.sink++;
+    P.vx *= 0.9; P.y += SWIM.sink;
+    if (s.sink % 7 === 0) parts.push({ x: P.x + P.w / 2 + (Math.random() - 0.5) * 10, y: P.y + 8, vx: (Math.random() - 0.5) * 0.6, vy: -1.2, t: 26, col: "#dff6ff", bubble: true });
+    if (s.sink >= SWIM.under) { P.hearts--; SFX.hurt(); respawn(T("Glug glug!", "Blub blub!"), true); }
+    return;
+  }
+  if (ax) P.face = ax;
+  P.vx += (ax * SWIM.speed - P.vx) * 0.15;
+  moveX(P.vx);
+  const surf = waterSurface();
+  if (surf === null) { P.swim = null; return; } // paddled out of the water (into a shallow bit or onto a step)
+  s.surf += (surf - s.surf) * 0.3;
+  const target = s.surf - P.h * 0.6 + Math.sin(s.t / 9) * 1.5; // head and shoulders above the water, bobbing
+  P.vy = 0; P.y += (target - P.y) * 0.2;
+  if (ax && s.t % 9 === 0) parts.push({ x: P.x + P.w / 2 + P.face * 12, y: s.surf - 2, vx: P.face * 0.8, vy: -1.5 - Math.random(), t: 16, col: "#e8f8ff" });
+  s.air -= ax ? 1 : 2; // lying still in the water, he tires twice as fast
+  P.swimAir = s.air;
+  if (s.air <= 0) { s.sink = 1; SFX.splash(); return; }
+  if (P.buffer > 0 && canClimbOut()) { // a jump out onto the bank, plank or raft
+    P.buffer = 0; P.swim = null; P.vy = SWIM.jump; P.vx = ax * 2.4; P.climbOut = 16; SFX.jump();
+    parts.push({ x: P.x + P.w / 2, y: P.y + P.h, vx: 0, vy: -1, t: 14, col: "#ffffff" });
   }
 }
 // deep water: the feet more than a third of a tile into a : cell
@@ -975,14 +1042,19 @@ function shatter(ic) {
 // a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
 const blocksCreature = (c) => isSolid(c) || c === "?";
 
-// The big bog toad (m in the map): twice Timmy's width, it never walks: it sits, and hops (little hops while it
-// wanders, big ones towards you once it notices you, from further away than a beetle). Sliding into
-// it, the hook and icicles do not stop it; jump on its back TOAD.hp times. Each stomp squashes it for a moment (it
-// cannot hurt you then) and makes it hop at you a little sooner; the last one sends it sinking into the mud.
-// Come close in front of it at about its height and it stops, opens its mouth (TOAD.wind steps: time to jump) and
-// shoots out its long tongue up to TOAD.reach px; the tongue hurts, then it pulls it back and waits TOAD.cool steps.
+// The big bog toad (m in the map): twice Timmy's width, it never walks: it sits, and hops. While it wanders it takes
+// little hops; once it notices you (from further away than a beetle, TOAD.sight) it crouches (TOAD.crouch steps: a
+// warning) and leaps at you, aiming to land where you stand (up to TOAD.leapMax tiles away), with a thud that shakes
+// the ground: if you stand on the ground close by, it bounces you up a little (no heart lost). Landing on you hurts.
+// Sliding into it, the hook and icicles do not stop it; jump on its back TOAD.hp times. Each stomp squashes it for a
+// moment (it cannot hurt you then), then it hops away from you and gets angrier: it leaps and licks sooner.
+// Come close in front of it, at about its height or up to TOAD.upReach above it on a ledge, and it stops, opens its
+// mouth (TOAD.wind steps: time to jump or step away) and shoots out its long tongue, straight or slanting up, up to
+// TOAD.reach px; the tongue hurts, then it pulls it back and waits TOAD.cool steps.
 const TOAD = { w: 60, h: 44, hp: 3, flinch: 50, wind: 26, reach: 4.5 * TS, out: 12, back: 12, hold: 6, cool: 110,
-  hop: -8.5, hopSpeed: 2.6, chaseWait: 50, wanderHop: -6, wanderSpeed: 1.4, hopWait: 110, sight: 11 };
+  hop: -8.5, leap: -10.5, leapMax: 5.5 * TS, hopSpeed: 2.6, chaseWait: 50, crouch: 14, angry: 12,
+  wanderHop: -6, wanderSpeed: 1.4, hopWait: 110, sight: 11, upReach: 3.5 * TS, maxAng: 0.95 };
+let rumble = 0; // the ground shakes a little where the toad lands (only drawn: render() reads it, step() counts it down)
 // would a hop of about dist px land on ground, without spikes or water under it or on the way?
 function toadSafe(e, dir, dist) {
   const fr = Math.floor((e.y + e.h - 1) / TS);
@@ -992,12 +1064,13 @@ function toadSafe(e, dir, dist) {
   }
   const lx0 = Math.floor((e.x + dir * dist) / TS), lx1 = Math.floor((e.x + e.w - 1 + dir * dist) / TS);
   for (let x = lx0; x <= lx1; x++) if (!(isSolid(cell(x, fr + 1)) || isLedge(x, fr + 1))) return false;
+  for (let x = lx0; x <= lx1; x++) for (let y = Math.floor((e.y + 2) / TS); y <= fr; y++) if (blocksCreature(cell(x, y))) return false; // no wall where it lands
   return true;
 }
 // a hop: up and across, stopped by walls and ceilings, and a thud with a cloud of mud where it lands
 function toadHop(e) {
   e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
-  if (e.vy < 0 && blocksCreature(cell(Math.floor((e.x + e.w / 2) / TS), Math.floor((e.y + e.vy) / TS)))) e.vy = 0;
+  if (e.vy < 0 && [e.x + 6, e.x + e.w / 2, e.x + e.w - 6].some((x) => blocksCreature(cell(Math.floor(x / TS), Math.floor((e.y + e.vy) / TS))))) e.vy = 0;
   e.y += e.vy;
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
@@ -1009,31 +1082,54 @@ function toadHop(e) {
     if (e.vx) e.dir = Math.sign(e.vx);
     e.vx = 0; // it sits still between hops
     SFX.stomp();
-    for (let i = 0; i < 12; i++) parts.push({ x: e.x + e.w / 2 + (Math.random() - 0.5) * e.w, y: e.y + e.h - 2, vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 2, t: 24, col: i % 2 ? "#6b5434" : "#8a7048" });
+    const big = e.leaping; e.leaping = false;
+    e.land = big ? 14 : 8; // it lands with its legs splayed (drawToad)
+    for (let i = 0; i < (big ? 20 : 12); i++) parts.push({ x: e.x + e.w / 2 + (Math.random() - 0.5) * e.w * (big ? 1.6 : 1), y: e.y + e.h - 2, vx: (Math.random() - 0.5) * (big ? 6 : 4), vy: -1 - Math.random() * (big ? 3 : 2), t: 24, col: i % 2 ? "#6b5434" : "#8a7048" });
+    if (big) { // a big leap shakes the ground: standing close by, Timmy is bounced up a little
+      rumble = 14; SFX.spot("m", 0.6);
+      const near = Math.abs(P.x + P.w / 2 - (e.x + e.w / 2)) < 3 * TS && Math.abs(P.y + P.h - (e.y + e.h)) < 6;
+      if (near && P.onGround && !P.climb && mode === "play") { P.vy = -4.5; P.onGround = false; P.ride = null; }
+    }
     return;
   }
 }
 const toadMouth = (e, dir) => ({ x: e.x + e.w / 2 + dir * 26, y: e.y + e.h - 15 });
-function tongueBox(e) {
-  const tg = e.tongue, m = toadMouth(e, tg.dir);
-  if (tg.len < 4) return { x: -999, y: -999, w: 0, h: 0 };
-  return { x: tg.dir > 0 ? m.x : m.x - tg.len, y: m.y - 4, w: tg.len, h: 8 };
+// the tongue as a line from the mouth: straight ahead, or slanting up (ang) at Timmy on a ledge
+function tongueEnds(e) {
+  const tg = e.tongue, m = toadMouth(e, tg.dir), a = tg.ang || 0;
+  return { x0: m.x, y0: m.y, x1: m.x + tg.dir * Math.cos(a) * tg.len, y1: m.y - Math.sin(a) * tg.len };
+}
+function tongueBox(e) { // the box round the whole tongue (for a quick test)
+  const tg = e.tongue;
+  if (!tg || tg.len < 4) return { x: -999, y: -999, w: 0, h: 0 };
+  const t = tongueEnds(e);
+  return { x: Math.min(t.x0, t.x1), y: Math.min(t.y0, t.y1) - 4, w: Math.abs(t.x1 - t.x0), h: Math.abs(t.y1 - t.y0) + 8 };
+}
+function tongueTouches(e, box) { // along the tongue, a few points: is one of them in Timmy's box?
+  if (!e.tongue || e.tongue.len < 4 || !overlap(box, tongueBox(e))) return false;
+  const t = tongueEnds(e), n = Math.ceil(e.tongue.len / 6);
+  for (let i = 1; i <= n; i++) {
+    const x = t.x0 + ((t.x1 - t.x0) * i) / n, y = t.y0 + ((t.y1 - t.y0) * i) / n;
+    if (overlap(box, { x: x - 4, y: y - 4, w: 8, h: 8 })) return true;
+  }
+  return false;
 }
 function stepToad(e) {
   if (e.cool > 0) e.cool--;
-  const tg = e.tongue;
+  if (e.land > 0) e.land--;
+  const tg = e.tongue, lost = TOAD.hp - e.hp;
   if (tg) { // standing still while the tongue is out
     tg.t++;
     if (tg.phase === "wind" && tg.t >= TOAD.wind) { tg.phase = "out"; tg.t = 0; SFX.tongue(); }
     else if (tg.phase === "out") {
-      const m = toadMouth(e, tg.dir), tip = m.x + tg.dir * (tg.len + TOAD.out);
-      if (tg.len >= TOAD.reach || isSolid(cell(Math.floor(tip / TS), Math.floor(m.y / TS)))) { tg.phase = "hold"; tg.t = 0; }
-      else tg.len += TOAD.out;
+      tg.len += TOAD.out;
+      const t = tongueEnds(e);
+      if (tg.len >= TOAD.reach || isSolid(cell(Math.floor(t.x1 / TS), Math.floor(t.y1 / TS)))) { tg.len = Math.min(tg.len, TOAD.reach); tg.phase = "hold"; tg.t = 0; }
     } else if (tg.phase === "hold" && tg.t >= TOAD.hold) { tg.phase = "in"; tg.t = 0; }
-    else if (tg.phase === "in" && (tg.len -= TOAD.back) <= 0) { e.tongue = null; e.cool = TOAD.cool; }
+    else if (tg.phase === "in" && (tg.len -= TOAD.back) <= 0) { e.tongue = null; e.cool = TOAD.cool - lost * 25; }
     return;
   }
-  if (e.flinch) { if (e.air) toadHop(e); return; } // squashed: it stays put for a moment (or drops, mid-hop)
+  if (e.flinch) { if (e.air) toadHop(e); e.crouch = 0; return; } // squashed: it stays put for a moment (or drops, mid-hop)
   if (e.air) return toadHop(e);
   // it never walks: it sits, and hops. It notices Timmy from further away than the little creatures (TOAD.sight)
   e.vy = Math.min(e.vy + PHYS.grav, PHYS.maxFall);
@@ -1043,24 +1139,44 @@ function stepToad(e) {
   if (!ground) { e.air = true; return toadHop(e); } // nothing under it: it drops
   e.y = row * TS - e.h; e.vy = 0;
   const dx = P.x + P.w / 2 - (e.x + e.w / 2), dyP = P.y + P.h / 2 - (e.y + e.h / 2);
-  const near = P.inv <= 0 && Math.abs(dx) < TOAD.sight * TS && Math.abs(dyP) < 3 * TS;
+  const near = P.inv <= 0 && Math.abs(dx) < TOAD.sight * TS && dyP < 3 * TS && dyP > -TOAD.upReach - TS;
   if (near && !e.chase && G.time - (e.spotted ?? -999) > 300) { e.spotted = G.time; SFX.spot("m"); e.hopT = Math.min(e.hopT ?? 99, 40); }
   e.chase = near;
-  if (near) e.dir = Math.sign(dx) || e.dir;
   if (e.hopT === undefined) e.hopT = TOAD.hopWait;
-  if (--e.hopT <= 0 && !(near && Math.abs(dx) < e.w / 2)) {
-    const big = near, dist = big ? TOAD.hopSpeed * 31 : TOAD.wanderSpeed * 22;
-    if (!toadSafe(e, e.dir, dist)) { if (!near) e.dir = -e.dir; e.hopT = 30; }
+  if (e.crouch > 0) { // crouched, about to leap: it springs when the crouch is done
+    if (--e.crouch > 0) return;
+    const L = e.plan; e.plan = null;
+    e.air = true; e.leaping = L.big; e.vy = L.vy; e.vx = L.vx; e.dir = Math.sign(L.vx) || e.dir;
+    e.hopT = (L.big ? TOAD.chaseWait - lost * TOAD.angry : TOAD.hopWait) + Math.floor(gameNoise(e.x, 7) * 30);
+    if (L.big) SFX.spot("m", 0.5);
+    return;
+  }
+  if (e.retreat && !near) e.retreat = false;
+  if (near) e.dir = e.retreat ? -Math.sign(dx) || -e.dir : Math.sign(dx) || e.dir;
+  if (--e.hopT <= 0 && !(near && !e.retreat && Math.abs(dx) < e.w / 2)) {
+    // where to: at Timmy (as far as he is, up to leapMax), away from him after a stomp, or a little hop while wandering
+    let vy = TOAD.wanderHop, dist = TOAD.wanderSpeed * 22, big = false;
+    if (near) {
+      big = true;
+      dist = e.retreat ? 3.5 * TS : Math.max(1.5 * TS, Math.min(TOAD.leapMax, Math.abs(dx)));
+      vy = dist > 3 * TS ? TOAD.leap : TOAD.hop;
+    }
+    if (big && !toadSafe(e, e.dir, dist)) for (const f of [0.75, 0.5]) if (toadSafe(e, e.dir, dist * f)) { dist *= f; break; }
+    if (!toadSafe(e, e.dir, dist)) { if (!near || e.retreat) { e.dir = -e.dir; e.retreat = false; } e.hopT = 30; }
     else {
-      e.air = true; e.vy = big ? TOAD.hop : TOAD.wanderHop; e.vx = e.dir * (big ? TOAD.hopSpeed : TOAD.wanderSpeed);
-      e.hopT = (big ? TOAD.chaseWait - (TOAD.hp - e.hp) * 10 : TOAD.hopWait) + Math.floor(gameNoise(e.x, 7) * 30);
-      if (big) SFX.spot("m", 0.5);
+      const air = (2 * -vy) / PHYS.grav; // steps in the air, up and down again
+      e.plan = { vy, vx: (e.dir * dist) / air, big };
+      e.crouch = big ? TOAD.crouch : 6;
+      e.retreat = false;
       return;
     }
   }
+  // the tongue: at Timmy in front of it, at its height, or slanting up at him on a ledge (with nothing in between)
+  const m = toadMouth(e, Math.sign(dx) || e.dir), tx = Math.abs(P.x + P.w / 2 - m.x), up = m.y - (P.y + P.h / 2);
   const level = P.y + P.h > e.y + 12 && P.y < e.y + e.h; // about its height: in line with its mouth
-  if (!e.cool && P.inv <= 0 && mode === "play" && level && Math.abs(dx) > e.w / 2 && Math.abs(dx) < TOAD.reach + e.w / 2 - 8) {
-    e.tongue = { phase: "wind", t: 0, len: 0, dir: Math.sign(dx) };
+  const above = !level && up > 0 && up < TOAD.upReach && Math.hypot(tx, up) < TOAD.reach - 4 && clearLine(m.x, m.y, P.x + P.w / 2, P.y + P.h / 2);
+  if (!e.cool && P.inv <= 0 && mode === "play" && (level || above) && Math.abs(dx) > e.w / 2 && Math.abs(dx) < TOAD.reach + e.w / 2 - 8) {
+    e.tongue = { phase: "wind", t: 0, len: 0, dir: Math.sign(dx), ang: above ? Math.min(TOAD.maxAng, Math.atan2(up, Math.max(tx, 1))) : 0 };
     e.dir = Math.sign(dx);
     SFX.spot("m");
   }
@@ -1105,7 +1221,7 @@ function stepFrog(e) {
   e.wait = FROG.wait + Math.floor(gameNoise(e.x, 5) * 30);
 }
 function toadStomp(e) {
-  e.tongue = null; e.cool = Math.max(e.cool, 40);
+  e.tongue = null; e.cool = Math.max(e.cool, 40); e.crouch = 0; e.plan = null; e.retreat = true; e.hopT = 0; // when it gets up, it hops away first
   if (e.flinch) { P.vy = -8; return; } // still squashed: a bounce, not another hit
   e.hp--; e.flinch = TOAD.flinch; SFX.stomp();
   P.vy = held.jump ? -12 : -9;

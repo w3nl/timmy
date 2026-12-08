@@ -120,18 +120,26 @@ test("the bog toad notices Timmy from further away than a beetle", async ({ page
   expect(r).toEqual({ toad: true, toadTowards: true, beetle: false });
 });
 
-test("the bog toad only hops: a big hop towards Timmy with a thud, little hops while it wanders", async ({ page }) => {
+test("the bog toad only hops: it crouches, then leaps to where Timmy stands, little hops while it wanders", async ({ page }) => {
   const r = await page.evaluate(() => {
-    arena(["#                              #", "#                              #", "#                              #", "#                              #", "#                              #", "#  m    @                      #", "################################"], "cave");
+    arena(["#                                            #", "#                                            #", "#                                            #", "#                                            #", "#                                            #", "#  m     @                                   #", "##############################################"], "cave");
     const toad = R.enemies.find((e) => e.kind === "m");
     toad.cool = 9999; toad.hopT = 5;
-    const x0 = toad.x, floor = toad.y;
-    let top = toad.y, hopped = false;
-    run(80, () => { if (toad.air) hopped = true; top = Math.min(top, toad.y); });
-    const landed = !toad.air && toad.y === floor, towards = toad.x > x0 + TS;
+    const x0 = toad.x, floor = toad.y, aim = P.x + P.w / 2;
+    let top = toad.y, hopped = false, crouched = false, dodge = false;
+    run(110, () => {
+      if (toad.crouch > 0) crouched = true;
+      if (toad.air) hopped = true;
+      if (toad.air && !dodge) { dodge = true; held.right = true; } // step out of the way once it is in the air
+      if (P.x > aim + 4 * TS) held.right = false;
+      top = Math.min(top, toad.y);
+    });
+    held.right = false;
+    const landed = !toad.air && toad.y === floor, mid = toad.x + toad.w / 2;
+    const aimed = Math.abs(mid - aim) < 1.2 * TS && mid > x0 + 4 * TS;
     // it never slides along the ground: on the ground its x stays put, it only moves in hops
     let slid = false, hops = 0, wasAir = false;
-    P.x = toad.x - 12 * TS; // out of sight: it wanders with little hops
+    P.x = 42 * TS; toad.x = 3 * TS; // far out of sight: it wanders with little hops
     run(600, () => {
       const x = toad.x, air = toad.air;
       if (air && !wasAir) hops++;
@@ -139,9 +147,63 @@ test("the bog toad only hops: a big hop towards Timmy with a thud, little hops w
       if (!air && toad._lastX !== undefined && toad._lastGround && x !== toad._lastX) slid = true;
       toad._lastX = x; toad._lastGround = !air;
     });
-    return { hopped, high: floor - top > TS, towards, landed, slid, wanders: hops > 1, hearts: P.hearts };
+    return { crouched, hopped, high: floor - top > 2 * TS, aimed, landed, slid, wanders: hops > 1, hearts: P.hearts };
   });
-  expect(r).toEqual({ hopped: true, high: true, towards: true, landed: true, slid: false, wanders: true, hearts: 3 });
+  expect(r).toEqual({ crouched: true, hopped: true, high: true, aimed: true, landed: true, slid: false, wanders: true, hearts: 3 });
+});
+
+test("the bog toad's leap shakes the ground and lands hard on Timmy if he stays put", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                              #", "#                              #", "#                              #", "#                              #", "#                              #", "#  m    @                      #", "################################"], "cave");
+    const toad = R.enemies.find((e) => e.kind === "m");
+    toad.cool = 9999; toad.hopT = 5;
+    let shook = false;
+    run(120, () => { if (rumble > 0) shook = true; });
+    return { shook, hurt: P.hearts < 3 };
+  });
+  expect(r).toEqual({ shook: true, hurt: true });
+});
+
+test("the bog toad's tongue slants up at Timmy on a ledge, and after a stomp it hops away from him", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                              #", "#                              #", "#                              #", "#                              #", "#     @                        #", "#    =====                     #", "#                              #", "#  m                           #", "################################"], "cave");
+    const toad = R.enemies.find((e) => e.kind === "m");
+    toad.cool = 0; toad.hopT = 9999; toad.spotted = Infinity;
+    let ang = 0;
+    run(90, () => { if (toad.tongue) ang = Math.max(ang, toad.tongue.ang); });
+    const licked = P.hearts < 3;
+    // a stomp: when it gets up again it hops away from Timmy first
+    toad.tongue = null; toad.cool = 9999; P.hearts = 3; P.inv = 0;
+    P.x = toad.x + toad.w / 2 - P.w / 2 - 6; P.y = toad.y - P.h - 30; P.vy = 2; P.onGround = false;
+    run(12);
+    const hp = toad.hp, x0 = toad.x;
+    held.left = true; run(30, () => { if (P.x < 2 * TS) held.left = false; }); held.left = false;
+    let away = false;
+    run(140, () => { if (toad.air && toad.vx > 0) away = true; });
+    return { slanted: ang > 0.3, licked, hp, away, movedRight: toad.x > x0 + TS };
+  });
+  expect(r).toEqual({ slanted: true, licked: true, hp: 2, away: true, movedRight: true });
+});
+
+test("a player who dodges the leaps and jumps the tongue beats the bog toad without losing a heart", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                                          #", "#                                          #", "#                                          #", "#                                          #", "#                                          #", "#                  m          @            #", "############################################"], "cave");
+    const toad = R.enemies.find((e) => e.kind === "m");
+    const ai = () => { // dodge the leap, jump the tongue, stomp it while it sits
+      held.left = held.right = false; edges.jump = false;
+      if (toad.dead) return;
+      const dx = toad.x + toad.w / 2 - (P.x + P.w / 2), go = () => { if (dx > 0) held.right = true; else held.left = true; };
+      if (toad.air || toad.crouch > 0) { if (Math.abs(dx) < 3.5 * TS) { if (dx > 0) held.left = true; else held.right = true; } return; }
+      if (toad.tongue && toad.tongue.phase === "wind" && toad.tongue.t > 12 && P.onGround) { edges.jump = held.jump = true; go(); return; }
+      if (!P.onGround) { held.jump = true; if (Math.abs(dx) > 4) go(); return; }
+      held.jump = false;
+      if (!toad.flinch && Math.abs(dx) < 3 * TS && Math.abs(dx) > TS) { edges.jump = held.jump = true; go(); return; }
+      if (Math.abs(dx) > 3 * TS) go();
+    };
+    run(1500, ai);
+    return { beaten: !R.enemies.includes(toad), hearts: P.hearts };
+  });
+  expect(r).toEqual({ beaten: true, hearts: 3 });
 });
 
 test("the big bog toad needs three stomps; sliding and the hook do not stop it", async ({ page }) => {
@@ -417,6 +479,20 @@ test("outdoors a door with room around it sits in a little hill; against a wall 
   expect(r).toEqual({ house: true, indoors: null, wall: null, pair: null });
 });
 
+test("a lock in a ladder stops the climb until Timmy has its key; then it opens and leaves the ladder whole", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#       #", "#   |   #", "#   |   #", "#   |   #", "#   B   #", "#   |   #", "#   |   #", "# @ |   #", "#########"]);
+    P.x = 4 * TS + (TS - P.w) / 2;
+    run(150, () => { held.up = true; });
+    const stuck = P.y > 4 * TS && cell(4, 4) === "B";
+    G.keys.add("b");
+    run(150, () => { held.up = true; });
+    held.up = false;
+    return { stuck, ladder: cell(4, 4), up: P.y + P.h < 3 * TS };
+  });
+  expect(r).toEqual({ stuck: true, ladder: "|", up: true });
+});
+
 test("the grappling hook pulls Timmy up to a ring", async ({ page }) => {
   const r = await page.evaluate(() => {
     owned.add("hook"); tool = "hook";
@@ -635,14 +711,39 @@ test("the windmill of the cloud isles has power, no automatic eyes or rings, and
   expect(r).toEqual({ power: true, still: true, rings: 0, lever: 1, lifts: 1 });
 });
 
-test("falling into deep water costs a heart and goes back to the checkpoint", async ({ page }) => {
+test("in deep water Timmy swims; lying still he runs out of breath and sinks: a heart, and back to the checkpoint", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @          #", "###::::::#####", "#############"], "beach");
     const x0 = P.x;
-    run(120, () => { held.right = P.hearts === 3 && P.x < 4 * TS; });
-    return { hearts: P.hearts, back: Math.abs(P.x - x0) < 4 };
+    let swam = false, still = 0, water = false;
+    run(300, () => {
+      held.right = P.hearts === 3 && !P.swim && P.x < 4 * TS;
+      if (P.swim) { swam = true; if (!P.swim.sink) still++; }
+      if (mode === "death") water = death.water;
+    });
+    return { swam, still: still > 60 && still < 100, water, hearts: P.hearts, back: Math.abs(P.x - x0) < 4 };
   });
-  expect(r).toEqual({ hearts: 2, back: true });
+  expect(r).toEqual({ swam: true, still: true, water: true, hearts: 2, back: true });
+});
+
+test("Timmy can paddle to a bank and jump out without losing a heart, but cannot hop across open water", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                #", "#                #", "# @              #", "####    #########", "####::::#########", "#################"], "beach");
+    let swam = false;
+    run(260, () => {
+      held.right = true;
+      if (P.swim) swam = true;
+      edges.jump = held.jump = !!P.swim && P.x > 6 * TS;
+    });
+    const out = { swam, hearts: P.hearts, onBank: P.onGround && P.x > 8 * TS && !P.swim };
+    arena(["#                    #", "#                    #", "# @                  #", "####            #####", "####::::::::::::#####", "#####################"], "beach");
+    P.x = 9 * TS; P.y = 3 * TS;
+    run(20);
+    const y = P.y;
+    run(10, () => { edges.jump = held.jump = true; });
+    return { ...out, stillSwimming: !!P.swim && Math.abs(P.y - y) < 6 };
+  });
+  expect(r).toEqual({ swam: true, hearts: 3, onBank: true, stillSwimming: true });
 });
 
 test("reaching the exit finishes the level", async ({ page }) => {

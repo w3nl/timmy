@@ -195,238 +195,159 @@ test("the new levels start safely when Timmy waits at the entrance", async ({ pa
   for (const state of states) expect(state).toEqual({ hearts: 3, mode: "play" });
 });
 
-test("the first side route of each new level is reachable on foot", async ({ page }) => {
-  const states = await page.evaluate(() => [7, 8, 9].map((li) => {
-    play(li);
-    held.right = true;
-    for (let i = 0; i < 200 && P.x < 20 * TS; i++) step();
-    held.right = false;
-    edges.up = true;
-    for (let i = 0; i < 80; i++) step();
-    return { room: R.id, mode, hearts: P.hearts };
-  }));
-  for (const state of states) expect(state).toEqual({ room: "red", mode: "play", hearts: 3 });
-});
-
-test("the forest treetops can be crossed by jumping between trees and clouds", async ({ page }) => {
+test("the misty forest: the wind lifts an open umbrella up into the branches, but not empty hands", async ({ page }) => {
   const result = await page.evaluate(() => {
-    play(7);
-    enterRoom("end", 17, 30);
-    held.right = held.jump = true;
-    const takeOff = [17, 20, 26, 32, 38, 44, 50, 56, 62];
-    let jumps = 0;
-    for (let i = 0; i < 1400 && P.x < 70 * TS && P.hearts === 3; i++) {
-      edges.jump = P.onGround && jumps < takeOff.length && P.x / TS >= takeOff[jumps];
-      if (edges.jump) jumps++;
-      step();
-    }
-    return { crossed: P.x >= 70 * TS, hearts: P.hearts, jumps };
+    play(7); owned.add("umbrella"); tool = "umbrella"; enterRoom("start", 65, 19); R.enemies.length = 0;
+    run(200, (i) => { held.jump = true; edges.jump = i === 0; held.right = P.y < 6 * TS || (held.right && P.x < 68 * TS); });
+    held.jump = held.right = false; run(60);
+    const branch = P.onGround && P.y + P.h === 9 * TS && P.x > 66 * TS;
+    tool = "hands"; enterRoom("start", 65, 19);
+    let top = P.y; run(200, (i) => { held.jump = true; edges.jump = i === 0; top = Math.min(top, P.y); }); held.jump = false;
+    return { branch, hands: (P.y - top) / TS < 5 };
   });
-  expect(result).toEqual({ crossed: true, hearts: 3, jumps: 9 });
+  expect(result).toEqual({ branch: true, hands: true });
 });
 
-test("the root cellar's spring reaches the high route to the yellow key", async ({ page }) => {
+test("the forgotten ruins: the hook swings Timmy from ring to ring over the first ditch", async ({ page }) => {
   const result = await page.evaluate(() => {
-    play(7);
-    enterRoom("yellow", 25, 28);
-    held.right = held.jump = edges.jump = true;
-    for (let i = 0; i < 120; i++) {
-      if (i) edges.jump = false;
-      if (P.x > 26.4 * TS) held.right = false;
-      step();
-    }
-    const onLedge = P.onGround && P.x >= 27 * TS && P.x < 32 * TS && P.y + P.h === 23 * TS;
-    const takeOff = [31, 38, 45, 54, 64], land = [36, 43, 50, 60, 70];
-    let jump = 0, airborne = false;
-    for (let i = 0; i < 1400 && jump < takeOff.length && P.hearts === 3; i++) {
-      edges.jump = false;
-      if (!airborne) {
-        held.right = P.x / TS < takeOff[jump];
-        if (P.onGround && !held.right) { edges.jump = held.right = true; airborne = true; }
-      } else {
-        held.right = P.x / TS < land[jump];
-        if (P.onGround) { airborne = false; jump++; }
-      }
-      step();
-    }
-    held.right = true;
-    edges.jump = false;
-    for (let i = 0; i < 80 && P.hearts === 3 && !G.keys.has("y"); i++) step();
-    return { onLedge, key: G.keys.has("y"), hearts: P.hearts };
+    play(8); owned.add("hook"); tool = "hook"; enterRoom("plein", 22, 15); R.enemies.length = 0;
+    P.face = 1;
+    run(1, () => { edges.act = true; }); run(60);
+    const first = !!P.hook && P.hook.phase === "hang" && P.hook.ring.x === 27;
+    run(70, (i) => { held.right = true; held.jump = i < 25; edges.jump = i === 0; edges.act = i === 14; }); // let go, hook the next one in the air
+    const second = !!P.hook && P.hook.phase === "hang" && P.hook.ring.x === 32;
+    held.right = false; run(20);
+    run(90, (i) => { held.right = true; held.jump = i < 25; edges.jump = i === 0; });
+    held.right = false; run(30);
+    return { first, second, across: P.onGround && P.x > 35 * TS && P.y + P.h === 22 * TS, hearts: P.hearts };
   });
-  expect(result).toEqual({ onLedge: true, key: true, hearts: 3 });
+  expect(result).toEqual({ first: true, second: true, across: true, hearts: 3 });
 });
 
-test("the ruins' moving platform carries Timmy across the broken hall", async ({ page }) => {
+test("the observatory: the door to the gallery hides in the dark until the flashlight finds it", async ({ page }) => {
   const result = await page.evaluate(() => {
-    play(8);
-    enterRoom("red", 59, 28);
-    held.right = held.jump = edges.jump = true;
-    let phase = 0;
-    for (let i = 0; i < 1400 && P.x < 92 * TS && P.hearts === 3; i++) {
-      if (i) edges.jump = false;
-      if (phase === 0 && P.x > 62 * TS) { held.right = false; phase = 1; }
-      if (phase === 1 && P.ride && P.x > 85 * TS) { held.right = edges.jump = true; phase = 2; }
-      step();
-    }
-    return { crossed: P.x >= 92 * TS, hearts: P.hearts, rode: phase === 2 };
+    play(9); owned.add("lamp"); tool = "hands"; enterRoom("koepel", 53, 15); R.enemies.length = 0;
+    const door = R.doors.find((d) => d.n === "5" && d.y === 15);
+    run(20);
+    const hidden = door.hidden && !door.seen;
+    edges.up = true; run(40);
+    const stayed = P.y > 10 * TS;
+    enterRoom("koepel", 54, 15); R.enemies.length = 0; tool = "lamp"; P.face = -1; run(30);
+    const seen = door.seen;
+    run(120, () => { held.left = P.x + P.w / 2 > (door.x + 0.5) * TS; });
+    held.left = false; edges.up = true; run(60);
+    return { hidden, stayed, seen, gallery: R.id === "koepel" && P.y + P.h <= 10 * TS + 1 };
   });
-  expect(result).toEqual({ crossed: true, hearts: 3, rode: true });
+  expect(result).toEqual({ hidden: true, stayed: true, seen: true, gallery: true });
 });
 
-test("the observatory's lift reaches the upper tower route", async ({ page }) => {
+test("the marsh: the blue lock in the ladder up the cliff opens with its key and leaves the ladder whole", async ({ page }) => {
   const result = await page.evaluate(() => {
+    play(10); enterRoom("oever", 52, 21); R.enemies.length = 0;
+    held.up = true; run(150); held.up = false;
+    const blocked = P.y > 13 * TS && cell(52, 13) === "B";
+    G.keys.add("b"); held.up = true; run(200); held.up = false;
+    const ladder = cell(52, 13);
+    held.right = true; run(40); held.right = false; run(20);
+    return { blocked, ladder, top: P.onGround && P.y + P.h === 6 * TS };
+  });
+  expect(result).toEqual({ blocked: true, ladder: "|", top: true });
+});
+
+test("the marsh: the grotto lever opens the gate on the causeway", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10);
+    const dam = G.rooms.dam;
+    const shut = dam.grid[18][60] === "Z" && dam.grid[19][60] === "Z";
+    enterRoom("grot", 36, 9); R.enemies.length = 0;
+    edges.up = true; step();
+    return { shut, open: dam.grid[18][60] === " " && dam.grid[19][60] === " " };
+  });
+  expect(result).toEqual({ shut: true, open: true });
+});
+
+test("the toad's pool: the bog toad leaps and shoots its tongue, and a player who dodges beats it without a scratch", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(10); enterRoom("poel", 20, 19);
+    const toad = R.enemies.find((e) => e.kind === "m");
+    let leaps = 0, tongues = 0, wasAir = false, wasTongue = false, hearts = 3, splayed = false;
+    const ai = () => { // dodge the leap, jump the tongue, stomp it while it sits
+      held.left = held.right = false; edges.jump = false;
+      if (!R.enemies.includes(toad)) return;
+      const dx = toad.x + toad.w / 2 - (P.x + P.w / 2), go = () => { if (dx > 0) held.right = true; else held.left = true; };
+      if (toad.air || toad.crouch > 0) { if (Math.abs(dx) < 3.5 * TS) { if (dx > 0) held.left = true; else held.right = true; } return; }
+      if (toad.tongue && toad.tongue.phase === "wind" && toad.tongue.t > 12 && P.onGround) { edges.jump = held.jump = true; go(); return; }
+      if (!P.onGround) { held.jump = true; if (Math.abs(dx) > 4) go(); return; }
+      held.jump = false;
+      if (!toad.flinch && Math.abs(dx) < 3 * TS && Math.abs(dx) > TS) { edges.jump = held.jump = true; go(); return; }
+      if (Math.abs(dx) > 3 * TS) go();
+    };
+    for (let i = 0; i < 3000 && R.enemies.includes(toad); i++) {
+      ai(); step();
+      if (toad.air && !wasAir) leaps++;
+      wasAir = !!toad.air;
+      const out = !!(toad.tongue && toad.tongue.len > TS);
+      if (out && !wasTongue) tongues++;
+      wasTongue = out;
+      hearts = Math.min(hearts, P.hearts);
+      if (toad.land > 0) splayed = true;
+    }
+    return { beaten: !R.enemies.includes(toad), leaps: leaps >= 2, tongues: tongues >= 1, hearts, splayed };
+  });
+  expect(result).toEqual({ beaten: true, leaps: true, tongues: true, hearts: 3, splayed: true });
+});
+
+test("each Amber level shows its theme: forest trees, ruins, the observatory's domes, dishes and telescope, and the marsh's pond and willows", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const scenes = [7, 8, 9, 10].map((li) => { play(li); return Object.values(G.rooms).filter((room) => room.scene).map((room) => room.scene); });
     play(9);
-    enterRoom("red", 42, 28);
-    held.right = held.jump = edges.jump = true;
-    let phase = 0;
-    for (let i = 0; i < 1000 && P.x < 54 * TS && P.hearts === 3; i++) {
-      if (i) edges.jump = false;
-      if (phase === 0 && P.x > 44.1 * TS) { held.right = false; phase = 1; }
-      if (phase === 1 && P.ride && P.y + P.h < 11.1 * TS) { held.right = edges.jump = true; phase = 2; }
-      step();
-    }
-    return { reached: P.x >= 54 * TS && P.y + P.h < 12 * TS, hearts: P.hearts, rode: phase === 2 };
+    const grounds = G.rooms.terrein; roomCache(grounds);
+    const kinds = new Set([...grounds.landmarks, ...G.rooms.sterren.landmarks].map((l) => l.k));
+    play(10);
+    const pool = G.rooms.poel; roomCache(pool);
+    const willows = Object.values(G.rooms).flatMap((room) => room.landmarks || []).filter((l) => l.k === "willow").length;
+    const sky = (scene) => { const c = bgLayer("autumn", 1, scene); return [...c.getContext("2d").getImageData(0, 150, 768, 100).data].some((v, i) => i % 4 === 3 && v > 0); };
+    return { scenes, kinds: [...kinds].sort(), beacons: grounds.anim.filter((a) => a.k === "beacon").length, pond: pool.water.length >= 10, willows, layers: ["forest", "ruins", "marsh"].every(sky) };
   });
-  expect(result).toEqual({ reached: true, hearts: 3, rode: true });
+  expect(r).toEqual({ scenes: [["forest", "forest", "forest"], ["ruins", "ruins", "ruins"], ["observatory", "observatory"], ["marsh", "marsh", "marsh"]],
+    kinds: ["dish", "dome", "scope"], beacons: 2, pond: true, willows: 8, layers: true });
 });
 
-test("the ruins' return passage cannot bypass its blue lock", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(8);
-    enterRoom("yellow", 90, 24);
-    held.right = true;
-    for (let i = 0; i < 150; i++) step();
-    const blocked = P.x + P.w <= 97 * TS && cell(97, 24) === "B";
-    G.keys.add("b");
-    for (let i = 0; i < 200; i++) step();
-    return { blocked, crossed: P.x >= 99 * TS };
+test("the bog toad is drawn in every pose: sitting, croaking, crouching, leaping, landing, its tongue rolled up, out and slanting", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(10); enterRoom("poel", 20, 19);
+    const toad = R.enemies.find((e) => e.kind === "m"), base = { ...toad };
+    const poses = [{}, { crouch: 10, plan: { big: true } }, { air: true, vy: -6, vx: -3 }, { air: true, vy: 5, vx: -3 }, { land: 12 }, { flinch: 20 },
+      { tongue: { phase: "wind", t: 14, len: 0, dir: -1, ang: 0 } }, { tongue: { phase: "hold", t: 8, len: 150, dir: -1, ang: 0 } }, { tongue: { phase: "in", t: 2, len: 20, dir: 1, ang: 0.5 } }];
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 400;
+    const previous = g; g = canvas.getContext("2d");
+    const painted = [];
+    try {
+      for (const [i, pose] of poses.entries()) for (const t of [0, 40, 100]) {
+        Object.assign(toad, base, { air: false, vy: 0, vx: 0, crouch: 0, plan: null, land: 0, flinch: 0, tongue: null }, pose); g.clearRect(0, 0, 400, 400); // each pose from a clean start
+        drawToad(toad, 150, 200, 1000 + t * 7 + i);
+        painted.push(g.getImageData(0, 0, 400, 400).data.some((v, k) => k % 4 === 3 && v > 0));
+      }
+    } finally { g = previous; Object.assign(toad, base); }
+    return painted.every(Boolean);
   });
-  expect(result).toEqual({ blocked: true, crossed: true });
+  expect(r).toBe(true);
 });
 
 test("Amber locks are encountered on different routes and open with their keys", async ({ page }) => {
   const states = await page.evaluate(() => [
-    [7, "yellow", 12, 28, 14, "B"],
-    [7, "red", 12, 28, 14, "Y"],
-    [8, "blue", 94, 28, 95, "R"],
-    [9, "red", 23, 28, 25, "B"],
-    [9, "end", 144, 30, 146, "Y"]
+    [7, "red", 3, 43, 7, "Y"], [7, "yellow", 3, 27, 9, "B"], [7, "start", 100, 19, 104, "R"],
+    [8, "plein", 50, 21, 54, "Y"], [8, "plein", 80, 21, 84, "B"], [8, "plein", 112, 21, 116, "R"],
+    [9, "terrein", 43, 21, 46, "R"], [9, "terrein", 70, 21, 72, "B"], [9, "terrein", 104, 21, 108, "Y"],
+    [10, "oever", 94, 21, 98, "Y"], [10, "oever", 124, 21, 128, "R"]
   ].map(([level, room, x, y, lockX, colour]) => {
-    play(level); enterRoom(room, x, y);
-    held.right = true; run(45);
+    play(level); enterRoom(room, x, y); R.enemies.length = 0;
+    held.right = true; run(60);
     const blocked = P.x + P.w <= lockX * TS && cell(lockX, y) === colour;
     G.keys.add(colour.toLowerCase()); run(45);
     return { blocked, opened: cell(lockX, y) === " " };
   }));
   for (const state of states) expect(state).toEqual({ blocked: true, opened: true });
-});
-
-test("the red lock in the ruins still leaves a climb to the blue key", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(8); enterRoom("blue", 93, 28); G.keys.add("r");
-    held.right = true; run(50, () => { held.right = P.x < 96.2 * TS; });
-    held.right = false; held.jump = edges.jump = true; step();
-    run(60);
-    const first = P.onGround && P.y + P.h === 27 * TS;
-    held.right = held.jump = edges.jump = true; step();
-    run(100, () => { held.right = P.x < 100.5 * TS; });
-    return { first, key: G.keys.has("b"), hearts: P.hearts };
-  });
-  expect(result).toEqual({ first: true, key: true, hearts: 3 });
-});
-
-test("the marsh raft carries Timmy to the first island", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(10);
-    enterRoom("shore", 23, 28);
-    held.right = held.jump = edges.jump = true;
-    let phase = 0;
-    for (let i = 0; i < 1200 && P.x < 42 * TS && P.hearts === 3; i++) {
-      if (i) edges.jump = false;
-      if (phase === 0 && P.x > 26 * TS) { held.right = false; phase = 1; }
-      if (phase === 1 && P.ride && P.x > 37.4 * TS) { held.right = edges.jump = true; phase = 2; }
-      step();
-    }
-    return { crossed: P.x >= 42 * TS, hearts: P.hearts, rode: phase === 2 };
-  });
-  expect(result).toEqual({ crossed: true, hearts: 3, rode: true });
-});
-
-test("the grotto lift reaches the door to the sluice", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(10); enterRoom("grotto", 69, 28);
-    held.right = held.jump = edges.jump = true;
-    let phase = 0;
-    for (let i = 0; i < 1400 && phase < 3 && P.hearts === 3; i++) {
-      if (i) edges.jump = false;
-      if (phase === 0 && P.x > 71.1 * TS) { held.right = false; phase = 1; }
-      if (phase === 1 && P.ride && P.y + P.h < 18.1 * TS) {
-        held.right = edges.jump = true; phase = 2;
-      }
-      if (phase === 2 && P.x >= 77 * TS && P.onGround) {
-        held.right = false; phase = 3;
-      }
-      step();
-    }
-    held.right = true; run(50, () => { held.right = P.x < 79.5 * TS; });
-    held.right = held.jump = edges.jump = true; step();
-    run(80, () => { held.right = P.x < 86 * TS; });
-    held.right = false; edges.up = true; step();
-    run(40);
-    return { reached: phase === 3 && R.id === "sluice", hearts: P.hearts };
-  });
-  expect(result).toEqual({ reached: true, hearts: 3 });
-});
-
-test("the grotto lever opens the sluice hatch and the distant gate", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(10);
-    const gate = G.rooms.causeway;
-    const sluice = G.rooms.sluice;
-    const blocked = gate.grid[30][107] === "Z" && sluice.grid[25][49] === "D";
-    enterRoom("sluice", 49, 24); run(30);
-    const supported = P.onGround && P.y + P.h === 25 * TS;
-    enterRoom("grotto", 66, 28);
-    edges.up = true;
-    step();
-    const opened = gate.grid[30][107] === " " && sluice.grid[25][49] === " " && R.switches[0].on;
-    enterRoom("sluice", 49, 24); R.enemies.length = 0; run(150); // this test is about the hatch, not the toad below
-    return { blocked, supported, opened, fell: P.onGround && P.y + P.h === 50 * TS };
-  });
-  expect(result).toEqual({ blocked: true, supported: true, opened: true, fell: true });
-});
-
-test("the red lock prevents entering the sluice from the far side first", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(10); enterRoom("shore", 108, 28);
-    held.right = true; run(80);
-    return { blocked: P.x + P.w <= 112 * TS, lock: cell(112, 28), door: R.doors.find((d) => d.n === "5").x };
-  });
-  expect(result).toEqual({ blocked: true, lock: "R", door: 120 });
-});
-
-test("the sluice ropes let Timmy climb and jump over the wall to the red key", async ({ page }) => {
-  const result = await page.evaluate(() => {
-    play(10); enterRoom("grotto", 66, 28); edges.up = true; step();
-    enterRoom("sluice", 62, 49);
-    held.up = true;
-    run(200);
-    const climbed = P.climb && P.y + P.h < 38 * TS;
-    held.right = held.jump = edges.jump = true;
-    let caught = false;
-    for (let i = 0; i < 80; i++) {
-      if (i) edges.jump = false;
-      step();
-      if (P.climb && centreCol() === 65) { caught = true; break; }
-    }
-    held.right = held.jump = false; run(100);
-    held.up = false; held.right = held.jump = edges.jump = true;
-    run(100, (i) => { if (i) edges.jump = false; });
-    const overWall = P.x > 70 * TS && P.hearts === 3;
-    return { climbed, caught, overWall };
-  });
-  expect(result).toEqual({ climbed: true, caught: true, overWall: true });
 });
 
 test("the mine's deep shaft is climbed by rope, cage and a jump between ropes; the lever opens a hatch back down", async ({ page }) => {
