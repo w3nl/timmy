@@ -106,7 +106,7 @@ function buildRoom(id, def) {
     if (!m.lift) for (let i = a; i <= b; i++) if ((grid[y + 1] || [])[i] === ":") wet.push([i, y]); // a raft floats in the water
   }));
   for (const [x, y] of wet) grid[y][x] = ":";
-  const soaked = soakCells(grid); // a gem, a key or a creature in the water: its cell is water too (soakCells() in levels.js)
+  const soaked = typeof soakCells === "function" ? soakCells(grid) : []; // (a cached levels.js one version older has none) // a gem, a key or a creature in the water: its cell is water too (soakCells() in levels.js)
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
     if (c === "o") room.gems.push({ x, y, taken: false });

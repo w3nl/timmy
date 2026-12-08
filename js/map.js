@@ -1037,7 +1037,7 @@ function buildMapPanel() {
     storyText = LEVELS[li].story;
     info = best ? `🚩 ${T("Done", "Gehaald")} · 💎 ${Math.min(best.gems, tot.gems)}/${tot.gems}` + (tot.secrets ? ` · ✨ ${Math.min(best.secrets || 0, tot.secrets)}/${tot.secrets}` : "")
       : `${T("Not played yet", "Nog niet gespeeld")} · 💎 ${tot.gems}` + (tot.secrets ? ` · ✨ ${tot.secrets}` : "");
-    if (tl && !(tl === "dive" && hasDivingGear())) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl].icon}`;
+    if (tl && !(tl === "dive" && hasDivingGear())) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl]?.icon || "🧰"}`; // a cached game.js one version older may not know the tool
   }
   const place = m.leg >= 0 ? MAP_NODES[m.target] : n;
   if (lighthouseRestored()) {

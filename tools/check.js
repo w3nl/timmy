@@ -56,7 +56,15 @@ function parse(room) {
   for (const [x, y, power] of planks) if (g[y][x] === " ") g[y][x] = power ? "P" : "=";
   g.anchors = anchors;
   g.choc = ["candy", "sweets"].includes(room.theme);
-  g.wet = new Set(soakCells(wetMap(room.map).map((row) => row.map((c) => ("RGBYZD".includes(c) ? "o" : c)))).map(([x, y]) => `${x},${y}`)); // a lock or gate under water lets the sea in once it opens
+  // the water as the game sees it (buildRoom()): things lying in it, then a lock, gate or hatch beside the water that
+  // floods once it opens (floodOpened()); the water stops at a closed one, as in the game
+  const wm = wetMap(room.map), wet = new Set(soakCells(wm).map(([x, y]) => `${x},${y}`));
+  const water = (x, y) => (wm[y] || [])[x] === ":" || wet.has(`${x},${y}`);
+  for (let more = true; more;) {
+    more = false;
+    wm.forEach((row, y) => row.forEach((c, x) => { if ("RGBYZD".includes(c) && !wet.has(`${x},${y}`) && (water(x - 1, y) || water(x + 1, y) || water(x, y - 1))) { wet.add(`${x},${y}`); more = true; } }));
+  }
+  g.wet = wet;
   return g;
 }
 
@@ -146,10 +154,11 @@ function checkLevel(lv, li) {
 
   // reachability, growing the set of keys and tools until nothing changes
   const run = (startTools, banned = null, generous = false) => {
-    const keys = new Set(), tools = new Set(startTools);
+    const keys = new Set(), tools = new Set(startTools), stages = [];
     let reach;
     for (;;) {
       reach = search(rooms, doors, start, keys, tools, banned, generous);
+      stages.push({ reach, keys: new Set(keys), tools: new Set(tools) }); // what Timmy can reach with what he holds at this point
       const k2 = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
       if (!keys.has("k") && leversAt.some((p) => reach.has(`${p.room}:${p.x},${p.y}`))) k2.push(["k"]);
       const t2 = Object.entries(toolsAt).filter(([t, p]) => t !== banned && !tools.has(t) && reach.touched.has(`${p.room}:${p.x},${p.y}`));
@@ -157,26 +166,47 @@ function checkLevel(lv, li) {
       k2.forEach(([k]) => keys.add(k));
       t2.forEach(([t]) => tools.add(t));
     }
-    return { reach, keys, tools };
+    return { reach, keys, tools, stages };
   };
-  const { reach, keys, tools } = run(before);
+  const { reach, keys, tools, stages } = run(before);
   reached[li] = reach;
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   // traps: places you can get to but never get out of again (back to the start or on to the exit); a pit with spikes or
   // water is no trap (you go back to the last door), but a dry hole you drop into and cannot climb out of is
-  {
+  // Checked at every stage of the search, with only the keys and tools Timmy holds by then: a way out that needs a tool
+  // from another branch does not count. Picking up something new (a key, a tool, a lever) is a way on: from there the
+  // next stage, with that thing in hand, takes over.
+  reach.traps = new Set();
+  for (const st of stages) {
     const ok = new Set(), todo = [];
     // spikes or deep water right beside you is a way out too: it sends you back to the last door
-    const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || (!(tools.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
+    const fallsOut = (g, x, y) => { for (let yy = y; yy < g.length; yy++) if (!" o%!-=".includes((g[yy] || [])[x] ?? "#")) return false; return true; }; // a bottomless drop: back to the last door
+    const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || (!(st.tools.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
+    const news = new Set([...Object.entries(keysAt).filter(([k]) => !st.keys.has(k)).map(([, p]) => p), ...Object.entries(toolsAt).filter(([t]) => !st.tools.has(t)).map(([, p]) => p),
+      ...(st.keys.has("k") ? [] : leversAt)].map((p) => `${p.room}:${p.x},${p.y}`));
     const outlet = (room, x, y) => (room === start.room && x === start.x && y === start.y) || exits.some((e) => e.room === room && e.x === x && e.y === y) ||
+      news.has(`${room}:${x},${y}`) || news.has(`${room}:${x},${y - 1}`) || [x - 1, x, x + 1].some((cx) => fallsOut(rooms[room], cx, y)) ||
       [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1]].some(([dx, dy]) => hazard(rooms[room], x + dx, y + dy));
-    for (const [key, [room, x, y]] of reach.states) if (outlet(room, x, y)) { ok.add(key); todo.push(key); }
-    while (todo.length) for (const f of reach.back.get(todo.pop()) || []) if (!ok.has(f)) { ok.add(f); todo.push(f); }
-    const traps = {};
-    for (const [key, [room, x, y, air]] of reach.states) if (!air && !ok.has(key)) (traps[room] = traps[room] || []).push(`${x},${y}`);
-    reach.traps = new Set(Object.entries(traps).flatMap(([room, cells]) => cells.map((c) => `${room}:${c}`)));
-    for (const [room, cells] of Object.entries(traps)) err(`a trap in "${room}": ${cells.length} place(s) you cannot get out of again, e.g. ${cells.slice(0, 6).join(" ")}`);
+    for (const [key, [room, x, y]] of st.reach.states) if (outlet(room, x, y)) { ok.add(key); todo.push(key); }
+    while (todo.length) for (const f of st.reach.back.get(todo.pop()) || []) if (!ok.has(f)) { ok.add(f); todo.push(f); }
+    // where Timmy can be while he still holds just this: from the start or where he picked up what he holds, never on
+    // past something new (it is picked up on the way, and the next stage goes on from there)
+    const fwd = new Map();
+    for (const [to, froms] of st.reach.back) for (const f of froms) (fwd.get(f) || fwd.set(f, []).get(f)).push(to);
+    const held = new Set([`${start.room}:${start.x},${start.y}`, ...Object.entries(keysAt).filter(([k]) => st.keys.has(k)).map(([, p]) => `${p.room}:${p.x},${p.y}`),
+      ...Object.entries(toolsAt).filter(([t]) => st.tools.has(t)).map(([, p]) => `${p.room}:${p.x},${p.y}`), ...(st.keys.has("k") ? leversAt.map((p) => `${p.room}:${p.x},${p.y}`) : [])]);
+    const here = new Set(), next = [];
+    for (const [key, [room, x, y]] of st.reach.states) if (held.has(`${room}:${x},${y}`) || held.has(`${room}:${x},${y - 1}`)) { here.add(key); next.push(key); }
+    while (next.length) {
+      const k = next.pop(), [room, x, y] = st.reach.states.get(k);
+      if (news.has(`${room}:${x},${y}`) || news.has(`${room}:${x},${y - 1}`)) continue;
+      for (const t of fwd.get(k) || []) if (!here.has(t)) { here.add(t); next.push(t); }
+    }
+    for (const [key, [room, x, y, air]] of st.reach.states) if (!air && here.has(key) && !ok.has(key)) { reach.traps.add(`${room}:${x},${y}`); }
   }
+  const traps = {};
+  for (const t of reach.traps) { const [room, c] = t.split(":"); (traps[room] = traps[room] || []).push(c); }
+  for (const [room, cells] of Object.entries(traps)) err(`a trap in "${room}": ${cells.length} place(s) you cannot get out of again, e.g. ${cells.slice(0, 6).join(" ")}`);
   // MAP=room: print that room with the cells you can stand on marked (·, • in water, ¤ where you are trapped), to see where a level gets stuck
   if (process.env.MAP && rooms[process.env.MAP] && (!process.env.LEVEL || +process.env.LEVEL === li + 1)) rooms[process.env.MAP].forEach((row, y) => console.log(String(y).padStart(3) + " " + row.map((c, x) => (reach.has(`${process.env.MAP}:${x},${y}`) && (c === " " || c === ":") ? (reach.traps && reach.traps.has(`${process.env.MAP}:${x},${y}`) ? "¤" : c === ":" ? "•" : "·") : c)).join("")));
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);

@@ -99,6 +99,28 @@ test("the renderer works with a cached game script without look support", async 
   expect(result).toEqual({ mode: "play", look: 0 });
 });
 
+test("rooms still build with a cached levels.js from before the water helper", async ({ page }) => {
+  await page.route(/\/js\/levels\.js$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace("function soakCells(grid)", "function legacySoakCells(grid)").replace(", soakCells }", " }") });
+  });
+  await seed(page);
+  const result = await page.evaluate(() => { play(0); return { mode, helper: typeof soakCells }; });
+  expect(result).toEqual({ mode: "play", helper: "undefined" });
+});
+
+test("the marsh's map panel still works with a cached game.js that has no diving gear", async ({ page }) => {
+  await page.route(/\/js\/game\.js$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/\n  dive: \{ icon[^\n]*\n[^\n]*\n/, "\n") });
+  });
+  await seed(page, { save: { unlocked: 11, best: {}, tools: [], tool: "hands", at: 14 } });
+  const result = await page.evaluate(() => { openMap(14); buildMapPanel(); return { dive: !!TOOLS.dive, tool: mapLevelTool(10), info: document.querySelector("#mapInfo").textContent }; });
+  expect(result.dive).toBe(false);
+  expect(result.tool).toBe("dive");
+  expect(result.info).toContain("🧰");
+});
+
 test("map keys and the controller still walk with a cached map.js from before the branches", async ({ page }) => {
   // the previous map.js: no MAP_BRANCHES, and mapGo() took only a numeric step along one road
   await page.route(/\/js\/map\.js$/, async (route) => {
