@@ -55,6 +55,21 @@ function parse(room) {
   return g;
 }
 
+// the map as the game sees its water: a raft's track over deep water is water as well (as in buildRoom())
+function wetMap(map) {
+  const m = map.map((r) => r.split(""));
+  const wet = [];
+  m.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== ">" || row[x - 1] === ">") return;
+    let x1 = x; while (row[x1 + 1] === ">") x1++;
+    let a = x, b = x1; while (row[a - 1] === ",") a--; while (row[b + 1] === ",") b++;
+    if (a < x || b > x1) for (let i = a; i <= b; i++) if ((m[y + 1] || [])[i] === ":") wet.push([i, y]);
+  }));
+  for (const [x, y] of wet) m[y][x] = ":";
+  for (const row of m) row.forEach((c, x) => { if (c === ">" || c === ",") row[x] = " "; });
+  return m;
+}
+
 const toolsIn = (lv) => Object.values(lv.rooms).flatMap((r) => r.map.join("").split("").filter((c) => TOOL_LETTERS[c]).map((c) => TOOL_LETTERS[c]));
 
 function checkLevel(lv, li) {
@@ -99,11 +114,15 @@ function checkLevel(lv, li) {
   if (!start) err("no start @");
   // deep water lies below its banks: where the surface meets the ground, the ground rises at least one row above it
   // (water level with the grass looked as if it stood higher than the land)
-  for (const [id, r] of Object.entries(lv.rooms)) r.map.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== ":" || (r.map[y - 1] || "")[x] === ":") return;
-    for (const nx of [x - 1, x + 1]) {
-      const bank = (r.map[y] || "")[nx];
-      if (bank && "#~".includes(bank) && !"#~".includes((r.map[y - 1] || "")[nx] || " ")) err(`water in "${id}" (${x},${y}) is level with its bank: lower the water or raise the bank`);
+  // A raft's track over deep water is water too (buildRoom()), so it counts here as well: a raft sails in the first
+  // row of water, never in the row of air above it (that would raise the water to the bank along its track).
+  for (const [id, r] of Object.entries(lv.rooms)) wetMap(r.map).forEach((row, y, m) => row.forEach((c, x) => {
+    if (c !== ":" || (m[y - 1] || [])[x] === ":") return;
+    for (const dir of [-1, 1]) {
+      let nx = x + dir; while ((m[y] || [])[nx] === " " && (m[y + 1] || [])[nx] === ":") nx += dir; // over a lower surface
+      if (nx !== x + dir) { err(`water in "${id}" (${x},${y}) stands higher than the water beside it (a raft in the air row?): lower the raft and its track one row`); break; }
+      const bank = (m[y] || [])[nx];
+      if (bank && "#~".includes(bank) && !"#~".includes((m[y - 1] || [])[nx] || " ")) err(`water in "${id}" (${x},${y}) is level with its bank: lower the water or raise the bank`);
     }
   }));
   if (start && start.room !== lv.start) err(`start @ is in room "${start.room}", not in "${lv.start}"`);
