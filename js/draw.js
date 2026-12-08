@@ -2621,8 +2621,10 @@ function drawToad(e, ex, ey, t) {
     g.fillStyle = "#5a4630"; g.beginPath(); g.ellipse(cx, foot - 2, 26 + e.dead * 0.3, 5, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.rect(ex - 20, ey - 40, e.w + 40, e.h + 38); g.clip();
   }
-  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : e.hopT < 8 ? 0.9 : 1 + Math.sin(t / 25) * 0.025; // breathing; a crouch before a hop
-  g.translate(cx, foot + sink); g.scale(d, squash);
+  const crouching = e.crouch > 0 && !e.air;
+  const squash = e.flinch ? 0.68 : e.air ? (e.vy < 0 ? 1.14 : 1.06) : crouching ? (e.plan && e.plan.big ? 0.8 : 0.9) : 1 + Math.sin(t / 25) * 0.025; // breathing; a crouch before a hop
+  const tremble = crouching && e.plan && e.plan.big ? Math.round(Math.sin(t * 2.5)) : 0; // it trembles, ready to leap
+  g.translate(cx + tremble, foot + sink); g.scale(d, squash);
   // big jumping back legs: a strong thigh folded against the body and a long webbed foot; stretched out in a hop
   const webbedFoot = (x, y, ang) => {
     g.save(); g.translate(x, y); g.rotate(ang);
@@ -2683,13 +2685,19 @@ function drawToad(e, ex, ey, t) {
     g.strokeStyle = OL; g.lineWidth = 2; g.beginPath(); g.moveTo(5, -41); g.lineTo(13, -38); g.moveTo(18, -37); g.lineTo(26, -35); g.stroke();
   }
   g.restore();
-  if (e.tongue && e.tongue.len > 0 && !e.dead) { // the long sticky tongue, with a round tip
-    const tb = tongueBox(e), y = Math.round(tb.y + 4), x0 = e.tongue.dir > 0 ? tb.x : tb.x + tb.w, x1 = e.tongue.dir > 0 ? tb.x + tb.w : tb.x;
-    g.strokeStyle = OL; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+  if (e.tongue && e.tongue.len > 0 && !e.dead) { // the long sticky tongue, with a round tip (straight, or slanting up)
+    const te = tongueEnds(e), ox = ex - e.x, oy = ey - e.y; // drawn where the toad is drawn (ex, ey)
+    const x0 = Math.round(te.x0 + ox), y0 = Math.round(te.y0 + oy), x1 = Math.round(te.x1 + ox), y1 = Math.round(te.y1 + oy);
+    g.strokeStyle = OL; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
     g.strokeStyle = "#ff7d9a"; g.lineWidth = 4; g.stroke();
-    g.strokeStyle = "#ffb3c4"; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y - 1); g.lineTo(x1, y - 1); g.stroke();
-    g.beginPath(); g.arc(x1, y, 5, 0, Math.PI * 2); outlined(g, "#ff5f84", 1.5);
+    g.strokeStyle = "#ffb3c4"; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0 - 1); g.lineTo(x1, y1 - 1); g.stroke();
+    g.beginPath(); g.arc(x1, y1, 5, 0, Math.PI * 2); outlined(g, "#ff5f84", 1.5);
     g.lineCap = "butt";
+  }
+  if (e.hp < TOAD.hp && !e.dead) for (let i = 0; i < TOAD.hp; i++) { // how many stomps are left: little lily pads over its head
+    const px = Math.round(cx - 12 + i * 12), py = Math.round(foot - 62);
+    g.beginPath(); g.ellipse(px, py, 4.5, 2.5, 0, 0, Math.PI * 2); outlined(g, i < e.hp ? "#5fbf5a" : "#5a5a5a", 1.2);
+    if (i < e.hp) { g.fillStyle = "#ff9cc8"; g.fillRect(px - 1, py - 3, 2, 2); }
   }
   if (e.flinch && !e.dead) for (let i = 0; i < 3; i++) star(cx + Math.cos(t / 5 + i * 2.1) * 18, foot - 36 + Math.sin(t / 5 + i * 2.1) * 4, 3, "#ffd23f");
 }
@@ -2914,7 +2922,8 @@ function render(alpha) {
   }
   const ix = mode === "play" ? alpha : 1;
   const shake = mode === "death" ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
-  const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix);
+  const quake = rumble > 0 ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
+  const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix) + quake;
   drawSky(R, cx, cy, t);
 
   // the room, copied 1:1
