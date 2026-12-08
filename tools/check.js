@@ -190,7 +190,11 @@ function checkLevel(lv, li) {
       return true;
     };
     const seenInv = new Set(), queue = [[]];
-    while (queue.length && seenInv.size < 256) {
+    // every set of things Timmy can really hold is checked, however many there are: a cap would quietly leave some
+    // unchecked. Only a runaway (far more than any level holds) stops it, and then the check fails instead of passing.
+    const INV_LIMIT = 4096;
+    while (queue.length) {
+      if (seenInv.size >= INV_LIMIT) { err(`trap check stopped after ${INV_LIMIT} sets of items: too many to check them all`); break; }
       const inv = queue.shift(), name = inv.slice().sort().join("|");
       if (seenInv.has(name)) continue;
       seenInv.add(name);
