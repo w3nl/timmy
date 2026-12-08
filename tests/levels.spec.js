@@ -324,7 +324,7 @@ test("the bog toad is drawn in every pose: sitting, croaking, crouching, leaping
     const painted = [];
     try {
       for (const [i, pose] of poses.entries()) for (const t of [0, 40, 100]) {
-        Object.assign(toad, base, pose); g.clearRect(0, 0, 400, 400);
+        Object.assign(toad, base, { air: false, vy: 0, vx: 0, crouch: 0, plan: null, land: 0, flinch: 0, tongue: null }, pose); g.clearRect(0, 0, 400, 400); // each pose from a clean start
         drawToad(toad, 150, 200, 1000 + t * 7 + i);
         painted.push(g.getImageData(0, 0, 400, 400).data.some((v, k) => k % 4 === 3 && v > 0));
       }

@@ -3018,7 +3018,7 @@ function drawToad(e, ex, ey, t) {
     g.fillStyle = "#7a2b3a"; g.beginPath(); g.ellipse(15, -9 + j * 0.5, 8, 1.5 + j * 0.2, 0.1, 0, Math.PI * 2); g.fill();
     if (tg && tg.phase === "wind") { g.beginPath(); g.ellipse(14, -10 + j * 0.55, 7, 2 + open * 2, 0.1, 0, Math.PI * 2); outlined(g, "#ff7d9a", 1); } // the tongue, rolled up inside
   }
-  if (tg && tg.len > 0 && !e.dead) {
+  if (tg && tg.len > 0 && !e.dead && typeof tongueEnds === "function") { // (an older cached game.js has no tongueEnds)
     const te = tongueEnds(e), ox = ex - e.x, oy = ey - e.y; // its tip where the game has it, in the toad's own drawing space
     const lx = (te.x1 + ox - cx - tremble) * d, ly = (te.y1 + oy - foot - sink) / squash;
     const bx = 13, by = -10 + open * 3, mx = 28, my = -15;
@@ -3315,7 +3315,7 @@ function render(alpha) {
   }
   const ix = mode === "play" ? alpha : 1;
   const shake = mode === "death" && !death.water ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
-  const quake = rumble > 0 ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
+  const quake = typeof rumble !== "undefined" && rumble > 0 ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
   const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix) + quake;
   drawSky(R, cx, cy, t);
 
