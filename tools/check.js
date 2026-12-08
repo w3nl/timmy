@@ -154,11 +154,10 @@ function checkLevel(lv, li) {
 
   // reachability, growing the set of keys and tools until nothing changes
   const run = (startTools, banned = null, generous = false) => {
-    const keys = new Set(), tools = new Set(startTools), stages = [];
+    const keys = new Set(), tools = new Set(startTools);
     let reach;
     for (;;) {
       reach = search(rooms, doors, start, keys, tools, banned, generous);
-      stages.push({ reach, keys: new Set(keys), tools: new Set(tools) }); // what Timmy can reach with what he holds at this point
       const k2 = Object.entries(keysAt).filter(([k, p]) => !keys.has(k) && reach.has(`${p.room}:${p.x},${p.y}`));
       if (!keys.has("k") && leversAt.some((p) => reach.has(`${p.room}:${p.x},${p.y}`))) k2.push(["k"]);
       const t2 = Object.entries(toolsAt).filter(([t, p]) => t !== banned && !tools.has(t) && reach.touched.has(`${p.room}:${p.x},${p.y}`));
@@ -166,43 +165,91 @@ function checkLevel(lv, li) {
       k2.forEach(([k]) => keys.add(k));
       t2.forEach(([t]) => tools.add(t));
     }
-    return { reach, keys, tools, stages };
+    return { reach, keys, tools };
   };
-  const { reach, keys, tools, stages } = run(before);
+  const { reach, keys, tools } = run(before);
   reached[li] = reach;
   for (const e of exits) if (!reach.has(`${e.room}:${e.x},${e.y}`)) err(`exit in "${e.room}" (${e.x},${e.y}) is unreachable`);
   // traps: places you can get to but never get out of again (back to the start or on to the exit); a pit with spikes or
   // water is no trap (you go back to the last door), but a dry hole you drop into and cannot climb out of is
-  // Checked at every stage of the search, with only the keys and tools Timmy holds by then: a way out that needs a tool
-  // from another branch does not count. Picking up something new (a key, a tool, a lever) is a way on: from there the
-  // next stage, with that thing in hand, takes over.
+  // Checked for every set of things Timmy can hold, built up one pickup at a time from what he starts with: a way out
+  // that needs a key or tool he may not have yet (from another branch) does not count. Picking up something new is a
+  // way on: from there the search with that thing in hand takes over.
   reach.traps = new Set();
-  for (const st of stages) {
-    const ok = new Set(), todo = [];
-    // spikes or deep water right beside you is a way out too: it sends you back to the last door
-    const fallsOut = (g, x, y) => { for (let yy = y; yy < g.length; yy++) if (!" o%!-=".includes((g[yy] || [])[x] ?? "#")) return false; return true; }; // a bottomless drop: back to the last door
-    const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || (!(st.tools.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
-    const news = new Set([...Object.entries(keysAt).filter(([k]) => !st.keys.has(k)).map(([, p]) => p), ...Object.entries(toolsAt).filter(([t]) => !st.tools.has(t)).map(([, p]) => p),
-      ...(st.keys.has("k") ? [] : leversAt)].map((p) => `${p.room}:${p.x},${p.y}`));
-    const outlet = (room, x, y) => (room === start.room && x === start.x && y === start.y) || exits.some((e) => e.room === room && e.x === x && e.y === y) ||
-      news.has(`${room}:${x},${y}`) || news.has(`${room}:${x},${y - 1}`) || [x - 1, x, x + 1].some((cx) => fallsOut(rooms[room], cx, y)) ||
-      [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1]].some(([dx, dy]) => hazard(rooms[room], x + dx, y + dy));
-    for (const [key, [room, x, y]] of st.reach.states) if (outlet(room, x, y)) { ok.add(key); todo.push(key); }
-    while (todo.length) for (const f of st.reach.back.get(todo.pop()) || []) if (!ok.has(f)) { ok.add(f); todo.push(f); }
-    // where Timmy can be while he still holds just this: from the start or where he picked up what he holds, never on
-    // past something new (it is picked up on the way, and the next stage goes on from there)
-    const fwd = new Map();
-    for (const [to, froms] of st.reach.back) for (const f of froms) (fwd.get(f) || fwd.set(f, []).get(f)).push(to);
-    const held = new Set([`${start.room}:${start.x},${start.y}`, ...Object.entries(keysAt).filter(([k]) => st.keys.has(k)).map(([, p]) => `${p.room}:${p.x},${p.y}`),
-      ...Object.entries(toolsAt).filter(([t]) => st.tools.has(t)).map(([, p]) => `${p.room}:${p.x},${p.y}`), ...(st.keys.has("k") ? leversAt.map((p) => `${p.room}:${p.x},${p.y}`) : [])]);
-    const here = new Set(), next = [];
-    for (const [key, [room, x, y]] of st.reach.states) if (held.has(`${room}:${x},${y}`) || held.has(`${room}:${x},${y - 1}`)) { here.add(key); next.push(key); }
-    while (next.length) {
-      const k = next.pop(), [room, x, y] = st.reach.states.get(k);
-      if (news.has(`${room}:${x},${y}`) || news.has(`${room}:${x},${y - 1}`)) continue;
-      for (const t of fwd.get(k) || []) if (!here.has(t)) { here.add(t); next.push(t); }
+  {
+    const items = [...Object.entries(keysAt).map(([k, p]) => ({ id: `key ${k}`, key: k, at: [p] })), ...Object.entries(toolsAt).map(([t, p]) => ({ id: `tool ${t}`, tool: t, at: [p] })),
+      ...(leversAt.length && !keysAt.k ? [{ id: "lever", key: "k", at: leversAt }] : [])];
+    const cellOf = (p) => `${p.room}:${p.x},${p.y}`;
+    // a straight drop out of the room, onto spikes or into water he cannot dive in: back to the last door
+    const fallsOut = (g, x, y, dive) => {
+      for (let yy = y; yy < g.length; yy++) {
+        const c = (g[yy] || [])[x] ?? "#";
+        if (c === "^" || (!dive && (c === ":" || g.wet.has(`${x},${yy}`)))) return true;
+        if (!" o%!-=".includes(c)) return false;
+      }
+      return true;
+    };
+    const seenInv = new Set(), queue = [[]];
+    while (queue.length && seenInv.size < 256) {
+      const inv = queue.shift(), name = inv.slice().sort().join("|");
+      if (seenInv.has(name)) continue;
+      seenInv.add(name);
+      const has = new Set(inv), hold = items.filter((it) => has.has(it.id)), want = items.filter((it) => !has.has(it.id));
+      const ks = new Set(hold.filter((it) => it.key).map((it) => it.key)), ts = new Set([...before, ...hold.filter((it) => it.tool).map((it) => it.tool)]);
+      const r = search(rooms, doors, start, ks, ts, new Set(Object.keys(toolsAt).filter((t) => !ts.has(t)))); // it picks up nothing by itself here
+      // spikes or deep water right beside you is a way out too: it sends you back to the last door
+      const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || (!(ts.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
+      const news = new Map(); for (const it of want) for (const p of it.at) news.set(cellOf(p), it);
+      const newAt = (room, x, y) => news.get(`${room}:${x},${y}`) || news.get(`${room}:${x},${y - 1}`);
+      const safe = (room, x, y) => (room === start.room && x === start.x && y === start.y) || exits.some((e) => e.room === room && e.x === x && e.y === y) || newAt(room, x, y);
+      const risky = (room, x, y) => [x - 1, x, x + 1].some((cx) => fallsOut(rooms[room], cx, y, ts.has("dive") && !rooms[room].choc)) ||
+        [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1]].some(([dx, dy]) => hazard(rooms[room], x + dx, y + dy));
+      const fwd = new Map();
+      for (const [to, froms] of r.back) for (const f of froms) (fwd.get(f) || fwd.set(f, []).get(f)).push(to);
+      const ok = new Set(), todo = [];
+      const mark = (k) => { if (ok.has(k)) return; ok.add(k); todo.push(k); while (todo.length) for (const f of r.back.get(todo.pop()) || []) if (!ok.has(f)) { ok.add(f); todo.push(f); } };
+      for (const [key, [room, x, y]] of r.states) if (safe(room, x, y)) mark(key);
+      // spikes, a fall or deep water send him back to the checkpoint: the last door he came through (or the start). That
+      // is a way out only if every such door he can have come through here has a way out of its own
+      const cellKey = (room, x, y) => `${room}:${x},${y}`;
+      const doorCells = new Set(Object.values(doors).flat().map((p) => cellKey(p.room, p.x, p.y)));
+      const sources = [cellKey(start.room, start.x, start.y), ...doorCells];
+      const from = new Map(); // checkpoint cell -> the states he can walk to from it without going through another door
+      for (const src of sources) {
+        const seen = new Set(), q = [];
+        for (const [k, [room, x, y]] of r.states) if (cellKey(room, x, y) === src) { seen.add(k); q.push(k); }
+        while (q.length) {
+          const k = q.pop(), [room, x, y] = r.states.get(k);
+          if (cellKey(room, x, y) !== src && doorCells.has(cellKey(room, x, y))) continue;
+          for (const t of fwd.get(k) || []) if (!seen.has(t)) { seen.add(t); q.push(t); }
+        }
+        from.set(src, seen);
+      }
+      const srcOk = (src) => [...r.states].some(([k, [room, x, y]]) => cellKey(room, x, y) === src && ok.has(k));
+      const riskyStates = [...r.states].filter(([, [room, x, y]]) => risky(room, x, y)).map(([k]) => k);
+      for (let more = true; more;) {
+        more = false;
+        for (const k of riskyStates) {
+          if (ok.has(k)) continue;
+          const cps = sources.filter((src) => from.get(src).has(k));
+          if (cps.length && cps.every(srcOk)) { mark(k); more = true; }
+        }
+      }
+      // where Timmy can be while he holds just this: from the start or where he picked up what he holds, never on past
+      // something new (he picks it up on the way)
+      const held = new Set([`${start.room}:${start.x},${start.y}`, ...hold.flatMap((it) => it.at.map(cellOf))]);
+      const here = new Set(), next = [];
+      for (const [key, [room, x, y]] of r.states) if (held.has(`${room}:${x},${y}`) || held.has(`${room}:${x},${y - 1}`)) { here.add(key); next.push(key); }
+      const found = new Set();
+      while (next.length) {
+        const k = next.pop(), [room, x, y] = r.states.get(k), it = newAt(room, x, y);
+        if (it) { found.add(it.id); continue; }
+        for (const t of fwd.get(k) || []) if (!here.has(t)) { here.add(t); next.push(t); }
+      }
+      for (const it of want) if (it.tool && !found.has(it.id) && it.at.some((p) => r.touched.has(cellOf(p)))) found.add(it.id); // a tool can be caught mid-jump
+      for (const [key, [room, x, y, air]] of r.states) if (!air && here.has(key) && !ok.has(key)) reach.traps.add(`${room}:${x},${y}`);
+      for (const id of found) queue.push([...inv, id]);
     }
-    for (const [key, [room, x, y, air]] of st.reach.states) if (!air && here.has(key) && !ok.has(key)) { reach.traps.add(`${room}:${x},${y}`); }
   }
   const traps = {};
   for (const t of reach.traps) { const [room, c] = t.split(":"); (traps[room] = traps[room] || []).push(c); }
@@ -225,7 +272,7 @@ function checkLevel(lv, li) {
 }
 
 // A cell is where the player's feet are; the head is the cell above.
-// `banned` is a tool the search may not pick up (to see whether a level needs it).
+// `banned` is a tool the search may not pick up (to see whether a level needs it), or a set of them.
 // `generous`: also count the longest jumps a skilled player makes (running, and further across on a long fall), to be
 // sure that a level that needs a tool cannot be done without it.
 function search(rooms, doors, start, keys, tools, banned = null, generous = false) {
@@ -287,12 +334,13 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     for (let i = 1; i < n; i++) if (solid(g, Math.floor(x1 + 0.5 + ((x2 - x1) * i) / n), Math.floor(y1 + 0.5 + ((y2 - y1) * i) / n))) return false;
     return true;
   };
-  // pick up tools as soon as the search touches them (but not the banned one)
+  // pick up tools as soon as the search touches them (but not the banned one, or any in a banned set)
+  const isBanned = (t) => (banned instanceof Set ? banned.has(t) : t === banned);
   const toolAt = {};
   for (const [id, g] of Object.entries(rooms)) g.forEach((row, y) => row.forEach((c, x) => { if (TOOL_LETTERS[c]) toolAt[`${id}:${x},${y}`] = TOOL_LETTERS[c]; }));
   const grab = () => {
     let more = false;
-    for (const [k, t] of Object.entries(toolAt)) if (t !== banned && !tools.has(t) && touched.has(k)) { tools.add(t); more = true; }
+    for (const [k, t] of Object.entries(toolAt)) if (!isBanned(t) && !tools.has(t) && touched.has(k)) { tools.add(t); more = true; }
     return more;
   };
 

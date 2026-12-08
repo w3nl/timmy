@@ -500,6 +500,8 @@
 <rect x="1188" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1198" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1208" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1308" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1418" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1518" y="328" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="338" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="38" y="338" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -527,6 +529,8 @@
 <rect x="808" y="338" width="10" height="10" fill="#9a7046" stroke="#10141c" stroke-width="0.7"/><text x="813" y="343.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">|</text>
 <rect x="868" y="338" width="10" height="10" fill="#38568d" stroke="#10141c" stroke-width="0.7"/><text x="873" y="343.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">B</text>
 <rect x="1188" y="338" width="10" height="10" fill="#873b43" stroke="#10141c" stroke-width="0.7"/><text x="1193" y="343.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">R</text>
+<rect x="1308" y="338" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1418" y="338" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1518" y="338" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="28" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="38" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -571,6 +575,8 @@
 <rect x="1128" y="348" width="10" height="10" fill="#70b880" stroke="#10141c" stroke-width="0.7"/><text x="1133" y="353.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">c</text>
 <rect x="1138" y="348" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="1143" y="353.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="1188" y="348" width="10" height="10" fill="#873b43" stroke="#10141c" stroke-width="0.7"/><text x="1193" y="353.3" fill="#f5f7fb" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">R</text>
+<rect x="1308" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1418" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1428" y="348" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="1433" y="353.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="1448" y="348" width="10" height="10" fill="#66d9e8" stroke="#10141c" stroke-width="0.7"/><text x="1453" y="353.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">o</text>
 <rect x="1468" y="348" width="10" height="10" fill="#8791a0" stroke="#10141c" stroke-width="0.7"/><text x="1473" y="353.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">4</text>
@@ -682,6 +688,7 @@
 <rect x="1218" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1228" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1238" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1308" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1418" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1428" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1438" y="358" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -800,6 +807,7 @@
 <rect x="1218" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1228" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1238" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1308" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1418" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1428" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1438" y="368" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -918,6 +926,7 @@
 <rect x="1218" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1228" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1238" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1308" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1418" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1428" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1438" y="378" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1039,6 +1048,7 @@
 <rect x="1218" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1228" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1238" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
+<rect x="1308" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1418" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1428" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1438" y="388" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1178,7 +1188,7 @@
 <rect x="1278" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1283" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
 <rect x="1288" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1293" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
 <rect x="1298" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1303" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
-<rect x="1308" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1313" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
+<rect x="1308" y="398" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1318" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1323" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
 <rect x="1328" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1333" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
 <rect x="1338" y="398" width="10" height="10" fill="#df6276" stroke="#10141c" stroke-width="0.7"/><text x="1343" y="403.3" fill="#10141c" font-size="7.2" font-weight="800" text-anchor="middle" dominant-baseline="central">^</text>
