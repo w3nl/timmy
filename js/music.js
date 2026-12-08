@@ -10,6 +10,14 @@ const SCALES = {
 };
 // mel: scale steps per eighth note (7 = an octave up, -1 = rest); chords: the bass note (a scale step) per bar of 4
 const MUSIC_THEMES = {
+  candy:  { root: 67, scale: "major", beat: 0.17, lead: "square", vol: 0.03, chords: [0, 5, 3, 4, 0, 5, 3, 4],
+            mel: [0, 2, 4, 7, 4, 2, 4, -1, 5, 7, 9, 7, 5, -1, 4, -1, 3, 4, 5, 7, 5, 4, 2, -1, 4, 2, 1, 2, 0, -1, 0, -1] },
+  fair:   { root: 60, scale: "major", beat: 0.2, lead: "square", vol: 0.03, echo: 0.22, chords: [0, 0, 4, 4, 3, 3, 4, 0],
+            mel: [7, -1, 4, 4, 5, -1, 2, 2, 4, -1, 0, 0, 2, -1, -1, -1, 3, -1, 3, 4, 5, -1, 7, 7, 6, 5, 4, 2, 0, -1, -1, -1] },
+  sweets: { root: 72, scale: "major", beat: 0.22, lead: "sine", vol: 0.065, echo: 0.35, chords: [0, 3, 4, 0, 5, 3, 4, 0],
+            mel: [4, 2, 0, 2, 4, 4, 4, -1, 2, 2, 2, -1, 4, 7, 7, -1, 4, 2, 0, 2, 4, 4, 4, 4, 2, 2, 4, 2, 0, -1, -1, -1] },
+  toys:   { root: 69, scale: "major", beat: 0.24, lead: "triangle", vol: 0.06, echo: 0.3, chords: [0, 4, 5, 3, 0, 4, 3, 4],
+            mel: [0, 4, 7, 4, 9, 7, 4, -1, 5, 4, 2, 4, 0, -1, -1, -1, 2, 5, 9, 5, 7, 5, 4, -1, 2, 4, 1, 2, 0, -1, -1, -1] },
   autumn: { root: 62, scale: "dorian", beat: 0.22, lead: "triangle", vol: 0.055, chords: [0, 3, 5, 4, 0, 6, 3, 4],
             mel: [0, 2, 3, 5, 4, 2, 0, -1, 3, 5, 7, 5, 4, -1, 2, -1, 6, 5, 3, 2, 3, 5, 4, -1, 2, 3, 1, 2, 0, -1, -1, -1] },
   ruins: { root: 57, scale: "dorian", beat: 0.25, lead: "triangle", vol: 0.055, echo: 0.3, chords: [0, 0, 3, 4, 5, 3, 4, 0],

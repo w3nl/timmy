@@ -175,7 +175,7 @@ test("every level is named in English and Dutch", async ({ page }) => {
 });
 
 test("each new level has several large rooms and a long final route", async ({ page }) => {
-  const sizes = await page.evaluate(() => LEVELS.slice(7).map((level) =>
+  const sizes = await page.evaluate(() => LEVELS.slice(7, 11).map((level) =>
     Object.values(level.rooms).map((room) => ({ width: Math.max(...room.map.map((row) => row.length)), height: room.map.length }))));
   expect(sizes).toHaveLength(4);
   for (const rooms of sizes) {
@@ -186,8 +186,23 @@ test("each new level has several large rooms and a long final route", async ({ p
   }
 });
 
+test("the sweet lands: four levels of four big rooms each, in the new themes", async ({ page }) => {
+  const levels = await page.evaluate(() => LEVELS.slice(11).map((level) => ({
+    rooms: Object.values(level.rooms).map((room) => ({ theme: room.theme, train: !!room.train, width: Math.max(...room.map.map((row) => row.length)) })),
+    tool: mapLevelTool(LEVELS.indexOf(level))
+  })));
+  expect(levels).toHaveLength(4);
+  for (const level of levels) {
+    expect(level.rooms.length).toBeGreaterThanOrEqual(4);
+    expect(level.rooms.reduce((sum, room) => sum + room.width, 0)).toBeGreaterThanOrEqual(400);
+    for (const room of level.rooms) expect(["candy", "fair", "sweets", "toys"]).toContain(room.theme);
+  }
+  expect(levels.map((level) => level.tool)).toEqual(["umbrella", "hook", "lamp", null]);
+  expect(levels[3].rooms.every((room) => room.train)).toBe(true); // the toy train: every raft runs on rails
+});
+
 test("the new levels start safely when Timmy waits at the entrance", async ({ page }) => {
-  const states = await page.evaluate(() => [7, 8, 9, 10].map((li) => {
+  const states = await page.evaluate(() => [7, 8, 9, 10, 11, 12, 13, 14].map((li) => {
     play(li);
     for (let i = 0; i < 600; i++) step();
     return { hearts: P.hearts, mode };

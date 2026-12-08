@@ -144,6 +144,38 @@ test("the marsh can be reached from the ruins without playing them", async ({ pa
   expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 10]);
 });
 
+test("the candy-cane gate opens after the amber lands and leads on through the sweet lands", async ({ page }) => {
+  await seed(page, { save: { unlocked: 11, best: done([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), tools: [], tool: "hands", at: 15 } });
+  await page.evaluate(() => openMap(15));
+  await expect(page.locator("#mapName")).toHaveText("The candy-cane gate");
+  await expect(page.locator("#mapRegion")).toHaveText("The Amber Lands → The Sweet Lands");
+  await expect(page.locator("#mapInfo")).toContainText("3/4");
+  expect(await walk(page, 1)).toBe(15); // shut
+  await page.evaluate(() => { play(10); G.gems = 1; finishLevel(); });
+  await page.locator("#cardButtons button").first().click();
+  await expect(page.locator("#mapInfo")).toContainText("The candy-cane gate is open");
+  expect(await walk(page, 1)).toBe(15); // from the marsh to the gate
+  expect(await walk(page, 1)).toBe(16);
+  await expect(page.locator("#mapName")).toContainText("12 · The Candy Woods");
+  await expect(page.locator("#mapRegion")).toHaveText("The Sweet Lands");
+  await expect(page.locator("#mapInfo")).toContainText("smells of sugar");
+  for (const [node, name] of [[17, "The Funfair"], [18, "The Dollhouse"], [19, "The Toy Train"]]) {
+    expect(await walk(page, 1)).toBe(node);
+    await expect(page.locator("#mapName")).toContainText(name);
+  }
+  await expect(page.locator("#mapNext")).toBeDisabled();
+  await page.click("#mapPlay");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 14]);
+});
+
+test("the sugar bell rings when all four sweet levels are finished, in any order", async ({ page }) => {
+  await seed(page, { save: { unlocked: 15, best: done([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14]), tools: [], tool: "hands", at: 18 } });
+  await page.evaluate(() => { play(13); finishLevel(); });
+  await expect(page.locator("#cardText")).toContainText("sugar bell rings");
+  await expect(page.locator("#cardText")).not.toContainText("star marks");
+  expect(await page.evaluate(() => sugarBellRings())).toBe(true);
+});
+
 test("finishing the last level before the gate says the gate is open", async ({ page }) => {
   await seed(page, { save: { unlocked: 4, best: done([0, 1, 2]), tools: [], tool: "hands", at: 0 } });
   await page.evaluate(() => { play(3); G.gems = 5; finishLevel(); });

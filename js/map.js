@@ -7,8 +7,10 @@
 
 const HAS_AUTUMN_LAND = LEVELS.length >= 10;
 const HAS_AMBER_MARSH = LEVELS.length >= 11;
-const MW = HAS_AUTUMN_LAND ? 3140 : 2040, MH = 640; // the size of the map in pixels
+const HAS_SWEET_LAND = LEVELS.length >= 15;
+const MW = HAS_SWEET_LAND ? 4240 : HAS_AUTUMN_LAND ? 3140 : 2040, MH = 640; // the size of the map in pixels
 function lighthouseRestored() { return [0, 1, 2, 3, 4, 5, 6].every((i) => save.best[i]); }
+function sugarBellRings() { return HAS_SWEET_LAND && [11, 12, 13, 14].every((i) => save.best[i]); }
 // the places on the path: Timmy's home, then one entrance per level (lv: index in LEVELS)
 const MAP_NODES = [
   { x: 150, y: 452, lv: null },
@@ -27,7 +29,14 @@ const MAP_NODES = [
     { x: 2470, y: 160, lv: 9 },
     { x: 2310, y: 320, lv: null, junction: true }
   ] : []),
-  ...(HAS_AMBER_MARSH ? [{ x: 2990, y: 500, lv: 10 }] : [])
+  ...(HAS_AMBER_MARSH ? [{ x: 2990, y: 500, lv: 10 }] : []),
+  ...(HAS_SWEET_LAND ? [
+    { x: 3150, y: 420, lv: null, gate: [7, 8, 9, 10], from: 2, to: 3 }, // the candy-cane gate over the chocolate river
+    { x: 3390, y: 480, lv: 11 },
+    { x: 3570, y: 240, lv: 12 },
+    { x: 3810, y: 460, lv: 13 },
+    { x: 4050, y: 270, lv: 14 }
+  ] : [])
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
 const MAP_LEGS = [
@@ -46,16 +55,24 @@ const MAP_LEGS = [
     [[2310, 320], [2410, 350], [2540, 360], [2660, 330], [2790, 310]],
     [[2310, 320], [2330, 255], [2380, 190], [2470, 160]]
   ] : []),
-  ...(HAS_AMBER_MARSH ? [[[2790, 310], [2830, 355], [2900, 430], [2990, 500]]] : [])
+  ...(HAS_AMBER_MARSH ? [[[2790, 310], [2830, 355], [2900, 430], [2990, 500]]] : []),
+  ...(HAS_SWEET_LAND ? [
+    [[2990, 500], [3050, 500], [3100, 450], [3150, 420]],
+    [[3150, 420], [3220, 410], [3290, 450], [3390, 480]],
+    [[3390, 480], [3470, 470], [3500, 360], [3530, 280], [3570, 240]],
+    [[3570, 240], [3650, 250], [3700, 360], [3740, 440], [3810, 460]],
+    [[3810, 460], [3890, 470], [3950, 380], [3990, 300], [4050, 270]]
+  ] : [])
 ];
-const MAP_EDGES = MAP_LEGS.map((_, i) => i < 9 ? [i, i + 1] : [[9, 13], [13, 10], [13, 11], [13, 12], [11, 14]][i - 9]);
+const MAP_EDGES = MAP_LEGS.map((_, i) => i < 9 ? [i, i + 1] : [[9, 13], [13, 10], [13, 11], [13, 12], [11, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19]][i - 9]);
 const MAP_BRANCHES = {
   9: { left: 8, right: 13 },
   13: { left: 9, down: 10, right: 11, up: 12 },
   10: { up: 13 },
   11: { left: 13, ...(HAS_AMBER_MARSH ? { right: 14 } : {}) },
   12: { down: 13 },
-  ...(HAS_AMBER_MARSH ? { 14: { left: 11 } } : {})
+  ...(HAS_AMBER_MARSH ? { 14: { left: 11, ...(HAS_SWEET_LAND ? { right: 15 } : {}) } } : {}),
+  ...(HAS_SWEET_LAND ? { 15: { left: 14, right: 16 }, 16: { left: 15, right: 17 }, 17: { left: 16, right: 18 }, 18: { left: 17, right: 19 }, 19: { left: 18 } } : {})
 };
 const MAP_GORGE = [[1302, -10], [1288, 150], [1306, 300], [1294, 470], [1304, 660]];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
@@ -82,10 +99,14 @@ const GORGE_PTS = smoothLine(MAP_GORGE);
 const HIGHLANDS = 1310; // east of the gorge: the windy highlands
 const COAST = 1880; // the sea on the east side of the highlands, past the sunny bay
 const AUTUMN_LAND = 2150;
+const SWEET_LAND = 3230; // east of the chocolate river: the sweet lands
+const CHOC_RIVER = [[3215, -10], [3236, 140], [3200, 300], [3222, 420], [3196, 540], [3214, 660]];
+const CHOC_PTS = smoothLine(CHOC_RIVER);
 const MAP_REGIONS = [
   { name: T("The Old Lands", "De Oude Landen"), first: 0, last: 3, x: 700, y: 170, color: "#78d46a" },
   { name: T("Windy Highlands", "Winderige Hooglanden"), first: 4, last: 6, x: 1580, y: 170, color: "#f0d36a" },
-  ...(HAS_AUTUMN_LAND ? [{ name: T("The Amber Lands", "De Amberlanden"), first: 7, last: HAS_AMBER_MARSH ? 10 : 9, x: 2580, y: 125, color: "#ffc46b" }] : [])
+  ...(HAS_AUTUMN_LAND ? [{ name: T("The Amber Lands", "De Amberlanden"), first: 7, last: HAS_AMBER_MARSH ? 10 : 9, x: 2580, y: 125, color: "#ffc46b" }] : []),
+  ...(HAS_SWEET_LAND ? [{ name: T("The Sweet Lands", "De Zoete Landen"), first: 11, last: 14, x: 3720, y: 110, color: "#ff9ac8" }] : [])
 ];
 function mapRegionForLevel(li) { return MAP_REGIONS.find((r) => li >= r.first && li <= r.last); }
 function mapRegionTransition(n) { return `${MAP_REGIONS[n.from || 0].name} → ${MAP_REGIONS[n.to || 1].name}`; }
@@ -101,6 +122,7 @@ function mapFree(x, y) {
   if (x > 880 && x < 1290 && y < 250) return false; // the mountains
   if (Math.hypot(x - 1560, y - 230) < 120) return false; // the cloud isle above the highlands
   if (x > COAST - 70 && x < AUTUMN_LAND + 25) return false; // the beach and the sea
+  if (HAS_SWEET_LAND && nearLine(CHOC_PTS, x, y, 36)) return false; // the chocolate river
   return true;
 }
 
@@ -146,6 +168,20 @@ function mapCache() {
       x.beginPath(); x.ellipse(px, py, 12 + hash(i, 73) * 35, 10, 0, 0, Math.PI * 2); x.fill();
     }
   }
+  if (HAS_SWEET_LAND) { // pink sugar fields with sprinkles, east of a chocolate river
+    x.fillStyle = "#f4b6cf"; x.fillRect(SWEET_LAND - 30, 0, MW - SWEET_LAND + 30, MH);
+    for (let i = 0; i < 160; i++) {
+      const px = SWEET_LAND + hash(i, 81) * (MW - SWEET_LAND), py = hash(i, 82) * MH;
+      x.fillStyle = ["#f8c8dc", "#eaa4c2", "#fbd6e6"][i % 3];
+      x.beginPath(); x.ellipse(px, py, 14 + hash(i, 83) * 36, 11, 0, 0, Math.PI * 2); x.fill();
+    }
+    for (let i = 0; i < 500; i++) {
+      x.fillStyle = ["#ffffff", "#7fd0ff", "#ffe066", "#9be38a", "#c79bff"][i % 5];
+      x.fillRect(Math.round(SWEET_LAND + hash(i, 84) * (MW - SWEET_LAND)), Math.round(hash(i, 85) * MH), 3, 1);
+    }
+    const cline = (w, col) => { x.beginPath(); CHOC_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
+    cline(46, "#c99668"); cline(36, "#6b3a22"); cline(18, "#8a5232");
+  }
   // the gorge: a deep crack with rocky sides
   const gline = (w, col) => { x.beginPath(); GORGE_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
   gline(48, "#7a6a5a"); gline(40, "#5a4a42"); gline(28, "#2a2030"); gline(10, "#140f1c");
@@ -172,6 +208,15 @@ function mapCache() {
     }
     for (const dy of [-12, 12]) line(crossing.map(([a, b]) => [a, b + dy]), 3, "#563927");
   }
+  if (HAS_SWEET_LAND) { // a wafer bridge where the path crosses the chocolate river
+    const p = LEG_PTS[14].reduce((best, q) => { const d = Math.min(...CHOC_PTS.map(([a, b]) => Math.hypot(a - q[0], b - q[1]))); return d < best.d ? { d, q } : best; }, { d: 1e9, q: null }).q;
+    x.save(); x.translate(p[0], p[1]); x.rotate(0.12);
+    x.fillStyle = OL; x.fillRect(-32, -15, 64, 30);
+    x.fillStyle = "#e8b878"; x.fillRect(-30, -13, 60, 26);
+    x.fillStyle = "#c89050"; for (let k = -30; k < 30; k += 8) x.fillRect(k, -13, 2, 26); for (let k = -13; k < 13; k += 8) x.fillRect(-30, k, 60, 2);
+    x.fillStyle = "#f07aa8"; x.fillRect(-32, -18, 64, 4); x.fillRect(-32, 14, 64, 4);
+    x.restore();
+  }
   // a wooden bridge where the path crosses the river
   const cross = LEG_PTS[1].reduce((best, p) => { const d = Math.min(...RIVER_PTS.map(([a, b]) => Math.hypot(a - p[0], b - p[1]))); return d < best.d ? { d, p } : best; }, { d: 1e9, p: null }).p;
   x.save(); x.translate(cross[0], cross[1]); x.rotate(0.45);
@@ -185,7 +230,7 @@ function mapCache() {
     const px = 20 + hash(i, 11) * (MW - 40), py = 30 + hash(i, 12) * (MH - 50);
     if (mapFree(px, py) && !trees.some(([a, b]) => Math.hypot(a - px, b - py) < 26)) trees.push([px, py, hash(i, 13)]);
   }
-  trees.sort((a, b) => a[1] - b[1]).forEach(([px, py, k]) => mapTree(x, px, py, k, px >= AUTUMN_LAND));
+  trees.sort((a, b) => a[1] - b[1]).forEach(([px, py, k]) => (HAS_SWEET_LAND && px >= SWEET_LAND ? mapLolly : mapTree)(x, px, py, k, px >= AUTUMN_LAND));
   for (let i = 0; i < 160; i++) {
     const px = hash(i, 21) * MW, py = hash(i, 22) * MH;
     if (!mapFree(px, py)) continue;
@@ -212,6 +257,12 @@ function mapCache() {
     mapAmberRuins(x, MAP_NODES[11]);
     mapObservatory(x, MAP_NODES[12]);
     if (HAS_AMBER_MARSH) mapAmberMarsh(x, MAP_NODES[14]);
+  }
+  if (HAS_SWEET_LAND) {
+    mapCandyWoods(x, MAP_NODES[16]);
+    mapFunfair(x, MAP_NODES[17]);
+    mapDollhouse(x, MAP_NODES[18]);
+    mapToyTrain(x, MAP_NODES[19]);
   }
   for (const region of MAP_REGIONS) mapRegionSign(x, region);
   return (MAP_CV = c);
@@ -420,6 +471,82 @@ function mapAmberMarsh(x, n) {
   }
 }
 
+// the sweet lands: a lollipop for a tree, and a landmark per level
+function mapLolly(x, px, py, k) {
+  px = Math.round(px); py = Math.round(py);
+  const col = ["#ff7aa8", "#7fd0ff", "#ffd24a", "#9be38a", "#c79bff"][Math.floor(k * 5)];
+  if (k * 7 % 1 > 0.55) { // a gumdrop instead: a little sugared dome
+    x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(px, py + 1, 10, 3, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = OL; x.beginPath(); x.ellipse(px, py - 6, 11, 10, 0, Math.PI, 0); x.lineTo(px + 11, py + 1); x.lineTo(px - 11, py + 1); x.fill();
+    x.fillStyle = col; x.beginPath(); x.ellipse(px, py - 6, 9.5, 8.5, 0, Math.PI, 0); x.lineTo(px + 9.5, py); x.lineTo(px - 9.5, py); x.fill();
+    x.fillStyle = "rgba(255,255,255,.7)"; for (const [dx, dy] of [[-4, -8], [2, -11], [5, -4], [-6, -2]]) x.fillRect(px + dx, py + dy, 1, 1);
+    return;
+  }
+  x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(px, py + 1, 8, 3, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.fillRect(px - 2, py - 22, 4, 23); x.fillStyle = "#fff6ea"; x.fillRect(px - 1, py - 21, 2, 21);
+  x.fillStyle = OL; x.beginPath(); x.arc(px, py - 30, 11, 0, Math.PI * 2); x.fill();
+  x.fillStyle = col; x.beginPath(); x.arc(px, py - 30, 9.5, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 2; x.beginPath(); x.arc(px, py - 30, 5, 0.4, Math.PI * 1.7); x.stroke();
+}
+function mapCandyWoods(x, n) {
+  const bx = n.x, by = n.y - 12;
+  for (const [dx, k] of [[-44, 0.1], [40, 0.5], [-24, 0.7]]) mapLolly(x, bx + dx, by - (dx === -24 ? 6 : 0), k);
+  // a gingerbread cottage with icing on its roof
+  x.fillStyle = OL; x.fillRect(bx - 19, by - 30, 38, 31);
+  x.fillStyle = "#b8763c"; x.fillRect(bx - 17, by - 28, 34, 28);
+  x.fillStyle = OL; x.beginPath(); x.moveTo(bx - 25, by - 27); x.lineTo(bx, by - 50); x.lineTo(bx + 25, by - 27); x.closePath(); x.fill();
+  x.fillStyle = "#fff2f6"; x.beginPath(); x.moveTo(bx - 21, by - 29); x.lineTo(bx, by - 47); x.lineTo(bx + 21, by - 29); x.closePath(); x.fill();
+  x.fillStyle = "#ff7aa8"; for (const dx of [-12, 0, 12]) { x.beginPath(); x.arc(bx + dx, by - 31, 3, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#5a3018"; x.fillRect(bx - 5, by - 14, 10, 14);
+  x.fillStyle = "#ffe6a0"; x.fillRect(bx - 14, by - 22, 6, 6); x.fillRect(bx + 8, by - 22, 6, 6);
+}
+function mapFunfair(x, n) {
+  const bx = n.x, by = n.y - 22;
+  // a little Ferris wheel
+  const wx = bx - 30, wy = by - 46;
+  x.strokeStyle = OL; x.lineWidth = 3; x.beginPath(); x.moveTo(wx - 16, by); x.lineTo(wx, wy); x.lineTo(wx + 16, by); x.stroke();
+  x.strokeStyle = "#e8e2f4"; x.lineWidth = 2; x.beginPath(); x.arc(wx, wy, 26, 0, Math.PI * 2); x.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(a) * 26, wy + Math.sin(a) * 26); x.stroke();
+    x.fillStyle = ["#ff7aa8", "#7fd0ff", "#ffd24a", "#9be38a"][i % 4]; x.fillRect(Math.round(wx + Math.cos(a) * 26) - 3, Math.round(wy + Math.sin(a) * 26), 6, 5);
+  }
+  // a striped tent
+  x.fillStyle = OL; x.beginPath(); x.moveTo(bx + 6, by + 1); x.lineTo(bx + 26, by - 40); x.lineTo(bx + 46, by + 1); x.closePath(); x.fill();
+  for (let i = 0; i < 4; i++) {
+    x.fillStyle = i % 2 ? "#fff6ea" : "#e0463c";
+    x.beginPath(); x.moveTo(bx + 26, by - 37); x.lineTo(bx + 9 + i * 8.5, by - 1); x.lineTo(bx + 17.5 + i * 8.5, by - 1); x.closePath(); x.fill();
+  }
+  x.fillStyle = OL; x.fillRect(bx + 25, by - 50, 2, 12); x.fillStyle = "#ffd24a"; x.fillRect(bx + 27, by - 50, 8, 5);
+}
+function mapDollhouse(x, n) {
+  const bx = n.x, by = n.y - 12;
+  x.fillStyle = OL; x.fillRect(bx - 27, by - 46, 54, 47);
+  x.fillStyle = "#f7d0e0"; x.fillRect(bx - 25, by - 44, 50, 44);
+  x.fillStyle = OL; x.beginPath(); x.moveTo(bx - 33, by - 43); x.lineTo(bx, by - 72); x.lineTo(bx + 33, by - 43); x.closePath(); x.fill();
+  x.fillStyle = "#4a8ad8"; x.beginPath(); x.moveTo(bx - 29, by - 45); x.lineTo(bx, by - 69); x.lineTo(bx + 29, by - 45); x.closePath(); x.fill();
+  x.fillStyle = OL; x.fillRect(bx - 4, by - 64, 8, 9); x.fillStyle = "#ffe6a0"; x.fillRect(bx - 3, by - 63, 6, 7); // the tower window
+  x.fillStyle = "#7a4a28"; x.fillRect(bx - 6, by - 16, 12, 16);
+  for (const [dx, dy] of [[-19, -38], [9, -38], [-19, -24], [9, -24]]) { x.fillStyle = OL; x.fillRect(bx + dx - 1, by + dy - 1, 12, 11); x.fillStyle = "#bfe6ff"; x.fillRect(bx + dx, by + dy, 10, 9); x.fillStyle = "#ff9ac8"; x.fillRect(bx + dx, by + dy, 2, 9); x.fillRect(bx + dx + 8, by + dy, 2, 9); }
+}
+function mapToyTrain(x, n) {
+  const bx = n.x + 6, by = n.y - 40;
+  // rails, and a little train standing at the buffer stop
+  x.fillStyle = "#7a4a28"; for (let k = -56; k <= 56; k += 8) x.fillRect(bx + k, by - 2, 4, 6);
+  x.fillStyle = "#6a6f80"; x.fillRect(bx - 58, by - 2, 118, 2); x.fillRect(bx - 58, by + 3, 118, 2);
+  x.fillStyle = OL; x.fillRect(bx + 56, by - 12, 6, 14); x.fillStyle = "#e0463c"; x.fillRect(bx + 57, by - 11, 4, 8);
+  const car = (cx, col, w) => {
+    x.fillStyle = OL; x.fillRect(cx - 1, by - 21, w + 2, 18); x.fillStyle = col; x.fillRect(cx, by - 20, w, 16);
+    x.fillStyle = OL; for (const wx of [cx + 4, cx + w - 4]) { x.beginPath(); x.arc(wx, by - 3, 4, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = "#4a8ad8"; for (const wx of [cx + 4, cx + w - 4]) { x.beginPath(); x.arc(wx, by - 3, 2.5, 0, Math.PI * 2); x.fill(); }
+  };
+  car(bx - 46, "#ffd24a", 22); car(bx - 20, "#9be38a", 22);
+  car(bx + 6, "#e0463c", 30);
+  x.fillStyle = OL; x.fillRect(bx + 22, by - 36, 10, 16); x.fillStyle = "#3a3f6a"; x.fillRect(bx + 23, by - 35, 8, 15); // the cab
+  x.fillStyle = OL; x.fillRect(bx + 8, by - 32, 7, 12); x.fillStyle = "#3a3f6a"; x.fillRect(bx + 9, by - 31, 5, 11); // the funnel
+  x.fillStyle = "#ffe6a0"; x.fillRect(bx + 25, by - 32, 4, 4);
+}
+
 function mapObservatory(x, n) {
   const bx = n.x, by = n.y - 12;
   x.fillStyle = "#c8baa1"; x.fillRect(bx - 30, by - 40, 60, 40);
@@ -549,7 +676,8 @@ function stepMap() {
         const n = MAP_NODES[m.node]; m.x = n.x; m.y = n.y;
         const from = MAP_NODES[m.from];
         if (from?.gate && mapGateOpen(from)) {
-          if (from.to === 2 && n.junction) mapIntro = T("🍂 Star marks emerge through the mist. Paths lead into the Amber Lands.", "🍂 Stertekens verschijnen in de mist. Paden leiden de Amberlanden in.");
+          if (from.to === 3 && n.lv === 11) mapIntro = T("🍭 The air smells of sugar. Somewhere far off, a little bell tinkles.", "🍭 De lucht ruikt naar suiker. Ergens in de verte tinkelt een klokje.");
+          else if (from.to === 2 && n.junction) mapIntro = T("🍂 Star marks emerge through the mist. Paths lead into the Amber Lands.", "🍂 Stertekens verschijnen in de mist. Paden leiden de Amberlanden in.");
           else if (!from.to && n.lv === 4) mapIntro = T("🌬️ Windmills turn above the hills. Somewhere beyond them stands the lighthouse.", "🌬️ Windmolens draaien boven de heuvels. Ergens daarachter staat de vuurtoren.");
         }
         buildMapPanel();
@@ -654,8 +782,21 @@ function drawMapLandmarks(t) {
     g.fillStyle = "#ffe066"; g.fillRect(bx - 5, by - 4, 10, 8);
     g.fillStyle = "#fff8c4"; g.fillRect(bx - 2, by - 3, 4, 6);
   }
+  if (sugarBellRings()) drawSugarBell(t);
 }
 
+// the sugar bell: once all four sweet levels are done, it swings over the last stop and chimes in light
+function drawSugarBell(t) {
+  const n = MAP_NODES[19], bx = n.x - 4, by = n.y - 104;
+  g.save(); g.translate(bx, by); g.rotate(Math.sin(t / 22) * 0.3);
+  g.fillStyle = OL; g.fillRect(-1, -10, 2, 10);
+  g.beginPath(); g.moveTo(-12, 14); g.quadraticCurveTo(-12, -2, 0, -3); g.quadraticCurveTo(12, -2, 12, 14); g.closePath(); g.fill();
+  g.fillStyle = "#ffd24a"; g.beginPath(); g.moveTo(-10, 12); g.quadraticCurveTo(-10, 0, 0, -1); g.quadraticCurveTo(10, 0, 10, 12); g.closePath(); g.fill();
+  g.fillStyle = "#fff2b0"; g.fillRect(-6, 2, 2, 7);
+  g.fillStyle = OL; g.beginPath(); g.arc(0, 15, 3, 0, Math.PI * 2); g.fill();
+  g.restore();
+  if (t % 60 < 12) { star(bx - 18, by - 4, 3, "#fff"); star(bx + 18, by + 2, 3, "#fff"); }
+}
 function drawMapFlag(x, y, t, up) {
   const top = y - 44;
   g.fillStyle = OL; g.fillRect(x - 1, top - 1, 4, 46);
@@ -702,27 +843,30 @@ function mapSign(x, y, num) {
 }
 
 // ---------- the panel at the bottom: where you are, your best score, and buttons ----------
+function mapGateName(n) {
+  return n.to === 3 ? T("The candy-cane gate", "De zuurstokpoort") : n.to === 2 ? T("The sea crossing", "De zeeoversteek") : T("The old bridge", "De oude brug");
+}
 function buildMapPanel() {
   const m = MAPP, n = MAP_NODES[m.node];
   let name, info, regionText, storyText;
   if (m.leg >= 0) {
     const to = MAP_NODES[m.target];
-    name = to.gate ? (to.to === 2 ? T("The sea crossing", "De zeeoversteek") : T("The old bridge", "De oude brug")) : to.junction ? T("The amber crossroads", "Het amberkruispunt") : to.lv == null ? T("Timmy's home", "Het huis van Timmy") : `${to.lv + 1} · ${LEVELS[to.lv].name}`;
+    name = to.gate ? mapGateName(to) : to.junction ? T("The amber crossroads", "Het amberkruispunt") : to.lv == null ? T("Timmy's home", "Het huis van Timmy") : `${to.lv + 1} · ${LEVELS[to.lv].name}`;
     info = T("On the way…", "Onderweg…");
     regionText = to.lv == null ? to.gate ? mapRegionTransition(to) : to.junction ? MAP_REGIONS[2].name : MAP_REGIONS[0].name : mapRegionForLevel(to.lv).name;
     storyText = to.lv == null && to.gate
-      ? to.to === 2 ? T("Beyond the sea crossing lie the amber lands.", "Voorbij de zeeoversteek liggen de amberlanden.") : T("The old bridge is the way east to the windy highlands.", "De oude brug is de weg naar het oosten, naar de winderige hooglanden.")
+      ? to.to === 3 ? T("Beyond the chocolate river lie the sweet lands.", "Voorbij de chocoladerivier liggen de zoete landen.") : to.to === 2 ? T("Beyond the sea crossing lie the amber lands.", "Voorbij de zeeoversteek liggen de amberlanden.") : T("The old bridge is the way east to the windy highlands.", "De oude brug is de weg naar het oosten, naar de winderige hooglanden.")
       : to.junction ? T("Paths lead into the amber lands.", "Paden leiden de amberlanden in.")
       : to.lv == null
         ? T("A storm has put out the Sunny Bay lighthouse. The keeper needs a new lens, somewhere beyond the old lands.", "Een storm heeft de vuurtoren in de Zonnige Baai gedoofd. De wachter heeft een nieuwe lens nodig, ergens voorbij de oude landen.")
         : LEVELS[to.lv].story;
   } else if (n.gate) {
     const done = n.gate.filter((li) => save.best[li]).length;
-    name = n.to === 2 ? T("The sea crossing", "De zeeoversteek") : T("The old bridge", "De oude brug");
+    name = mapGateName(n);
     regionText = mapRegionTransition(n);
     storyText = T("Raise every flag on this side to open the road east.", "Haal alle levels aan deze kant om de weg naar het oosten te openen.");
     info = mapGateOpen(n)
-      ? n.to === 2 ? T("The gate is open! Across the sea lie the amber lands.", "De poort is open! Over zee liggen de amberlanden.") : T("The gate is open! Over the bridge lie the windy highlands.", "De poort is open! Over de brug liggen de winderige hooglanden.")
+      ? n.to === 3 ? T("The gate is open! Over the chocolate river lie the sweet lands.", "De poort is open! Over de chocoladerivier liggen de zoete landen.") : n.to === 2 ? T("The gate is open! Across the sea lie the amber lands.", "De poort is open! Over zee liggen de amberlanden.") : T("The gate is open! Over the bridge lie the windy highlands.", "De poort is open! Over de brug liggen de winderige hooglanden.")
       : T(`The gate opens when every level on this side has its flag: 🚩 ${done}/${n.gate.length}`, `De poort gaat open als elk level aan deze kant een vlag heeft: 🚩 ${done}/${n.gate.length}`);
   } else if (n.junction) {
     name = T("The amber crossroads", "Het amberkruispunt");
@@ -752,6 +896,7 @@ function buildMapPanel() {
     else if (place.lv === 5) storyText = T("With its new lens, the lighthouse shines over the land again.", "Met zijn nieuwe lens schijnt de vuurtoren weer over het land.");
     else if (place.lv === 6) storyText = T("The toy makers' spare lens lights the lighthouse once more.", "De reservelens van de speelgoedmakers laat de vuurtoren weer schijnen.");
   }
+  if (sugarBellRings() && place.lv != null && place.lv >= 11) storyText = T("The sugar bell rings over the sweet lands, and every lost toy finds its way home.", "De suikerklok luidt over de zoete landen, en elk verdwaald speelgoed vindt de weg naar huis.");
   if (mapNews && m.leg < 0) info = `${mapNews} ${info}`;
   if (mapIntro && m.leg < 0) info = `${mapIntro} ${info}`;
   $("mapName").textContent = name;
@@ -791,7 +936,9 @@ function mapLevelTool(li) {
 // a finished level: back on the map at its entrance, and its flag goes up the first time
 function mapAfterLevel(li, first) {
   const gate = MAP_NODES.find((n) => n.gate && n.gate.includes(li));
-  mapNews = first && gate && mapGateOpen(gate) ? gate.to === 2
+  mapNews = first && gate && mapGateOpen(gate) ? gate.to === 3
+    ? T("🔓 Clunk! The candy-cane gate is open.", "🔓 Klonk! De zuurstokpoort is open.")
+    : gate.to === 2
     ? T("🔓 Clunk! The gate at the sea crossing is open.", "🔓 Klonk! De poort bij de zeeoversteek is open.")
     : T("🔓 Clunk! The gate at the old bridge is open.", "🔓 Klonk! De poort bij de oude brug is open.") : "";
   openMap(mapNodeOf(li));

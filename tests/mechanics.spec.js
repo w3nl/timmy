@@ -566,6 +566,23 @@ test("a raft carries Timmy across the water", async ({ page }) => {
   expect(r.hearts).toBe(3);
 });
 
+test("the toy train: a raft on rails carries Timmy over a canyon of spikes and is drawn as a train", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(14); enterRoom("station", 18, 21); R.enemies.length = 0;
+    const m = R.movers.find((mv) => !mv.lift);
+    run(40, () => { held.right = P.x < m.x + 0.5 * TS; }); held.right = false;
+    const x0 = P.x;
+    run(500);
+    let drawn = true; try { render(1); } catch (e) { drawn = false; }
+    return { train: R.train, riding: P.ride === m, moved: (P.x - x0) / TS, hearts: P.hearts, drawn };
+  });
+  expect(r.train).toBe(true);
+  expect(r.riding).toBe(true);
+  expect(r.moved).toBeGreaterThan(10);
+  expect(r.hearts).toBe(3);
+  expect(r.drawn).toBe(true);
+});
+
 test("a raft sails under a high jetty with Timmy on it, and the jetty has no piles in its way", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                  #", "#                  #", "#        =====     #", "# @                #", "####>>>,,,,,,,,,####", "###::::::::::::::###"], "beach");

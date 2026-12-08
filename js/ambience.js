@@ -4,6 +4,10 @@
 // the ambience switch and volume in the settings drive BUS.ambience (audio.js).
 
 const AMB = {
+  candy:  { bed: [620, 0.5, 0.05], events: ["bird", "chime", "boing", "bird", "tinkle"], every: [1.5, 4] },
+  fair:   { bed: [360, 0.7, 0.06], events: ["bell", "chime", "boing", "cricket", "tinkle"], every: [1.5, 4] },
+  sweets: { bed: [260, 0.8, 0.04], events: ["tinkle", "creak", "chime", "drip"], every: [2.5, 6] },
+  toys:   { bed: [240, 0.8, 0.04], events: ["creak", "squeak", "tinkle", "boing", "chime"], every: [2.5, 6] },
   autumn: { bed: [460, 0.6, 0.07], events: ["gust", "bird", "woodpecker", "gust"], every: [2, 5] },
   ruins: { bed: [300, 0.8, 0.07], events: ["gust", "owl", "drip", "bird"], every: [2, 5] },
   observatory: { bed: [220, 0.7, 0.04], events: ["creak", "chime", "gust", "tinkle"], every: [3, 7] },
