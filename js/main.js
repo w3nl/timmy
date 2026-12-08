@@ -668,11 +668,12 @@ finishLevel = () => {
   persist();
   setScreen("card");
   const all = li < 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => save.best[i]);
-  const amber = li >= 7 && [7, 8, 9, ...(LEVELS.length >= 11 ? [10] : [])].every((i) => save.best[i]);
+  const amber = li >= 7 && li <= 10 && [7, 8, 9, ...(LEVELS.length >= 11 ? [10] : [])].every((i) => save.best[i]);
+  const sweet = li >= 11 && li <= 14 && LEVELS.length >= 15 && [11, 12, 13, 14].every((i) => save.best[i]);
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam sweeps across every land again!", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel strijkt weer over alle landen!") : amber ? "<br>" + T("The star marks form a map of the lands. From the observatory, Timmy sees their lights twinkle below.", "De stertekens vormen samen een kaart van de landen. Vanaf de sterrenwacht ziet Timmy hun lichtjes beneden fonkelen.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam sweeps across every land again!", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel strijkt weer over alle landen!") : sweet ? "<br>" + T("The sugar bell rings out over the sweet lands! Every lost toy hears it and finds its way home.", "De suikerklok luidt over de zoete landen! Elk verdwaald speelgoed hoort hem en vindt de weg naar huis.") : amber ? "<br>" + T("The star marks form a map of the lands. From the observatory, Timmy sees their lights twinkle below.", "De stertekens vormen samen een kaart van de landen. Vanaf de sterrenwacht ziet Timmy hun lichtjes beneden fonkelen.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
   showCard(T("Level complete!", "Level gehaald!"), text, [
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
     [T("Play again", "Nog een keer"), () => play(li)]

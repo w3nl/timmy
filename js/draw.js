@@ -59,6 +59,10 @@ const THEMES = {
   autumn:  { kind: "earth", base: "#95603d", dark: "#633c28", light: "#bd8050", cap: "grass", capC: ["#87402b", "#c76d32", "#edaa48"], plank: ["#5d3b24", "#9e6841", "#d4a36a"], spike: "thorn", sky: "autumn", deco: "autumn" },
   ruins:   { kind: "brick", base: "#8c806a", dark: "#625b4b", light: "#b8aa8e", cap: "slab", capC: ["#59623d", "#8d9b63", "#c1c79a"], plank: ["#5d3b24", "#9e6841", "#d4a36a"], spike: "iron", sky: "ruins", deco: "court" },
   observatory: { kind: "brick", base: "#747490", dark: "#505069", light: "#a5a7bc", cap: "slab", capC: ["#4b4c66", "#969ab2", "#d0d5e5"], plank: ["#4a3450", "#826786", "#c1a8c2"], spike: "iron", back: "bricks", deco: "tower" },
+  candy:   { kind: "cake", base: "#ecb878", dark: "#c08a50", light: "#f8d6a4", cap: "icing", capC: ["#d8508e", "#ff8cc0", "#ffd4e8"], plank: ["#7a4420", "#c88a4a", "#f0c888"], spike: "candy", sky: "candy", deco: "candy", water: "choc" },
+  fair:    { kind: "earth", base: "#7a4e34", dark: "#54321e", light: "#a8724a", cap: "grass", capC: ["#235a34", "#3f8a44", "#7cc062"], plank: ["#7a1e2e", "#d0485a", "#ffb0b4"], spike: "iron", sky: "fair", deco: "fair", canopy: false },
+  sweets:  { kind: "ginger", base: "#b8703a", dark: "#84461e", light: "#dc9a5c", cap: "icing", capC: ["#d8c8e0", "#fff8fc", "#ffffff"], plank: ["#a8607a", "#f0a8c0", "#ffe0ea"], spike: "candy", back: "wafer", deco: "sweets", water: "choc" },
+  toys:    { kind: "blocks", base: "#e0c08a", dark: "#8a6a44", light: "#f4e0b0", cap: "wood", capC: ["#7a4a28", "#c89060", "#f0c890"], plank: ["#24609e", "#4a8ad8", "#9ac8ff"], spike: "tack", back: "wallpaper", deco: "toys" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -136,10 +140,12 @@ function roomCache(room) {
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "q") climbingRope(x, px, py, at(cx, cy - 1) !== "q");
     else if (t === "^") spikes(x, th, px, py, cx);
-    else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":");
+    else if (t === ":") waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":", th.water === "choc");
     else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
+  // the rails of a toy train (a raft in a room with train: true), on little trestles down to the ground
+  if (room.train) for (const m of room.movers) if (!m.lift) toyRails(x, m, at, hard);
   // iron eyes under the wooden planks and rings under the ceiling, for the grappling hook
   for (const r of room.rings) if (r.plank) plankEye(x, r.x * TS, r.y * TS); else if (r.ceiling) ringTile(x, r.x * TS, r.y * TS, true);
   // 5. decorations on top of the ground and hanging below it
@@ -157,20 +163,21 @@ function roomCache(room) {
 }
 
 // deep water (: in the map): see-through blue, darker further down, with a little light dancing in it
-function waterTile(x, px, py, cx, cy, top) {
-  x.fillStyle = top ? "rgba(70,170,230,.82)" : "rgba(40,120,200,.9)"; x.fillRect(px, py + (top ? 8 : 0), TS, TS - (top ? 8 : 0));
-  x.fillStyle = "rgba(150,220,255,.35)";
+function waterTile(x, px, py, cx, cy, top, choc = false) { // choc: a river of chocolate in the Sweet Lands
+  x.fillStyle = choc ? (top ? "rgba(132,72,38,.94)" : "rgba(98,50,26,.96)") : top ? "rgba(70,170,230,.82)" : "rgba(40,120,200,.9)"; x.fillRect(px, py + (top ? 8 : 0), TS, TS - (top ? 8 : 0));
+  x.fillStyle = choc ? "rgba(214,150,100,.35)" : "rgba(150,220,255,.35)";
   for (let i = 0; i < 2; i++) x.fillRect(px + Math.floor(hash(cx, cy, i) * 26), py + 12 + Math.floor(hash(cx, cy, i + 4) * 16), 5, 1);
   if (!top && hash(cx, cy, 9) < 0.12) { x.fillStyle = "rgba(255,255,255,.4)"; x.beginPath(); x.arc(px + 16, py + 14, 2, 0, Math.PI * 2); x.fill(); }
 }
 // the top of the water, rippling (in room coordinates, before the 6 px lift of things standing on surfaces)
 function drawWater(room, t) {
   if (room.reeds) drawWaterPlants(room, t, false);
+  const choc = themeOf(room).water === "choc";
   for (const [cx, cy] of room.water) {
     const px = cx * TS, py = cy * TS + 8;
-    g.fillStyle = "rgba(90,190,240,.85)";
+    g.fillStyle = choc ? "rgba(150,86,46,.95)" : "rgba(90,190,240,.85)";
     for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); g.fillRect(px + i, py - 3 + h, 4, 4 - h); }
-    g.fillStyle = "#e8f8ff";
+    g.fillStyle = choc ? "#e0b088" : "#e8f8ff";
     for (let i = 0; i < TS; i += 4) { const h = Math.round(Math.sin((px + i) / 9 + t / 14) * 2 + Math.sin((px + i) / 4 - t / 9)); if ((px + i + Math.floor(t / 6) * 4) % 24 < 8) g.fillRect(px + i, py - 3 + h, 4, 1); }
   }
   if (room.reeds) drawWaterPlants(room, t, true);
@@ -283,6 +290,7 @@ function wallGearDrive(room, cx, cy, metal) {
 
 function drawMover(m, ix, t) {
   const mx = Math.round(m.px + (m.x - m.px) * ix), my = Math.round(m.py + (m.y - m.py) * ix), n = Math.round(m.w / TS);
+  if (R.train && !m.lift) return drawToyTrain(m, mx, my, t);
   if (m.lift) { // two ropes up to the top of the track, with a pulley
     const top = m.min - 10;
     for (const rx of [mx + 6, mx + m.w - 7]) { g.fillStyle = OL; g.fillRect(rx - 1, top, 3, my - top); g.fillStyle = "#d8c49a"; g.fillRect(rx, top, 1, my - top); }
@@ -314,6 +322,53 @@ function drawMover(m, ix, t) {
   }
 }
 
+// In a room with a toy train, a raft is a little toy wagon on rails: a flat painted car you stand on, with wheels
+// that turn as it rolls, buffers at both ends and a little funnel puffing at the front
+function toyRails(x, m, at, hard) {
+  const y = m.y + 17, x0 = m.min - 6, x1 = m.max + m.w + 6;
+  for (let rx = Math.ceil(x0 / TS) * TS; rx < x1; rx += 2 * TS) { // trestles down to the ground below
+    const cx = Math.floor(rx / TS);
+    let gy = Math.floor(y / TS) + 1;
+    while (gy < m.y / TS + 10 && !hard(cx, gy)) gy++;
+    if (gy >= m.y / TS + 10 || at(cx, gy - 1) === ":") continue;
+    x.fillStyle = OL; x.fillRect(rx + 12, y + 2, 8, gy * TS - y - 2);
+    x.fillStyle = "#c8946a"; x.fillRect(rx + 13, y + 2, 6, gy * TS - y - 2);
+    x.fillStyle = "#a8724a"; for (let yy = y + 10; yy < gy * TS - 4; yy += 14) x.fillRect(rx + 13, yy, 6, 2);
+  }
+  x.fillStyle = OL; x.fillRect(x0, y, x1 - x0, 6);
+  x.fillStyle = "#8a5a3a"; for (let rx = x0 + 3; rx < x1 - 4; rx += 9) x.fillRect(rx, y + 1, 5, 4); // sleepers
+  x.fillStyle = "#c8ccd8"; x.fillRect(x0, y - 1, x1 - x0, 2);
+  x.fillStyle = "#ffffff"; x.fillRect(x0, y - 1, x1 - x0, 1);
+}
+function drawToyTrain(m, mx, my, t) {
+  const dir = m.dx > 0 ? 1 : m.dx < 0 ? -1 : (m.dir || 1), front = dir > 0 ? mx + m.w : mx;
+  const roll = (m.x - (m.min || 0)) / 5; // the wheels turn as it rolls
+  // the deck you stand on, seen a little from above
+  quad(g, mx, my, mx + m.w, my, mx + m.w + DX, my - DY, mx + DX, my - DY); g.fillStyle = "#f0c890"; g.fill();
+  g.fillStyle = "#c89060"; for (let i = 1; i < m.w / 8; i++) g.fillRect(mx + i * 8 + 3, my - 6, 1, 5);
+  g.fillStyle = OL; g.fillRect(mx + DX, my - DY - 1, m.w, 1);
+  quad(g, mx + m.w, my, mx + m.w + DX, my - DY, mx + m.w + DX, my - DY + 11, mx + m.w, my + 11); g.fillStyle = "#a01e30"; g.fill();
+  // the painted body, with a yellow stripe and a star
+  g.fillStyle = OL; g.fillRect(mx, my - 1, m.w, 13);
+  g.fillStyle = "#e8344a"; g.fillRect(mx + 1, my, m.w - 2, 11);
+  g.fillStyle = "#ffd23f"; g.fillRect(mx + 1, my + 4, m.w - 2, 2);
+  g.fillStyle = "#ff7a88"; g.fillRect(mx + 1, my, m.w - 2, 1);
+  star(mx + m.w / 2, my + 5, 4, "#ffffff");
+  // buffers
+  for (const bx of [mx - 4, mx + m.w]) { g.fillStyle = OL; g.fillRect(bx, my + 2, 4, 6); g.fillStyle = "#3a3f5a"; g.fillRect(bx + 1, my + 3, 2, 4); }
+  // wheels on the rails
+  for (let i = 0; i < Math.max(2, Math.round(m.w / 24)); i++) {
+    const wx = mx + 10 + i * ((m.w - 20) / Math.max(1, Math.round(m.w / 24) - 1)), wy = my + 13;
+    g.fillStyle = OL; g.beginPath(); g.arc(wx, wy, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#3a8ad8"; g.beginPath(); g.arc(wx, wy, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffffff"; g.fillRect(Math.round(wx + Math.cos(roll) * 2.5) - 1, Math.round(wy + Math.sin(roll) * 2.5) - 1, 2, 2);
+  }
+  // a little funnel at the front, puffing while it rolls
+  const fx = front - dir * 7 - 3;
+  g.fillStyle = OL; g.fillRect(fx - 1, my - 10, 8, 10); g.fillStyle = "#3a3f5a"; g.fillRect(fx, my - 9, 6, 9); g.fillStyle = "#ffd23f"; g.fillRect(fx - 2, my - 12, 10, 3);
+  if (m.dx || m.dy) { g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i * 9) % 26; g.beginPath(); g.arc(fx + 3 - dir * k * 0.6, my - 14 - k * 0.6, 2 + k * 0.1, 0, Math.PI * 2); g.fill(); } }
+}
+
 // a path with a dark outline: stroke wide, then fill on top
 function outlined(x, fill, lw = 2) { x.lineJoin = "round"; x.strokeStyle = OL; x.lineWidth = lw; x.stroke(); x.fillStyle = fill; x.fill(); }
 function rr(x, px, py, w, h, r) {
@@ -322,9 +377,12 @@ function rr(x, px, py, w, h, r) {
 }
 
 function solidTile(x, th, px, py, cx, cy, top, left, right, bottom) {
-  if (th.kind === "earth" && cy === 0) return canopy(x, px, py, cx, bottom);
+  if (th.kind === "earth" && cy === 0 && th.canopy !== false) return canopy(x, px, py, cx, bottom);
   x.fillStyle = th.base; x.fillRect(px, py, TS, TS);
-  if (th.kind === "earth") {
+  if (th.kind === "cake") cakeTile(x, th, px, py, cx, cy);
+  else if (th.kind === "ginger") gingerTile(x, th, px, py, cx, cy);
+  else if (th.kind === "blocks") blockTile(x, th, px, py, cx, cy);
+  else if (th.kind === "earth") {
     // pebbles and roots in the dirt
     for (let i = 0; i < 3; i++) {
       const sx = px + 4 + Math.floor(hash(cx, cy, i) * 22), sy = py + 6 + Math.floor(hash(cx, cy, i + 9) * 20), r = 2 + Math.floor(hash(cx, cy, i + 3) * 3);
@@ -404,6 +462,7 @@ function canopy(x, px, py, cx, bottom) {
 // the top of the ground: grass, moss, slime, a wooden or a stone edge
 function cap(x, th, px, py, cx, cy, left, right) {
   const [d, m, l] = th.capC;
+  if (th.cap === "icing") return icingCap(x, th, px, py, cx, cy, left, right);
   if (th.cap === "grass" || th.cap === "moss" || th.cap === "slime") {
     // a band with drips hanging over the side
     x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
@@ -462,6 +521,7 @@ function cap(x, th, px, py, cx, cy, left, right) {
 }
 
 function trunk(x, px, py, cx, cy, top, left, right, th) {
+  if (th.deco === "candy") { candyTrunk(x, px, py, cx, cy, left, right); if (top) cap(x, th, px, py, cx, cy, left, right); return; }
   x.fillStyle = "#7a4a28"; x.fillRect(px, py, TS, TS);
   x.fillStyle = "#5e3518";
   for (let i = 0; i < 3; i++) { const gx = px + 4 + i * 10 + Math.floor(hash(cx, cy, i) * 4); x.fillRect(gx, py, 3, TS); }
@@ -489,10 +549,15 @@ function crown(x, cx, cy, at, th) {
   for (let i = 0; i < 9; i++) blobs.push([mx + (hash(cx, i) - 0.5) * w * TS * 1.5, my - 20 - hash(i, cy) * 50, 26 + hash(cx + i, cy) * 22]);
   blobs.push([mx - w * TS * 0.7, my - 6, 30], [mx + w * TS * 0.7, my - 6, 30]);
   for (const [bx, by, r] of blobs) { x.fillStyle = OL; x.beginPath(); x.arc(bx, by, r + 2, 0, Math.PI * 2); x.fill(); }
-  const autumn = th.deco === "autumn";
-  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#87402b" : "#2a7a22"; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); }
-  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#c76d32" : "#4fb236"; x.beginPath(); x.arc(bx - r * 0.2, by - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
-  for (const [bx, by, r] of blobs) { x.fillStyle = autumn ? "#edaa48" : "#86dc5a"; x.beginPath(); x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2); x.fill(); }
+  const autumn = th.deco === "autumn", candy = th.deco === "candy"; // a candy tree has a crown of candy floss
+  const [c1, c2, c3] = candy ? ["#e870b0", "#ff9cd0", "#ffd8ee"] : autumn ? ["#87402b", "#c76d32", "#edaa48"] : ["#2a7a22", "#4fb236", "#86dc5a"];
+  for (const [bx, by, r] of blobs) { x.fillStyle = c1; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = c2; x.beginPath(); x.arc(bx - r * 0.2, by - r * 0.25, r * 0.7, 0, Math.PI * 2); x.fill(); }
+  for (const [bx, by, r] of blobs) { x.fillStyle = c3; x.beginPath(); x.arc(bx - r * 0.35, by - r * 0.4, r * 0.3, 0, Math.PI * 2); x.fill(); }
+  if (candy) { // gumdrops and sprinkles in the candy floss
+    for (let i = 0; i < 10; i++) { const ax = mx + (hash(i, cx, 3) - 0.5) * w * TS * 1.6, ay = my - 10 - hash(cx, i, 4) * 60; x.fillStyle = SPRINKLES[i % 5]; x.beginPath(); x.arc(ax, ay, i % 3 ? 2 : 4, 0, Math.PI * 2); x.fill(); }
+    return;
+  }
   for (let i = 0; i < 6; i++) { // apples
     const ax = mx + (hash(i, cx, 3) - 0.5) * w * TS * 1.6, ay = my - 10 - hash(cx, i, 4) * 60;
     x.fillStyle = OL; x.beginPath(); x.arc(ax, ay, 4, 0, Math.PI * 2); x.fill();
@@ -523,7 +588,7 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
     return;
   }
   const grass = t === "T" || th.cap === "grass";
-  const [d, m, l] = t === "T" && th.deco !== "autumn" ? THEMES.forest.capC : th.capC;
+  const [d, m, l] = t === "T" && th.deco !== "autumn" && th.deco !== "candy" ? THEMES.forest.capC : th.capC;
   // the surface
   quad(x, px, py, px + TS, py, px + TS + DX, py - DY, px + DX, py - DY);
   x.fillStyle = lockCol || (th.cap === "slab" ? l : th.cap === "wood" ? m : m); x.fill();
@@ -547,7 +612,8 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
   } else if (th.cap === "snow") { // fresh snow: white, with a few blue sparkles
     x.fillStyle = l; x.fill();
     x.fillStyle = "#b8d0ec"; for (let i = 0; i < 3; i++) x.fillRect(px + 4 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 3 - Math.floor(hash(cx, cy, 50 + i) * 8), 1, 1);
-  } else if (th.cap === "moss" || th.cap === "slime") {
+  } else if (th.cap === "icing") icingTop(x, th, px, py, cx, cy);
+  else if (th.cap === "moss" || th.cap === "slime") {
     x.fillStyle = l; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 2 - Math.floor(hash(cx, cy, 50 + i) * 5), 2, 1);
   }
   // the back edge, lighter, with an outline
@@ -565,7 +631,7 @@ function sideFace(x, th, t, px, py, top, bottom) {
   const lockCol = "RGBY".includes(t) ? KEY_COLOUR[t.toLowerCase()] : null;
   const rx = px + TS;
   quad(x, rx, py, rx + DX, py - DY, rx + DX, py + TS - DY, rx, py + TS);
-  x.fillStyle = lockCol || (t === "T" ? "#4a2c14" : t === "~" ? "#5a9ad0" : t === "{" || t === "}" ? "#4a4f5e" : th.dark); x.fill();
+  x.fillStyle = lockCol || (t === "T" ? (th.deco === "candy" ? "#d8c4c8" : "#4a2c14") : t === "~" ? "#5a9ad0" : t === "{" || t === "}" ? "#4a4f5e" : th.kind === "blocks" ? blockColour(Math.round(px / TS), Math.round(py / TS))[1] : th.dark); x.fill();
   x.fillStyle = "rgba(0,0,0,.28)"; x.fill();
   if (!lockCol && t !== "T" && t !== "~") { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(rx + 1, py + 6, 2, 3); x.fillRect(rx + 3, py + 18, 2, 4); }
   x.fillStyle = OL; x.fillRect(rx + DX, py - DY, 1, TS);
@@ -702,6 +768,8 @@ function hatchTile(x, px, py) {
 }
 
 function spikes(x, th, px, py, cx) {
+  if (th.spike === "candy") return candySpikes(x, px, py, cx);
+  if (th.spike === "tack") return tackSpikes(x, px, py, cx);
   if (th.spike === "thorn") { // a thorny bramble
     x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + 27, 17, 8, 0, Math.PI, 0); x.fill();
     x.fillStyle = "#3e6a24"; x.beginPath(); x.ellipse(px + 16, py + 27, 15, 6, 0, Math.PI, 0); x.fill();
@@ -807,6 +875,7 @@ function lockTile(x, px, py, col, top, bottom, left, right) {
 
 // ---------- back walls ----------
 function backWall(x, kind, px, py, cx, cy) {
+  if (kind === "wafer" || kind === "wallpaper") return sweetWall(x, kind, px, py, cx, cy);
   if (kind === "rings") {
     x.fillStyle = "#4a2c16"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#3e2412";
@@ -911,6 +980,23 @@ function wallDecor(x, room, th, at, hard, busy) {
       if (h > 0.8 && free(cx, cy, 1, 3) && hard(cx, cy - 1) && !used.has(`${cx - 2},${cy}`)) { room.anim.push({ k: "lantern", x: cx * TS + 16, y: cy * TS + 10 }); take(cx - 1, cy, 3, 2); }
       continue;
     }
+    // the sweet shop: round windows, shelves with jars of sweets, garlands of sweets and lanterns under the ceiling
+    if (th.back === "wafer") {
+      if (h < 0.035 && free(cx, cy, 2, 2) && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx, cy, 2, 2); continue; }
+      if (h > 0.6 && h < 0.66 && free(cx, cy, 2, 2) && !used.has(`${cx - 2},${cy}`)) { candyShelf(x, cx * TS, cy * TS + 20, cx, cy); take(cx, cy, 2, 2); continue; }
+      if (h > 0.9 && hard(cx, cy - 1) && hard(cx + 4, cy - 1) && free(cx, cy, 5, 1)) { sweetGarland(x, cx * TS + 4, (cx + 4) * TS + 28, cy * TS + 2); take(cx, cy, 5, 1); continue; }
+      if (!room.dark && h > 0.4 && h < 0.44 && hard(cx, cy - 1) && free(cx, cy, 1, 3) && !used.has(`${cx - 2},${cy}`)) { room.anim.push({ k: "lantern", x: cx * TS + 16, y: cy * TS + 10 }); take(cx - 1, cy, 3, 2); }
+      continue;
+    }
+    // the dollhouse: windows with curtains, shelves of toys, pictures, a clock and lamps hanging from the ceiling
+    if (th.back === "wallpaper") {
+      if (h < 0.03 && free(cx - 1, cy - 1, 4, 4)) { windows.push([cx, cy]); take(cx - 1, cy - 1, 4, 4); continue; }
+      if (h > 0.6 && h < 0.635 && free(cx, cy, 2, 2) && !used.has(`${cx - 2},${cy}`)) { toyShelf(x, cx * TS, cy * TS + 20, cx, cy); take(cx, cy, 2, 2); continue; }
+      if (h > 0.7 && h < 0.73 && free(cx - 1, cy - 1, 3, 3)) { pictureFrame(x, cx * TS + 2, cy * TS + 4, hash(cx, cy, 5)); take(cx, cy - 1, 1, 3); continue; }
+      if (h > 0.985 && free(cx - 1, cy - 1, 3, 4)) { wallClock(x, cx * TS + 16, cy * TS + 6); take(cx, cy - 1, 1, 4); continue; }
+      if (!room.dark && h > 0.4 && h < 0.43 && hard(cx, cy - 1) && free(cx, cy, 1, 2) && !used.has(`${cx - 2},${cy}`)) { factoryLamp(x, cx * TS + 16, cy * TS); room.anim.push({ k: "glow", x: cx * TS + 16, y: cy * TS + 20, warm: true }); take(cx - 1, cy, 3, 2); }
+      continue;
+    }
     // torches above the floor
     if (th.back !== "rock" && th.back !== "rings" && th.back !== "ice" && th.back !== "factory" && h > 0.78 && free(cx, cy, 1, 3) && hard(cx, cy + 3) && !used.has(`${cx - 2},${cy}`)) {
       torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3); continue;
@@ -931,7 +1017,7 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the waterline outside a ship: a few rows above its first row of deep water, or well below the room
   let wl = room.h + 6;
   for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
-  windows.forEach(([cx, cy], i) => (th.back === "boards" ? roundWindow : th.back === "hull" ? porthole : th.back === "factory" ? factoryWindow : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
+  windows.forEach(([cx, cy], i) => (th.back === "boards" || th.back === "wafer" ? roundWindow : th.back === "hull" ? porthole : th.back === "factory" ? factoryWindow : th.back === "wallpaper" ? dollWindow : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
   room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
 }
 
@@ -1224,8 +1310,19 @@ function scenery(x, room, at, hard) {
       for (const [cy, up] of spots(cx, 4)) { ruinPiece(x, cx * TS + 16, cy * TS - 12, up * TS, hash(cx, cy, 9)); last = cx; }
     }
   }
+  if (s === "candy") for (const far of [true, false]) { // giant lollipops and candy canes in two rows
+    let last = -9;
+    for (let cx = 1; cx < room.w - 1; cx++) {
+      const h = hash(cx, far ? 31 : 32, 606);
+      if (h > (far ? 0.5 : 0.35) || cx - last < (far ? 3 : 5)) continue;
+      for (const [cy, up] of spots(cx, far ? 4 : 5)) { (h < (far ? 0.3 : 0.2) ? bigLolly : bigCane)(x, cx * TS + 16, cy * TS - (far ? 13 : 10), Math.min(up * TS - 30, (far ? 110 : 150) + h * 80), h * 3 % 1, far); last = cx; }
+    }
+  }
   for (const l of room.landmarks || []) {
     const gx = l.x * TS + 16, gy = (l.y + 1) * TS - 12;
+    if (l.k === "ferris") ferrisWheel(x, room, gx, gy, l.s || 1);
+    else if (l.k === "carousel") carousel(x, room, gx, gy, l.s || 1);
+    else if (l.k === "bigtop") bigTop(x, room, gx, gy, l.s || 1);
     if (l.k === "dome") obsDome(x, gx, gy, l.s || 1);
     else if (l.k === "dish") { const top = radioDish(x, gx, gy, l.s || 1, l.dir || 1); room.anim.push({ k: "beacon", x: top[0], y: top[1] }); }
     else if (l.k === "scope") bigScope(x, gx, gy, l.dir || 1);
@@ -1449,6 +1546,34 @@ function topDecor(x, room, th, cx, cy, at) {
     if (h < 0.1) sack(x, px + 14, py);
     else if (h < 0.15) barrel(x, px + 16, py);
     else if (h < 0.2) acornPile(x, px + 16, py);
+  } else if (th.deco === "candy" || th.deco === "fair" || th.deco === "sweets" || th.deco === "toys") {
+    const open = (n) => [1, 2, 3].slice(0, n).every((dy) => at(cx, cy - dy) === " "), k = hash(cx, cy, 3);
+    if (th.deco === "candy") {
+      if (h < 0.08 && open(3)) lollipop(x, px + 16, py, k);
+      else if (h < 0.14 && open(2)) candyCane(x, px + 14, py, k);
+      else if (h < 0.21) gumdrops(x, px + 16, py, k);
+      else if (h < 0.26) swirlShroom(x, px + 16, py);
+      else if (h < 0.29) cupcake(x, px + 16, py, k);
+    } else if (th.deco === "fair") {
+      if (h < 0.05 && open(3)) lampPost(x, room, px + 16, py);
+      else if (h < 0.1 && open(3)) balloons(x, px + 16, py, k);
+      else if (h < 0.14) popcorn(x, px + 16, py);
+      else if (h < 0.2) flower(x, px + 10, py, k < 0.5 ? "#ff8ab0" : "#ffd23f");
+      else if (h < 0.26) tufts(x, px, py);
+    } else if (th.deco === "sweets") {
+      if (h < 0.07) sweetJar(x, px + 16, py, k);
+      else if (h < 0.13) cupcake(x, px + 16, py, k);
+      else if (h < 0.18) gumdrops(x, px + 16, py, k);
+      else if (h < 0.21 && open(2)) lollipop(x, px + 16, py, k, 0.7);
+    } else {
+      if (h < 0.06) blocks(x, px + 16, py);
+      else if (h < 0.1) ball(x, px + 16, py);
+      else if (h < 0.14 && open(2)) toySoldier(x, px + 16, py);
+      else if (h < 0.17) spinTop(x, px + 16, py, k);
+      else if (h < 0.2) teddy(x, px + 16, py);
+      else if (h < 0.22 && open(2) && at(cx + 1, cy) === "#" && at(cx + 1, cy - 1) === " ") rockingHorse(x, px + 24, py);
+      else if (h < 0.24) toyCar(x, px + 16, py);
+    }
   } else if (th.deco === "tower" || th.deco === "hall") {
     if (h < 0.08) vase(x, px + 16, py);
     else if (h < 0.15) { candle(x, px + 16, py); room.anim.push({ k: "candle", x: px + 16, y: py - 12 }); }
@@ -1529,6 +1654,10 @@ function hangDecor(x, th, cx, cy) {
     x.fillStyle = th.cap === "snow" ? "#d4eeff" : th.light; x.beginPath(); x.moveTo(sx - 3, py - 2); x.lineTo(sx, py + len); x.lineTo(sx + 3, py - 2); x.fill();
   } else if (th.cap === "slime" && h < 0.25) {
     x.fillStyle = "#5aa040"; x.fillRect(px + 10, py - 2, 3, 6 + hash(cx, cy) * 6);
+  } else if ((th.kind === "cake" || th.kind === "ginger") && h < 0.35) { // drips of icing or chocolate under a ledge
+    const dx = px + 5 + Math.floor(hash(cx, cy, 3) * 20), len = 4 + Math.floor(hash(cx, cy, 4) * 9);
+    x.fillStyle = OL; x.fillRect(dx - 3, py - 2, 8, len + 2);
+    x.fillStyle = th.kind === "cake" ? "#7a4426" : "#fff8f0"; x.fillRect(dx - 2, py - 2, 6, len); x.beginPath(); x.arc(dx + 1, py - 2 + len, 3, 0, Math.PI * 2); x.fill();
   }
 }
 
@@ -1696,6 +1825,367 @@ function tufts(x, px, gy) {
   for (let i = 0; i < 3; i++) { x.fillStyle = OL; x.fillRect(px + 6 + i * 8, gy - 6, 3, 6); x.fillStyle = "#5cc23c"; x.fillRect(px + 7 + i * 8, gy - 5, 1, 5); }
 }
 
+// ---------- the Sweet Lands: candy, the funfair, the sweet shop and the dollhouse ----------
+// Their own tiles (a layered cake, gingerbread, toy blocks), icing on top, candy and drawing-pin spikes, wafer and
+// wallpaper walls, and everything that stands on the ground or hangs on the wall there. Drawn into the room cache.
+const SPRINKLES = ["#ff5a7a", "#ffd23f", "#5ac8ff", "#8ae06a", "#c67aff", "#ffffff"];
+const BLOCK_COLOURS = [["#e0463c", "#a82c26", "#ff8a7a"], ["#3a8ad8", "#24609e", "#8ac4ff"], ["#ffc83a", "#c8901c", "#ffe68a"], ["#4cb84a", "#2e8030", "#96e48a"]];
+const blockColour = (cx, cy) => BLOCK_COLOURS[Math.floor(hash(cx, cy, 13) * 4)];
+
+// a layered cake: sponge, a stripe of cream with jam under it, and a chocolate layer now and then
+function cakeTile(x, th, px, py, cx, cy) {
+  const choc = cy % 3 === 2;
+  x.fillStyle = choc ? "#7a4426" : th.base; x.fillRect(px, py, TS, TS);
+  x.fillStyle = choc ? "#5a2e18" : th.dark;
+  for (let i = 0; i < 5; i++) x.fillRect(px + Math.floor(hash(cx, cy, i) * 28), py + 3 + Math.floor(hash(cx, cy, i + 7) * 9), 2, 2); // little holes in the sponge
+  x.fillStyle = "#fff4e6"; x.fillRect(px, py + 15, TS, 4);
+  x.fillStyle = "#ffffff"; x.fillRect(px, py + 15, TS, 1);
+  x.fillStyle = "#d83a62"; x.fillRect(px, py + 19, TS, 2);
+  x.fillStyle = choc ? "#5a2e18" : th.dark;
+  for (let i = 0; i < 4; i++) x.fillRect(px + Math.floor(hash(cx, cy, i + 20) * 28), py + 23 + Math.floor(hash(cx, cy, i + 27) * 7), 2, 2);
+  if (hash(cx, cy, 31) < 0.15) { x.fillStyle = "#e8344a"; x.beginPath(); x.arc(px + 9 + hash(cx, cy, 32) * 14, py + 26, 3, 0, Math.PI * 2); x.fill(); } // a cherry in the cake
+}
+// gingerbread with white icing piped round its edge and a few dots or a gumdrop pressed into it
+function gingerTile(x, th, px, py, cx, cy) {
+  x.fillStyle = th.base; x.fillRect(px, py, TS, TS);
+  x.fillStyle = th.dark; for (let i = 0; i < 4; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, i) * 26), py + 3 + Math.floor(hash(cx, cy, i + 5) * 26), 1, 1);
+  x.fillStyle = th.light; x.fillRect(px + 2, py + 2, TS - 4, 1);
+  x.strokeStyle = "#fff8f0"; x.lineWidth = 2; x.beginPath();
+  for (let i = 0; i <= 8; i++) { const sx = px + 4 + i * 3; x.lineTo(sx, py + 5 + (i % 2) * 2); }
+  x.stroke();
+  x.beginPath(); for (let i = 0; i <= 8; i++) { const sx = px + 4 + i * 3; x.lineTo(sx, py + TS - 6 - (i % 2) * 2); } x.stroke();
+  const h = hash(cx, cy, 17);
+  if (h < 0.22) { x.beginPath(); x.ellipse(px + 16, py + 16, 5, 4, 0, Math.PI, 0); x.lineTo(px + 21, py + 18); x.lineTo(px + 11, py + 18); x.closePath(); outlined(x, SPRINKLES[Math.floor(hash(cx, cy, 18) * 5)], 1.5); x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(px + 13, py + 13, 2, 1); }
+  else if (h < 0.5) { x.fillStyle = "#fff8f0"; for (const [dx, dy] of [[10, 13], [22, 13], [16, 19]]) x.fillRect(px + dx - 1, py + dy - 1, 3, 3); }
+}
+// a wooden toy block, painted, with a raised shape on its face
+function blockTile(x, th, px, py, cx, cy) {
+  const [m, d, l] = blockColour(cx, cy);
+  x.fillStyle = m; x.fillRect(px, py, TS, TS);
+  x.fillStyle = l; x.fillRect(px, py, TS, 3); x.fillRect(px, py, 3, TS);
+  x.fillStyle = d; x.fillRect(px, py + TS - 3, TS, 3); x.fillRect(px + TS - 3, py, 3, TS);
+  x.fillStyle = "rgba(255,255,255,.85)"; x.fillRect(px + 6, py + 6, TS - 12, TS - 12);
+  x.fillStyle = m; x.fillRect(px + 8, py + 8, TS - 16, TS - 16);
+  x.fillStyle = "#ffffff";
+  const k = Math.floor(hash(cx, cy, 14) * 4);
+  if (k === 0) { x.beginPath(); x.arc(px + 16, py + 16, 5, 0, Math.PI * 2); x.fill(); }
+  else if (k === 1) { x.beginPath(); x.moveTo(px + 16, py + 10); x.lineTo(px + 22, py + 21); x.lineTo(px + 10, py + 21); x.closePath(); x.fill(); }
+  else if (k === 2) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 2.7 : 6; x.lineTo(px + 16 + Math.cos(a) * r, py + 16 + Math.sin(a) * r); } x.closePath(); x.fill(); }
+  else { x.fillRect(px + 14, py + 10, 4, 12); x.fillRect(px + 10, py + 14, 12, 4); }
+}
+
+// thick icing on top of the ground, dripping over the edge, with sprinkles
+function icingCap(x, th, px, py, cx, cy, left, right) {
+  const [d, m, l] = th.capC;
+  x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+  x.fillStyle = d;
+  x.beginPath(); x.moveTo(px, py);
+  for (let i = 0; i <= 4; i++) {
+    const dx = px + i * 8, drip = hash(cx * 5 + i, cy, 6) < 0.3 ? 9 : 0;
+    x.lineTo(dx, py + 6); x.quadraticCurveTo(dx + 2, py + 8 + drip, dx + 4, py + 6 + drip * 0.6);
+  }
+  x.lineTo(px + TS, py); x.closePath(); x.fill();
+  x.fillStyle = m; x.fillRect(px, py + 1, TS, 5);
+  x.fillStyle = l; x.fillRect(px, py + 1, TS, 2);
+  for (let i = 0; i < 3; i++) { x.fillStyle = SPRINKLES[Math.floor(hash(cx, cy, i + 70) * 6)]; x.fillRect(px + 3 + Math.floor(hash(cx, cy, i + 50) * 26), py + 3, 3, 1); }
+  if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 9); }
+  if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 9); }
+}
+// the top face of iced ground: smooth icing with sprinkles scattered over it
+function icingTop(x, th, px, py, cx, cy) {
+  for (let i = 0; i < 5; i++) {
+    const u = 3 + Math.floor(hash(cx, cy, 40 + i) * 26), v = 2 + Math.floor(hash(cx, cy, 50 + i) * 10);
+    x.fillStyle = SPRINKLES[Math.floor(hash(cx, cy, 60 + i) * 6)];
+    x.fillRect(px + u + Math.round(DX * v / DY), py - v, i % 2 ? 1 : 3, i % 2 ? 3 : 1);
+  }
+}
+
+// sharp sugar spikes in candy-cane stripes, standing in a little heap of sugar
+function candySpikes(x, px, py, cx) {
+  for (let i = 0; i < 4; i++) {
+    const sx = px + i * 8, h = 13 + ((i * 5 + cx) % 3) * 4;
+    x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 1, py + TS); x.lineTo(sx + 4, py + TS - h - 2); x.lineTo(sx + 9, py + TS); x.fill();
+    x.save(); x.beginPath(); x.moveTo(sx + 1, py + TS); x.lineTo(sx + 4, py + TS - h); x.lineTo(sx + 7, py + TS); x.closePath(); x.clip();
+    x.fillStyle = "#fff8f4"; x.fillRect(sx, py + TS - h, 8, h);
+    x.fillStyle = (i + cx) % 2 ? "#e8344a" : "#3aa860";
+    for (let k = -2; k < h; k += 5) { x.beginPath(); x.moveTo(sx, py + TS - k); x.lineTo(sx + 8, py + TS - k - 4); x.lineTo(sx + 8, py + TS - k - 2); x.lineTo(sx, py + TS - k + 2); x.fill(); }
+    x.restore();
+  }
+  x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + TS, 17, 5, 0, Math.PI, 0); x.fill();
+  x.fillStyle = "#fff4fa"; x.beginPath(); x.ellipse(px + 16, py + TS, 15, 4, 0, Math.PI, 0); x.fill();
+  x.fillStyle = "#ffc0dc"; x.fillRect(px + 6, py + TS - 3, 2, 1); x.fillRect(px + 22, py + TS - 2, 2, 1);
+}
+// drawing pins lying point up on the floor: a round coloured head and a sharp silver pin
+function tackSpikes(x, px, py, cx) {
+  for (let i = 0; i < 3; i++) {
+    const tx = px + 6 + i * 10, col = ["#e0463c", "#3a8ad8", "#ffc83a", "#4cb84a"][(i + cx) % 4];
+    x.fillStyle = OL; x.fillRect(tx - 2, py + TS - 18, 4, 14);
+    x.fillStyle = "#d8dce8"; x.fillRect(tx - 1, py + TS - 17, 2, 12);
+    x.fillStyle = "#ffffff"; x.fillRect(tx - 1, py + TS - 17, 1, 8);
+    x.beginPath(); x.ellipse(tx, py + TS - 4, 6, 3.5, 0, 0, Math.PI * 2); outlined(x, col, 1.5);
+    x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(tx - 3, py + TS - 6, 3, 1);
+  }
+}
+
+// the trunk of a candy tree: a peppermint stick with red stripes
+function candyTrunk(x, px, py, cx, cy, left, right) {
+  x.fillStyle = "#fff6f0"; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#e8344a";
+  for (let k = -TS; k < TS * 2; k += 12) { x.beginPath(); x.moveTo(px, py + k); x.lineTo(px + TS, py + k - 10); x.lineTo(px + TS, py + k - 5); x.lineTo(px, py + k + 5); x.closePath(); x.fill(); }
+  x.fillStyle = OL;
+  if (left) x.fillRect(px, py, 3, TS);
+  if (right) x.fillRect(px + TS - 3, py, 3, TS);
+  x.fillStyle = "rgba(0,0,0,.18)"; if (right) x.fillRect(px + TS - 9, py, 6, TS);
+  x.fillStyle = "rgba(255,255,255,.4)"; if (left) x.fillRect(px + 4, py, 3, TS);
+}
+
+// ---------- back walls ----------
+function sweetWall(x, kind, px, py, cx, cy) {
+  if (kind === "wafer") { // a pink wafer wall: a grid of little squares, and a band of cream every few rows
+    x.fillStyle = "#e89ab4"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#d4829e"; for (let i = 0; i < 4; i++) { x.fillRect(px + i * 8, py, 1, TS); x.fillRect(px, py + i * 8, TS, 1); }
+    x.fillStyle = "#f4b4c8"; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) x.fillRect(px + i * 8 + 2, py + j * 8 + 2, 2, 2);
+    if (cy % 5 === 0) { x.fillStyle = "#fff0e0"; x.fillRect(px, py + 12, TS, 7); x.fillStyle = "#f4dcc4"; x.fillRect(px, py + 18, TS, 1); }
+  } else { // a dollhouse wallpaper: soft stripes with little flowers, and a wooden rail every few rows
+    const stripe = cx % 2 === 0;
+    x.fillStyle = stripe ? "#f4e2d0" : "#ecd2c4"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "rgba(200,140,150,.25)"; x.fillRect(px + 15, py, 2, TS);
+    if ((cx + cy) % 2 === 0) { // a little flower
+      const fx = px + 8 + (cy % 2) * 16, fy = py + 10;
+      x.fillStyle = "#e8a0b4"; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) x.fillRect(fx + dx - 1, fy + dy - 1, 2, 2);
+      x.fillStyle = "#ffd23f"; x.fillRect(fx - 1, fy - 1, 2, 2);
+      x.fillStyle = "#8ab870"; x.fillRect(fx + 2, fy + 3, 3, 1);
+    }
+    if (cy % 6 === 5) { x.fillStyle = "#a8724a"; x.fillRect(px, py + 22, TS, 5); x.fillStyle = "#c8946a"; x.fillRect(px, py + 22, TS, 1); x.fillStyle = "#6e4628"; x.fillRect(px, py + 27, TS, 1); }
+  }
+}
+
+// a window in the dollhouse: a white frame with curtains, and the sky (the sun in only one of them)
+function dollWindow(x, px, py, sun) {
+  const w = 2 * TS, h = 2 * TS;
+  x.fillStyle = OL; x.fillRect(px - 2, py - 2, w + 4, h + 4);
+  x.fillStyle = "#fff8f0"; x.fillRect(px, py, w, h);
+  const gr = x.createLinearGradient(0, py + 4, 0, py + h - 4);
+  gr.addColorStop(0, "#7ec0ff"); gr.addColorStop(1, "#d8f0ff");
+  x.fillStyle = gr; x.fillRect(px + 4, py + 4, w - 8, h - 8);
+  if (sun) { x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(px + w - 18, py + 18, 7, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#ffffff"; for (const [dx, dy, r] of [[16, 34, 6], [24, 31, 7], [32, 35, 5]]) { x.beginPath(); x.arc(px + dx, py + dy, r, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#8ad06a"; x.fillRect(px + 4, py + h - 12, w - 8, 8);
+  x.fillStyle = "#fff8f0"; x.fillRect(px + w / 2 - 1, py, 3, h); x.fillRect(px, py + h / 2 - 1, w, 3);
+  for (const [cx2, dir] of [[px - 4, 1], [px + w + 4, -1]]) { // the curtains, tied back
+    x.beginPath(); x.moveTo(cx2, py - 6); x.lineTo(cx2 + dir * 14, py - 6); x.quadraticCurveTo(cx2 + dir * 4, py + h * 0.45, cx2 + dir * 10, py + h + 4); x.lineTo(cx2, py + h + 4); x.closePath();
+    outlined(x, "#e86a8a", 1.5);
+    x.fillStyle = "#ff9cb4"; x.fillRect(cx2 + (dir > 0 ? 2 : -5), py - 4, 3, h);
+  }
+  x.fillStyle = OL; x.fillRect(px - 8, py - 9, w + 16, 4); x.fillStyle = "#c8946a"; x.fillRect(px - 7, py - 8, w + 14, 2);
+}
+// a picture in a gold frame: a little landscape, a heart or a portrait of a cat
+function pictureFrame(x, px, py, k) {
+  x.fillStyle = OL; x.fillRect(px - 1, py - 1, 30, 24);
+  x.fillStyle = "#d8a83a"; x.fillRect(px, py, 28, 22);
+  x.fillStyle = "#f4d470"; x.fillRect(px, py, 28, 2);
+  x.fillStyle = "#fff8e8"; x.fillRect(px + 4, py + 4, 20, 14);
+  if (k < 0.35) { x.fillStyle = "#9ad0ff"; x.fillRect(px + 4, py + 4, 20, 9); x.fillStyle = "#6ab05a"; x.beginPath(); x.ellipse(px + 14, py + 18, 12, 6, 0, Math.PI, 0); x.fill(); x.fillStyle = "#ffe066"; x.fillRect(px + 18, py + 6, 3, 3); }
+  else if (k < 0.7) { x.fillStyle = "#e8344a"; x.beginPath(); x.arc(px + 11, py + 9, 3.5, 0, Math.PI * 2); x.arc(px + 17, py + 9, 3.5, 0, Math.PI * 2); x.fill(); x.beginPath(); x.moveTo(px + 7.5, py + 10); x.lineTo(px + 14, py + 16); x.lineTo(px + 20.5, py + 10); x.fill(); }
+  else { x.fillStyle = "#f0a04a"; x.beginPath(); x.arc(px + 14, py + 12, 5, 0, Math.PI * 2); x.fill(); x.beginPath(); x.moveTo(px + 9, py + 10); x.lineTo(px + 10, py + 5); x.lineTo(px + 13, py + 8); x.moveTo(px + 19, py + 10); x.lineTo(px + 18, py + 5); x.lineTo(px + 15, py + 8); x.fill(); x.fillStyle = OL; x.fillRect(px + 11, py + 11, 1, 1); x.fillRect(px + 16, py + 11, 1, 1); }
+  x.fillStyle = OL; x.fillRect(px + 13, py - 6, 2, 5);
+}
+// a round wall clock with a pendulum (the hands are still: the dollhouse is asleep)
+function wallClock(x, mx, py) {
+  rr(x, mx - 9, py + 14, 18, 26, 4); outlined(x, "#a8724a", 1.5);
+  x.fillStyle = "#e4b474"; x.beginPath(); x.arc(mx, py + 34, 4, 0, Math.PI * 2); x.fill();
+  x.fillStyle = OL; x.fillRect(mx, py + 18, 1, 14);
+  x.beginPath(); x.arc(mx, py + 10, 11, 0, Math.PI * 2); outlined(x, "#fff8ee", 2);
+  x.fillStyle = OL; x.fillRect(mx, py + 4, 1, 6); x.fillRect(mx, py + 10, 5, 1);
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; x.fillRect(Math.round(mx + Math.cos(a) * 8), Math.round(py + 10 + Math.sin(a) * 8), 1, 1); }
+}
+// a shelf in the sweet shop with glass jars full of sweets
+function candyShelf(x, px, gy, cx, cy) {
+  x.fillStyle = OL; x.fillRect(px + 2, gy, 2 * TS - 4, 5); x.fillRect(px + 8, gy + 4, 3, 7); x.fillRect(px + 2 * TS - 11, gy + 4, 3, 7);
+  x.fillStyle = "#f0a8c0"; x.fillRect(px + 3, gy + 1, 2 * TS - 6, 3);
+  x.fillStyle = "#ffe0ea"; x.fillRect(px + 3, gy + 1, 2 * TS - 6, 1);
+  for (const [jx, k] of [[px + 16, 0], [px + 44, 1]]) sweetJar(x, jx, gy, hash(cx + k, cy, 23));
+}
+function sweetJar(x, mx, gy, k) {
+  rr(x, mx - 8, gy - 20, 16, 20, 4); x.fillStyle = "rgba(220,240,255,.45)"; x.fill(); x.strokeStyle = OL; x.lineWidth = 1.5; x.stroke();
+  for (let i = 0; i < 10; i++) { x.fillStyle = SPRINKLES[Math.floor(hash(mx, i, Math.round(k * 99)) * 5)]; x.beginPath(); x.arc(mx - 5 + (i % 4) * 3.4, gy - 3 - Math.floor(i / 4) * 4, 2, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = OL; x.fillRect(mx - 7, gy - 24, 14, 5);
+  x.fillStyle = k < 0.5 ? "#e8344a" : "#3a8ad8"; x.fillRect(mx - 6, gy - 23, 12, 3);
+  x.fillStyle = "rgba(255,255,255,.7)"; x.fillRect(mx - 6, gy - 17, 2, 8);
+}
+// a garland of wrapped sweets hanging between two points under the ceiling
+function sweetGarland(x, x0, x1, py) {
+  x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, py); x.quadraticCurveTo((x0 + x1) / 2, py + 22, x1, py); x.stroke();
+  for (let i = 1; i < 6; i++) {
+    const t = i / 6, sx = x0 + (x1 - x0) * t, sy = py + 4 * 22 * t * (1 - t) * 0.5 + 6;
+    const col = SPRINKLES[i % 5];
+    x.beginPath(); x.moveTo(sx - 8, sy - 3); x.lineTo(sx - 4, sy); x.lineTo(sx - 8, sy + 3); x.closePath(); outlined(x, col, 1);
+    x.beginPath(); x.moveTo(sx + 8, sy - 3); x.lineTo(sx + 4, sy); x.lineTo(sx + 8, sy + 3); x.closePath(); outlined(x, col, 1);
+    x.beginPath(); x.ellipse(sx, sy, 4.5, 3.5, 0, 0, Math.PI * 2); outlined(x, col, 1.5);
+    x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(sx - 2, sy - 2, 2, 1);
+  }
+}
+// a string of little coloured lights between two points (the bulbs glow: room.anim "bulb")
+function lightString(x, room, x0, x1, py, sag) {
+  x.strokeStyle = OL; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, py); x.quadraticCurveTo((x0 + x1) / 2, py + sag * 2, x1, py); x.stroke();
+  const n = Math.max(3, Math.round((x1 - x0) / 18));
+  for (let i = 1; i < n; i++) {
+    const t = i / n, bx = x0 + (x1 - x0) * t, by = py + 4 * sag * t * (1 - t) + 3;
+    room.anim.push({ k: "bulb", x: Math.round(bx), y: Math.round(by) + 6, c: ["#ff5a7a", "#ffd23f", "#5ac8ff", "#8ae06a"][i % 4], i });
+  }
+}
+
+// ---------- on the ground ----------
+function lollipop(x, lx, gy, k, s = 1) {
+  const top = gy - Math.round((34 + k * 18) * s), r = Math.round((9 + k * 5) * s);
+  x.fillStyle = OL; x.fillRect(lx - 2, top, 4, gy - top);
+  x.fillStyle = "#fff8f0"; x.fillRect(lx - 1, top, 2, gy - top);
+  x.beginPath(); x.arc(lx, top - r + 2, r, 0, Math.PI * 2); outlined(x, "#fff4fa", 2);
+  const col = ["#ff5a8a", "#5ac8ff", "#ffc83a", "#8ae06a", "#c67aff"][Math.floor(k * 5) % 5];
+  x.strokeStyle = col; x.lineWidth = Math.max(2, r / 3); x.beginPath();
+  for (let a = 0; a < Math.PI * 5; a += 0.2) { const rr2 = (a / (Math.PI * 5)) * (r - 2); x.lineTo(lx + Math.cos(a) * rr2, top - r + 2 + Math.sin(a) * rr2); }
+  x.stroke();
+  x.fillStyle = "rgba(255,255,255,.7)"; x.fillRect(lx - r * 0.5, top - r * 1.4 + 2, 3, 2);
+}
+function candyCane(x, cx2, gy, k) {
+  const h = 22 + Math.round(k * 10), dir = k < 0.5 ? 1 : -1;
+  x.lineCap = "round";
+  const path = () => { x.beginPath(); x.moveTo(cx2, gy); x.lineTo(cx2, gy - h); x.arc(cx2 + dir * 5, gy - h, 5, Math.PI, dir > 0 ? 0 : Math.PI * 2, dir < 0); };
+  path(); x.strokeStyle = OL; x.lineWidth = 7; x.stroke();
+  path(); x.strokeStyle = "#fff8f4"; x.lineWidth = 4; x.stroke();
+  x.setLineDash([3, 4]); path(); x.strokeStyle = "#e8344a"; x.lineWidth = 4; x.stroke(); x.setLineDash([]);
+  x.lineCap = "butt";
+}
+function gumdrops(x, gx, gy, k) {
+  for (const [dx, r, i] of [[-7, 6, 0], [5, 7, 1], [-1, 5, 2]]) {
+    const col = ["#ff5a7a", "#8ae06a", "#ffd23f", "#c67aff", "#5ac8ff"][(Math.floor(k * 5) + i) % 5], by = gy - (i === 2 ? 6 : 0);
+    x.beginPath(); x.ellipse(gx + dx, by, r, r + 2, 0, Math.PI, 0); x.closePath(); outlined(x, col, 1.5);
+    x.fillStyle = "rgba(255,255,255,.75)"; for (let j = 0; j < 3; j++) x.fillRect(gx + dx - 3 + j * 2, by - r + 1 + (j % 2) * 3, 1, 1);
+  }
+}
+function cupcake(x, mx, gy, k) {
+  x.beginPath(); x.moveTo(mx - 8, gy - 11); x.lineTo(mx + 8, gy - 11); x.lineTo(mx + 6, gy); x.lineTo(mx - 6, gy); x.closePath(); outlined(x, k < 0.5 ? "#5ac8ff" : "#ffc83a", 1.5);
+  x.fillStyle = "rgba(0,0,0,.18)"; for (let i = -5; i <= 5; i += 3) x.fillRect(mx + i, gy - 10, 1, 9);
+  for (const [dx, dy, r] of [[-5, -13, 5], [5, -13, 5], [0, -17, 6]]) { x.beginPath(); x.arc(mx + dx, gy + dy, r, 0, Math.PI * 2); outlined(x, k < 0.5 ? "#ffd0e4" : "#fff4fa", 1.5); }
+  x.fillStyle = "#e8344a"; x.beginPath(); x.arc(mx, gy - 24, 3, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 5; i++) { x.fillStyle = SPRINKLES[i]; x.fillRect(mx - 6 + i * 3, gy - 14 - (i % 2) * 4, 2, 1); }
+}
+function swirlShroom(x, mx, gy) { // a candy mushroom with a peppermint swirl cap
+  x.fillStyle = OL; x.fillRect(mx - 4, gy - 10, 8, 10); x.fillStyle = "#fff4e6"; x.fillRect(mx - 3, gy - 9, 6, 9);
+  x.beginPath(); x.ellipse(mx, gy - 10, 11, 9, 0, Math.PI, 0); x.closePath(); outlined(x, "#ffffff");
+  x.save(); x.beginPath(); x.ellipse(mx, gy - 10, 10, 8, 0, Math.PI, 0); x.clip();
+  x.fillStyle = "#e8344a"; for (let a = 0; a < 6; a++) { x.beginPath(); x.moveTo(mx, gy - 10); x.arc(mx, gy - 10, 12, Math.PI + a * Math.PI / 3, Math.PI + a * Math.PI / 3 + 0.4); x.fill(); }
+  x.restore();
+}
+function lampPost(x, room, mx, gy) { // a lamp post at the fair, its lamp lit
+  x.fillStyle = OL; x.fillRect(mx - 2, gy - 52, 5, 52); x.fillRect(mx - 6, gy - 4, 13, 4);
+  x.fillStyle = "#3a3f5a"; x.fillRect(mx - 1, gy - 51, 3, 50);
+  x.fillStyle = OL; x.beginPath(); x.moveTo(mx - 7, gy - 52); x.lineTo(mx + 8, gy - 52); x.lineTo(mx + 5, gy - 64); x.lineTo(mx - 4, gy - 64); x.closePath(); x.fill();
+  x.fillStyle = "#ffe6a0"; x.fillRect(mx - 4, gy - 62, 9, 9);
+  x.fillStyle = OL; x.fillRect(mx - 6, gy - 67, 13, 3);
+  room.anim.push({ k: "glow", x: mx + 0.5, y: gy - 58, warm: true });
+}
+function balloons(x, bx, gy, k) {
+  const tie = [bx, gy - 14];
+  x.fillStyle = OL; x.fillRect(bx - 3, gy - 14, 6, 14); x.fillStyle = "#c8946a"; x.fillRect(bx - 2, gy - 13, 4, 12); // a little post
+  for (const [dx, dy, col] of [[-9, -44, "#e8344a"], [0, -52, "#5ac8ff"], [9, -44, "#ffc83a"]].slice(0, 2 + Math.floor(k * 2))) {
+    x.strokeStyle = OL; x.lineWidth = 1; x.beginPath(); x.moveTo(tie[0], tie[1]); x.quadraticCurveTo(bx + dx * 0.5, gy - 28, bx + dx, gy + dy + 9); x.stroke();
+    x.beginPath(); x.ellipse(bx + dx, gy + dy, 7, 9, 0, 0, Math.PI * 2); outlined(x, col, 1.5);
+    x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(bx + dx - 4, gy + dy - 5, 2, 3);
+  }
+}
+function popcorn(x, mx, gy) {
+  x.beginPath(); x.moveTo(mx - 7, gy - 16); x.lineTo(mx + 7, gy - 16); x.lineTo(mx + 5, gy); x.lineTo(mx - 5, gy); x.closePath(); outlined(x, "#ffffff", 1.5);
+  x.fillStyle = "#e8344a"; x.fillRect(mx - 5, gy - 15, 3, 15); x.fillRect(mx + 2, gy - 15, 3, 15);
+  for (const [dx, dy] of [[-5, -18], [0, -20], [5, -18], [-2, -22], [3, -23]]) { x.beginPath(); x.arc(mx + dx, gy + dy, 3, 0, Math.PI * 2); outlined(x, "#fff4c8", 1); }
+}
+function toySoldier(x, mx, gy) {
+  x.fillStyle = OL; x.fillRect(mx - 5, gy - 26, 10, 26);
+  x.fillStyle = "#2a2a3a"; x.fillRect(mx - 4, gy - 7, 8, 7); // boots and trousers
+  x.fillStyle = "#3a5ab8"; x.fillRect(mx - 4, gy - 10, 8, 4);
+  x.fillStyle = "#e0463c"; x.fillRect(mx - 4, gy - 17, 8, 7);
+  x.fillStyle = "#ffd23f"; x.fillRect(mx - 1, gy - 17, 2, 7);
+  x.fillStyle = "#f4c8a0"; x.fillRect(mx - 3, gy - 21, 6, 4);
+  x.fillStyle = "#1a1a2a"; x.fillRect(mx - 4, gy - 30, 8, 9); x.fillStyle = OL; x.fillRect(mx - 5, gy - 31, 10, 1);
+  x.fillStyle = OL; x.fillRect(mx + 5, gy - 24, 2, 14);
+}
+function spinTop(x, mx, gy, k) {
+  x.beginPath(); x.moveTo(mx, gy); x.lineTo(mx - 10, gy - 9); x.quadraticCurveTo(mx, gy - 18, mx + 10, gy - 9); x.closePath(); outlined(x, k < 0.5 ? "#c67aff" : "#4cb84a", 1.5);
+  x.fillStyle = "#ffffff"; x.fillRect(mx - 9, gy - 10, 18, 2);
+  x.fillStyle = OL; x.fillRect(mx - 1, gy - 19, 2, 5);
+}
+function rockingHorse(x, mx, gy) {
+  x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.arc(mx, gy - 30, 30, Math.PI * 0.3, Math.PI * 0.7); x.stroke();
+  x.strokeStyle = "#c8443a"; x.lineWidth = 2; x.stroke();
+  x.fillStyle = OL; x.fillRect(mx - 9, gy - 16, 3, 11); x.fillRect(mx + 6, gy - 16, 3, 11);
+  rr(x, mx - 12, gy - 24, 24, 10, 4); outlined(x, "#f4f0e8", 1.5);
+  x.beginPath(); x.moveTo(mx + 8, gy - 22); x.lineTo(mx + 12, gy - 34); x.lineTo(mx + 19, gy - 31); x.lineTo(mx + 16, gy - 24); x.closePath(); outlined(x, "#f4f0e8", 1.5);
+  x.fillStyle = "#3a8ad8"; x.fillRect(mx - 4, gy - 25, 8, 4); x.fillStyle = "#a8724a"; x.fillRect(mx + 9, gy - 36, 3, 8); x.fillRect(mx - 14, gy - 22, 3, 6);
+  x.fillStyle = OL; x.fillRect(mx + 15, gy - 31, 1, 1);
+}
+
+// ---------- big things behind the path ----------
+// The candy woods: giant lollipops and candy canes standing in rows behind the path, paler the further away
+function bigLolly(x, mx, gy, H, k, far) {
+  const to = far ? "#f4d8ec" : "#f8e4f0", f = far ? 0.55 : 0.3, c = (col) => haze(col, f, to);
+  const r = Math.round(H * 0.22);
+  x.fillStyle = c("#f4ece4"); x.fillRect(Math.round(mx - 3), Math.round(gy - H + r), 6, Math.round(H - r));
+  x.fillStyle = c("#fff8f4"); x.beginPath(); x.arc(mx, gy - H, r, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = c(["#ff5a8a", "#5ac8ff", "#ffc83a", "#8ae06a", "#c67aff"][Math.floor(k * 5) % 5]); x.lineWidth = Math.max(3, r / 3); x.beginPath();
+  for (let a = 0; a < Math.PI * 5; a += 0.15) { const rr2 = (a / (Math.PI * 5)) * (r - 2); x.lineTo(mx + Math.cos(a) * rr2, gy - H + Math.sin(a) * rr2); }
+  x.stroke();
+}
+function bigCane(x, mx, gy, H, k, far) {
+  const to = far ? "#f4d8ec" : "#f8e4f0", f = far ? 0.55 : 0.3, dir = k < 0.5 ? 1 : -1, r = 12;
+  const path = () => { x.beginPath(); x.moveTo(mx, gy); x.lineTo(mx, gy - H); x.arc(mx + dir * r, gy - H, r, Math.PI, dir > 0 ? 0 : Math.PI * 2, dir < 0); };
+  path(); x.strokeStyle = haze("#fff8f4", f, to); x.lineWidth = 9; x.stroke();
+  x.setLineDash([6, 7]); path(); x.strokeStyle = haze("#e8344a", f, to); x.stroke(); x.setLineDash([]);
+}
+// The funfair: a big wheel with little cabins, a merry-go-round under a striped roof and the big top
+function ferrisWheel(x, room, mx, gy, s) {
+  const R2 = Math.round(120 * s), hub = [mx, gy - R2 - 26 * s], c = (col) => haze(col, 0.22, "#6a4a8a");
+  x.strokeStyle = c("#3a3f6a"); x.lineWidth = 6;
+  x.beginPath(); x.moveTo(mx - R2 * 0.55, gy); x.lineTo(hub[0], hub[1]); x.lineTo(mx + R2 * 0.55, gy); x.stroke();
+  x.strokeStyle = c("#dcd4f0"); x.lineWidth = 3; x.beginPath(); x.arc(hub[0], hub[1], R2, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 1.5; x.beginPath(); x.arc(hub[0], hub[1], R2 - 10, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; x.moveTo(hub[0], hub[1]); x.lineTo(hub[0] + Math.cos(a) * R2, hub[1] + Math.sin(a) * R2); } x.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + 0.2, gx = hub[0] + Math.cos(a) * R2, gyy = hub[1] + Math.sin(a) * R2;
+    x.strokeStyle = c("#3a3f6a"); x.lineWidth = 1.5; x.beginPath(); x.moveTo(gx, gyy); x.lineTo(gx, gyy + 6); x.stroke();
+    rr(x, gx - 9, gyy + 6, 18, 13, 4); x.fillStyle = c(["#e8344a", "#ffc83a", "#5ac8ff", "#8ae06a"][i % 4]); x.fill();
+    x.fillStyle = c("#ffe6a0"); x.fillRect(gx - 6, gyy + 9, 12, 4);
+  }
+  x.fillStyle = c("#ffd23f"); x.beginPath(); x.arc(hub[0], hub[1], 7, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; room.anim.push({ k: "bulb", x: Math.round(hub[0] + Math.cos(a) * R2), y: Math.round(hub[1] + Math.sin(a) * R2) + 6, c: i % 2 ? "#ffe066" : "#ff8ab0", i }); }
+}
+function carousel(x, room, mx, gy, s) {
+  const w = Math.round(90 * s), c = (col) => haze(col, 0.18, "#6a4a8a");
+  x.fillStyle = c("#c8b4e0"); x.fillRect(mx - w, gy - 8, w * 2, 8);
+  for (let i = -3; i <= 3; i++) { // poles, with horses on some of them
+    const px = mx + i * w / 3.5;
+    x.fillStyle = c("#ffd23f"); x.fillRect(px - 1.5, gy - 70 * s, 3, 62 * s);
+    if (i % 2 === 0) { x.fillStyle = c("#ffffff"); rr(x, px - 11, gy - 40 * s, 22, 10, 4); x.fill(); x.fillRect(px + 6, gy - 48 * s, 6, 10); x.fillStyle = c("#e8344a"); x.fillRect(px - 3, gy - 41 * s, 6, 3); }
+  }
+  x.fillStyle = c("#e8344a"); x.beginPath(); x.moveTo(mx - w - 8, gy - 70 * s); x.lineTo(mx, gy - 104 * s); x.lineTo(mx + w + 8, gy - 70 * s); x.closePath(); x.fill();
+  x.save(); x.beginPath(); x.moveTo(mx - w - 8, gy - 70 * s); x.lineTo(mx, gy - 104 * s); x.lineTo(mx + w + 8, gy - 70 * s); x.closePath(); x.clip();
+  x.fillStyle = c("#fff4e6"); for (let i = -6; i < 6; i += 2) { x.beginPath(); x.moveTo(mx, gy - 104 * s); x.lineTo(mx + i * (w + 8) / 6, gy - 70 * s); x.lineTo(mx + (i + 1) * (w + 8) / 6, gy - 70 * s); x.closePath(); x.fill(); }
+  x.restore();
+  x.fillStyle = c("#ffd23f"); x.fillRect(mx - w - 8, gy - 72 * s, (w + 8) * 2, 6);
+  for (let i = 0; i < 12; i++) { const k = (i + 0.5) / 12; room.anim.push({ k: "bulb", x: Math.round(mx - w - 8 + k * (w + 8) * 2), y: Math.round(gy - 69 * s) + 6, c: i % 2 ? "#ffe066" : "#ffffff", i }); }
+  x.fillStyle = c("#ffd23f"); x.beginPath(); x.arc(mx, gy - 106 * s, 4, 0, Math.PI * 2); x.fill();
+}
+function bigTop(x, room, mx, gy, s) {
+  const w = Math.round(110 * s), h = Math.round(120 * s), c = (col) => haze(col, 0.2, "#6a4a8a");
+  const shape = () => { x.beginPath(); x.moveTo(mx - w, gy); x.lineTo(mx - w, gy - h * 0.45); x.quadraticCurveTo(mx - w * 0.4, gy - h * 0.6, mx, gy - h); x.quadraticCurveTo(mx + w * 0.4, gy - h * 0.6, mx + w, gy - h * 0.45); x.lineTo(mx + w, gy); x.closePath(); };
+  shape(); x.fillStyle = c("#fff4e6"); x.fill();
+  x.save(); shape(); x.clip();
+  x.fillStyle = c("#e8344a"); for (let i = -5; i <= 5; i += 2) { x.beginPath(); x.moveTo(mx, gy - h); x.lineTo(mx + i * w / 5, gy); x.lineTo(mx + (i + 1) * w / 5, gy); x.closePath(); x.fill(); }
+  x.fillStyle = c("#3a2a4a"); x.beginPath(); x.moveTo(mx - 14 * s, gy); x.lineTo(mx, gy - 34 * s); x.lineTo(mx + 14 * s, gy); x.closePath(); x.fill();
+  x.restore();
+  x.fillStyle = c("#3a3f6a"); x.fillRect(mx - 1, gy - h - 18, 2, 18);
+  x.fillStyle = c("#ffd23f"); x.beginPath(); x.moveTo(mx + 1, gy - h - 18); x.lineTo(mx + 16, gy - h - 13); x.lineTo(mx + 1, gy - h - 8); x.closePath(); x.fill();
+}
+
 // ---------- the sky and the far landscape ----------
 // The far landscape of an Amber Lands room with a scene: a misty forest of tall trees, the ruins of an old city
 // with its aqueduct, the observatory's domes and dishes on a hill at night, and the marsh lake with its reed beds.
@@ -1825,6 +2315,79 @@ function sceneLayer(x, scene, which, W, H, wave) {
   }
 }
 
+// The candy woods far away: mountains of ice cream, hills of mint with lollipop trees and gingerbread houses, and
+// near hills of pink frosting with gumdrops
+function sweetLayer(x, which, W, H, wave) {
+  const blob = (bx, by, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fill(); };
+  if (which === 0) {
+    for (let i = 0; i < 7; i++) { // scoops of ice cream as mountains, with drips running down
+      const mx = (i * 131 + 40) % W, my = 150 + (i % 3) * 14, r = 56 + (i % 3) * 16, col = ["#f4c4dc", "#cfeedd", "#fff0b8", "#e4d0f4"][i % 4];
+      for (const off of [-W, 0, W]) {
+        blob(mx + off, my, r, col);
+        x.fillStyle = col; for (let k = -3; k <= 3; k++) { x.fillRect(mx + off + k * r / 4 - 4, my, 8, 18 + ((i + k) * 7) % 16); x.beginPath(); x.arc(mx + off + k * r / 4, my + 18 + ((i + k) * 7) % 16, 4, 0, Math.PI * 2); x.fill(); }
+        blob(mx + off - r * 0.3, my - r * 0.35, r * 0.25, "rgba(255,255,255,.35)");
+      }
+    }
+    x.fillStyle = "#e8c8e8"; x.fillRect(0, 196, W, H - 196);
+  } else if (which === 1) {
+    x.fillStyle = "#a8e4c0"; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 8) x.lineTo(i, 182 + wave(i, 80, 16, 29)); x.lineTo(W, H); x.fill();
+    for (let i = 0; i < 22; i++) { // lollipop trees
+      const tx = (i * 37 + 11) % W, ty = 186 + wave(tx, 80, 16, 29);
+      x.fillStyle = "#fff4ee"; x.fillRect(tx - 1, ty - 26, 3, 28);
+      blob(tx, ty - 30, 8 + i % 3, ["#ff7aa8", "#ffd23f", "#7ac8ff", "#b08aff"][i % 4]);
+      blob(tx - 2, ty - 32, 3, "rgba(255,255,255,.5)");
+    }
+    for (const hx of [150, 470]) { // gingerbread houses with icing on their roofs
+      const hy = 188 + wave(hx, 80, 16, 29);
+      x.fillStyle = "#c8844a"; x.fillRect(hx - 16, hy - 22, 32, 24);
+      x.fillStyle = "#fff8fc"; x.beginPath(); x.moveTo(hx - 21, hy - 20); x.lineTo(hx, hy - 38); x.lineTo(hx + 21, hy - 20); x.closePath(); x.fill();
+      x.fillStyle = "#e8344a"; x.beginPath(); x.moveTo(hx - 17, hy - 21); x.lineTo(hx, hy - 34); x.lineTo(hx + 17, hy - 21); x.closePath(); x.fill();
+      x.fillStyle = "#ffe08a"; x.fillRect(hx - 10, hy - 14, 6, 6); x.fillStyle = "#7a4426"; x.fillRect(hx + 3, hy - 12, 7, 14);
+    }
+  } else {
+    x.fillStyle = "#f6b4d0"; x.beginPath(); x.moveTo(0, H);
+    for (let i = 0; i <= W; i += 6) x.lineTo(i, 224 + Math.sin(i / 23) * 8 + Math.sin(i / 57) * 10);
+    x.lineTo(W, H); x.fill();
+    x.fillStyle = "#ffd8e8"; for (let i = 0; i <= W; i += 6) x.fillRect(i, 224 + Math.sin(i / 23) * 8 + Math.sin(i / 57) * 10, 6, 3);
+    for (let i = 0; i < 30; i++) { const gx = (i * 53 + 17) % W, gy = 232 + Math.sin(gx / 23) * 8 + Math.sin(gx / 57) * 10; x.fillStyle = ["#ff5a7a", "#8ae06a", "#ffd23f", "#c67aff", "#5ac8ff"][i % 5]; x.beginPath(); x.ellipse(gx, gy, 6, 7, 0, Math.PI, 0); x.fill(); }
+    x.fillStyle = "#f4a8c8"; x.fillRect(0, 246, W, H - 246);
+    return "#f4a8c8";
+  }
+}
+// The funfair at dusk far away: a roller coaster and a big wheel on the hills, tents with lights, and a near hedge
+function fairLayer(x, which, W, H, wave) {
+  if (which === 0) {
+    x.fillStyle = "#3a2a62"; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 8) x.lineTo(i, 170 + wave(i, 90, 14, 37)); x.lineTo(W, H); x.fill();
+    x.strokeStyle = "#4e3a7e"; x.lineWidth = 3; x.beginPath(); // the roller coaster
+    for (let i = 0; i <= 360; i += 6) x.lineTo(60 + i, 120 + Math.sin(i / 40) * 36 + Math.sin(i / 17) * 8);
+    x.stroke(); x.lineWidth = 1.5; x.beginPath();
+    for (let i = 0; i <= 360; i += 24) { const y0 = 120 + Math.sin(i / 40) * 36 + Math.sin(i / 17) * 8; x.moveTo(60 + i, y0); x.lineTo(60 + i, 175); }
+    x.stroke();
+    const wx = 560, wy = 108, r = 56; // the far big wheel, its lights twinkling (drawn once: a few lit)
+    x.strokeStyle = "#5a4690"; x.lineWidth = 2; x.beginPath(); x.arc(wx, wy, r, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; x.moveTo(wx, wy); x.lineTo(wx + Math.cos(a) * r, wy + Math.sin(a) * r); } x.moveTo(wx - 28, 172); x.lineTo(wx, wy); x.lineTo(wx + 28, 172); x.stroke();
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; x.fillStyle = i % 3 ? "#ffe08a" : "#ff8ab0"; x.fillRect(Math.round(wx + Math.cos(a) * r) - 1, Math.round(wy + Math.sin(a) * r) - 1, 2, 2); }
+  } else if (which === 1) {
+    x.fillStyle = "#2a1e4a"; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 8) x.lineTo(i, 200 + wave(i, 70, 8, 23)); x.lineTo(W, H); x.fill();
+    for (let i = 0; i < 6; i++) { // striped tents
+      const tx = (i * 131 + 50) % W, ty = 204 + wave(tx, 70, 8, 23), w = 30 + (i % 3) * 8, h = 36 + (i % 2) * 12;
+      x.fillStyle = "#6a3a7a"; x.beginPath(); x.moveTo(tx - w, ty); x.lineTo(tx - w, ty - h * 0.4); x.lineTo(tx, ty - h); x.lineTo(tx + w, ty - h * 0.4); x.lineTo(tx + w, ty); x.closePath(); x.fill();
+      x.fillStyle = "#8a4a8a"; for (let k = -3; k < 3; k += 2) { x.beginPath(); x.moveTo(tx, ty - h); x.lineTo(tx + k * w / 3, ty); x.lineTo(tx + (k + 1) * w / 3, ty); x.closePath(); x.fill(); }
+      x.fillStyle = "#ffd23f"; x.fillRect(tx - 1, ty - h - 8, 2, 8);
+    }
+    for (let i = 0; i < W; i += 14) { const y0 = 176 + Math.abs(Math.sin(i / 70)) * 14; x.fillStyle = ["#ff8ab0", "#ffe08a", "#8ad8ff"][(i / 14) % 3]; x.fillRect(i, y0, 2, 2); } // a string of lights
+  } else {
+    x.fillStyle = "#1c1834"; x.beginPath(); x.moveTo(0, H);
+    for (let i = 0; i <= W; i += 6) x.lineTo(i, 236 + Math.sin(i / 11) * 4 + Math.sin(i / 37) * 6);
+    x.lineTo(W, H); x.fill();
+    for (let i = 20; i < W; i += 96) { // lamp posts along the hedge
+      x.fillStyle = "#2a2444"; x.fillRect(i - 1, 196, 3, 44); x.fillStyle = "#ffe6a0"; x.fillRect(i - 3, 190, 7, 7);
+      x.fillStyle = "rgba(255,230,160,.18)"; x.beginPath(); x.arc(i, 193, 12, 0, Math.PI * 2); x.fill();
+    }
+    return "#1c1834";
+  }
+}
+
 const SCENES = ["forest", "ruins", "observatory", "marsh"];
 const BG_CACHE = {};
 function bgLayer(sky, which, scene) {
@@ -1835,6 +2398,8 @@ function bgLayer(sky, which, scene) {
   const x = c.getContext("2d"), H = c.height, W = c.width;
   const wave = (i, a, b, c2) => Math.sin(i / a) * b + Math.sin(i / c2) * b * 0.4;
   if (SCENES.includes(scene)) c.fill = sceneLayer(x, scene, which, W, H, wave);
+  else if (sky === "candy") c.fill = sweetLayer(x, which, W, H, wave);
+  else if (sky === "fair") c.fill = fairLayer(x, which, W, H, wave);
   else if (sky === "autumn" || sky === "ruins") {
     const colors = ["#9a8791", "#b86746", "#734834"];
     x.fillStyle = colors[which]; x.beginPath(); x.moveTo(0, H);
@@ -2049,6 +2614,8 @@ function drawSky(room, cx, cy, t) {
   else if (snow) { gr.addColorStop(0, "#6f96d0"); gr.addColorStop(0.7, "#b8d2f0"); gr.addColorStop(1, "#e4eefa"); }
   else if (sea) { gr.addColorStop(0, "#1f8ae8"); gr.addColorStop(0.6, "#7fd4ff"); gr.addColorStop(1, "#d8f6ff"); }
   else if (day) { gr.addColorStop(0, "#2f7fe0"); gr.addColorStop(0.7, "#8fd0ff"); gr.addColorStop(1, "#c8f0ff"); }
+  else if (th.sky === "candy") { gr.addColorStop(0, "#8ec8ff"); gr.addColorStop(0.55, "#d4c0ff"); gr.addColorStop(1, "#ffd6ec"); }
+  else if (th.sky === "fair") { gr.addColorStop(0, "#161a48"); gr.addColorStop(0.5, "#4c2c78"); gr.addColorStop(0.85, "#b8507a"); gr.addColorStop(1, "#f08a6a"); }
   else { gr.addColorStop(0, "#0b0f2a"); gr.addColorStop(1, "#38357a"); }
   g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
   if (sunset) { // one big low evening sun, with rosy clouds drifting past
@@ -2082,6 +2649,32 @@ function drawSky(room, cx, cy, t) {
       cloud(Math.round(x), Math.round(c.y), c.s);
     }
     g.globalAlpha = 1;
+  } else if (th.sky === "candy") { // a soft sun and clouds of candy floss
+    const sx = vw * 0.74, sy = 50;
+    g.fillStyle = "rgba(255,250,220,.35)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(sx, sy, 20, 0, Math.PI * 2); g.fill();
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.05 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y), c.s, c.s > 1 ? "#ffe0f0" : "#fff4fa", "#f4b8d8");
+    }
+  } else if (th.sky === "fair") { // stars over the fair at dusk, a thin moon and now and then a firework
+    for (let i = 0; i < 50; i++) {
+      const sx = ((hash(i, 5) * 900 - cx * 0.03) % vw + vw) % vw, sy = hash(i, 6) * vh * 0.45;
+      g.fillStyle = Math.sin(t / 20 + i) > 0.6 ? "#ffffff" : "#b8b0ff"; g.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+    }
+    g.fillStyle = "#fff2c8"; g.beginPath(); g.arc(vw * 0.18, 48, 14, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#161a48"; g.beginPath(); g.arc(vw * 0.18 + 6, 44, 12, 0, Math.PI * 2); g.fill();
+    for (let f = 0; f < 2; f++) { // fireworks: a rising spark, then a ring of sparks that fades
+      const cyc = 170 + f * 60, k = (t + f * 97) % cyc, n = Math.floor((t + f * 97) / cyc);
+      const fx = vw * (0.25 + hash(n, f, 71) * 0.55), fy = 40 + hash(n, f, 72) * vh * 0.22, col = ["#ff6a8a", "#ffd23f", "#6ad0ff", "#9aff8a"][Math.floor(hash(n, f, 73) * 4)];
+      if (k < 30) { g.fillStyle = "#ffe6b0"; g.fillRect(Math.round(fx), Math.round(fy + (30 - k) * 4), 1, 3); }
+      else if (k < 90) {
+        const r = (k - 30) * 0.9, a = 1 - (k - 30) / 60;
+        g.globalAlpha = a; g.fillStyle = col;
+        for (let i = 0; i < 16; i++) { const ang = i * Math.PI / 8; g.fillRect(Math.round(fx + Math.cos(ang) * r), Math.round(fy + Math.sin(ang) * r + (k - 30) * 0.15), 2, 2); }
+        g.globalAlpha = 1;
+      }
+    }
   } else if (day) {
     const sx = vw * 0.78, sy = 46;
     g.fillStyle = "rgba(255,246,200,.25)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
@@ -2106,7 +2699,7 @@ function drawSky(room, cx, cy, t) {
     const ox = -(((cx * f) % img.width) + img.width) % img.width;
     const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
     for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
-    if (oy + img.height < vh) { g.fillStyle = which === 2 ? img.fill || (autumn ? "#734834" : sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? img.fill || (th.sky === "candy" ? "#f4a8c8" : th.sky === "fair" ? "#1c1834" : autumn ? "#734834" : sunset ? "#fbe6ee" : snow ? "#cfdcee" : sea ? "#e8cf96" : day ? "#1a4220" : "#121430") : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
   });
 }
 
@@ -2247,6 +2840,11 @@ function drawAnim(a, t) {
     gr.addColorStop(0, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = gr; g.fillRect(a.x - r, a.y - r, r * 2, r * 2);
     g.globalCompositeOperation = "source-over";
+  } else if (a.k === "bulb") { // a little coloured light bulb at the fair, twinkling in turn with its neighbours
+    const on = Math.sin(t / 14 - a.i * 0.9) > -0.35;
+    if (on) { g.fillStyle = "rgba(255,240,200,.28)"; g.beginPath(); g.arc(a.x, a.y, 5, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = OL; g.fillRect(a.x - 2, a.y - 2, 4, 4);
+    g.fillStyle = on ? a.c : "#4a4058"; g.fillRect(a.x - 1, a.y - 1, 3, 3);
   } else if (a.k === "beacon") { // the red light on top of a radio dish, blinking slowly
     const on = (t + a.x) % 90 < 45;
     g.fillStyle = on ? "#ff5a4a" : "#7a2a30"; g.fillRect(a.x - 2, a.y - 2, 4, 4);
@@ -2286,6 +2884,14 @@ function drawAmbient(room, cx, cy, t) {
     }
     return;
   }
+  if (th.deco === "candy") { // sugar sparkles drifting down
+    for (let i = 0; i < 20; i++) {
+      const x = ((hash(i, 61) * 1100 + Math.sin(t / 50 + i) * 16 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+      const y = ((hash(i, 62) * 800 + t * (0.2 + hash(i, 63) * 0.3) - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = SPRINKLES[i % 6]; g.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 2 : 1);
+    }
+    return;
+  }
   if (th.deco === "ice") { // tiny glints of frost in the air
     for (let i = 0; i < 18; i++) {
       if (Math.sin(t / 18 + i * 2.3) < 0.7) continue;
@@ -2320,7 +2926,9 @@ const HOUSES = {
   castle: { fill: "#6c6e88", light: "#8a8ca6", dark: "#4a4c66", stone: "#a9acc2", moss: "#4a7a4a", chimney: false },
   snow: { fill: "#eef4fc", light: "#ffffff", dark: "#b4c4dc", stone: "#8a8ca6", chimney: true, sparkle: true },
   sky: { fill: "#7ac85a", light: "#9ade70", dark: "#4a9a40", stone: "#c8c0d8", tuft: "#5ab048", chimney: false },
-  beach: { fill: "#ecd49a", light: "#f8e6b8", dark: "#c8a868", stone: "#d8d0c0", tuft: "#9ab85a", chimney: false, dots: true }
+  beach: { fill: "#ecd49a", light: "#f8e6b8", dark: "#c8a868", stone: "#d8d0c0", tuft: "#9ab85a", chimney: false, dots: true },
+  candy: { fill: "#c8783e", light: "#e8a464", dark: "#8a4a24", stone: "#fff0f6", chimney: true, icing: "#fff8fc", plain: true },
+  fair: { fill: "#e8344a", light: "#ff7a88", dark: "#a01e30", stone: "#ffd23f", chimney: false, stripes: "#fff4e6", flag: true, plain: true }
 };
 const HOUSE_BACK = { x: 2, y: -4 }; // from the middle of the top face a little way back, with ground still all round its foot
 function doorHouse(d) {
@@ -2350,18 +2958,32 @@ function drawHouse(x, y, h, t, wide = true) {
   sh.addColorStop(0, h.light); sh.addColorStop(0.35, h.fill); sh.addColorStop(0.8, h.fill); sh.addColorStop(1, h.dark);
   dome(0, 0); outlined(g, sh);
   g.save(); dome(0, 0); g.clip();
+  if (h.stripes) { g.fillStyle = h.stripes; for (let k = -6; k < 6; k += 2) { g.beginPath(); g.moveTo(mid, bot - ry - 10); g.lineTo(mid + k * rx / 5, bot); g.lineTo(mid + (k + 1) * rx / 5, bot); g.closePath(); g.fill(); } }
   g.fillStyle = "rgba(0,0,0,.10)"; g.beginPath(); g.ellipse(mid + rx * 0.9, bot, rx * 0.45, ry * 1.05, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(mid - rx, bot - 6, rx * 2, 6);
   if (h.moss) { g.fillStyle = h.moss; g.beginPath(); g.ellipse(mid - 4, bot - ry + 6, 34, 12, 0, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = h.dark;
   for (let i = 0; i < 14; i++) { // little texture: tufts, stones, specks of sand or snow
     const k = hash(x + i, y, 7), px = Math.round(mid - rx + 8 + k * (rx * 2 - 16)), py = Math.round(bot - 6 - hash(x, y + i, 8) * (ry - 20));
+    if (h.plain) continue;
     if (h.dots) g.fillRect(px, py, 2, 1);
     else if (h.sparkle) { g.fillStyle = "#ffffff"; g.fillRect(px, py, 1, 1); g.fillStyle = h.dark; }
     else if (h.moss !== undefined) g.fillRect(px, py, 5, 1);
     else { g.fillRect(px, py, 1, 3); g.fillRect(px + 2, py + 1, 1, 2); }
   }
   g.restore();
+  if (h.icing) { // icing poured over the top of the gingerbread house, dripping down, with gumdrops on it
+    g.save(); dome(0, 0); g.clip();
+    g.beginPath(); g.ellipse(mid, bot, rx + 2, ry + 2, 0, Math.PI, 0);
+    for (let k = 0; k <= 12; k++) { const a = -k / 12 * Math.PI, ex = mid + Math.cos(a) * rx, ey = bot + Math.sin(a) * ry; g.lineTo(ex, ey + 10 + (k % 3 === 1 ? 9 : k % 2 ? 4 : 0)); }
+    g.closePath(); g.fillStyle = h.icing; g.fill();
+    g.restore();
+    for (let k = 1; k < 6; k++) { const a = -Math.PI * (0.15 + k * 0.14), ex = mid + Math.cos(a) * (rx - 10), ey = bot + Math.sin(a) * (ry - 8); g.beginPath(); g.arc(ex, ey, 3.5, 0, Math.PI * 2); outlined(g, SPRINKLES[k % 5], 1.5); }
+  }
+  if (h.flag) { // a pennant on top of the tent
+    g.fillStyle = OL; g.fillRect(mid - 1, bot - ry - 22, 3, 22);
+    g.beginPath(); g.moveTo(mid + 2, bot - ry - 22); g.lineTo(mid + 18, bot - ry - 17 + Math.sin(t / 9) * 2); g.lineTo(mid + 2, bot - ry - 12); g.closePath(); outlined(g, "#ffd23f", 1.5);
+  }
   // grass or marram on top
   if (h.tuft) { g.strokeStyle = h.tuft; g.lineWidth = 1.5; g.beginPath(); for (const [tx, k] of [[-14, -1], [-10, 1], [8, -1], [12, 1], [16, 0]]) { const ty = bot - Math.sqrt(Math.max(0, 1 - (tx / rx) ** 2)) * ry + 1; g.moveTo(mid + tx, ty); g.lineTo(mid + tx + k * 3, ty - 6); } g.stroke(); }
   // a round window beside the door, lit from inside

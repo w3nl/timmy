@@ -45,7 +45,7 @@ const SCENES = [
   { id: "observatory", lv: 9, room: "sterren", x: 47, y: 9, secs: 4.5, dir: 1,
     cap: ["Climb to the stars in the old observatory", "Klim naar de sterren in de oude sterrenwacht"] },
   { id: "map", map: 4, secs: 4,
-    cap: ["Eleven levels in three lands, in any order", "Elf levels in drie landen, in elke volgorde"] },
+    cap: ["Fifteen levels in four lands, in any order", "Vijftien levels in vier landen, in elke volgorde"] },
   { id: "end", card: "end", secs: 4 }
 ];
 
