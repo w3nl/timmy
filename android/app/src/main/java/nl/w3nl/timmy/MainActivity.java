@@ -3,25 +3,30 @@ package nl.w3nl.timmy;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.AssetManager;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Locale;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.webkit.WebViewAssetLoader;
-import androidx.webkit.WebViewClientCompat;
 
 /**
  * Timmy on Android (phone, tablet, Chromebook).
@@ -61,19 +66,15 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
-
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClientCompat() {
+        web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                return asset(request.getUrl());
             }
 
             @Override
@@ -104,6 +105,44 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             backCallback = this::goBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
+    }
+
+    /**
+     * The game's files from the app's assets, at https://appassets.androidplatform.net/assets/... (what the AndroidX
+     * WebViewAssetLoader did; done here so the app needs no library and R8 can shrink all of its code).
+     * Anything else (another host, another path) goes to the network as usual.
+     */
+    private WebResourceResponse asset(Uri url) {
+        String path = url.getPath();
+        if (!"https".equals(url.getScheme()) || !HOST.equals(url.getHost()) || path == null
+                || !path.startsWith("/assets/") || path.contains("..")) return null;
+        String name = path.substring("/assets/".length());
+        try {
+            InputStream in = getAssets().open(name, AssetManager.ACCESS_STREAMING);
+            return new WebResourceResponse(mimeType(name), null, in);
+        } catch (IOException e) {
+            // not in the app: an empty answer, as the asset loader gave (the WebView reports it as not found)
+            return new WebResourceResponse(null, null, null);
+        }
+    }
+
+    /** The MIME type by file extension; a script must be text/javascript or the WebView will not run it. */
+    private static String mimeType(String name) {
+        int dot = name.lastIndexOf('.');
+        String ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        switch (ext) {
+            case "html": return "text/html";
+            case "js": return "text/javascript";
+            case "css": return "text/css";
+            case "json": return "application/json";
+            case "webmanifest": return "application/manifest+json";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "": return "text/plain";
+            default:
+                String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+                return type != null ? type : "application/octet-stream";
         }
     }
 
