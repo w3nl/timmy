@@ -197,6 +197,7 @@ function buildSvg(level, levelIndex) {
   const gates = rooms.filter(([, room]) => room.map.some((row) => /[ZD]/.test(row))).map(([id, room]) => room.name || id);
   const found = { tools: [], levers: [], secrets: [] };
   let secretNo = 0;
+  const layout = []; // where each room lies in the drawing, for the print page
 
   let roomY = ROOMS_TOP;
   for (const [roomId, room] of rooms) {
@@ -210,8 +211,9 @@ function buildSvg(level, levelIndex) {
       hiddenDoors.size ? `verborgen deur: ${[...hiddenDoors].join(", ")}` : ""
     ].filter(Boolean).join(" · ");
 
-    parts.push(`<text x="${PAD}" y="${roomY + 15}" font-size="16" font-weight="700">${esc(room.name || roomId)} <tspan fill="#adb7c7" font-weight="400">(${esc(roomId)}) · ${esc(details)}</tspan></text>`);
+    parts.push(`<text class="room-title" x="${PAD}" y="${roomY + 15}" font-size="16" font-weight="700">${esc(room.name || roomId)} <tspan fill="#adb7c7" font-weight="400">(${esc(roomId)}) · ${esc(details)}</tspan></text>`);
     const mapY = roomY + ROOM_HEADER;
+    layout.push({ id: roomId, name: room.name || roomId, details, y: mapY, cols: roomWidth, rows: roomHeight });
     parts.push(`<rect x="${PAD}" y="${mapY}" width="${roomWidth * CELL}" height="${roomHeight * CELL}" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>`);
     parts.push(`<rect x="${PAD}" y="${mapY}" width="${roomWidth * CELL}" height="${roomHeight * CELL}" fill="url(#${GRID_ID})"/>`);
     for (let rowIndex = 0; rowIndex < roomHeight; rowIndex++) {
@@ -275,12 +277,66 @@ function buildSvg(level, levelIndex) {
     parts.push(`<text x="${PAD}" y="${legendTop + 44 + index * 20}" font-size="13">${esc(line)}</text>`);
   });
   parts.push(`</g></svg>`);
-  return parts.join("\n");
+  return { svg: parts.join("\n"), body: parts.slice(4, -1).join("\n") + "\n</g>", width, height, layout, summary, doorLinks };
+}
+
+// A page to print: an overview of the whole level on the first page, then every room in pieces of at most
+// PRINT_COLS × PRINT_ROWS tiles, all at one scale that fits landscape A4, as many on a page as fit (a piece is never cut),
+// on white paper; then the lists and the legend. The drawing is in the page once and every piece shows part of it.
+const PRINT_COLS = 90, PRINT_ROWS = 52, PRINT_OVERLAP = 2, PRINT_MARGIN = 34, PRINT_SIDE = 70; // room round a piece for its labels
+function pieces(count, max) { // split count tiles into equal pieces of at most max, overlapping a little
+  const n = Math.ceil(count / max), size = Math.ceil(count / n), out = [];
+  for (let i = 0; i < n; i++) out.push([Math.max(0, i * size - (i ? PRINT_OVERLAP : 0)), Math.min(count, (i + 1) * size)]);
+  return out;
+}
+function buildPrint(level, levelIndex, map) {
+  const title = `Level ${levelIndex + 1}: ${esc(level.name)}`, full = PRINT_COLS * CELL + PRINT_SIDE * 2;
+  const html = [
+    `<!doctype html>`,
+    `<html lang="nl"><head><meta charset="utf-8"><title>${title} – om te printen</title>`,
+    `<style>`,
+    `@page { size: A4 landscape; margin: 10mm; }`,
+    `* { box-sizing: border-box; }`,
+    `body { margin: 0 auto; max-width: 277mm; padding: 6mm 0; font: 11pt system-ui, sans-serif; color: #10141c; background: #fff; }`,
+    `h1 { font-size: 18pt; margin: 0 0 2mm; } h2 { font-size: 12pt; margin: 0 0 2mm; } h3 { font-size: 11pt; margin: 4mm 0 1mm; }`,
+    `.hint { color: #555; margin: 0 0 4mm; } .hint kbd { border: 1px solid #999; border-radius: 3px; padding: 0 3px; }`,
+    `.piece { break-inside: avoid; page-break-inside: avoid; margin-bottom: 5mm; } .overview { break-after: page; page-break-after: always; }`,
+    `.piece svg { display: block; height: auto; max-height: 178mm; margin: 0 auto 0 0; }`,
+    `.lists { break-before: page; } .lists ul { margin: 0; padding-left: 5mm; } .legend li { list-style: none; margin-left: -5mm; font-family: ui-monospace, monospace; font-size: 9pt; white-space: pre-wrap; }`,
+    `.room-title { display: none; }`,
+    // white paper: the dark background, rooms and grid of the screen version turn light, the rest keeps its colours
+    `rect[fill="#111620"] { fill: #fff; } rect[fill="#171e2a"] { fill: #fff; } #${GRID_ID} path { stroke: #d6dbe3; }`,
+    `@media print { .hint { display: none; } body { padding: 0; } }`,
+    `</style></head><body>`,
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="map">${map.body}</g></defs></svg>`,
+    `<section class="piece overview"><h1>${title}</h1>`,
+    `<p class="hint">Druk op <kbd>Ctrl</kbd>+<kbd>P</kbd> (of <kbd>⌘</kbd>+<kbd>P</kbd>) om te printen: liggend A4, elke kamer in stukken op dezelfde schaal, niets wordt afgesneden. Het eerste blad is een overzicht van het hele level.</p>`,
+    `<svg viewBox="0 ${ROOMS_TOP - 10} ${map.width} ${map.layout.at(-1).y + map.layout.at(-1).rows * CELL + 20 - ROOMS_TOP}" width="100%" role="img" aria-label="Overzicht"><use href="#map"/></svg></section>`
+  ];
+  for (const room of map.layout) {
+    const across = pieces(room.cols, PRINT_COLS), down = pieces(room.rows, PRINT_ROWS), total = across.length * down.length;
+    let no = 0;
+    for (const [r0, r1] of down) for (const [c0, c1] of across) {
+      no++;
+      const x = PAD + c0 * CELL - PRINT_SIDE, y = room.y + r0 * CELL - PRINT_MARGIN, w = (c1 - c0) * CELL + PRINT_SIDE * 2, h = (r1 - r0) * CELL + PRINT_MARGIN * 2;
+      const part = total > 1 ? ` · deel ${no} van ${total} (kolom ${c0}–${c1 - 1}, rij ${r0}–${r1 - 1})` : "";
+      html.push(`<section class="piece"><h2>${esc(room.name)} <small>(${esc(room.id)}) · ${esc(room.details)}${part}</small></h2>`,
+        `<svg viewBox="${x} ${y} ${w} ${h}" style="width:${(w / full * 100).toFixed(2)}%" role="img" aria-label="${esc(room.name)}"><use href="#map"/></svg></section>`);
+    }
+  }
+  html.push(`<section class="lists"><h2>${title}</h2>`);
+  for (const [head, lines] of map.summary) html.push(`<h3>${esc(head)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
+  html.push(`<h3>Deurverbindingen</h3><ul>${map.doorLinks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
+  html.push(`<h3>Legenda</h3><ul class="legend">${LEGEND.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`);
+  html.push(`</body></html>`, "");
+  return html.join("\n");
 }
 
 fs.mkdirSync(out, { recursive: true });
 LEVELS.forEach((level, index) => {
-  const file = path.join(out, `level-${index + 1}.svg`);
-  fs.writeFileSync(file, buildSvg(level, index));
-  console.log(`Created ${path.relative(root, file)}`);
+  const file = path.join(out, `level-${index + 1}.svg`), print = path.join(out, `level-${index + 1}-print.html`);
+  const map = buildSvg(level, index);
+  fs.writeFileSync(file, map.svg);
+  fs.writeFileSync(print, buildPrint(level, index, map));
+  console.log(`Created ${path.relative(root, file)} and ${path.basename(print)}`);
 });

@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 23: De vuurtempel</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De tempeltrappen <tspan fill="#adb7c7" font-weight="400">(poort) · volcano · 100 × 22</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De tempeltrappen <tspan fill="#adb7c7" font-weight="400">(poort) · volcano · 100 × 22</tspan></text>
 <rect x="28" y="138" width="1000" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1000" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -771,7 +771,7 @@
 <rect x="326" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="333" y1="306" x2="333" y2="305" stroke="#7cc4ff" stroke-width="1"/><rect x="272" y="293" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="332.7" y="299.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De grote hal</text>
 <rect x="446" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="453" y1="306" x2="453" y2="263" stroke="#7cc4ff" stroke-width="1"/><rect x="373" y="251" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="452.6" y="257.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De brandende gangen</text>
 <rect x="726" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="733" y1="306" x2="733" y2="305" stroke="#7cc4ff" stroke-width="1"/><rect x="643" y="293" width="180.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="733.4" y="299.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het binnenste heiligdom</text>
-<text x="28" y="409" font-size="16" font-weight="700">De grote hal <tspan fill="#adb7c7" font-weight="400">(hal) · temple · 50 × 20</tspan></text>
+<text class="room-title" x="28" y="409" font-size="16" font-weight="700">De grote hal <tspan fill="#adb7c7" font-weight="400">(hal) · temple · 50 × 20</tspan></text>
 <rect x="28" y="432" width="500" height="200" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="432" width="500" height="200" fill="url(#room-grid)"/>
 <rect x="28" y="432" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1188,7 +1188,7 @@
 <rect x="465" y="587" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="490.6" y="593.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="296" y="500" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="303" y1="500" x2="303" y2="499" stroke="#ff9f43" stroke-width="1"/><rect x="283" y="487" width="40.400000000000006" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="303.2" y="493.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HENDEL</text>
 <rect x="56" y="590" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="590" x2="63" y2="589" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="577" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="583.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De tempeltrappen</text>
-<text x="28" y="683" font-size="16" font-weight="700">De brandende gangen <tspan fill="#adb7c7" font-weight="400">(gangen) · temple · 72 × 16</tspan></text>
+<text class="room-title" x="28" y="683" font-size="16" font-weight="700">De brandende gangen <tspan fill="#adb7c7" font-weight="400">(gangen) · temple · 72 × 16</tspan></text>
 <rect x="28" y="706" width="720" height="160" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="706" width="720" height="160" fill="url(#room-grid)"/>
 <rect x="28" y="706" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1694,7 +1694,7 @@
 <rect x="738" y="856" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="56" y="824" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="824" x2="63" y2="823" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="811" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="817.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De tempeltrappen</text>
 <rect x="666" y="824" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="673" y1="824" x2="673" y2="823" stroke="#ead15b" stroke-width="1"/><rect x="637" y="811" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="673.4" y="817.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<text x="28" y="917" font-size="16" font-weight="700">Het binnenste heiligdom <tspan fill="#adb7c7" font-weight="400">(heilig) · temple · 80 × 22</tspan></text>
+<text class="room-title" x="28" y="917" font-size="16" font-weight="700">Het binnenste heiligdom <tspan fill="#adb7c7" font-weight="400">(heilig) · temple · 80 × 22</tspan></text>
 <rect x="28" y="940" width="800" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="940" width="800" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="940" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2547,7 +2547,7 @@
 <rect x="695" y="1015" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="720.6" y="1021.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="766" y="1018" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="773" y1="1018" x2="773" y2="1017" stroke="#7cc4ff" stroke-width="1"/><rect x="710" y="1005" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="773.4" y="1011.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → Het tempeldak</text>
 <rect x="56" y="1118" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1118" x2="63" y2="1117" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1105" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="1111.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De tempeltrappen</text>
-<text x="28" y="1211" font-size="16" font-weight="700">Het tempeldak <tspan fill="#adb7c7" font-weight="400">(dak) · volcano · 269 × 30</tspan></text>
+<text class="room-title" x="28" y="1211" font-size="16" font-weight="700">Het tempeldak <tspan fill="#adb7c7" font-weight="400">(dak) · volcano · 269 × 30</tspan></text>
 <rect x="28" y="1234" width="2690" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1234" width="2690" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1234" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

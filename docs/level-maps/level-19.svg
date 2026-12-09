@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 19: Het hol van het zeemonster</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het donkere water <tspan fill="#adb7c7" font-weight="400">(zee) · reef · 100 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het donkere water <tspan fill="#adb7c7" font-weight="400">(zee) · reef · 100 × 30</tspan></text>
 <rect x="28" y="138" width="1000" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1000" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2174,7 +2174,7 @@
 <rect x="56" y="216" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="216" x2="63" y2="215" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="203" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="209.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="86" y="216" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="93" y1="216" x2="93" y2="201" stroke="#ffd84d" stroke-width="1"/><rect x="70" y="189" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="92.9" y="195.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">DUIKPAK</text>
 <rect x="926" y="406" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="933" y1="406" x2="933" y2="405" stroke="#7cc4ff" stroke-width="1"/><rect x="856" y="393" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="932.9" y="399.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het scheepskerkhof</text>
-<text x="28" y="489" font-size="16" font-weight="700">Het scheepskerkhof <tspan fill="#adb7c7" font-weight="400">(wrakken) · sunken · 112 × 24</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">Het scheepskerkhof <tspan fill="#adb7c7" font-weight="400">(wrakken) · sunken · 112 × 24</tspan></text>
 <rect x="28" y="512" width="1120" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="1120" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4870,7 +4870,7 @@
 <rect x="576" y="660" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="583" y1="660" x2="583" y2="659" stroke="#e35d65" stroke-width="1"/><rect x="547" y="647" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="583.4" y="653.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="720" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="720" x2="63" y2="719" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="707" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="713.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het donkere water</text>
 <rect x="1066" y="720" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1073" y1="720" x2="1073" y2="719" stroke="#7cc4ff" stroke-width="1"/><rect x="1004" y="707" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1072.8" y="713.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De donkere grot</text>
-<text x="28" y="803" font-size="16" font-weight="700">De donkere grot <tspan fill="#adb7c7" font-weight="400">(hol) · deep · 64 × 24</tspan></text>
+<text class="room-title" x="28" y="803" font-size="16" font-weight="700">De donkere grot <tspan fill="#adb7c7" font-weight="400">(hol) · deep · 64 × 24</tspan></text>
 <rect x="28" y="826" width="640" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="826" width="640" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="826" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -6413,7 +6413,7 @@
 <rect x="566" y="1024" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="573" y1="1024" x2="573" y2="1023" stroke="#c9d2df" stroke-width="1"/><rect x="561" y="1011" width="24.200000000000003" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="573.1" y="1017.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HEK</text>
 <rect x="56" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1034" x2="63" y2="1033" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1021" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="80.9" y="1027.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het scheepskerkhof</text>
 <rect x="616" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="623" y1="1034" x2="623" y2="1005" stroke="#7cc4ff" stroke-width="1"/><rect x="560" y="993" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="623.4" y="999.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De verre kust</text>
-<text x="28" y="1117" font-size="16" font-weight="700">De verre kust <tspan fill="#adb7c7" font-weight="400">(oever) · reef · 96 × 30</tspan></text>
+<text class="room-title" x="28" y="1117" font-size="16" font-weight="700">De verre kust <tspan fill="#adb7c7" font-weight="400">(oever) · reef · 96 × 30</tspan></text>
 <rect x="28" y="1140" width="960" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1140" width="960" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1140" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

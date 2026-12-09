@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 8: Het mistige bos</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het amberpad <tspan fill="#adb7c7" font-weight="400">(start) · autumn · 150 × 25</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het amberpad <tspan fill="#adb7c7" font-weight="400">(start) · autumn · 150 × 25</tspan></text>
 <rect x="28" y="138" width="1500" height="250" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1500" height="250" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1340,7 +1340,7 @@
 <rect x="776" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="783" y1="326" x2="783" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="714" y="313" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="782.8" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De wortelkelder</text>
 <rect x="866" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="873" y1="326" x2="873" y2="311" stroke="#7cc4ff" stroke-width="1"/><rect x="810" y="299" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="873.4" y="305.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het bladerdal</text>
 <rect x="1476" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1483" y1="326" x2="1483" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="1398" y="313" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1483" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De mistige boomtoppen</text>
-<text x="28" y="439" font-size="16" font-weight="700">De holle eik <tspan fill="#adb7c7" font-weight="400">(red) · wood · 44 × 46</tspan></text>
+<text class="room-title" x="28" y="439" font-size="16" font-weight="700">De holle eik <tspan fill="#adb7c7" font-weight="400">(red) · wood · 44 × 46</tspan></text>
 <rect x="28" y="462" width="440" height="460" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="462" width="440" height="460" fill="url(#room-grid)"/>
 <rect x="28" y="462" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2407,7 +2407,7 @@
 <rect x="205" y="527" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="230.6" y="533.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="356" y="550" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="363" y1="550" x2="363" y2="549" stroke="#e35d65" stroke-width="1"/><rect x="327" y="537" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="363.4" y="543.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="890" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="890" x2="63" y2="889" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="877" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="64.7" y="883.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het amberpad</text>
-<text x="28" y="973" font-size="16" font-weight="700">Het bladerdal <tspan fill="#adb7c7" font-weight="400">(blue) · autumn · 120 × 31</tspan></text>
+<text class="room-title" x="28" y="973" font-size="16" font-weight="700">Het bladerdal <tspan fill="#adb7c7" font-weight="400">(blue) · autumn · 120 × 31</tspan></text>
 <rect x="28" y="996" width="1200" height="310" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="996" width="1200" height="310" fill="url(#room-grid)"/>
 <rect x="28" y="996" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3732,7 +3732,7 @@
 <rect x="655" y="1261" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="680.6" y="1267.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="66" y="1124" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="73" y1="1124" x2="73" y2="1123" stroke="#7cc4ff" stroke-width="1"/><rect x="12" y="1111" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.7" y="1117.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het amberpad</text>
 <rect x="1156" y="1154" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="1163" y1="1154" x2="1163" y2="1153" stroke="#639fe8" stroke-width="1"/><rect x="1121" y="1141" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="1162.8" y="1147.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
-<text x="28" y="1357" font-size="16" font-weight="700">De wortelkelder <tspan fill="#adb7c7" font-weight="400">(yellow) · cave · 100 × 30</tspan></text>
+<text class="room-title" x="28" y="1357" font-size="16" font-weight="700">De wortelkelder <tspan fill="#adb7c7" font-weight="400">(yellow) · cave · 100 × 30</tspan></text>
 <rect x="28" y="1380" width="1000" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1380" width="1000" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1380" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -5802,7 +5802,7 @@
 <rect x="1018" y="1670" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="976" y="1508" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="983" y1="1508" x2="983" y2="1507" stroke="#ead15b" stroke-width="1"/><rect x="947" y="1495" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="983.4" y="1501.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="56" y="1648" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1648" x2="63" y2="1647" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1635" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="64.7" y="1641.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het amberpad</text>
-<text x="28" y="1731" font-size="16" font-weight="700">De mistige boomtoppen <tspan fill="#adb7c7" font-weight="400">(end) · autumn · 184 × 26</tspan></text>
+<text class="room-title" x="28" y="1731" font-size="16" font-weight="700">De mistige boomtoppen <tspan fill="#adb7c7" font-weight="400">(end) · autumn · 184 × 26</tspan></text>
 <rect x="28" y="1754" width="1840" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1754" width="1840" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="1754" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

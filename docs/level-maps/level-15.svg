@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 15: De speelgoedtrein</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het suikerstation <tspan fill="#adb7c7" font-weight="400">(station) · candy · 176 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het suikerstation <tspan fill="#adb7c7" font-weight="400">(station) · candy · 176 × 30</tspan></text>
 <rect x="28" y="138" width="1760" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1760" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1635,7 +1635,7 @@
 <rect x="506" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="513" y1="346" x2="513" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="431" y="333" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="513.3" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De locomotievenloods</text>
 <rect x="726" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="733" y1="346" x2="733" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="662" y="333" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="733.5" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het wafelviaduct</text>
 <rect x="1706" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1713" y1="346" x2="1713" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1644" y="333" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1712.8" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het eindstation</text>
-<text x="28" y="489" font-size="16" font-weight="700">De locomotievenloods <tspan fill="#adb7c7" font-weight="400">(loods) · toys · 110 × 28</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">De locomotievenloods <tspan fill="#adb7c7" font-weight="400">(loods) · toys · 110 × 28</tspan></text>
 <rect x="28" y="512" width="1100" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="1100" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2786,7 +2786,7 @@
 <rect x="295" y="607" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="320.6" y="613.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="1076" y="570" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="1083" y1="570" x2="1083" y2="569" stroke="#ead15b" stroke-width="1"/><rect x="1047" y="557" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="1083.4" y="563.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="56" y="740" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="740" x2="63" y2="739" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="727" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="733.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het suikerstation</text>
-<text x="28" y="843" font-size="16" font-weight="700">Het wafelviaduct <tspan fill="#adb7c7" font-weight="400">(viaduct) · candy · 150 × 34</tspan></text>
+<text class="room-title" x="28" y="843" font-size="16" font-weight="700">Het wafelviaduct <tspan fill="#adb7c7" font-weight="400">(viaduct) · candy · 150 × 34</tspan></text>
 <rect x="28" y="866" width="1500" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="866" width="1500" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="866" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4790,7 +4790,7 @@
 <rect x="1425" y="991" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="1450.6" y="997.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="1296" y="914" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="1303" y1="914" x2="1303" y2="913" stroke="#e35d65" stroke-width="1"/><rect x="1267" y="901" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="1303.4" y="907.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="1114" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1114" x2="63" y2="1113" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1101" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="1107.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het suikerstation</text>
-<text x="28" y="1257" font-size="16" font-weight="700">Het eindstation <tspan fill="#adb7c7" font-weight="400">(eind) · candy · 150 × 30</tspan></text>
+<text class="room-title" x="28" y="1257" font-size="16" font-weight="700">Het eindstation <tspan fill="#adb7c7" font-weight="400">(eind) · candy · 150 × 30</tspan></text>
 <rect x="28" y="1280" width="1500" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1280" width="1500" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1280" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

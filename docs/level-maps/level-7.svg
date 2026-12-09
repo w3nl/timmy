@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 7: De speelgoedfabriek</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het fabrieksterrein <tspan fill="#adb7c7" font-weight="400">(erf) · forest · 74 × 22</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het fabrieksterrein <tspan fill="#adb7c7" font-weight="400">(erf) · forest · 74 × 22</tspan></text>
 <rect x="28" y="138" width="740" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="740" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -474,7 +474,7 @@
 <rect x="56" y="326" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="326" x2="63" y2="325" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="313" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="319.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="176" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="183" y1="326" x2="183" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="120" y="313" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="183.4" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De montagehal</text>
 <rect x="616" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="623" y1="326" x2="623" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="538" y="313" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="623" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het speelgoedmagazijn</text>
-<text x="28" y="409" font-size="16" font-weight="700">De montagehal <tspan fill="#adb7c7" font-weight="400">(hal) · factory · 50 × 26</tspan></text>
+<text class="room-title" x="28" y="409" font-size="16" font-weight="700">De montagehal <tspan fill="#adb7c7" font-weight="400">(hal) · factory · 50 × 26</tspan></text>
 <rect x="28" y="432" width="500" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="432" width="500" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="432" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -853,7 +853,7 @@
 <rect x="76" y="470" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="83" y1="470" x2="83" y2="469" stroke="#ead15b" stroke-width="1"/><rect x="47" y="457" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="83.4" y="463.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="56" y="530" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="530" x2="63" y2="529" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="517" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="89" y="523.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De lange lopende band</text>
 <rect x="56" y="660" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="660" x2="63" y2="659" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="647" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="83.60000000000001" y="653.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het fabrieksterrein</text>
-<text x="28" y="743" font-size="16" font-weight="700">Het speelgoedmagazijn <tspan fill="#adb7c7" font-weight="400">(magazijn) · factory · 37 × 30</tspan></text>
+<text class="room-title" x="28" y="743" font-size="16" font-weight="700">Het speelgoedmagazijn <tspan fill="#adb7c7" font-weight="400">(magazijn) · factory · 37 × 30</tspan></text>
 <rect x="28" y="766" width="370" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="766" width="370" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="766" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1169,7 +1169,7 @@
 <rect x="66" y="784" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="73" y1="798" x2="73" y2="799" stroke="#e35d65" stroke-width="1"/><rect x="37" y="799" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="73.4" y="805.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="346" y="804" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="353" y1="804" x2="353" y2="803" stroke="#ff9f43" stroke-width="1"/><rect x="333" y="791" width="40.400000000000006" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="353.2" y="797.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HENDEL</text>
 <rect x="56" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1034" x2="63" y2="1033" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1021" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="83.60000000000001" y="1027.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het fabrieksterrein</text>
-<text x="28" y="1117" font-size="16" font-weight="700">De lange lopende band <tspan fill="#adb7c7" font-weight="400">(band) · factory · 112 × 22</tspan></text>
+<text class="room-title" x="28" y="1117" font-size="16" font-weight="700">De lange lopende band <tspan fill="#adb7c7" font-weight="400">(band) · factory · 112 × 22</tspan></text>
 <rect x="28" y="1140" width="1120" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1140" width="1120" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1140" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2364,7 +2364,7 @@
 <rect x="1086" y="1288" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1093" y1="1288" x2="1093" y2="1287" stroke="#7cc4ff" stroke-width="1"/><rect x="1024" y="1275" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1092.8" y="1281.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De montagetoren</text>
 <rect x="96" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="103" y1="1298" x2="103" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="88" y="1257" width="29.6" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="102.8" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LUIK</text>
 <rect x="1056" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="1063" y1="1298" x2="1063" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="1048" y="1257" width="29.6" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="1062.8" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LUIK</text>
-<text x="28" y="1411" font-size="16" font-weight="700">De montagetoren <tspan fill="#adb7c7" font-weight="400">(montagetoren) · factory · 40 × 34</tspan></text>
+<text class="room-title" x="28" y="1411" font-size="16" font-weight="700">De montagetoren <tspan fill="#adb7c7" font-weight="400">(montagetoren) · factory · 40 × 34</tspan></text>
 <rect x="28" y="1434" width="400" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1434" width="400" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="1434" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

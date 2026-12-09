@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 13: De kermis</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het kermisterrein <tspan fill="#adb7c7" font-weight="400">(kermis) · fair · 176 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het kermisterrein <tspan fill="#adb7c7" font-weight="400">(kermis) · fair · 176 × 30</tspan></text>
 <rect x="28" y="138" width="1760" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1760" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1777,7 +1777,7 @@
 <rect x="406" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="413" y1="346" x2="413" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="347" y="333" width="132.2" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="413.1" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het lachpaleis</text>
 <rect x="766" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="773" y1="346" x2="773" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="715" y="333" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="773" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De achtbaan</text>
 <rect x="1686" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1693" y1="346" x2="1693" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1611" y="333" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1693.3" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Achter de grote tent</text>
-<text x="28" y="489" font-size="16" font-weight="700">Het lachpaleis <tspan fill="#adb7c7" font-weight="400">(lachpaleis) · toys · 100 × 26</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">Het lachpaleis <tspan fill="#adb7c7" font-weight="400">(lachpaleis) · toys · 100 × 26</tspan></text>
 <rect x="28" y="512" width="1000" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="1000" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2939,7 +2939,7 @@
 <rect x="1018" y="762" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="126" y="570" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="133" y1="570" x2="133" y2="569" stroke="#ead15b" stroke-width="1"/><rect x="97" y="557" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="133.4" y="563.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="56" y="720" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="720" x2="63" y2="719" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="707" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="713.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het kermisterrein</text>
-<text x="28" y="823" font-size="16" font-weight="700">De achtbaan <tspan fill="#adb7c7" font-weight="400">(achtbaan) · fair · 120 × 36</tspan></text>
+<text class="room-title" x="28" y="823" font-size="16" font-weight="700">De achtbaan <tspan fill="#adb7c7" font-weight="400">(achtbaan) · fair · 120 × 36</tspan></text>
 <rect x="28" y="846" width="1200" height="360" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="846" width="1200" height="360" fill="url(#room-grid)"/>
 <rect x="28" y="846" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3688,7 +3688,7 @@
 <rect x="1135" y="1001" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="1160.6" y="1007.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="856" y="914" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="863" y1="914" x2="863" y2="913" stroke="#e35d65" stroke-width="1"/><rect x="827" y="901" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="863.4" y="907.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="1134" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1134" x2="63" y2="1133" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1121" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="1127.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het kermisterrein</text>
-<text x="28" y="1257" font-size="16" font-weight="700">Achter de grote tent <tspan fill="#adb7c7" font-weight="400">(tenten) · fair · 160 × 30</tspan></text>
+<text class="room-title" x="28" y="1257" font-size="16" font-weight="700">Achter de grote tent <tspan fill="#adb7c7" font-weight="400">(tenten) · fair · 160 × 30</tspan></text>
 <rect x="28" y="1280" width="1600" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1280" width="1600" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1280" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

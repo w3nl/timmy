@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 5: De wolkeneilanden</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De zwevende eilanden <tspan fill="#adb7c7" font-weight="400">(eilanden) · sky · 182 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De zwevende eilanden <tspan fill="#adb7c7" font-weight="400">(eilanden) · sky · 182 × 30</tspan></text>
 <rect x="28" y="138" width="1820" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1820" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1346,7 +1346,7 @@
 <rect x="56" y="346" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="346" x2="63" y2="345" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="333" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="339.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="1066" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1073" y1="346" x2="1073" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1015" y="333" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1073" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De windkolk</text>
 <rect x="1686" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1693" y1="346" x2="1693" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1630" y="333" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1693.4" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De wolkenbrug</text>
-<text x="28" y="489" font-size="16" font-weight="700">De windmolen <tspan fill="#adb7c7" font-weight="400">(molen) · mill · 26 × 44</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">De windmolen <tspan fill="#adb7c7" font-weight="400">(molen) · mill · 26 × 44</tspan></text>
 <rect x="28" y="512" width="260" height="440" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="260" height="440" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1659,7 +1659,7 @@
 <rect x="126" y="610" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="133" y1="610" x2="133" y2="609" stroke="#ff9f43" stroke-width="1"/><rect x="113" y="597" width="40.400000000000006" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="133.2" y="603.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HENDEL</text>
 <rect x="256" y="640" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="263" y1="640" x2="263" y2="639" stroke="#7cc4ff" stroke-width="1"/><rect x="181" y="627" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="263.3" y="633.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De zwevende eilanden</text>
 <rect x="76" y="920" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="83" y1="920" x2="83" y2="919" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="907" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="86.30000000000001" y="913.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De zwevende eilanden</text>
-<text x="28" y="1003" font-size="16" font-weight="700">De windkolk <tspan fill="#adb7c7" font-weight="400">(windkolk) · sky · 34 × 60</tspan></text>
+<text class="room-title" x="28" y="1003" font-size="16" font-weight="700">De windkolk <tspan fill="#adb7c7" font-weight="400">(windkolk) · sky · 34 × 60</tspan></text>
 <rect x="28" y="1026" width="340" height="600" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1026" width="340" height="600" fill="url(#room-grid)"/>
 <rect x="28" y="1026" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2127,7 +2127,7 @@
 <rect x="358" y="1616" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="326" y="1094" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="333" y1="1094" x2="333" y2="1093" stroke="#ead15b" stroke-width="1"/><rect x="297" y="1081" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="333.4" y="1087.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="56" y="1584" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1584" x2="63" y2="1583" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1571" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="86.30000000000001" y="1577.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De zwevende eilanden</text>
-<text x="28" y="1677" font-size="16" font-weight="700">De wolkenbrug <tspan fill="#adb7c7" font-weight="400">(wolkenbrug) · sky · 186 × 28</tspan></text>
+<text class="room-title" x="28" y="1677" font-size="16" font-weight="700">De wolkenbrug <tspan fill="#adb7c7" font-weight="400">(wolkenbrug) · sky · 186 × 28</tspan></text>
 <rect x="28" y="1700" width="1860" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1700" width="1860" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="1700" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3416,7 +3416,7 @@
 <rect x="1116" y="1868" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1123" y1="1868" x2="1123" y2="1867" stroke="#7cc4ff" stroke-width="1"/><rect x="1052" y="1855" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1123.5" y="1861.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 5 → Het holle eiland</text>
 <rect x="1826" y="1878" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="1833" y1="1878" x2="1833" y2="1877" stroke="#52bd77" stroke-width="1"/><rect x="1810" y="1865" width="45.800000000000004" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="1832.9" y="1871.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">UITGANG</text>
 <rect x="56" y="1888" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1888" x2="63" y2="1887" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1875" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="86.30000000000001" y="1881.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De zwevende eilanden</text>
-<text x="28" y="2031" font-size="16" font-weight="700">Het holle eiland <tspan fill="#adb7c7" font-weight="400">(holle) · cave · 64 × 30</tspan></text>
+<text class="room-title" x="28" y="2031" font-size="16" font-weight="700">Het holle eiland <tspan fill="#adb7c7" font-weight="400">(holle) · cave · 64 × 30</tspan></text>
 <rect x="28" y="2054" width="640" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="2054" width="640" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="2054" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

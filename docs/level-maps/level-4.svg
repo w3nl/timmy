@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 4: De ijzige toppen</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het sneeuwdal <tspan fill="#adb7c7" font-weight="400">(dal) · snow · 172 × 32</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het sneeuwdal <tspan fill="#adb7c7" font-weight="400">(dal) · snow · 172 × 32</tspan></text>
 <rect x="28" y="138" width="1720" height="320" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1720" height="320" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2728,7 +2728,7 @@
 <rect x="736" y="266" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="743" y1="266" x2="743" y2="265" stroke="#7cc4ff" stroke-width="1"/><rect x="688" y="253" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="743.3" y="259.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De berghut</text>
 <rect x="1686" y="286" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1693" y1="286" x2="1693" y2="285" stroke="#7cc4ff" stroke-width="1"/><rect x="1638" y="273" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1693.3" y="279.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De ijsgrot</text>
 <rect x="56" y="326" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="326" x2="63" y2="325" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="313" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="319.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
-<text x="28" y="509" font-size="16" font-weight="700">De berghut <tspan fill="#adb7c7" font-weight="400">(hut) · wood · 22 × 32</tspan></text>
+<text class="room-title" x="28" y="509" font-size="16" font-weight="700">De berghut <tspan fill="#adb7c7" font-weight="400">(hut) · wood · 22 × 32</tspan></text>
 <rect x="28" y="532" width="220" height="320" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="532" width="220" height="320" fill="url(#room-grid)"/>
 <rect x="28" y="532" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2961,7 +2961,7 @@
 <rect x="185" y="687" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="210.6" y="693.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="46" y="560" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="53" y1="560" x2="53" y2="559" stroke="#639fe8" stroke-width="1"/><rect x="11" y="547" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="52.800000000000004" y="553.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
 <rect x="66" y="820" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="73" y1="820" x2="73" y2="819" stroke="#7cc4ff" stroke-width="1"/><rect x="10" y="807" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="73.4" y="813.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het sneeuwdal</text>
-<text x="28" y="903" font-size="16" font-weight="700">De ijsgrot <tspan fill="#adb7c7" font-weight="400">(grot) · ice · 92 × 34</tspan></text>
+<text class="room-title" x="28" y="903" font-size="16" font-weight="700">De ijsgrot <tspan fill="#adb7c7" font-weight="400">(grot) · ice · 92 × 34</tspan></text>
 <rect x="28" y="926" width="920" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="926" width="920" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="926" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3711,7 +3711,7 @@
 <rect x="56" y="964" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="964" x2="63" y2="963" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="951" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="957.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het sneeuwdal</text>
 <rect x="896" y="964" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="903" y1="964" x2="903" y2="963" stroke="#7cc4ff" stroke-width="1"/><rect x="821" y="951" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="903.3" y="957.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De bevroren waterval</text>
 <rect x="906" y="1224" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="913" y1="1224" x2="913" y2="1223" stroke="#ead15b" stroke-width="1"/><rect x="877" y="1211" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="913.4" y="1217.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<text x="28" y="1317" font-size="16" font-weight="700">De bevroren waterval <tspan fill="#adb7c7" font-weight="400">(val) · ice · 24 × 46</tspan></text>
+<text class="room-title" x="28" y="1317" font-size="16" font-weight="700">De bevroren waterval <tspan fill="#adb7c7" font-weight="400">(val) · ice · 24 × 46</tspan></text>
 <rect x="28" y="1340" width="240" height="460" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1340" width="240" height="460" fill="url(#room-grid)"/>
 <rect x="28" y="1340" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3971,7 +3971,7 @@
 <rect x="226" y="1378" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="233" y1="1378" x2="233" y2="1377" stroke="#7cc4ff" stroke-width="1"/><rect x="178" y="1365" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="233.3" y="1371.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De bergkam</text>
 <rect x="136" y="1468" width="14" height="14" rx="3" fill="none" stroke="#65c47b" stroke-width="1.6"/><line x1="143" y1="1468" x2="143" y2="1467" stroke="#65c47b" stroke-width="1"/><rect x="101" y="1455" width="83.60000000000001" height="12" rx="3" fill="#65c47b" stroke="#10141c" stroke-width="0.6"/><text x="142.8" y="1461.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">groene sleutel</text>
 <rect x="56" y="1768" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1768" x2="63" y2="1767" stroke="#7cc4ff" stroke-width="1"/><rect x="8" y="1755" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63.300000000000004" y="1761.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De ijsgrot</text>
-<text x="28" y="1851" font-size="16" font-weight="700">De bergkam <tspan fill="#adb7c7" font-weight="400">(kam) · snow · 176 × 24</tspan></text>
+<text class="room-title" x="28" y="1851" font-size="16" font-weight="700">De bergkam <tspan fill="#adb7c7" font-weight="400">(kam) · snow · 176 × 24</tspan></text>
 <rect x="28" y="1874" width="1760" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1874" width="1760" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="1874" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

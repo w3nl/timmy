@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 20: De junglekust</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het palmenstrand <tspan fill="#adb7c7" font-weight="400">(kust) · jungle · 104 × 22</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het palmenstrand <tspan fill="#adb7c7" font-weight="400">(kust) · jungle · 104 × 22</tspan></text>
 <rect x="28" y="138" width="1040" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1040" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -723,7 +723,7 @@
 <rect x="356" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="363" y1="306" x2="363" y2="305" stroke="#7cc4ff" stroke-width="1"/><rect x="300" y="293" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="363.4" y="299.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het bladerdak</text>
 <rect x="746" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="753" y1="306" x2="753" y2="305" stroke="#7cc4ff" stroke-width="1"/><rect x="655" y="293" width="197" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="753.5" y="299.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het overwoekerde heiligdom</text>
 <rect x="996" y="306" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1003" y1="306" x2="1003" y2="305" stroke="#7cc4ff" stroke-width="1"/><rect x="940" y="293" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1003.4" y="299.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De lavarivier</text>
-<text x="28" y="409" font-size="16" font-weight="700">Het bladerdak <tspan fill="#adb7c7" font-weight="400">(lianen) · jungle · 56 × 30</tspan></text>
+<text class="room-title" x="28" y="409" font-size="16" font-weight="700">Het bladerdak <tspan fill="#adb7c7" font-weight="400">(lianen) · jungle · 56 × 30</tspan></text>
 <rect x="28" y="432" width="560" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="432" width="560" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="432" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1136,7 +1136,7 @@
 <rect x="578" y="722" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="526" y="460" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="533" y1="460" x2="533" y2="459" stroke="#639fe8" stroke-width="1"/><rect x="491" y="447" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="532.8" y="453.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
 <rect x="56" y="690" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="690" x2="63" y2="689" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="677" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="683.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het palmenstrand</text>
-<text x="28" y="783" font-size="16" font-weight="700">Het overwoekerde heiligdom <tspan fill="#adb7c7" font-weight="400">(heiligdom) · temple · 64 × 16</tspan></text>
+<text class="room-title" x="28" y="783" font-size="16" font-weight="700">Het overwoekerde heiligdom <tspan fill="#adb7c7" font-weight="400">(heiligdom) · temple · 64 × 16</tspan></text>
 <rect x="28" y="806" width="640" height="160" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="806" width="640" height="160" fill="url(#room-grid)"/>
 <rect x="28" y="806" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1713,7 +1713,7 @@
 <rect x="595" y="911" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="620.6" y="917.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="56" y="924" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="924" x2="63" y2="923" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="911" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="917.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het palmenstrand</text>
 <rect x="566" y="924" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="573" y1="924" x2="573" y2="923" stroke="#e35d65" stroke-width="1"/><rect x="537" y="911" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="573.4" y="917.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
-<text x="28" y="1017" font-size="16" font-weight="700">De lavarivier <tspan fill="#adb7c7" font-weight="400">(rivier) · volcano · 110 × 22</tspan></text>
+<text class="room-title" x="28" y="1017" font-size="16" font-weight="700">De lavarivier <tspan fill="#adb7c7" font-weight="400">(rivier) · volcano · 110 × 22</tspan></text>
 <rect x="28" y="1040" width="1100" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1040" width="1100" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1040" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2484,7 +2484,7 @@
 <rect x="1005" y="1195" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="1030.6" y="1201.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="56" y="1208" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1208" x2="63" y2="1207" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1195" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="1201.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het palmenstrand</text>
 <rect x="1076" y="1208" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1083" y1="1208" x2="1083" y2="1207" stroke="#7cc4ff" stroke-width="1"/><rect x="995" y="1195" width="175.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1082.7" y="1201.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De voet van de vulkaan</text>
-<text x="28" y="1311" font-size="16" font-weight="700">De voet van de vulkaan <tspan fill="#adb7c7" font-weight="400">(voet) · jungle · 301 × 30</tspan></text>
+<text class="room-title" x="28" y="1311" font-size="16" font-weight="700">De voet van de vulkaan <tspan fill="#adb7c7" font-weight="400">(voet) · jungle · 301 × 30</tspan></text>
 <rect x="28" y="1334" width="3010" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1334" width="3010" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1334" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

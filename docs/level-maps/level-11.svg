@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 11: Het rietwatermoeras</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De rietkade <tspan fill="#adb7c7" font-weight="400">(oever) · autumn · 160 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De rietkade <tspan fill="#adb7c7" font-weight="400">(oever) · autumn · 160 × 30</tspan></text>
 <rect x="28" y="138" width="1600" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1600" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1791,7 +1791,7 @@
 <rect x="146" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="153" y1="346" x2="153" y2="331" stroke="#7cc4ff" stroke-width="1"/><rect x="79" y="319" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="153.2" y="325.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het oude boothuis</text>
 <rect x="1086" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1093" y1="346" x2="1093" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1016" y="333" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1092.9" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De poel van de pad</text>
 <rect x="1526" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1533" y1="346" x2="1533" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1459" y="333" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1533.2" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De maanlichte dam</text>
-<text x="28" y="489" font-size="16" font-weight="700">Het oude boothuis <tspan fill="#adb7c7" font-weight="400">(boothuis) · hull · 90 × 24</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">Het oude boothuis <tspan fill="#adb7c7" font-weight="400">(boothuis) · hull · 90 × 24</tspan></text>
 <rect x="28" y="512" width="900" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="900" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2637,7 +2637,7 @@
 <rect x="325" y="597" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="350.6" y="603.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 1</text>
 <rect x="526" y="580" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="533" y1="580" x2="533" y2="579" stroke="#639fe8" stroke-width="1"/><rect x="491" y="567" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="532.8" y="573.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
 <rect x="56" y="700" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="700" x2="63" y2="699" stroke="#7cc4ff" stroke-width="1"/><rect x="5" y="687" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63" y="693.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De rietkade</text>
-<text x="28" y="803" font-size="16" font-weight="700">De overstroomde grot <tspan fill="#adb7c7" font-weight="400">(grot) · cave · 100 × 30</tspan></text>
+<text class="room-title" x="28" y="803" font-size="16" font-weight="700">De overstroomde grot <tspan fill="#adb7c7" font-weight="400">(grot) · cave · 100 × 30</tspan></text>
 <rect x="28" y="826" width="1000" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="826" width="1000" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="826" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4375,7 +4375,7 @@
 <rect x="976" y="904" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="983" y1="904" x2="983" y2="903" stroke="#ead15b" stroke-width="1"/><rect x="947" y="891" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="983.4" y="897.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="386" y="914" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="393" y1="914" x2="393" y2="913" stroke="#ff9f43" stroke-width="1"/><rect x="373" y="901" width="40.400000000000006" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="393.2" y="907.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HENDEL</text>
 <rect x="56" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1034" x2="63" y2="1033" stroke="#7cc4ff" stroke-width="1"/><rect x="5" y="1021" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63" y="1027.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De rietkade</text>
-<text x="28" y="1177" font-size="16" font-weight="700">De poel van de pad <tspan fill="#adb7c7" font-weight="400">(poel) · autumn · 92 × 26</tspan></text>
+<text class="room-title" x="28" y="1177" font-size="16" font-weight="700">De poel van de pad <tspan fill="#adb7c7" font-weight="400">(poel) · autumn · 92 × 26</tspan></text>
 <rect x="28" y="1200" width="920" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1200" width="920" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="1200" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -5169,7 +5169,7 @@
 <rect x="836" y="1348" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="843" y1="1348" x2="843" y2="1333" stroke="#ffd84d" stroke-width="1"/><rect x="820" y="1321" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="842.9" y="1327.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">DUIKPAK</text>
 <rect x="56" y="1388" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1388" x2="63" y2="1387" stroke="#7cc4ff" stroke-width="1"/><rect x="5" y="1375" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63" y="1381.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De rietkade</text>
 <rect x="466" y="1388" width="14" height="14" rx="3" fill="none" stroke="#ff6a6a" stroke-width="1.6"/><line x1="473" y1="1388" x2="473" y2="1387" stroke="#ff6a6a" stroke-width="1"/><rect x="445" y="1375" width="56.6" height="12" rx="3" fill="#ff6a6a" stroke="#10141c" stroke-width="0.6"/><text x="473.3" y="1381.4" fill="#2a0000" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">MOERASPAD</text>
-<text x="28" y="1511" font-size="16" font-weight="700">De maanlichte dam <tspan fill="#adb7c7" font-weight="400">(dam) · autumn · 170 × 28</tspan></text>
+<text class="room-title" x="28" y="1511" font-size="16" font-weight="700">De maanlichte dam <tspan fill="#adb7c7" font-weight="400">(dam) · autumn · 170 × 28</tspan></text>
 <rect x="28" y="1534" width="1700" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1534" width="1700" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="1534" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

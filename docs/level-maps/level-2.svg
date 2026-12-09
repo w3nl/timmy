@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 2: Het klokkenkasteel</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De binnenplaats <tspan fill="#adb7c7" font-weight="400">(plein) · castle · 90 × 26</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De binnenplaats <tspan fill="#adb7c7" font-weight="400">(plein) · castle · 90 × 26</tspan></text>
 <rect x="28" y="138" width="900" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="900" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -860,7 +860,7 @@
 <rect x="816" y="356" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="823" y1="356" x2="823" y2="355" stroke="#7cc4ff" stroke-width="1"/><rect x="768" y="343" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="823.3" y="349.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De kelders</text>
 <rect x="836" y="356" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="843" y1="356" x2="843" y2="341" stroke="#7cc4ff" stroke-width="1"/><rect x="788" y="329" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="843.3" y="335.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De kelders</text>
 <rect x="896" y="356" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="903" y1="356" x2="903" y2="327" stroke="#7cc4ff" stroke-width="1"/><rect x="840" y="315" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="903.4" y="321.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 5 → De grote zaal</text>
-<text x="28" y="449" font-size="16" font-weight="700">De klokkentoren <tspan fill="#adb7c7" font-weight="400">(toren) · tower · 20 × 50</tspan></text>
+<text class="room-title" x="28" y="449" font-size="16" font-weight="700">De klokkentoren <tspan fill="#adb7c7" font-weight="400">(toren) · tower · 20 × 50</tspan></text>
 <rect x="28" y="472" width="200" height="500" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="472" width="200" height="500" fill="url(#room-grid)"/>
 <rect x="28" y="472" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1142,7 +1142,7 @@
 <rect x="126" y="510" width="14" height="14" rx="3" fill="none" stroke="#65c47b" stroke-width="1.6"/><line x1="133" y1="510" x2="133" y2="509" stroke="#65c47b" stroke-width="1"/><rect x="91" y="497" width="83.60000000000001" height="12" rx="3" fill="#65c47b" stroke="#10141c" stroke-width="0.6"/><text x="132.8" y="503.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">groene sleutel</text>
 <rect x="196" y="540" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="203" y1="540" x2="203" y2="539" stroke="#7cc4ff" stroke-width="1"/><rect x="134" y="527" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="202.8" y="533.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De binnenplaats</text>
 <rect x="56" y="940" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="940" x2="63" y2="939" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="927" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.80000000000001" y="933.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De binnenplaats</text>
-<text x="28" y="1023" font-size="16" font-weight="700">De kelders <tspan fill="#adb7c7" font-weight="400">(kelder) · dungeon · 70 × 22</tspan></text>
+<text class="room-title" x="28" y="1023" font-size="16" font-weight="700">De kelders <tspan fill="#adb7c7" font-weight="400">(kelder) · dungeon · 70 × 22</tspan></text>
 <rect x="28" y="1046" width="700" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1046" width="700" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1046" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1579,7 +1579,7 @@
 <rect x="56" y="1084" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1084" x2="63" y2="1083" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1071" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.80000000000001" y="1077.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De binnenplaats</text>
 <rect x="686" y="1084" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="693" y1="1084" x2="693" y2="1083" stroke="#7cc4ff" stroke-width="1"/><rect x="624" y="1071" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="692.8" y="1077.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De binnenplaats</text>
 <rect x="666" y="1224" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="673" y1="1224" x2="673" y2="1223" stroke="#ead15b" stroke-width="1"/><rect x="637" y="1211" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="673.4" y="1217.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<text x="28" y="1317" font-size="16" font-weight="700">De kantelen <tspan fill="#adb7c7" font-weight="400">(kantelen) · castle · 174 × 26</tspan></text>
+<text class="room-title" x="28" y="1317" font-size="16" font-weight="700">De kantelen <tspan fill="#adb7c7" font-weight="400">(kantelen) · castle · 174 × 26</tspan></text>
 <rect x="28" y="1340" width="1740" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1340" width="1740" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="1340" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2968,7 +2968,7 @@
 <rect x="1758" y="1590" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="56" y="1508" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1508" x2="63" y2="1507" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1495" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="1501.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 7 → De grote zaal</text>
 <rect x="1716" y="1508" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="1723" y1="1508" x2="1723" y2="1507" stroke="#52bd77" stroke-width="1"/><rect x="1700" y="1495" width="45.800000000000004" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="1722.9" y="1501.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">UITGANG</text>
-<text x="28" y="1651" font-size="16" font-weight="700">De grote zaal <tspan fill="#adb7c7" font-weight="400">(zaal) · hall · 50 × 24</tspan></text>
+<text class="room-title" x="28" y="1651" font-size="16" font-weight="700">De grote zaal <tspan fill="#adb7c7" font-weight="400">(zaal) · hall · 50 × 24</tspan></text>
 <rect x="28" y="1674" width="500" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1674" width="500" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="1674" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

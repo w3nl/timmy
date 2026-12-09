@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 16: Het koraalrif</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De lagune <tspan fill="#adb7c7" font-weight="400">(lagune) · reef · 150 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De lagune <tspan fill="#adb7c7" font-weight="400">(lagune) · reef · 150 × 30</tspan></text>
 <rect x="28" y="138" width="1500" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1500" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2963,7 +2963,7 @@
 <rect x="1426" y="236" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1433" y1="236" x2="1433" y2="235" stroke="#7cc4ff" stroke-width="1"/><rect x="1370" y="223" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1433.4" y="229.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het buitenrif</text>
 <rect x="466" y="406" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="473" y1="406" x2="473" y2="405" stroke="#7cc4ff" stroke-width="1"/><rect x="418" y="393" width="110.60000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="473.3" y="399.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De zeegrot</text>
 <rect x="1226" y="406" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1233" y1="406" x2="1233" y2="405" stroke="#7cc4ff" stroke-width="1"/><rect x="1172" y="393" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1232.7" y="399.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het kelpwoud</text>
-<text x="28" y="489" font-size="16" font-weight="700">De zeegrot <tspan fill="#adb7c7" font-weight="400">(grot) · deep · 62 × 22</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">De zeegrot <tspan fill="#adb7c7" font-weight="400">(grot) · deep · 62 × 22</tspan></text>
 <rect x="28" y="512" width="620" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="620" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4334,7 +4334,7 @@
 <rect x="445" y="567" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="470.6" y="573.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 1</text>
 <rect x="56" y="700" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="700" x2="63" y2="699" stroke="#7cc4ff" stroke-width="1"/><rect x="10" y="687" width="105.2" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="62.6" y="693.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De lagune</text>
 <rect x="596" y="700" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="603" y1="700" x2="603" y2="699" stroke="#639fe8" stroke-width="1"/><rect x="561" y="687" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="602.8" y="693.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
-<text x="28" y="783" font-size="16" font-weight="700">Het kelpwoud <tspan fill="#adb7c7" font-weight="400">(kelp) · reef · 120 × 30</tspan></text>
+<text class="room-title" x="28" y="783" font-size="16" font-weight="700">Het kelpwoud <tspan fill="#adb7c7" font-weight="400">(kelp) · reef · 120 × 30</tspan></text>
 <rect x="28" y="806" width="1200" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="806" width="1200" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="806" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -6667,7 +6667,7 @@
 <rect x="1075" y="1071" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="1100.6" y="1077.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="166" y="1074" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="173" y1="1074" x2="173" y2="1073" stroke="#7cc4ff" stroke-width="1"/><rect x="120" y="1061" width="105.2" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="172.6" y="1067.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De lagune</text>
 <rect x="1046" y="1074" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="1053" y1="1074" x2="1053" y2="1073" stroke="#ead15b" stroke-width="1"/><rect x="1017" y="1061" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="1053.4" y="1067.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<text x="28" y="1157" font-size="16" font-weight="700">Het buitenrif <tspan fill="#adb7c7" font-weight="400">(rif) · reef · 130 × 30</tspan></text>
+<text class="room-title" x="28" y="1157" font-size="16" font-weight="700">Het buitenrif <tspan fill="#adb7c7" font-weight="400">(rif) · reef · 130 × 30</tspan></text>
 <rect x="28" y="1180" width="1300" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1180" width="1300" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1180" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
