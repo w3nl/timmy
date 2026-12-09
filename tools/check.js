@@ -317,8 +317,10 @@ function deadEnds(r, exits) {
   const stuck = {};
   for (const [k, [room, x, y, air]] of r.states) if (!air && !out.has(k)) (stuck[room] = stuck[room] || []).push([x, y, k]);
   const res = {};
+  // you can lose your hearts from wherever a move (in the air too, through doors too) leads to a deadly state
+  const rest = new Set([...r.states.keys()].filter((k) => !out.has(k)));
+  const dies = grow(new Set([...r.deadly].filter((k) => rest.has(k))), rest);
   for (const [room, cells] of Object.entries(stuck)) {
-    const dies = grow(new Set(cells.filter((c) => r.deadly.has(c[2])).map((c) => c[2])), new Set(cells.map((c) => c[2])));
     res[room] = { cells, trap: cells.filter((c) => !dies.has(c[2])) };
   }
   return res;
@@ -474,6 +476,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         for (let r = 0; r <= up; r++) {
           if (!free(g, x, y - r)) break;
           touch(room, x, y - r);
+          if (r && tools.has("hook")) hookFrom(room, g, x, y - r, [-1, 1]); // straight up: a ring by your hands drops below them, so the hook takes the next one
           for (const dir of [-1, 1]) {
             let d = 1;
             const across = ACROSS[r] ?? (generous && r === UP + 1 ? 1 : 2);
@@ -564,6 +567,12 @@ function checkDeadEnds() {
   };
   const got = [pit("##", 4), pit("^^", 4), pit("##", 2)].join(", ");
   if (got !== "trap, fine, fine") { console.log(`  ✗ level checker dead-end regression: ${got}`); errors++; }
+  // a straight jump up from a ring lets the hook take the next ring above it, even in a shaft one tile wide
+  const shaft = ["#########", "#       #", "#   X   #", "###+#####"];
+  for (let y = 4; y <= 12; y++) shaft.push(y === 8 ? "###+#####" : "### #####");
+  shaft.push("###@#####", "#########");
+  const up = search({ shaft: parse({ map: shaft }) }, {}, { room: "shaft", x: 3, y: 13 }, new Set(), new Set(["hook"]));
+  if (!up.has("shaft:4,2")) { console.log("  ✗ level checker: a straight jump from a ring does not reach the ring above"); errors++; }
 }
 
 if (require.main === module) {
