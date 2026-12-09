@@ -59,9 +59,9 @@ Open daarna http://127.0.0.1:4190/.
 Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offline werkt. Ze worden door GitHub Actions gebouwd bij elke wijziging aan het spel:
 
 - **Web-app:** kies **📲 Speel als app** op het titelscherm of bij de instellingen. Chrome en Edge kunnen de website op computers en Android installeren; op iPhone/iPad gebruik je Delen → Zet op beginscherm. Firefox op Android biedt een beginschermoptie, Firefox op Windows een taakbalkapp; op Linux kun je Firefox gebruiken om in de browser te spelen. Na een online bezoek kan het spel ook offline werken.
-- **Android** (telefoon, tablet, Chromebook): de app is in een gesloten test. Toegelaten testers [melden zich aan](https://play.google.com/apps/testing/nl.w3nl.timmy) met hun Google-account en installeren daarna via [Google Play](https://play.google.com/store/apps/details?id=nl.w3nl.timmy). De workflow *Build the Android app* maakt ook `timmy.apk` en met een vaste sleutel een `.aab`. Zie [docs/android.md](docs/android.md).
+- **Android** (telefoon, tablet, Chromebook): installeer Timmy via [Google Play](https://play.google.com/store/apps/details?id=nl.w3nl.timmy). De workflow *Build the Android app* maakt ook `timmy.apk` en met een vaste sleutel een `.aab`. Zie [docs/android.md](docs/android.md).
 - **Chrome-extensie** (voor Chrome op een computer of Chromebook): in de [Chrome Web Store](https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp), ook offline te spelen. `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
-- **Linux:** bekijk de beschikbare kanalen in de [Snap Store](https://snapcraft.io/timmy-game). De workflow *Build the Linux app* maakt ook `timmy.snap`. Zie [docs/linux.md](docs/linux.md).
+- **Linux:** installeer Timmy via de [Snap Store](https://snapcraft.io/timmy-game) of met `sudo snap install timmy-game`. De workflow *Build the Linux app* maakt ook `timmy.snap`. Zie [docs/linux.md](docs/linux.md).
 
 Voortgang kan per browser of app apart zijn; zet die zo nodig over via **💾 Savegames**.
 

@@ -169,15 +169,14 @@ function buildInstall(feedback = "") {
       <p class="note">${installHelp()}</p>
       ${installEvt ? `<div class="row"><button type="button" id="installBtn">${T("📲 Install web app", "📲 Web-app installeren")}</button></div>` : ""}
       <p class="note" id="installFeedback" role="status">${feedback}</p></section>`;
-    if (INSTALL_ANDROID || INSTALL_CHROMEOS) html += `<section><h3>${T("Android app · closed test", "Android-app · gesloten test")}</h3>
-      <p class="note">${T("Only invited testers can join. Sign in with an eligible Google account, join the test, then install from Google Play.", "Alleen uitgenodigde testers kunnen meedoen. Log in met een toegelaten Google-account, meld je aan en installeer daarna via Google Play.")}</p>
-      <div class="row"><a href="https://play.google.com/apps/testing/nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">${T("Join the test", "Aanmelden voor de test")}</a>
-      <a href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">Google Play</a></div></section>`;
+    if (INSTALL_ANDROID || INSTALL_CHROMEOS) html += `<section><h3>${T("Android app", "Android-app")}</h3>
+      <p class="note">${T("For phones, tablets and Chromebooks: install Timmy from Google Play, playable offline.", "Voor telefoons, tablets en Chromebooks: installeer Timmy via Google Play, ook offline te spelen.")}</p>
+      <div class="row"><a href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy" target="_blank" rel="noopener noreferrer">Google Play</a></div></section>`;
     if (INSTALL_CHROMIUM && !INSTALL_ANDROID) html += `<section><h3>${T("Chrome app", "Chrome-app")}</h3>
       <p class="note">${T("For Chrome on a computer or a Chromebook: Timmy as an extension, playable offline.", "Voor Chrome op een computer of Chromebook: Timmy als extensie, ook offline te spelen.")}</p>
       <div class="row"><a href="${CHROME_STORE}" target="_blank" rel="noopener noreferrer">Chrome Web Store</a></div></section>`;
     if (INSTALL_LINUX) html += `<section><h3>${T("Linux app", "Linux-app")}</h3>
-      <p class="note">${T("Find the snap and its available channels in the Snap Store.", "Bekijk de snap en de beschikbare kanalen in de Snap Store.")}</p>
+      <p class="note">${T("For Ubuntu and other Linux systems: install Timmy from the Snap Store, playable offline.", "Voor Ubuntu en andere Linux-systemen: installeer Timmy via de Snap Store, ook offline te spelen.")}</p>
       <div class="row"><a href="https://snapcraft.io/timmy-game" target="_blank" rel="noopener noreferrer">Snap Store</a></div></section>`;
     html += `<p class="note">${T("Progress may be separate in each browser or app. Use Save games to transfer it.", "Voortgang kan per browser of app apart zijn. Zet die over met Savegames.")}</p>`;
   }

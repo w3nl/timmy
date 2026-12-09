@@ -317,7 +317,7 @@ test("fullscreen web apps are recognised as already running as an app", async ({
   await expect(page.locator("#settingsInstall")).toHaveCount(0);
 });
 
-test("Android and Chromebook offer the closed test, Linux the snap, Chrome the Web Store", async ({ page }) => {
+test("Android and Chromebook offer Google Play, Linux the snap, Chrome the Web Store", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", { get: () => sessionStorage.getItem("test-ua") || "test" });
   });
@@ -334,7 +334,7 @@ test("Android and Chromebook offer the closed test, Linux the snap, Chrome the W
     await page.evaluate((value) => sessionStorage.setItem("test-ua", value), ua);
     await page.reload();
     await page.click("#titleInstall");
-    await expect(page.locator('a[href="https://play.google.com/apps/testing/nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
+    await expect(page.locator('a[href*="play.google.com/apps/testing"]')).toHaveCount(0);
     await expect(page.locator('a[href="https://play.google.com/store/apps/details?id=nl.w3nl.timmy"]')).toHaveCount(android ? 1 : 0);
     await expect(page.locator('a[href="https://snapcraft.io/timmy-game"]')).toHaveCount(linux ? 1 : 0);
     await expect(page.locator('a[href="https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp"]')).toHaveCount(chrome ? 1 : 0);

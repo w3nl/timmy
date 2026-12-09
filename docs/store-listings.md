@@ -1,6 +1,6 @@
 # Store listings and artwork
 
-This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store and Snap Store pages. The game and
+This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store and Snap Store pages, and for the promo video on YouTube. The game and
 store artwork are original Timmy material. Use English (United Kingdom) as the primary language and Dutch
 (Netherlands) as a translation where the store supports it.
 
@@ -106,6 +106,108 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
+
+## YouTube (promo video)
+
+The promo video goes on YouTube as two uploads, one per language: the captions and cards are in the picture, so each
+language needs its own video. The English one is `https://www.youtube.com/watch?v=yF36LKbzvcc` (used by the stores
+above); upload [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) as the Dutch one and link the two to each
+other in their descriptions.
+
+- **Video language:** English or Dutch, matching the upload. **Category:** Gaming.
+- **Altered or synthetic content:** no; everything is recorded from the game itself.
+- **Made for kids:** decide this honestly for each upload. A video aimed mainly at children must be marked as made for
+  kids (comments and notifications are then turned off); a trailer for families and parents usually is not.
+- **Thumbnail:** 1280×720; start from [`feature-graphic.png`](store-assets/play/feature-graphic.png) or a still of the
+  lava giant or the reef with the logo.
+- **Chapters:** YouTube needs at least three, each at least 10 seconds long, the first at 0:00, so the scenes of
+  `tools/promo-video.js` are grouped by three. The times follow from its `SCENES` (73.7 s in all); work them out again
+  after changing a scene's length.
+- **Tags** matter little; the title, the first two lines of the description and the first three hashtags (shown above
+  the title) count most.
+- Put both videos in a playlist with the other games, and pin a comment with the store links.
+
+### English
+
+**Title**
+
+```text
+Timmy – Platform Adventure Trailer | Keys, Locks & 24 Levels (Android, Chrome, Linux, Web)
+```
+
+**Description**
+
+```text
+An ash storm has put out the lighthouse in Sunny Bay. Help Timmy light it again and find out where the storm came from!
+
+▶ Play free in your browser: https://w3nl.github.io/timmy/
+📱 Android: https://play.google.com/store/apps/details?id=nl.w3nl.timmy
+💻 Chrome: https://chromewebstore.google.com/detail/timmy/geiodhfefnpakphpbbllpiiplmffkfpp
+🐧 Linux: https://snapcraft.io/timmy-game
+
+Find coloured keys, open matching locks and explore 24 big levels in six lands: mossy forests, a castle, a dark mine, frosty peaks, a toy factory, the Sweet Lands with a funfair and a toy train, the Underwater Realm with a grumpy sea monster, and the Volcano Isles with a lava giant. Find an umbrella, a grappling hook, a flashlight and diving gear, and look for secret places.
+
+✔ No ads, no in-app purchases, no account
+✔ Plays offline · touch, keyboard or controller
+✔ English and Dutch · open source (GPL-3.0): https://github.com/w3nl/timmy
+
+🇳🇱 Nederlandse versie: <link to the Dutch video>
+
+0:00 The forest
+0:12 Castle, mine and frosty peaks
+0:25 Sunny bay, toy factory and observatory
+0:39 Sweet Lands and the Underwater Realm
+0:52 Volcano Isles and the world map
+
+#Timmy #PlatformGame #IndieGame
+```
+
+**Tags**
+
+```text
+Timmy, Timmy game, platform game, platformer, pixel art, indie game, family game, kids game, browser game, free game, no ads, offline game, Android game, Chrome game, Linux game, retro platformer, keys and locks, open source game
+```
+
+### Nederlands
+
+**Titel**
+
+```text
+Timmy – Platformspel Trailer | Sleutels, sloten & 24 levels (Android, Chrome, Linux, Web)
+```
+
+**Beschrijving**
+
+```text
+Een asstorm heeft de vuurtoren in de Zonnige Baai gedoofd. Help Timmy hem weer aan te steken en ontdek waar de storm vandaan kwam!
+
+▶ Gratis spelen in je browser: https://w3nl.github.io/timmy/?lang=nl
+📱 Android: https://play.google.com/store/apps/details?id=nl.w3nl.timmy
+💻 Chrome: https://chromewebstore.google.com/detail/timmy/geiodhfefnpakphpbbllpiiplmffkfpp
+🐧 Linux: https://snapcraft.io/timmy-game
+
+Zoek gekleurde sleutels, open sloten met dezelfde kleur en verken 24 grote levels in zes landen: mossige bossen, een kasteel, een donkere mijn, ijzige toppen, een speelgoedfabriek, de Zoete Landen met een kermis en een speelgoedtrein, het Onderwaterrijk met een chagrijnig zeemonster en de Vulkaaneilanden met een lavareus. Vind een paraplu, grijphaak, zaklamp en duikpak, en zoek de geheime plekken.
+
+✔ Geen advertenties, geen aankopen, geen account
+✔ Speelt offline · aanraken, toetsenbord of controller
+✔ Nederlands en Engels · open source (GPL-3.0): https://github.com/w3nl/timmy
+
+🇬🇧 English version: https://www.youtube.com/watch?v=yF36LKbzvcc
+
+0:00 Het bos
+0:12 Kasteel, mijn en ijzige toppen
+0:25 Zonnige baai, speelgoedfabriek en sterrenwacht
+0:39 De Zoete Landen en het Onderwaterrijk
+0:52 De Vulkaaneilanden en de wereldkaart
+
+#Timmy #Platformspel #IndieGame
+```
+
+**Tags**
+
+```text
+Timmy, Timmy spel, platformspel, platformgame, pixelart, indie game, spel voor kinderen, familiespel, browserspel, gratis spel, zonder reclame, offline spel, Android spel, Linux spel, Nederlands spel, open source spel
+```
 
 ## Generate and maintain the artwork
 
