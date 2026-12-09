@@ -109,6 +109,21 @@ test("rooms still build with a cached levels.js from before the water helper", a
   expect(result).toEqual({ mode: "play", helper: "undefined" });
 });
 
+test("the shipwrecks still play with a cached draw.js from before the sea turtle", async ({ page }) => {
+  await page.route(/\/js\/draw\.js$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace("function drawTurtle(", "function legacyTurtle(").replace(", t: drawTurtle }", " }") });
+  });
+  await seed(page);
+  const kinds = await page.evaluate(() => {
+    play(18); owned.add("dive"); enterRoom("wrakken", 22, 16);
+    for (let i = 0; i < 30; i++) { step(); render(1); }
+    return R.friends.map((f) => f.kind);
+  });
+  expect(kinds).not.toContain("t"); // an old renderer cannot draw a turtle, so the caterpillar stays one
+  noErrors(page);
+});
+
 test("the marsh's map panel still works with a cached game.js that has no diving gear", async ({ page }) => {
   await page.route(/\/js\/game\.js$/, async (route) => {
     const res = await route.fetch();

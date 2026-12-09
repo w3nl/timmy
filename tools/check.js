@@ -19,6 +19,7 @@ const UP = 3, ACROSS = [4, 4, 3, 2];
 // above your hands, with nothing in between; you hang below it and can jump from there.
 const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
 const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp", d: "dive" };
+const SEA_THEMES = ["reef", "sunken", "deep"]; // as in game.js: there w is a crab and v a pufferfish
 // A lever (k) works like a key for the gates (Z), in every room. A hidden door (a room's hiddenDoors) can only be
 // found, and used, with the flashlight. Darkness itself changes nothing here: you can always see a little around you.
 // Ice (~) is solid ground like any other: slippery in the game, but the jumps are the same.
@@ -105,6 +106,17 @@ function checkLevel(lv, li) {
       if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
 
+    }));
+    // land animals stay out of the water: a creature in the water (soakCells(), as the game builds it) must be a sea
+    // creature in a sea room: a crab (w), a pufferfish (v), a jellyfish (J), the sea monster (M), or a sea turtle (a
+    // caterpillar c with water under it). A caterpillar, robot, frog, spider, toad, beetle or bat never lies in it.
+    // (the water as the game builds it: a raft's track over the water is water too, wetMap(), and soaks what lies beside it)
+    const sea = SEA_THEMES.includes(r.theme), grid = wetMap(r.map);
+    const soaked = new Set(soakCells(grid).map(([x, y]) => `${x},${y}`));
+    r.map.forEach((row, y) => [...row].forEach((c, x) => {
+      if (!soaked.has(`${x},${y}`) || !"cnfamwvJM".includes(c)) return;
+      const turtle = c === "c" && sea && (grid[y + 1] || [])[x] === ":";
+      if (!turtle && !(sea && "wvJM".includes(c))) err(`land creature "${c}" in the water in "${id}" (${x},${y})`);
     }));
   }
   // secret places: groups of ? cells next to each other

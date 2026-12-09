@@ -2617,6 +2617,7 @@ function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
+  if (th.sky === "reef") return drawReefSky(room, cx, cy, t, vw, vh);
   const sea = th.sky === "sea" || th.sky === "reef", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
   if (autumn) { gr.addColorStop(0, "#8c9fb4"); gr.addColorStop(0.65, "#d5b9aa"); gr.addColorStop(1, "#f3d9bd"); }
@@ -3165,30 +3166,35 @@ function drawDivingGearItem(x, y) {
 }
 
 // Timmy diving (with the diving gear): stretched out like a fish, flippers kicking behind, arms sweeping, a mask on
-// his face, a snorkel by his beanie and a little air tank on his back; a trail of bubbles when he swims under water
+// his face, a snorkel by his beanie, a black wetsuit with green stripes and orange cuffs, and a yellow air tank on
+// his back; a trail of bubbles when he swims under water
 function drawDiver(px, py, t) {
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
   const s = P.swim, fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h / 2 + 2), skin = "#f4c9a0";
   const kick = Math.sin(t / (s.moving ? 4 : 10)) * (s.moving ? 1 : 0.5), sweep = Math.sin(t / (s.moving ? 6 : 14));
   const tilt = s.under ? Math.max(-0.5, Math.min(0.5, P.vy * 0.16)) * P.face : 0;
   g.save(); g.translate(fx, fy); g.scale(P.face, 1); g.rotate(tilt * P.face);
-  // legs out behind, kicking, with flippers
-  for (const [ly, k, col] of [[-2, kick, "#2f4f98"], [2, -kick, "#3a5fb0"]]) {
+  // legs out behind in the black wetsuit, kicking, with flippers
+  for (const [ly, k, col] of [[-2, kick, "#1c1e26"], [2, -kick, "#2c2f3a"]]) {
     limb(-6, ly, -18, ly + k * 3, 5, col);
+    g.fillStyle = "#e8862e"; g.fillRect(-19, ly + k * 3 - 2, 2, 4); // an orange cuff at the ankle
     g.save(); g.translate(-19, ly + k * 3); g.rotate(k * 0.4);
     g.beginPath(); g.moveTo(0, -2.5); g.lineTo(-11, -5); g.lineTo(-11, 5); g.lineTo(0, 2.5); g.closePath(); outlined(g, "#f2c230", 1.2);
     g.restore();
   }
   // the back arm sweeping
-  limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#2f8048");
-  // the body, the air tank on his back
-  rr(g, -10, -6, 20, 12, 5); outlined(g, "#3fa05a");
-  rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#e8862e");
-  g.fillStyle = "#ffb05a"; g.fillRect(-7, -11, 9, 1);
+  limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#1c1e26");
+  // the body in the black wetsuit, with a green stripe down its side, and the yellow air tank on his back
+  rr(g, -10, -6, 20, 12, 5); outlined(g, "#2c2f3a");
+  g.fillStyle = "#3fa05a"; g.fillRect(-8, -1, 16, 2);
+  g.fillStyle = "#4a4e5c"; g.fillRect(-7, -4, 12, 1); // the sheen of the rubber
+  rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#f2c230");
+  g.fillStyle = "#fff0a0"; g.fillRect(-7, -11, 9, 1);
   g.fillStyle = "#9aa8b8"; g.fillRect(6, -11, 3, 5);
   // the front arm sweeping, the hand
   const ax = 8 + sweep * 10, ay = 4 - Math.abs(sweep) * 3;
-  limb(5, 0, ax, ay, 4, "#3fa05a");
+  limb(5, 0, ax, ay, 4, "#2c2f3a");
+  g.fillStyle = "#e8862e"; g.fillRect(Math.round(ax) - 2, Math.round(ay) - 2, 2, 4); // an orange cuff at the wrist
   g.beginPath(); g.arc(ax + 1, ay, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
   // the head, looking ahead, with the mask, the snorkel and the beanie
   g.save(); g.translate(15, -3);
@@ -4090,7 +4096,7 @@ function render(alpha) {
   for (const sp of R.springs) if (inView(sp.x * TS, sp.y * TS)) drawSpring(sp, t);
   for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
   for (const f of R.fish || []) if (inView(f.x, f.y)) drawFishSchool(f, t);
-  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot })[f.kind](f, t);
+  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot, t: drawTurtle })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y) || inView(e.x + e.w, e.y + e.h)) drawEnemy(e, t);
   if (R.mist) {
     g.restore();
@@ -4361,6 +4367,57 @@ function drawSeaAmbient(room, cx, cy, t, vw, vh) {
   }
 }
 
+// the sea level of a room: the row where most open water meets the air (its ripples lie 8 px down), kept on the room;
+// a room with no open water meeting the air lies wholly under the sea
+function seaLevel(room) {
+  if (room.seaY === undefined) {
+    const count = {};
+    room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === ":" && y > 0 && room.grid[y - 1][x] === " ") count[y] = (count[y] || 0) + 1; }));
+    const best = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    room.seaY = best ? +best[0] * TS + 8 : 0; // no open water: the sea starts at the top of the room
+  }
+  return room.seaY;
+}
+
+// The reef's background follows the real sea level: above it the sunny lagoon sky with the far islands sitting right on
+// the horizon, below it only the sea, lighter just under the surface and darker the deeper you look, with far coral
+// reefs fading into the blue near the bottom. So diving deep, Timmy never sees an island or the sun behind him.
+function drawReefSky(room, cx, cy, t, vw, vh) {
+  const sea = seaLevel(room), sl = Math.round(sea - cy); // the sea level on screen
+  if (sl > 0) { // the sky over the lagoon
+    g.save(); g.beginPath(); g.rect(0, 0, vw, sl); g.clip();
+    const gr = g.createLinearGradient(0, sl - vh, 0, sl);
+    gr.addColorStop(0, "#1f8ae8"); gr.addColorStop(0.6, "#7fd4ff"); gr.addColorStop(1, "#d8f6ff");
+    g.fillStyle = gr; g.fillRect(0, 0, vw, sl);
+    const sx = vw * 0.78, sy = sl - vh + 46; // the sun and the clouds keep their height over the horizon
+    g.fillStyle = "rgba(255,246,200,.25)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff2a8"; g.beginPath(); g.arc(sx, sy, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(sx - 5, sy - 5, 10, 0, Math.PI * 2); g.fill();
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.06 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y + sl - vh), c.s);
+    }
+    const img = bgLayer("reef", 0, room.scene), ox = -(((cx * 0.1) % img.width) + img.width) % img.width;
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), sl - 150); // its water line on the sea level
+    g.restore();
+  }
+  if (sl >= vh) return;
+  const top = Math.max(0, sl);
+  g.save(); g.beginPath(); g.rect(0, top, vw, vh - top); g.clip();
+  const deep = g.createLinearGradient(0, sl, 0, sl + 24 * TS); // under the water: deeper is darker
+  deep.addColorStop(0, "#3aa0d8"); deep.addColorStop(0.35, "#2479b4"); deep.addColorStop(1, "#0d3866");
+  g.fillStyle = deep; g.fillRect(0, top, vw, vh - top);
+  const maxY = Math.max(0, room.h * TS - vh);
+  g.globalAlpha = 0.55; // far reefs on the sea floor, softened by the water between
+  [[1, 0.25], [2, 0.45]].forEach(([which, f]) => {
+    const img = bgLayer("reef", which, room.scene), ox = -(((cx * f) % img.width) + img.width) % img.width;
+    const oy = Math.round(vh - img.height + (maxY - cy) * f);
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
+    if (oy + img.height < vh) { g.fillStyle = img.fill; g.fillRect(0, oy + img.height, vw, vh); }
+  });
+  g.restore();
+}
+
 // the reef's far layers: an open lagoon with a little island of palms on the horizon, then, under the water line,
 // far blue rocks and coral heads fading into the deep (no dunes, no lighthouse: the lagoon is far from the bay)
 function reefLayer(x, which, W, H, wave) {
@@ -4442,6 +4499,24 @@ function drawCrab(e, ex, ey, t) {
   }
 }
 
+// a sea turtle (a caterpillar's place in the sea): a domed green shell with a pattern of plates, a friendly head, and
+// four flippers that row slowly; it smiles and looks at Timmy when he swims up to it
+function drawTurtle(f, t) {
+  const d = f.face || 1, cx = Math.round(f.x + f.w / 2), cy = Math.round(f.y + f.h / 2), row = Math.sin(t / 14 + f.t / 9);
+  g.save(); g.translate(cx, cy); g.scale(d, 1);
+  for (const [fx, fy, s] of [[7, 3, 1], [-8, 3, -1]]) { // the flippers, the near ones rowing
+    g.save(); g.translate(fx, fy); g.rotate((s > 0 ? 0.5 : -0.4) + row * 0.45 * s);
+    g.beginPath(); g.ellipse(s * 5, 2, 7, 3, 0, 0, Math.PI * 2); outlined(g, "#7ac070", 1.5); g.restore();
+  }
+  g.beginPath(); g.ellipse(17, -1, 6, 5, 0, 0, Math.PI * 2); outlined(g, "#8ad080", 1.5); // the head
+  g.fillStyle = "#fff"; g.fillRect(18, -4, 3, 3); g.fillStyle = OL; g.fillRect(19 + (f.happy ? 0 : 1), -3, 2, 2);
+  if (f.happy) { g.fillStyle = OL; g.fillRect(18, 1, 4, 1); g.fillRect(21, 0, 1, 1); } // a smile
+  g.beginPath(); g.ellipse(0, 0, 13, 8, 0, Math.PI, 0); g.lineTo(13, 3); g.lineTo(-13, 3); g.closePath(); outlined(g, "#3f8a52"); // the shell
+  g.fillStyle = "#5aa868"; for (const [px, py] of [[-6, -3], [0, -5], [6, -3]]) g.fillRect(px - 2, py - 1, 4, 3); // its plates
+  g.fillStyle = "#c8b070"; g.fillRect(-12, 2, 24, 2); // its pale belly rim
+  g.restore();
+}
+
 // a pufferfish instead of a bat: round and spiky, puffed up when it comes for you, with little fins that whirr
 function drawPuffer(e, ex, ey, t) {
   const cx = ex + e.w / 2, cy = ey + e.h / 2, d = e.vx >= 0 ? 1 : -1, r = e.chase ? 11 : 8;
@@ -4467,6 +4542,7 @@ function drawFishSchool(f, t) {
   for (let i = 0; i < f.n; i++) {
     const ox = Math.cos(i * 2.4 + f.t / 40) * (6 + (i % 3) * 6), oy = Math.sin(i * 1.7 + f.t / 33) * 7 + (i - f.n / 2) * 3;
     const x = Math.round(f.x + ox), y = Math.round(f.y + oy), d = f.face, wig = Math.sin(t / 3 + i) > 0 ? 1 : 0;
+    if (typeof underWater === "function" && (!underWater(x - 7, y - 3) || !underWater(x + 7, y - 3) || !underWater(x, y + 3))) continue; // a fish never shows above the water or in the rock (an older cached game.js has no underWater)
     g.fillStyle = OL; g.fillRect(x - 5, y - 2, 10, 5); g.fillRect(x - d * 7 - 1, y - 2 - wig, 3, 5 + wig);
     g.fillStyle = cols[0]; g.fillRect(x - 4, y - 1, 8, 3); g.fillRect(x - d * 6 - (d > 0 ? 0 : 1), y - 1 - wig, 2, 3 + wig);
     g.fillStyle = cols[1]; g.fillRect(x - 3, y + 1, 5, 1);
