@@ -3166,30 +3166,35 @@ function drawDivingGearItem(x, y) {
 }
 
 // Timmy diving (with the diving gear): stretched out like a fish, flippers kicking behind, arms sweeping, a mask on
-// his face, a snorkel by his beanie and a little air tank on his back; a trail of bubbles when he swims under water
+// his face, a snorkel by his beanie, a black wetsuit with green stripes and orange cuffs, and a yellow air tank on
+// his back; a trail of bubbles when he swims under water
 function drawDiver(px, py, t) {
   if (P.inv > 0 && Math.floor(P.inv / 4) % 2) return;
   const s = P.swim, fx = Math.round(px + P.w / 2), fy = Math.round(py + P.h / 2 + 2), skin = "#f4c9a0";
   const kick = Math.sin(t / (s.moving ? 4 : 10)) * (s.moving ? 1 : 0.5), sweep = Math.sin(t / (s.moving ? 6 : 14));
   const tilt = s.under ? Math.max(-0.5, Math.min(0.5, P.vy * 0.16)) * P.face : 0;
   g.save(); g.translate(fx, fy); g.scale(P.face, 1); g.rotate(tilt * P.face);
-  // legs out behind, kicking, with flippers
-  for (const [ly, k, col] of [[-2, kick, "#2f4f98"], [2, -kick, "#3a5fb0"]]) {
+  // legs out behind in the black wetsuit, kicking, with flippers
+  for (const [ly, k, col] of [[-2, kick, "#1c1e26"], [2, -kick, "#2c2f3a"]]) {
     limb(-6, ly, -18, ly + k * 3, 5, col);
+    g.fillStyle = "#e8862e"; g.fillRect(-19, ly + k * 3 - 2, 2, 4); // an orange cuff at the ankle
     g.save(); g.translate(-19, ly + k * 3); g.rotate(k * 0.4);
     g.beginPath(); g.moveTo(0, -2.5); g.lineTo(-11, -5); g.lineTo(-11, 5); g.lineTo(0, 2.5); g.closePath(); outlined(g, "#f2c230", 1.2);
     g.restore();
   }
   // the back arm sweeping
-  limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#2f8048");
-  // the body, the air tank on his back
-  rr(g, -10, -6, 20, 12, 5); outlined(g, "#3fa05a");
-  rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#e8862e");
-  g.fillStyle = "#ffb05a"; g.fillRect(-7, -11, 9, 1);
+  limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#1c1e26");
+  // the body in the black wetsuit, with a green stripe down its side, and the yellow air tank on his back
+  rr(g, -10, -6, 20, 12, 5); outlined(g, "#2c2f3a");
+  g.fillStyle = "#3fa05a"; g.fillRect(-8, -1, 16, 2);
+  g.fillStyle = "#4a4e5c"; g.fillRect(-7, -4, 12, 1); // the sheen of the rubber
+  rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#f2c230");
+  g.fillStyle = "#fff0a0"; g.fillRect(-7, -11, 9, 1);
   g.fillStyle = "#9aa8b8"; g.fillRect(6, -11, 3, 5);
   // the front arm sweeping, the hand
   const ax = 8 + sweep * 10, ay = 4 - Math.abs(sweep) * 3;
-  limb(5, 0, ax, ay, 4, "#3fa05a");
+  limb(5, 0, ax, ay, 4, "#2c2f3a");
+  g.fillStyle = "#e8862e"; g.fillRect(Math.round(ax) - 2, Math.round(ay) - 2, 2, 4); // an orange cuff at the wrist
   g.beginPath(); g.arc(ax + 1, ay, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
   // the head, looking ahead, with the mask, the snorkel and the beanie
   g.save(); g.translate(15, -3);
