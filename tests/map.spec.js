@@ -32,6 +32,21 @@ test("▶ Play opens the world map at Timmy's home, and he walks to the first le
   expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 0]);
 });
 
+test("standing still on the map, Timmy sits down after a while, then takes out his phone; walking on, he stands up", async ({ page }) => {
+  await seed(page);
+  const r = await page.evaluate(() => {
+    openMap(0);
+    const sat = [], draw = drawSittingPlayer;
+    window.drawSittingPlayer = (...a) => { sat.push(P.idle); draw(...a); };
+    const seen = (n) => { sat.length = 0; run(n); render(0.5); return sat.length ? sat[0] : 0; };
+    const early = seen(200), sitting = seen(120), phone = seen(200);
+    run(30, () => { held.right = true; }); held.right = false;
+    const walking = seen(1);
+    return { early, sitting: sitting >= 300, phone: phone >= 480, walking };
+  });
+  expect(r).toEqual({ early: 0, sitting: true, phone: true, walking: 0 });
+});
+
 test("the map shows the matching region and story for each land", async ({ page }) => {
   await seed(page);
   await page.evaluate(() => openMap(6));

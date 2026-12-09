@@ -56,7 +56,7 @@ Old platformers hid little winks to their makers: a name worked into the scenery
 
 Lessons from a review of those games, to try in our own way later (short, and only where they make the game more fun):
 
-- **A demo that plays itself** on the title screen after a while: the promo video's autopilot (`tools/promo-video.js`) already plays scenes; it could run in the background behind the menu.
+- **A demo that plays itself** (built: "the demo" in `js/main.js`): after 30 seconds of quiet on the title screen, four short scenes play by themselves, a different few each time; any key, tap or button ends it, and it never saves.
 - **A hint friend** who appears once per land, like the robots but rarer, with a tip about the land's tool or a secret. Keep the dialogue as brief as the robots'.
 - **A recurring joke creature**: one harmless, silly animal that shows up in an unlikely place in every land (a goldfish in a bowl in the castle, in the snow, in the toy factory…), a running joke for players who look closely. Our own creature, not a borrowed one.
 - **Platforms that flicker into view**: blocks that only show for a moment now and then, or only in the flashlight's beam, for a secret way up. Never the only way.
