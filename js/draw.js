@@ -2617,6 +2617,7 @@ function cloud(x, y, s, col = "#ffffff", under = "#dcecff") {
 function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
+  if (th.sky === "reef") return drawReefSky(room, cx, cy, t, vw, vh);
   const sea = th.sky === "sea" || th.sky === "reef", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
   if (autumn) { gr.addColorStop(0, "#8c9fb4"); gr.addColorStop(0.65, "#d5b9aa"); gr.addColorStop(1, "#f3d9bd"); }
@@ -4359,6 +4360,57 @@ function drawSeaAmbient(room, cx, cy, t, vw, vh) {
     }
     g.globalCompositeOperation = "source-over";
   }
+}
+
+// the sea level of a room: the row where most open water meets the air (its ripples lie 8 px down), kept on the room;
+// a room with no open water at all lies wholly under the sea
+function seaLevel(room) {
+  if (room.seaY === undefined) {
+    const count = {};
+    room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === ":" && y > 0 && room.grid[y - 1][x] === " ") count[y] = (count[y] || 0) + 1; }));
+    const best = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    room.seaY = best ? +best[0] * TS + 8 : -Infinity;
+  }
+  return room.seaY;
+}
+
+// The reef's background follows the real sea level: above it the sunny lagoon sky with the far islands sitting right on
+// the horizon, below it only the sea, lighter just under the surface and darker the deeper you look, with far coral
+// reefs fading into the blue near the bottom. So diving deep, Timmy never sees an island or the sun behind him.
+function drawReefSky(room, cx, cy, t, vw, vh) {
+  const sea = seaLevel(room), sl = Math.round(sea - cy); // the sea level on screen
+  if (sl > 0) { // the sky over the lagoon
+    g.save(); g.beginPath(); g.rect(0, 0, vw, sl); g.clip();
+    const gr = g.createLinearGradient(0, sl - vh, 0, sl);
+    gr.addColorStop(0, "#1f8ae8"); gr.addColorStop(0.6, "#7fd4ff"); gr.addColorStop(1, "#d8f6ff");
+    g.fillStyle = gr; g.fillRect(0, 0, vw, sl);
+    const sx = vw * 0.78, sy = sl - vh + 46; // the sun and the clouds keep their height over the horizon
+    g.fillStyle = "rgba(255,246,200,.25)"; g.beginPath(); g.arc(sx, sy, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff2a8"; g.beginPath(); g.arc(sx, sy, 22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(sx - 5, sy - 5, 10, 0, Math.PI * 2); g.fill();
+    for (const c of CLOUDS) {
+      const x = ((c.x - cx * 0.08 + t * 0.06 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80;
+      cloud(Math.round(x), Math.round(c.y + sl - vh), c.s);
+    }
+    const img = bgLayer("reef", 0, room.scene), ox = -(((cx * 0.1) % img.width) + img.width) % img.width;
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), sl - 150); // its water line on the sea level
+    g.restore();
+  }
+  if (sl >= vh) return;
+  const top = Math.max(0, sl);
+  g.save(); g.beginPath(); g.rect(0, top, vw, vh - top); g.clip();
+  const deep = g.createLinearGradient(0, sl, 0, sl + 24 * TS); // under the water: deeper is darker
+  deep.addColorStop(0, "#3aa0d8"); deep.addColorStop(0.35, "#2479b4"); deep.addColorStop(1, "#0d3866");
+  g.fillStyle = deep; g.fillRect(0, top, vw, vh - top);
+  const maxY = Math.max(0, room.h * TS - vh);
+  g.globalAlpha = 0.55; // far reefs on the sea floor, softened by the water between
+  [[1, 0.25], [2, 0.45]].forEach(([which, f]) => {
+    const img = bgLayer("reef", which, room.scene), ox = -(((cx * f) % img.width) + img.width) % img.width;
+    const oy = Math.round(vh - img.height + (maxY - cy) * f);
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
+    if (oy + img.height < vh) { g.fillStyle = img.fill; g.fillRect(0, oy + img.height, vw, vh); }
+  });
+  g.restore();
 }
 
 // the reef's far layers: an open lagoon with a little island of palms on the horizon, then, under the water line,

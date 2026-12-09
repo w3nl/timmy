@@ -604,3 +604,20 @@ test("sea creatures stay under the water and land animals stay out of it, also w
   expect(turtles).toBeGreaterThan(0);
   noErrors(page);
 });
+
+test("the reef's background follows the sea level: sky and islands above the water, only the sea deep down", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(18); enterRoom("zee", 20, 26);
+    const { vw, vh } = view();
+    const light = (cy) => { // white clouds, the sun and the beaches of the islands: only ever in the sky
+      g.clearRect(0, 0, vw, vh); drawSky(R, 0, cy, 0);
+      const d = g.getImageData(0, 0, vw, vh).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 150) n++;
+      return n;
+    };
+    return { sea: seaLevel(R), deep: light(R.h * TS - vh), surface: light(seaLevel(R) - vh / 2) };
+  });
+  expect(r.sea).toBeGreaterThan(0);
+  expect(r.deep).toBe(0);
+  expect(r.surface).toBeGreaterThan(100);
+});
