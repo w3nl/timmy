@@ -21,6 +21,7 @@ test("after a while of quiet on the title screen a demo plays itself, saves noth
   const quiet = (n) => { for (let i = 0; i < n; i++) { demoStep(); step(); } };
   const start = await page.evaluate((q) => {
     const go = new Function("return " + q)();
+    titleQuiet = 0; // the page's own loop has been counting since it loaded; start from a known point
     go(DEMO_WAIT - 10); const before = !!demo;
     go(20);
     return { before, after: !!demo, mode, room: demo && demo.sc.room };
