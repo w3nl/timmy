@@ -71,6 +71,6 @@ sudo snap install --dangerous ./timmy.snap
    sudo snap install timmy-game --edge
    ```
 5. **The store page** (snapcraft.io → *My snaps* → timmy-game → *Listing*): use the ready-to-copy description and fields in [`store-listings.md`](store-listings.md). Upload `icons/icon-512.png`, `docs/store-assets/snap/featured-banner.png` (720×240) and gameplay screenshots from `docs/screenshots/` (1280×720). Set category *Games*, source code `https://github.com/w3nl/timmy` and licence GPL-3.0.
-6. **Release:** when the edge version works, promote it from *edge* to *stable* in *Releases*. Then it is in the App Center for everyone.
+6. **Release:** when the edge version works, promote it from *edge* to *stable* in *Releases*. Then it is in the App Center for everyone, and players install it with `sudo snap install timmy-game`.
 
 Good to know: the snap is about 100 MB, because Electron brings its own browser, and it is only for amd64 (normal laptops and PCs).
