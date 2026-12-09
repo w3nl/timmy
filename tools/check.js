@@ -32,7 +32,11 @@ const SEA_THEMES = ["reef", "sunken", "deep"]; // as in game.js: there w is a cr
 // to be on the safe side, though a diver fits through a tunnel one tile high), and from the top of open water you climb
 // out onto a bank or plank right beside you. A gem, key or creature in the water lies in water (soakCells()).
 // A rising-air marker (W) can be entered during a jump and ridden upward only with the umbrella.
-const BOUNCE_UP = 6, BOUNCERS = "*j";
+// Lava (L) is like spikes: you may not stand or fall into it (a raft on it is a plank all along its track, as on water).
+// A geyser (e, on the ground) throws you GEYSER_UP rows up when it blows (wait for it on the vent): like a bouncer.
+// A lavafall (V) pours only now and then: you can always wait until it stops, so it is air. The lava giant (K) is
+// beaten like the sea monster (M): it opens the gates, so it works like a lever.
+const BOUNCE_UP = 6, BOUNCERS = "*j", GEYSER_UP = 6;
 let errors = 0;
 const reached = []; // per level: the cells the search reached and touched (for tools that reshape rooms)
 
@@ -104,7 +108,7 @@ function checkLevel(lv, li) {
       if (c === "@") { if (start) err(`two starts`); start = { room: id, x, y }; }
       if (c === "X") exits.push({ room: id, x, y });
       if (/[rgby]/.test(c)) keysAt[c] = { room: id, x, y };
-      if (c === "k" || c === "M") leversAt.push({ room: id, x, y }); // any lever opens every gate
+      if (c === "k" || c === "M" || c === "K") leversAt.push({ room: id, x, y }); // any lever opens every gate
       if (c === "%") gems.push({ room: id, x, y, hidden: true }); // only to be had once the flashlight found it
       if (TOOL_LETTERS[c]) toolsAt[TOOL_LETTERS[c]] = { room: id, x, y };
       if (c === "o") gems.push({ room: id, x, y });
@@ -199,7 +203,7 @@ function checkLevel(lv, li) {
     const fallsOut = (g, x, y, dive) => {
       for (let yy = y; yy < g.length; yy++) {
         const c = (g[yy] || [])[x] ?? "#";
-        if (c === "^" || (!dive && (c === ":" || g.wet.has(`${x},${yy}`)))) return true;
+        if (c === "^" || c === "L" || (!dive && (c === ":" || g.wet.has(`${x},${yy}`)))) return true;
         if (!" o%!-=".includes(c)) return false;
       }
       return true;
@@ -217,7 +221,7 @@ function checkLevel(lv, li) {
       const ks = new Set(hold.filter((it) => it.key).map((it) => it.key)), ts = new Set([...before, ...hold.filter((it) => it.tool).map((it) => it.tool)]);
       const r = search(rooms, doors, start, ks, ts, new Set(Object.keys(toolsAt).filter((t) => !ts.has(t)))); // it picks up nothing by itself here
       // spikes or deep water right beside you is a way out too: it sends you back to the last door
-      const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || (!(ts.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
+      const hazard = (g, x, y) => y < g.length && (g[y][x] === "^" || g[y][x] === "L" || (!(ts.has("dive") && !g.choc) && (g[y][x] === ":" || g.wet.has(`${x},${y}`))));
       const news = new Map(); for (const it of want) for (const p of it.at) news.set(cellOf(p), it);
       const newAt = (room, x, y) => news.get(`${room}:${x},${y}`) || news.get(`${room}:${x},${y - 1}`);
       const safe = (room, x, y) => (room === start.room && x === start.x && y === start.y) || exits.some((e) => e.room === room && e.x === x && e.y === y) || newAt(room, x, y);
@@ -341,7 +345,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     if (c === "Z" || c === "D") return !keys.has("k");
     return false;
   };
-  const ladder = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "|";
+  const ladder = (g, x, y) => y >= 0 && y < g.length && (g[y][x] === "|" || (g[y][x] === "D" && keys.has("k") && (g[y + 1] || [])[x] === "|")); // an open hatch over a ladder becomes ladder (openGates())
   const rope = (g, x, y) => y >= 0 && y < g.length && g[y][x] === "q";
   const climbable = (g, x, y) => ladder(g, x, y) || rope(g, x, y);
   const updraft = (g, x, y) => {
@@ -356,7 +360,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
   const wetAt = (g, x, y) => y >= 0 && y < g.length && (g[y][x] === ":" || g.wet.has(`${x},${y}`));
   const plank = (g, x, y) => y < g.length && (g[y][x] === "=" || g[y][x] === "-" || (g[y][x] === "P" && keys.has("k")));
   const floor = (g, x, y) => solid(g, x, y) || plank(g, x, y) || (ladder(g, x, y) && !ladder(g, x, y - 1));
-  const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && g[y][x] === "^") && (dive(g) || !wetAt(g, x, y)); // spikes and deep water
+  const free = (g, x, y) => !solid(g, x, y) && !solid(g, x, y - 1) && !(y < g.length && (g[y][x] === "^" || g[y][x] === "L")) && (dive(g) || !wetAt(g, x, y)); // spikes and deep water
   const stand = (g, x, y) => free(g, x, y) && (floor(g, x, y + 1) || climbable(g, x, y) || (dive(g) && wetAt(g, x, y)));
   // falls straight down from (x, y) until it lands; null in a pit or spikes
   const fall = (g, x, y) => {
@@ -472,7 +476,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         // drop through a plank
         if (plank(g, x, y + 1)) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
         // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
-        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : rope(g, x, y) && !floor(g, x, y + 1) ? 2 : generous ? UP + 1 : UP; // a skilled jump, pressed against the wall, just clears 4
+        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : g[y][x] === "e" ? GEYSER_UP : rope(g, x, y) && !floor(g, x, y + 1) ? 2 : generous ? UP + 1 : UP; // a skilled jump, pressed against the wall, just clears 4
         for (let r = 0; r <= up; r++) {
           if (!free(g, x, y - r)) break;
           touch(room, x, y - r);

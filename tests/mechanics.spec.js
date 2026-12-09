@@ -981,3 +981,94 @@ test("little schools of fish swim in the sea rooms and dart away from Timmy", as
   expect(r.schools).toBeGreaterThan(2);
   expect(r.fled).toBe(true);
 });
+
+// ---- the Volcano Isles: lava, geysers, lavafalls and the lava giant
+const VOLC = [
+  "##############################",
+  "#                            #",
+  "#                            #",
+  "#                            #",
+  "#                            #",
+  "#                            #",
+  "#                            #",
+  "#                            #",
+  "#  @                         #",
+  "##############################"
+];
+
+test("lava sends Timmy back to the checkpoint with a heart less", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    const m = map.slice(); m[9] = "#######LLLL###################"; m[8] = "#  @                         #";
+    arena(m, "volcano");
+    const hearts = P.hearts;
+    run(300, () => { held.right = P.hearts === hearts; });
+    held.right = false;
+    return { lost: hearts - P.hearts, back: Math.abs(P.x - R.start.x * TS) < TS * 2 };
+  }, VOLC);
+  expect(r).toEqual({ lost: 1, back: true });
+});
+
+test("lava and geysers keep the game running with an older audio script without the new sounds", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    for (const k of ["sizzle", "geyser", "pour", "stamp", "roar"]) delete SFX[k];
+    const m = map.slice(); m[9] = "#######LLLL###################"; m[8] = "#  @     e                    #";
+    arena(m, "volcano");
+    const hearts = P.hearts;
+    R.geysers[0].t = GEYSER.rest - 2;
+    run(300, () => { held.right = P.hearts === hearts; });
+    held.right = false;
+    return { lost: hearts - P.hearts };
+  }, VOLC);
+  expect(r).toEqual({ lost: 1 });
+});
+
+test("a geyser rumbles, then throws Timmy high up", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    const m = map.slice(); m[8] = "#  @ e                        #";
+    arena(m, "volcano");
+    const gy = R.geysers[0];
+    P.x = gy.x * TS + (TS - P.w) / 2; P.px = P.x;
+    gy.t = GEYSER.rest - 2;
+    const y0 = P.y; let top = P.y, warned = false;
+    run(GEYSER.warn + 120, () => { warned = warned || geyserPhase(gy) === "warn"; top = Math.min(top, P.y); });
+    return { warned, rose: Math.round((y0 - top) / TS) };
+  }, VOLC);
+  expect(r.warned).toBe(true);
+  expect(r.rose).toBeGreaterThanOrEqual(5);
+});
+
+test("a lavafall pours now and then: dry it is safe, pouring it hurts", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    const m = map.slice(); m[1] = "#      V                     #";
+    arena(m, "volcano");
+    const f = R.lavafalls[0];
+    P.x = f.x * TS + (TS - P.w) / 2; P.px = P.x;
+    f.t = 0; const h0 = P.hearts;
+    run(LAVAFALL.off - 5);
+    const dry = P.hearts === h0;
+    run(LAVAFALL.warn + 60);
+    return { dry, hurt: P.hearts < h0 };
+  }, VOLC);
+  expect(r).toEqual({ dry: true, hurt: true });
+});
+
+test("the lava giant slams and gets stuck; three jumps on its head turn it to stone and open the gate", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    const m = map.slice(); m[8] = "#  @        K           ZZ   #"; m[7] = "#                       ZZ   #";
+    arena(m, "volcano");
+    const e = R.enemies.find((e) => e.kind === "K");
+    e.cool = 0; const seen = new Set();
+    for (let i = 0; i < 900 && e.state !== "stuck"; i++) { seen.add(e.state); P.inv = 0; step(); }
+    seen.add(e.state);
+    const waves = R.shots.filter((s) => s.k === "wave").length;
+    for (let k = 0; k < 3; k++) { // jump onto its head while its fists are stuck
+      e.state = "stuck"; e.wait = 200; e.flinch = 0;
+      const hb = giantBox(e);
+      P.x = hb.x + hb.w / 2 - P.w / 2; P.y = hb.y - P.h - 2; P.py = P.y; P.vy = 3; P.onGround = false;
+      run(4);
+    }
+    run(200);
+    return { stuck: seen.has("stuck"), raise: seen.has("raise"), waves, hp: e.hp, dead: e.dead > 0, gate: R.grid[8][23] };
+  }, VOLC);
+  expect(r).toEqual({ stuck: true, raise: true, waves: 2, hp: 0, dead: true, gate: " " });
+});

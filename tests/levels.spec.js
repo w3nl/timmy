@@ -7,6 +7,12 @@ const { seed, noErrors } = require("./helpers");
 test.beforeEach(async ({ page }) => { await seed(page); });
 test.afterEach(async ({ page }) => { noErrors(page); });
 
+test("docs/statistics.md is up to date with the levels (npm run stats)", () => {
+  const fs = require("fs");
+  const { render } = require("../tools/stats.js");
+  expect(fs.readFileSync(path.join(__dirname, "..", "docs", "statistics.md"), "utf8")).toBe(render());
+});
+
 test("the level check passes (every key, door and exit can be reached, also in order)", () => {
   const root = path.join(__dirname, "..");
   for (const env of [{}, { ORDERED: "1" }]) {
@@ -186,6 +192,20 @@ test("the portholes of the shipwreck show the sea from their own height: sky up 
   });
   expect(ds.some((d) => d < -4), "a porthole high above the waterline").toBe(true);
   expect(ds.some((d) => d > -2.5), "a porthole near or under the waterline").toBe(true);
+});
+
+test("the windows of the dollhouse, the bakery, the mill and the factory look out from their own height", async ({ page }) => {
+  const rooms = await page.evaluate(() => {
+    const out = [];
+    LEVELS.forEach((L, li) => { play(li); for (const id in G.rooms) { const room = G.rooms[id], th = THEMES[room.theme]; if (!["wallpaper", "wafer", "boards", "factory"].includes(th.back)) continue; roomCache(room); if (room.windows.length > 2) out.push({ id, ws: room.windows.map((w) => [w.y, w.up]) }); } });
+    return out;
+  });
+  expect(rooms.length).toBeGreaterThan(4);
+  for (const { id, ws } of rooms) {
+    for (const [y, up] of ws) expect(up, id).toBeGreaterThanOrEqual(0);
+    const hi = ws.reduce((a, b) => (b[0] < a[0] ? b : a)), lo = ws.reduce((a, b) => (b[0] > a[0] ? b : a));
+    if (hi[0] < lo[0]) expect(hi[1], `${id}: a higher window looks out from higher up`).toBeGreaterThan(lo[1]);
+  }
 });
 
 test("every level is named in English and Dutch", async ({ page }) => {
@@ -421,6 +441,36 @@ test("the mine's deep shaft is climbed by rope, cage and a jump between ropes; t
   expect(result).toEqual({ steps: { rope: true, ledge: true, toEdge: true, cage: true, top: true, edge2: true, rope2: true, rope3: true, landing: true, door: true, hatch: true, drop: true }, hearts: 3 });
 });
 
+test("the toy factory's lever in the warehouse opens the hatches on the belt line, down to a secret tunnel under it", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    play(6); enterRoom("band", 3, 15);
+    R.enemies.length = 0;
+    const until = (keys, done, n = 400) => {
+      for (let i = 0; i < n && !done() && P.hearts === 3 && mode === "play"; i++) {
+        for (const k of ["left", "right", "up", "down", "jump"]) held[k] = !!keys[k];
+        edges.jump = !!keys.jump && i === 0;
+        step();
+      }
+      for (const k in held) held[k] = false;
+      return done();
+    };
+    const steps = { shut: cell(7, 16) === "D" && cell(103, 16) === "D" };
+    steps.walkOver = until({ right: true }, () => P.x >= 8 * TS, 200) && P.y + P.h === 16 * TS;
+    until({ left: true }, () => P.x <= 5 * TS, 200);
+    const lever = G.rooms.magazijn.switches.find((s) => s.kind === "k");
+    useSwitch(lever);
+    steps.open = cell(7, 16) === "|" && cell(103, 16) === "|";
+    steps.down = until({ right: true }, () => centreCol() === 7, 60) && until({}, () => P.onGround || P.climb, 60) && until({ down: true }, () => P.y + P.h >= 20 * TS && P.onGround, 300);
+    const gems = G.gems, found = G.secrets;
+    steps.secret = until({ right: true }, () => G.secrets > found, 300);
+    steps.tunnel = until({ right: true }, () => P.x >= 102.6 * TS, 2000) && G.gems - gems >= 14;
+    until({ left: true }, () => centreCol() === 103, 60);
+    steps.up = until({ up: true }, () => P.y + P.h <= 16 * TS, 300) && until({ up: true, right: true }, () => P.onGround && P.y + P.h === 16 * TS, 120);
+    return { steps, hearts: P.hearts };
+  });
+  expect(result).toEqual({ steps: { shut: true, walkOver: true, open: true, down: true, secret: true, tunnel: true, up: true }, hearts: 3 });
+});
+
 test("Timmy can climb out of the glacier crevasses in the valley and on the ridge", async ({ page }) => {
   const result = await page.evaluate(() => {
     const until = (keys, done, n = 300) => {
@@ -559,7 +609,7 @@ test("a level starts with three hearts, no keys and the start room on screen", a
 });
 
 test("the underwater realm: four levels under the sea, each with the diving gear, and the sea monster in the last", async ({ page }) => {
-  const levels = await page.evaluate(() => LEVELS.slice(15).map((level) => ({
+  const levels = await page.evaluate(() => LEVELS.slice(15, 19).map((level) => ({
     themes: [...new Set(Object.values(level.rooms).map((room) => room.theme))],
     rooms: Object.keys(level.rooms).length,
     tool: mapLevelTool(LEVELS.indexOf(level)),
@@ -575,6 +625,29 @@ test("the underwater realm: four levels under the sea, each with the diving gear
   expect(levels.map((level) => level.monster)).toEqual([false, false, false, true]);
   expect(levels[2].dark).toBe(true); // the deep trench is dark, with lamps to switch on
   expect(await page.evaluate(() => mapLevelTool(10))).toBe("dive"); // the gear itself lies in the marsh
+});
+
+test("the volcano isles: five levels with lava, geysers, lavafalls and the lava giant in the last", async ({ page }) => {
+  const levels = await page.evaluate(() => LEVELS.slice(19, 24).map((level, i) => {
+    const rooms = Object.values(level.rooms), has = (c) => rooms.some((room) => room.map.some((row) => row.includes(c)));
+    return {
+      themes: [...new Set(rooms.map((room) => room.theme))], rooms: rooms.length, tool: mapLevelTool(19 + i),
+      lava: has("L"), geyser: has("e"), giant: has("K"),
+      secrets: rooms.reduce((n, room) => n + buildRoom("x", room).secrets.length, 0),
+      gems: rooms.reduce((n, room) => n + room.map.join("").split("").filter((c) => c === "o" || c === "%").length, 0)
+    };
+  }));
+  expect(levels).toHaveLength(5);
+  expect(levels.map((l) => l.tool)).toEqual(["hook", "umbrella", "lamp", null, null]);
+  expect(levels.map((l) => l.giant)).toEqual([false, false, false, false, true]);
+  expect(levels.map((l) => l.lava)).toEqual([true, true, false, true, true]); // the crystal caverns have hot springs instead
+  expect(levels[2].geyser && levels[4].geyser).toBe(true); // the crystal caverns and the giant's hall have geysers
+  for (const l of levels) {
+    for (const theme of l.themes) expect(["jungle", "volcano", "crystal", "temple"]).toContain(theme);
+    expect(l.rooms).toBeGreaterThanOrEqual(3);
+    expect(l.secrets).toBe(3);
+    expect(l.gems).toBeGreaterThanOrEqual(120);
+  }
 });
 
 test("the sea levels start safely when Timmy waits at the entrance", async ({ page }) => {

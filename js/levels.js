@@ -28,9 +28,14 @@
 //   >  a raft or a lift (a run of > is one): stand on it and it carries you; it waits a moment at each end of its track
 //   ,  the track of a raft (left and right of it, in the same row)   ;  the track of a lift (above or below its left end)
 //   {  a conveyor belt running left   }  a conveyor belt running right (solid; standing on it carries you along)
-// Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light)
+//   L  lava: touch it and you go back to the last door (a heart less); a raft on lava is a stone slab
+//   e  a geyser: it rumbles, then a jet of steam throws you about six tiles up (stand on it and wait)
+//   V  a lavafall: it pours down from the rock above now and then; walk under it while it is dry
+//   K  the lava giant: it slams the ground and throws rocks; when its fist is stuck, jump on its head (three times)
+// Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light),
+//   flow: 1 or -1 (which way the lava in the room flows: to the right or to the left)
 //
-// Themes: forest, castle, snow, sky, beach, autumn, ruins, candy, fair (outdoors); wood, cave, tower, dungeon, hall, ice, mill, hull, factory, observatory, sweets, toys (indoors, with a back wall).
+// Themes: forest, castle, snow, sky, beach, autumn, ruins, candy, fair, reef, jungle, volcano (outdoors); wood, cave, tower, dungeon, hall, ice, mill, hull, factory, observatory, sweets, toys, sunken, deep, crystal, temple (indoors, with a back wall).
 // Room option train: true draws every raft in the room as a toy train on rails (the Toy Train).
 //
 // Rules (checked by tools/check.js): jump at most 3 tiles up and 4 across,
@@ -198,7 +203,7 @@ const LEVELS = [
   },
   {
     name: T("The Bell Castle", "Het klokkenkasteel"),
-    story: T("The castle bell rang through the storm. Its old records mention a strange flash from the mine.", "De kasteelklok luidde tijdens de storm. In oude aantekeningen staat iets over een vreemd licht uit de mijn."),
+    story: T("The castle bell rang through the ash storm. Its old records mention a strange flash from the mine.", "De kasteelklok luidde tijdens de asstorm. In oude aantekeningen staat iets over een vreemd licht uit de mijn."),
     start: "plein",
     rooms: {
       plein: {
@@ -1241,9 +1246,9 @@ const LEVELS = [
         map: [
         "####################################",
         "#                                  #",
-        "#   r o o                          #",
+        "#   r o o                 o o o o  #",
         "#  ===========                     #",
-        "#                     v      o o   #",
+        "#                     v     o o k   #",
         "#                           =====  #",
         "#                                  #",
         "#              *         o o o     #",
@@ -1274,7 +1279,7 @@ const LEVELS = [
       band: {
         name: T("The Long Belt Line", "De lange lopende band"),
         theme: "factory",
-        talk: [T("The last belt line! Let the belts carry you over the spikes, and jump at the end.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind.")],
+        talk: [T("The last belt line! Let the belts carry you over the spikes, and jump at the end. Those hatches in the floor? Somewhere in the warehouse a lever works them.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind. Die luiken in de vloer? Ergens in het magazijn zit een hendel voor.")],
         map: [
         "################################################################################################################",
         "############################################################################                             #######",
@@ -1292,7 +1297,11 @@ const LEVELS = [
         "#               ====              o o o o                                    ;   }}}}}          }}}}}          #",
         "#           o o o                                                            ;                                 #",
         "#  3  n                   o o o     w             o o o*                     o                          c 4    #",
-        "#########}}}}}}}}}}}}}}^^^#####{{{{{{{{{{{{{{{{^^^######^^^^^^^^^^^^^^^^^^^^####^^^^^^^^^^^^^^^^^^^^^^##########",
+        "#######D#}}}}}}}}}}}}}}^^^#####{{{{{{{{{{{{{{{{^^^######^^^^^^^^^^^^^^^^^^^^####^^^^^^^^^^^^^^^^^^^^^^#D########",
+        "###### | ############################################################################################# |  ######",
+        "###### | ?___________________________________________________________________________________________? |  ######",
+        "######o|o?____o______o______o______o______o______o______o______o______o______o______o______o_________?o|oo######",
+        "################################################################################################################",
         "################################################################################################################"
         ]
       },
@@ -1341,7 +1350,7 @@ const LEVELS = [
   },
   {
     name: T("The Misty Forest", "Het mistige bos"),
-    story: T("Faint star marks in the forest point toward an old observatory.", "Vage stertekens in het bos wijzen naar een oude sterrenwacht."),
+    story: T("Since the lighthouse shines again, faint star marks glow on the trees. They lead to an old observatory.", "Sinds de vuurtoren weer schijnt, gloeien er vage stertekens op de bomen. Ze leiden naar een oude sterrenwacht."),
     start: "start",
     rooms: {
       start: {
@@ -1546,7 +1555,7 @@ const LEVELS = [
   },
   {
     name: T("The Forgotten Ruins", "De vergeten ruïnes"),
-    story: T("Among the old stones, Timmy discovers a trail of star-shaped carvings.", "Tussen de oude stenen ontdekt Timmy een spoor van stervormige tekens."),
+    story: T("Among the old stones, a carving shows a mountain in the sea, with smoke rising from its top.", "Tussen de oude stenen staat een gravure van een berg in de zee, met rook uit zijn top."),
     start: "plein",
     rooms: {
       plein: {
@@ -1741,7 +1750,7 @@ const LEVELS = [
   },
   {
     name: T("The Starlit Observatory", "De sterrenwacht"),
-    story: T("At the observatory, the star trail leads Timmy to a view over every land.", "Bij de sterrenwacht leidt het sterrenspoor Timmy naar een uitzicht over alle landen."),
+    story: T("Through the great telescope Timmy sees it: far to the south, a mountain smokes in the sea. That is where the ash comes from!", "Door de grote telescoop ziet Timmy het: ver in het zuiden rookt een berg in de zee. Daar komt de as vandaan!"),
     start: "terrein",
     rooms: {
       terrein: {
@@ -1953,7 +1962,7 @@ const LEVELS = [
   },
   {
     name: T("The Reedwater Marsh", "Het rietwatermoeras"),
-    story: T("Past the bog toad's pool, a moonlit causeway points the way to a forgotten star marker.", "Voorbij de poel van de pad wijst een maanlichte dam de weg naar een vergeten sterteken."),
+    story: T("The last star marker, by the toad's pool, points south, under the sea. Whoever goes there will need diving gear.", "De laatste sterrenwijzer, bij de poel van de pad, wijst naar het zuiden, onder de zee door. Wie daarheen wil, heeft duikspullen nodig."),
     start: "oever",
     rooms: {
       oever: {
@@ -2142,7 +2151,7 @@ const LEVELS = [
   },
   {
     name: T("The Candy Woods", "Het snoepbos"),
-    story: T("In the candy woods the baker hums about a sugar bell that once rang for every lost child.", "In het snoepbos neuriet de bakker over een suikerklok die ooit luidde voor elk verdwaald kind."),
+    story: T("The baker sighs: the tremors cracked the sugar bell, and since then lost toys can't find their way home.", "De bakker zucht: door het beven is de suikerklok gebarsten, en sindsdien vinden verdwaalde speeltjes de weg naar huis niet meer."),
     start: "laan",
     rooms: {
       laan: {
@@ -2306,7 +2315,7 @@ const LEVELS = [
   },
   {
     name: T("The Funfair", "De kermis"),
-    story: T("At the funfair an old poster shows a bell made of sugar, hung high in a dollhouse tower.", "Op de kermis toont een oude affiche een klok van suiker, hoog in de toren van een poppenhuis."),
+    story: T("At the funfair an old poster shows the sugar bell. Its chime carries far, over land and sea.", "Op de kermis hangt een oude affiche van de suikerklok. Zijn klank draagt ver, over land en zee."),
     start: "kermis",
     rooms: {
       kermis: {
@@ -2466,7 +2475,7 @@ const LEVELS = [
   },
   {
     name: T("The Dollhouse", "Het poppenhuis"),
-    story: T("In the dollhouse cellar a door hides in the dark; the dolls whisper of a bell in the tower.", "In de kelder van het poppenhuis verstopt zich een deur; de poppen fluisteren over een klok in de toren."),
+    story: T("In the dollhouse cellar a door hides in the dark; the dolls whisper that the bell was mended in the tower.", "In de kelder van het poppenhuis verstopt zich een deur in het donker; de poppen fluisteren dat de klok in de toren is gerepareerd."),
     start: "hal",
     rooms: {
       hal: {
@@ -2616,7 +2625,7 @@ const LEVELS = [
   },
   {
     name: T("The Toy Train", "De speelgoedtrein"),
-    story: T("The toy train's timetable ends at a stop marked with a little golden bell.", "De dienstregeling van de speelgoedtrein eindigt bij een halte met een gouden klokje."),
+    story: T("The toy train's last stop has a little golden bell. Ring it, and every lost one hears the way home.", "De laatste halte van de speelgoedtrein heeft een gouden klokje. Luid het, en alles wat verdwaald is hoort de weg naar huis."),
     start: "station",
     rooms: {
       station: {
@@ -2780,7 +2789,7 @@ const LEVELS = [
   },
   {
     name: T("The Coral Reef", "Het koraalrif"),
-    story: T("Under the lagoon, the corals glow in a ring that points down into the deep.", "Onder de lagune gloeien de koralen in een kring die naar de diepte wijst."),
+    story: T("Under the lagoon the water is oddly warm. The corals glow in a ring that points down into the deep.", "Onder de lagune is het water vreemd warm. De koralen gloeien in een kring die de diepte in wijst."),
     start: "lagune",
     rooms: {
       lagune: {
@@ -2925,7 +2934,7 @@ const LEVELS = [
   },
   {
     name: T("The Sunken City", "De verzonken stad"),
-    story: T("In the sunken city's temple a mosaic shows a great beast guarding the deepest cave.", "In de tempel van de verzonken stad toont een mozaïek een groot beest dat de diepste grot bewaakt."),
+    story: T("In the sunken temple a mosaic shows the sea monster at home in the deepest trench, where the water was always cool.", "In de verzonken tempel toont een mozaïek het zeemonster thuis in de diepste trog, waar het water altijd koel was."),
     start: "haven",
     rooms: {
       haven: {
@@ -3073,7 +3082,7 @@ const LEVELS = [
   },
   {
     name: T("The Deep Trench", "De diepzeetrog"),
-    story: T("Deep in the trench, an old diving bell holds a captain's log: the beast's lair lies past the last gate.", "Diep in de trog ligt in een oude duikklok het logboek van een kapitein: het hol van het beest ligt voorbij de laatste poort."),
+    story: T("An old diving bell holds a captain's log: since the volcano woke, hot water seeps into the trench, and the monster fled its home.", "In een oude duikklok ligt een scheepslogboek: sinds de vulkaan wakker is, sijpelt er heet water in de trog, en het monster vluchtte weg."),
     start: "rand",
     rooms: {
       rand: {
@@ -3251,7 +3260,7 @@ const LEVELS = [
   },
   {
     name: T("The Monster's Lair", "Het hol van het zeemonster"),
-    story: T("The great sea beast guards its cave; three bops on its head will send it off for good.", "Het grote zeebeest bewaakt zijn grot; drie tikken op zijn kop en het zwemt voorgoed weg."),
+    story: T("The sea monster blocks the only way south. It is not wicked, just hot and grumpy: three bops, and it swims off to the cool far ocean.", "Het zeemonster verspert de enige weg naar het zuiden. Het is niet gemeen, alleen warm en chagrijnig: drie tikken, en het zwemt naar de koele verre oceaan."),
     start: "zee",
     rooms: {
       zee: {
@@ -3388,6 +3397,807 @@ const LEVELS = [
         ]
       }
     }
+  },
+  // ---- the Volcano Isles (levels 20-24)
+  {
+    name: T("The Jungle Shore", "De junglekust"),
+    story: T("Ash drifts over the jungle shore and the ground trembles. Somewhere on this island is the reason for the storms.", "As dwarrelt over de junglekust en de grond trilt. Ergens op dit eiland ligt de oorzaak van de stormen."),
+    start: "kust",
+    rooms: {
+      kust: {
+        name: T("The Palm Beach", "Het palmenstrand"),
+        theme: "jungle",
+        talk: [T("A hook on the driftwood! Aim at an eye under a branch and press the tool button.", "Een haak op het wrakhout! Mik op een oog onder een tak en druk op de gereedschapsknop.")],
+        map: [
+        "########################################################################################################",
+        "#                                                              ####                        ####        #",
+        "#                                                              ####                        ####        #",
+        "#                                                              ####                        ####        #",
+        "#                                                              ####                        ####        #",
+        "#                                                              ####                        ####        #",
+        "#                                                              ####                        ####        #",
+        "#                           ######                             ####                        ####        #",
+        "#                           ?___##                             ####                        ####        #",
+        "#                           ?oHo##                             ####                        ####        #",
+        "#                           ######                             ####                        ####        #",
+        "#                o o   o o                                     ####           o o   o o    ####        #",
+        "#                ===   ===                                     ####           ===   ===    ####        #",
+        "#                                    o o o                     ####                        ####        #",
+        "#                                                               BB                          RR         #",
+        "#         h                           TT                        BB                          RR         #",
+        "# o o o  ###                          TT      o o o o o o o     BB                          RR         #",
+        "#  @  n  ###                o o  1 o oTTc                  o ow BB  o o 2 o                 RR   3 o o #",
+        "################           #################   #   #   #   ##################           ################",
+        "################           #################:::::::::::::::##################           ################",
+        "################^^^^^^^^^^^#################:::::::::::::::##################^^^^^^^^^^^################",
+        "########################################################################################################"
+        ]
+      },
+      lianen: {
+        name: T("The Canopy", "Het bladerdak"),
+        theme: "jungle",
+        map: [
+        "########################################################",
+        "#                                                      #",
+        "#                            o o     o o               #",
+        "#                  =====    ====    ====     o o  b o  #",
+        "#                                          #############",
+        "#             o                                        #",
+        "#           =====          o o                         #",
+        "#                         ====                         #",
+        "#                  o o o                               #",
+        "#                 =====          ====                  #",
+        "#                                                      #",
+        "#                                      o o o           #",
+        "#                                     =====            #",
+        "#                                                      #",
+        "#                                            o o       #",
+        "#                                           ====       #",
+        "#                                                      #",
+        "#                        o o o                         #",
+        "#                       =====          ====            #",
+        "#                                       q              #",
+        "#                                  o o  q              #",
+        "#                 ====            ====  q              #",
+        "#                  q                    q              #",
+        "#          o o o   q                    q              #",
+        "#         =====    q                    q              #",
+        "#                  q                    q              #",
+        "#  1  o o o o c     o o o o   w     o o o o o o o o o  #",
+        "########################################################",
+        "########################################################",
+        "########################################################"
+        ]
+      },
+      heiligdom: {
+        name: T("The Overgrown Shrine", "Het overwoekerde heiligdom"),
+        theme: "temple",
+        map: [
+        "################################################################",
+        "################################################################",
+        "################################################################",
+        "################################################################",
+        "#           V       V          ###   ###        V       ########",
+        "#                              ###   ###                ########",
+        "#                              ###   ###                ########",
+        "#                               +     +                 ########",
+        "#                                 o o                    ?___ ##",
+        "#                                                     o  ?oHo ##",
+        "#                             o         o            ====#######",
+        "#                         ###            ###             #######",
+        "#  2 o o  o o o o o o o   ###            ### o o o o  r  #######",
+        "##############################           #######################",
+        "##############################LLLLLLLLLLL#######################",
+        "################################################################"
+        ]
+      },
+      rivier: {
+        name: T("The Lava River", "De lavarivier"),
+        theme: "volcano",
+        flow: 1,
+        map: [
+        "##############################################################################################################",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                                        #",
+        "#                                                   ###   ###   #####                             #####      #",
+        "#                                      o o o o      ###   ###   #####                             #####      #",
+        "#                                     #########     ###   ###   #####                             #####      #",
+        "#                                     #########      +     +      V                               ?___#      #",
+        "#                                                      o o                                        ?ooo#      #",
+        "#                               o o                                                            ===#####      #",
+        "#           o o o o o o o o o  ####               o           o               o o o o o o                    #",
+        "#  3 o o                       #### e                                 o o o                    w o o o   4   #",
+        "##########                     #################               #############               ###################",
+        "##########L>>,,,,,,,,,,,,,,,,,L#################LLLLLLLLLLLLLLL#############L>>,,,,,,,,,,,L###################",
+        "##########LLLLLLLLLLLLLLLLLLLLL#################LLLLLLLLLLLLLLL#############LLLLLLLLLLLLLLL###################",
+        "##########LLLLLLLLLLLLLLLLLLLLL#################LLLLLLLLLLLLLLL#############LLLLLLLLLLLLLLL###################"
+        ]
+      },
+      voet: {
+        name: T("The Foot of the Volcano", "De voet van de vulkaan"),
+        theme: "jungle",
+        flow: 1,
+        map: [
+        "#############################################################################################################################################################################################################################################################################################################",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####                                                                                                                      #####                                 o o   o o                                    #",
+        "#                                                                                             #####                                                                                                                      #####                                 ===   ===                                    #",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####                                                                                                                      #####                                                                              #",
+        "#                                                                                             #####              o o   o o                                                                                               #####                                                                              #",
+        "#                                                                                               V                ===   ===                                                                  o                            #####                                                                              #",
+        "#                                                                                                                                                                 o o   o o                               o o   o o      #####                            o                o          o o   o o             #",
+        "#                                                                                                                                                                 ===   ===            o        o         ===   ===        V                            ######           ######       ===   ===             #",
+        "#                                                       o                                               o                                o    o    o                                |######   #####                                                     ######LLLLLLLLLLL######                             #",
+        "#                                                                                                                                  o                    o                           |######LLL#####                                                    o######LLLLLLLLLLL######                             #",
+        "#                                              o   o       o          o o   o o         o   o  o o   o      ow               o   #####                ######                       o|######LLL#####                                                     ######LLLLLLLLLLL######                             #",
+        "#                                           |##########  ######       ===   ===       #################   ######           ###########L>>,,,,,,,,,,,,L######                        |######LLL#####                                  o    o    o        ######LLLLLLLLLLL######                             #",
+        "#                     o o   o o             |##########LL######                       #################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL######  o               o   o |######LLL#####  oc               o   o o   o                   o  e######LLLLLLLLLLL######  ow               o   o X o #",
+        "#                     ===   ===             |##########LL######                      o#################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########           ###############LLL###########           ##############                ############LLLLLLLLLLL############           #############",
+        "#                                          o|##########LL######                       #################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############L>>,,,,,,,,,,,,L############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#                                           |##########LL######                       #################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#             o                         o   |##########LL######  oc               o  e#################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#                                     #################LL############           #######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#  4   o   o      o               ow  #################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############   #####           #######################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############LLL#####LLLLLLLLLLL#######################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############LLL#####LLLLLLLLLLL#######################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############LLL#####LLLLLLLLLLL#######################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############LLL#####LLLLLLLLLLL#######################LL############LLLLLLLLLLL#######################LLL######LLLLLLLLLLL###########LLLLLLLLLLLLLLLL###########LLLLLLLLLLL###############LLL###########LLLLLLLLLLL##############LLLLLLLLLLLLLLLL############LLLLLLLLLLL############LLLLLLLLLLL#############",
+        "#############################################################################################################################################################################################################################################################################################################"
+        ]
+      }
+    }
+  },
+  {
+    name: T("The Lava Rivers", "De lavarivieren"),
+    story: T("Rivers of lava cut the island in two, and every rumble of the volcano sends more ash into the sky.", "Lavarivieren snijden het eiland in tweeën, en bij elk gerommel van de vulkaan gaat er meer as de lucht in."),
+    start: "velden",
+    rooms: {
+      velden: {
+        name: T("The Lava Fields", "De lavavelden"),
+        theme: "volcano",
+        flow: 1,
+        talk: [T("An umbrella! Hold jump while you fall and you float over the lava.", "Een paraplu! Houd springen vast terwijl je valt, dan zweef je over de lava.")],
+        map: [
+        "################################################################################################",
+        "#                                                             ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                ########                     ####         ####                #",
+        "#                                ########                     ####         ####                #",
+        "#                                ##___###                     ####         ####                #",
+        "#                                ##oHo###                     ####         ####                #",
+        "#                                ##???###                     ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                                             ####         ####                #",
+        "#                                  o o o             o o o    ####         ####                #",
+        "#                                 ######            ######    ####         ####                #",
+        "#              o o o o                     o o o o o o        ####         ####                #",
+        "#          o o                                                 BB           RR                 #",
+        "#      u   ###                                                 BB           RR                 #",
+        "#      ##  ###                                                 BB           RR                 #",
+        "#  @ n ##  ###           o  1 o  e                        e w  BB  o 2 o    RR    3  o o o o   #",
+        "##############        ###################               ########################################",
+        "##############LLLLLLLL###################LLLLLLLLLLLLLLL########################################",
+        "##############LLLLLLLL###################LLLLLLLLLLLLLLL########################################",
+        "##############LLLLLLLL###################LLLLLLLLLLLLLLL########################################"
+        ]
+      },
+      kraterpad: {
+        name: T("The Crater Path", "Het kraterpad"),
+        theme: "volcano",
+        flow: -1,
+        map: [
+        "##################################################################",
+        "#                        ###############                         #",
+        "#                        ###############                         #",
+        "#                        ###############                         #",
+        "#                        ###############                         #",
+        "#                        ###############                         #",
+        "#                        ###############             o o o o b   #",
+        "#                        ###############        ##################",
+        "#                        ###############        ##################",
+        "#                        ###############        ##################",
+        "#                        ###############        ##################",
+        "#                        ###############        ##################",
+        "#                        ###############     e  ##################",
+        "#                              V           #######################",
+        "#                                          #######################",
+        "#                                    o o   #######################",
+        "#                    o o o o        ##############################",
+        "#                                   ##############################",
+        "#                o o                ##############################",
+        "#               #####        #####################################",
+        "#               #####        #####################################",
+        "#         o o   #####        #####################################",
+        "#        #####  #####LLLLLLLL#####################################",
+        "#        #####  #####LLLLLLLL#####################################",
+        "#  1 o o #####  #####LLLLLLLL#####################################",
+        "#####################LLLLLLLL#####################################",
+        "#####################LLLLLLLL#####################################",
+        "#####################LLLLLLLL#####################################"
+        ]
+      },
+      smidse: {
+        name: T("The Old Forge", "De oude smidse"),
+        theme: "temple",
+        flow: 1,
+        map: [
+        "########################################################################",
+        "########################################################################",
+        "########################################################################",
+        "########################################################################",
+        "#               V       V                   V                ###########",
+        "#                                                            ###########",
+        "#                                                            ###########",
+        "#                                                            ###########",
+        "#                                                            ###########",
+        "#                                                            ###########",
+        "#                                                              !    ####",
+        "#                               o o o                               ####",
+        "#          o o o o o o o o o o #####  o o o o o o o o#####          ?__#",
+        "#                              #####                 #####          ?oo#",
+        "#  2 o o                       #####                 #####o o o   r ####",
+        "#########L>,,,,,,,,,,,,,,,,,,,L#####L>>,,,,,,,,,,,,,L###################",
+        "#########LLLLLLLLLLLLLLLLLLLLLL#####LLLLLLLLLLLLLLLLL###################",
+        "#########LLLLLLLLLLLLLLLLLLLLLL#####LLLLLLLLLLLLLLLLL###################"
+        ]
+      },
+      delta: {
+        name: T("The Lava Delta", "De lavadelta"),
+        theme: "volcano",
+        flow: 1,
+        map: [
+        "########################################################################################################################",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                                          #",
+        "#                                             ###############                                           #######        #",
+        "#                                             ###############                                           #######        #",
+        "#                                             ###############                                           #######        #",
+        "#                                 o o o o o           V                                                 #___###        #",
+        "#                                                                                  o o o                #oHo###        #",
+        "#                            o o                                            o o o                       #???###        #",
+        "#                            ###                                            #####        o o o                         #",
+        "#             o o o o        ###             o o o                                                                     #",
+        "#        o o                 ###            #######        ####                                                        #",
+        "#        ####                ###            #######        ####                                        ====            #",
+        "#        ####                ###            #######        ####                                                        #",
+        "#  3 o o ####              e ###            #######        #### o o o o o e                           o o o o     4    #",
+        "#############         ##########                ###        ######################                #######################",
+        "#############LLLLLLLLL##########LLLLLLLLLLLLLLLL###LLLLLLLL######################LLLLLLLLLLLLLLLL#######################",
+        "#############LLLLLLLLL##########LLLLLLLLLLLLLLLL###LLLLLLLL######################LLLLLLLLLLLLLLLL#######################",
+        "#############LLLLLLLLL##########LLLLLLLLLLLLLLLL###LLLLLLLL######################LLLLLLLLLLLLLLLL#######################"
+        ]
+      },
+      as: {
+        name: T("The Ash Plains", "De asvlakte"),
+        theme: "volcano",
+        flow: -1,
+        map: [
+        "############################################################################################################################################################################################################################################################################################################",
+        "#                                                            #####                                                                                              #####                                                                    #####                                                             #",
+        "#                                                            #####                                                                                              #####                                                                    #####                                                             #",
+        "#                                                            #####                                                                                              #####                                                                    #####                                                             #",
+        "#                                                            #####                                                                                              #####                                                                    #####                                                             #",
+        "#                                                            #####                                                                                              #####                                                                    #####                                                             #",
+        "#                                                            #####                                                                                                V                                                                      #####                                                             #",
+        "#                                                            #####                                                                                                                                                                       #####                                                             #",
+        "#                                                            #####                                                                    o  o  o                                                                                            #####                                                             #",
+        "#                                                            #####                                          o  o  o              o             o                                                                                         #####                                                             #",
+        "#                                                            #####                                   o   o           ow        ######        #####                           o    o    o         o  o  o                 o  o  o         #####                                                             #",
+        "#                                                            #####                                |########        ######      ######LLLLLLLL#####       o  o    o o   o                    o             o         ow            o      #####                o  o  o                                      #",
+        "#                                                            #####                                |########LLLLLLLL######     o######LLLLLLLL#####        ################                ######        #####     ######        #####      V             o             o                                   #",
+        "#                                                            #####                                |########LLLLLLLL######      ######LLLLLLLL#####  o     ################L>>,,,,,,,,,,,,L######LLLLLLLL#####     ######LLLLLLLL#####                 |######        #####                                 #",
+        "#                                  o  o  o                     V                                 o|########LLLLLLLL######      ######LLLLLLLL###########  ################LLLLLLLLLLLLLLLL######LLLLLLLL#####    o######LLLLLLLL#####                 |######LLLLLLLL#####                                 #",
+        "#                             o             o                                                     |########LLLLLLLL######  o  e######LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL#####     ######LLLLLLLL#####          o     o|######LLLLLLLL#####                                 #",
+        "#                           ######        #####                                                   |########LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL#####     ######LLLLLLLL#####                 |######LLLLLLLL#####        o    o    o              #",
+        "#                           ######LLLLLLLL#####       o                                        o  |########LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL#####  o e######LLLLLLLL#####  o  o o      o  |######LLLLLLLL#####  o                    o   o X o #",
+        "#                          o######LLLLLLLL#####                         o    o    o          ##############LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############   ############LLLLLLLL##########                #############",
+        "#                           ######LLLLLLLL#####  o        o   o o                        o   ##############LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########L>>,,,,,,,,,,,,L#############",
+        "#             o  o  o       ######LLLLLLLL###########   #############                  ####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#  4   o   o           ow  e######LLLLLLLL###########LLL#############L>>,,,,,,,,,,,,,,L####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############        #############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "#############LLLLLLLL#############LLLLLLLL###########LLL#############LLLLLLLLLLLLLLLLLL####################LLLLLLLL##################LLLLLLLL###########LL################LLLLLLLLLLLLLLLL######LLLLLLLL################LLLLLLLL##############LLL############LLLLLLLL##########LLLLLLLLLLLLLLLL#############",
+        "############################################################################################################################################################################################################################################################################################################"
+        ]
+      }
+    }
+  },
+  {
+    name: T("The Crystal Caverns", "De kristalgrotten"),
+    story: T("Deep in the crystal caves old paintings glow: a giant of stone sleeping in the heart of the volcano.", "Diep in de kristalgrotten gloeien oude schilderingen: een reus van steen die slaapt in het hart van de vulkaan."),
+    start: "bron",
+    rooms: {
+      bron: {
+        name: T("The Hot Springs", "De hete bronnen"),
+        theme: "jungle",
+        talk: [T("A flashlight! The caves are dark. A geyser throws you up: stand on it and wait.", "Een zaklamp! De grotten zijn donker. Een geiser gooit je omhoog: ga erop staan en wacht.")],
+        map: [
+        "####################################################################################################",
+        "#                                       ####                                                       #",
+        "#                                       ####                                                       #",
+        "#                                       ####                                                       #",
+        "#                                       ####                                                       #",
+        "#                                       ####                                                       #",
+        "#                                       ####                                                       #",
+        "#                                       ####           o o  4  o o o o o o o o o o o o   o o   5   #",
+        "#                                       ####          ##############################################",
+        "#                                       ####          ##############################################",
+        "#                                       ####          ##############################################",
+        "#                                       ####          ##############################################",
+        "#                         o o o         ####          ##############################################",
+        "#                         =====         ####          ##############################################",
+        "#                                       ####          ##############################################",
+        "#                                o o o  ####          ##############################################",
+        "#                               ######  ####          ##############################################",
+        "#                                       ####          ##############################################",
+        "#                                        BB           ##############################################",
+        "#         l   o o o o o                  BB           ##############################################",
+        "#        ###                             BB           ?___##########################################",
+        "#  @  n  ###           o  1 o  e   o     BB  f2 ooo   ?oHo##########################################",
+        "##############   #  #  #############################################################################",
+        "##############:::::::::#############################################################################",
+        "##############:::::::::#############################################################################",
+        "####################################################################################################"
+        ]
+      },
+      grotten: {
+        name: T("The Glittering Caves", "De glittergrotten"),
+        theme: "crystal",
+        dark: true,
+        talk: [T("It's dark! The switch turns on the lamps, and your flashlight shows hidden gems.", "Het is donker! De schakelaar doet de lampen aan, en je zaklamp laat verstopte edelstenen zien.")],
+        map: [
+        "################################################################################",
+        "################################################################################",
+        "################################################################################",
+        "#                                                           ####               #",
+        "#           i                       i                   i   ####      I        #",
+        "#                                                           ####               #",
+        "#                                       v     o o  ooo b o  ####               #",
+        "#                                             ############# ####               #",
+        "#                                                           ####               #",
+        "#                      o       o % o o     o                ####      ##########",
+        "#                     =====   =======|  =====               ####      ##########",
+        "#                                    |                      ####      ?___######",
+        "#                % %                 |                      ####      ?oHo######",
+        "#               =====                |                      ####   ===##########",
+        "#                         oo ooo     |                      ####      ##########",
+        "#          o o o          #####      |         % %           RR  o             #",
+        "#         =====           #####      |        #####          RR ===            #",
+        "#                         #####      |        #####          RR                #",
+        "#  1  s  n    ^^^^^^^^^^^^#####o w % % %      ##### ^^^   o  RR   3 o o o   o  #",
+        "################################################################################",
+        "################################################################################",
+        "################################################################################"
+        ]
+      },
+      schacht: {
+        name: T("The Geyser Shaft", "De geiserschacht"),
+        theme: "crystal",
+        map: [
+        "########################################",
+        "########################################",
+        "########################################",
+        "######                                 #",
+        "######                                 #",
+        "##___?                                 #",
+        "##oHo?  r o o o o o                    #",
+        "####################                   #",
+        "######                                 #",
+        "#                                      #",
+        "#                                      #",
+        "#                                      #",
+        "#                    e o ooooo  o      #",
+        "#                   #############      #",
+        "#                                      #",
+        "#                                      #",
+        "#                                      #",
+        "#                                      #",
+        "#                           o o  e     #",
+        "#                          ########    #",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                   o o  e         #####",
+        "#                  ########        #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#           oo o e                 #####",
+        "#           #######                #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#                                  #####",
+        "#  2 oc   e   o o o ^^^^^^^^^^^^^^^#####",
+        "########################################",
+        "########################################",
+        "########################################"
+        ]
+      },
+      diep: {
+        name: T("The Deep Caves", "De diepe grotten"),
+        theme: "crystal",
+        dark: true,
+        hiddenDoors: ["4"],
+        map: [
+        "############################################################################################",
+        "############################################################################################",
+        "############################################################################################",
+        "#                                                                                          #",
+        "#       i                     i                     i                     i                #",
+        "#                                                                                          #",
+        "#                                                                                          #",
+        "#                                                                                          #",
+        "#                                                                                          #",
+        "#                                                                                          #",
+        "#                                   v                                                      #",
+        "#                                                          % % %   o                       #",
+        "#                                                 oooo o  ===== =====|                % 4  #",
+        "#                   % %  o o                      #######            |                ######",
+        "#                  ==== ====                                         |                     #",
+        "#            o o               o                                     |                     #",
+        "#           #####           #####                                    |#####                #",
+        "#           #####           #####                                    |#####                #",
+        "#  3 s oo   #####^^^^^^^^^^^#####  w  % % % %   e   o    ^^^^^^^^^^^  ##### o o o o e   o  #",
+        "############################################################################################",
+        "############################################################################################",
+        "############################################################################################"
+        ]
+      },
+      meer: {
+        name: T("The Crystal Lake", "Het kristalmeer"),
+        theme: "crystal",
+        map: [
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##########################################################           ##############              #############################################                    ######################                   ###################",
+        "##########################################################           ##############              #############################################                    #                                        ###################",
+        "##########################################################           #########                   #                     #                                          #                                        ###################",
+        "##########################################################           #########                   #                     #                                          #                                        ###################",
+        "##########################################################                                       #                     #                                          #                                                          #",
+        "##########################################################                                       #                     #                                o         #                               o                          #",
+        "####################                    #                                                        #                     #                                                     o                                               #",
+        "####################                    #                    o o                       oo v oo   #          o          #            o              % %      oo                               o o    %o%                      #",
+        "####################                    #                    #####                    ########                                                   ######   #####       o o        ow        ######  #####                     #",
+        "####################                    #                    #####       o       o o  ########       o o       %o%         o o w o     o o       ######   #####      |######   ######      ######  #####       o             #",
+        "####################                    #                   o#####               #############       ######   ######      |########  ######     o######^^^#####      |######   ######     o######^^#####                     #",
+        "####################          o         #            o       #####  oo     o ow  #############       ######   ######      |########  ######      ##############     o|######^^^######      #############  oo     o o   o X o #",
+        "#                                                            ###########   ###################      o######^^^######      |########^^######      ##############      |###############      ###################   #############",
+        "#                        % %   o ov        o  % % %      o  e###########   ###################       ###############     o|################  o  e##############  ov  |###############  o  e###################   #############",
+        "#                      ######  ######      |########   #################^^^###################       ###############      |###################################################################################^^^#############",
+        "#                      ######  ######      |########   #######################################  oo  e###############  oo  |###################################################################################################",
+        "#                     o######^^######      |########^^^#######################################################################################################################################################################",
+        "#             o        ##############     o|##################################################################################################################################################################################",
+        "#                      ##############      |##################################################################################################################################################################################",
+        "#  5   o   o     oo   e##############  o   |##################################################################################################################################################################################",
+        "#############   ##############################################################################################################################################################################################################",
+        "#############   ##############################################################################################################################################################################################################",
+        "#############^^^##############################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################",
+        "##############################################################################################################################################################################################################################"
+        ]
+      }
+    }
+  },
+  {
+    name: T("The Fire Temple", "De vuurtempel"),
+    story: T("The temple walls tell the rest: when the giant wakes, ash storms sweep the sea. Only someone brave can send it back to sleep.", "De tempelmuren vertellen de rest: als de reus wakker wordt, razen er asstormen over de zee. Alleen iemand die dapper is, krijgt hem weer in slaap."),
+    start: "poort",
+    rooms: {
+      poort: {
+        name: T("The Temple Steps", "De tempeltrappen"),
+        theme: "volcano",
+        flow: 1,
+        talk: [T("Slabs of rock float on the lava. Hop on and ride! Watch out for the lavafalls.", "Plakken steen drijven op de lava. Spring erop en vaar mee! Pas op voor de lavavallen.")],
+        map: [
+        "####################################################################################################",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####                               #",
+        "#                                   ####          #####         ####          #######              #",
+        "#                                   ####            V           ####          #######              #",
+        "#                                   ####                        ####          #######              #",
+        "#                                   ####                        ####          ##___##              #",
+        "#                                   ####                        ####          ##oHo##              #",
+        "#            o o o o o o             ZZ        o o o   o o       YY           ##???##              #",
+        "#                                    ZZ                          YY                                #",
+        "#  @  n  o                 o  1 o    ZZ   2                      YY   3 ooo o      o    w o o o o  #",
+        "############  o           ####################  o           ########################################",
+        "############>>,,,,,,,,,,,,####################>>,,,,,,,,,,,,########################################",
+        "############LLLLLLLLLLLLLL####################LLLLLLLLLLLLLL########################################",
+        "############LLLLLLLLLLLLLL####################LLLLLLLLLLLLLL########################################"
+        ]
+      },
+      hal: {
+        name: T("The Great Hall", "De grote hal"),
+        theme: "temple",
+        map: [
+        "##################################################",
+        "##################################################",
+        "##################################################",
+        "#                   V               V            #",
+        "#            o o o                               #",
+        "#                                                #",
+        "#                                                #",
+        "#          o   o o   o o   k                     #",
+        "#         ;  ##################|                 #",
+        "#         ;                    |                 #",
+        "#         ;                    |                 #",
+        "#         ;                    |            ######",
+        "#         ;                    |            ######",
+        "#         ;                    |            ?___##",
+        "#         ;                    |            ?oHo##",
+        "#         ;                    |            ######",
+        "#  1 o o  ;     o         o    |  o o o w o ######",
+        "######### >>    ##################################",
+        "#########LLLLLLL##################################",
+        "#########LLLLLLL##################################"
+        ]
+      },
+      gangen: {
+        name: T("The Burning Corridors", "De brandende gangen"),
+        theme: "temple",
+        flow: -1,
+        map: [
+        "########################################################################",
+        "########################################################################",
+        "########################################################################",
+        "#        V    V    V        ######    V                   V            #",
+        "#                           ######                                     #",
+        "#                           ######                                     #",
+        "#                           ######                                     #",
+        "#                                                                      #",
+        "#                                                                      #",
+        "#                                                                      #",
+        "#                      o o     o o o o o o o     o o o                 #",
+        "#                                               ######                 #",
+        "#  2 oo o o o o o o o                           ######    o o o y o o  #",
+        "#######################   ####               #########  ################",
+        "#######################LLL####>>,,,,,,,,,,,,,#########LL################",
+        "#######################LLL####LLLLLLLLLLLLLLL#########LL################"
+        ]
+      },
+      heilig: {
+        name: T("The Inner Sanctum", "Het binnenste heiligdom"),
+        theme: "temple",
+        flow: 1,
+        map: [
+        "################################################################################",
+        "################################################################################",
+        "################################################################################",
+        "#               V       V       V                           V    #######       #",
+        "#                                                                ##___##       #",
+        "#                                                                ##oHo##       #",
+        "#                                                                ##???##       #",
+        "#                                                                              #",
+        "#                                               o     o o o o o o o o     4    #",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#                                               ;  #############################",
+        "#          o o o o o o o o o o o o o o o  o o o ;  #############################",
+        "#                                        ###### ;  #############################",
+        "#  3 o o                                 ###### ;  #############################",
+        "#########  o         o         o         ###### >> #############################",
+        "#########>>>,,,,,,,,,,,,,,,,,,,,,,,,,,,,,######LLLL#############################",
+        "#########LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL######LLLL#############################"
+        ]
+      },
+      dak: {
+        name: T("The Temple Roof", "Het tempeldak"),
+        theme: "volcano",
+        flow: 1,
+        map: [
+        "#############################################################################################################################################################################################################################################################################",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                            #####                                                                                   #",
+        "#                                      #####                                   #####                               #####                                                              V                                                                                     #",
+        "#                                      #####                                   #####                                 V                                                                                                                                                      #",
+        "#                                      #####                           o o     #####                                                 o                                                                                        o                                             #",
+        "#                                      #####                         ######      V                                                                                           o                                                                                              #",
+        "#                                      #####                         ######                                                      o       o                                                                             o o       o                                          #",
+        "#                                      #####                        o######                                                    #####   ######                           o o      o   o oo                              ######  #####                                        #",
+        "#                                      #####                 o       ######                                 o  ow   o oo       #####LLL######                        |######   #############                           ######LL#####       o                                #",
+        "#                                      #####                         ######            o    o    o           ###########      o#####LLL######                        |######LLL#############                          o######LL#####                 o    o                 #",
+        "#                                      #####            o      o o  e######  o  o o                     o    ###########       #####LLL######                       o|######LLL#############                           ######LL#####  ow     o o                  o   o X o #",
+        "#                                      #####         |######   #####################  o         o     #####  ###########       #####LLL######       o    o           |######LLL#############        o    o    o        ######LL###########   #####        o     #############",
+        "#                                      #####         |######LLL#####################L>>,,,,,,,,,,,,,,L#####LL###########  o   e#####LLL######  o                 ow  |######LLL#############  o                  o o  e######LL###########LLL#####L>>,,,,,,,,,,L#############",
+        "#                                        V           |######LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########           o  #############LLL##################           o    ############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#                                                   o|######LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########L>>,,,,,,,,,,L#############LLL##################L>>,,,,,,,,,,,,L############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#                                                    |######LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#         o                                       o  |######LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#                   o    o    o                 ############LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#  4   o      o                  o ow   o o   o ############LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#########   #####   o            ###########################LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#########LLL#####L>>,,,,,,,,,,,,L###########################LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#########LLL#####LLLLLLLLLLLLLLLL###########################LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#########LLL#####LLLLLLLLLLLLLLLL###########################LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#########LLL#####LLLLLLLLLLLLLLLL###########################LLL#####################LLLLLLLLLLLLLLLLLL#####LL#######################LLL##########LLLLLLLLLLLLLL#############LLL##################LLLLLLLLLLLLLLLL############LL###########LLL#####LLLLLLLLLLLLLL#############",
+        "#############################################################################################################################################################################################################################################################################"
+        ]
+      }
+    }
+  },
+  {
+    name: T("The Heart of the Volcano", "Het hart van de vulkaan"),
+    story: T("The lava giant is awake, and the ash storms come from its anger. Bop its head three times while it kneels, and it will sleep again.", "De lavareus is wakker, en de asstormen komen van zijn woede. Tik drie keer op zijn kop als hij knielt, en hij slaapt weer in."),
+    start: "rand",
+    rooms: {
+      rand: {
+        name: T("The Crater Rim", "De kraterrand"),
+        theme: "volcano",
+        flow: 1,
+        talk: [T("The lava giant lives in the heart of the volcano. When it slams the ground, jump over the fire, then onto its head!", "De lavareus woont in het hart van de vulkaan. Als hij op de grond slaat, spring over het vuur, en dan op zijn hoofd!")],
+        map: [
+        "################################################################################################################",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                         ####               #",
+        "#                         ###############                   #######                 ####### ####               #",
+        "#                         ###############                   #######                 ####### ####               #",
+        "#                         ###############                   #######                 ####### ####               #",
+        "#                         ###############                   #######                 ####### ####               #",
+        "#                         ###############                   #######                 ##___## ####               #",
+        "#                                V                          #######                 ##oHo## ####               #",
+        "#                                                           #######                 ##???## ####               #",
+        "#                                                              V                            ####               #",
+        "#                             o o o o                                             oo o o o  ####               #",
+        "#                            ########                                             ######### ####               #",
+        "#                                                                                           ####               #",
+        "#                                                    o o                                     RR                #",
+        "#         o o  o o o o o                            ##### o o o o o o   o                    RR                #",
+        "#         ####                                      #####              ####                  RR                #",
+        "#  @  n   ####             e      o      o o  1 o   #####              ####  w  e   o        RR    2 ooo o     #",
+        "##############   o       ############   #################    o         #########################################",
+        "##############>>,,,,,,,,,############LLL#################>>,,,,,,,,,,,,#########################################",
+        "##############LLLLLLLLLLL############LLL#################LLLLLLLLLLLLLL#########################################"
+        ]
+      },
+      gloed: {
+        name: T("The Glowing Tunnels", "De gloeiende tunnels"),
+        theme: "temple",
+        flow: 1,
+        map: [
+        "######################################################################",
+        "######################################################################",
+        "######################################################################",
+        "#         V         V      V                      V                  #",
+        "#                                                                    #",
+        "#                                                                    #",
+        "#                                                                    #",
+        "#                                    o    o o ooo o o  o  r          #",
+        "#                                    ;  #####################|       #",
+        "#                                    ;                       |########",
+        "#                                    ;                       |########",
+        "#                                    ;                       |?___####",
+        "#                                    ;                       |?oHo####",
+        "#                                    ;   oo o o ooo o    o   |########",
+        "#              o o o o o o o o  o o  ;  ##############################",
+        "#                              ##### ;  ##############################",
+        "#  1 o oo o o                  ##### ;  ##############################",
+        "##############       o         ##### >> ##############################",
+        "##############>>,,,,,,,,,,,,,,,#####LLLL##############################",
+        "##############LLLLLLLLLLLLLLLLL#####LLLL##############################"
+        ]
+      },
+      krater: {
+        name: T("The Crater Climb", "De kraterklim"),
+        theme: "volcano",
+        flow: 1,
+        map: [
+        "#############################################################################################################################################################################################################################################################################",
+        "#                       #####                                                        #####                                           #####                                 #####                                                           #####                            #",
+        "#                       #####                                                        #####                                           #####                                 #####                                                           #####                            #",
+        "#                       #####                                                        #####                                           #####                                 #####                                                           #####                            #",
+        "#                       #####                                                        #####                                           #####                                 #####                                                           #####                            #",
+        "#                       #####                                                        #####                                             V                                   #####                                                           #####                            #",
+        "#                       #####                                                        #####                                                                                 #####                                                o          #####                            #",
+        "#                       #####                                                        #####                                                                     o           #####                                                           #####                            #",
+        "#                       #####                                                          V                                                   o                               #####                             o              o      ow        V                              #",
+        "#                       #####                                                                                   o    o    o                               oo       ow      #####                                          #####  ######                                     #",
+        "#                       #####                                                                           oo                       oo   o o      o        ######   ######      V                        o o        o        #####LL######                                     #",
+        "#                       #####                                                o                        |######  o       o       ###########   #####      ######LLL######                              |######   #####     o#####LL######                                     #",
+        "#                       #####                                                                         |######L>>,,,,,,,,,,,,,,L###########LLL#####     o######LLL######                              |######LLL#####      #####LL######            o    o    o              #",
+        "#                       #####                                            o o     o    ooo            o|######LLLLLLLLLLLLLLLLLL###########LLL#####      ######LLL######                             o|######LLL#####      #####LL######  o  o oo                  o   o 3 o #",
+        "#                       #####                  o    o    o             #####   ###########            |######LLLLLLLLLLLLLLLLLL###########LLL#####      ######LLL######            o    o    o       |######LLL#####  o  e#####LL###############  o       o     #############",
+        "#                       #####           oo                    o        #####LLL###########      o  w  |######LLLLLLLLLLLLLLLLLL###########LLL#####  o  e######LLL######  o oo o                   o  |######LLL################LL###############L>>,,,,,,,,,,,,L#############",
+        "#                         V          |######  o       o     #####     o#####LLL###########       ############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############      o         ############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                                    |######L>>,,,,,,,,,,,,L#####      #####LLL###########  oo   ############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############L>>,,,,,,,,,,,,L############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                                    |######LLLLLLLLLLLLLLLL#####      #####LLL################  ############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                             o     o|######LLLLLLLLLLLLLLLL#####  o  e#####LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                                    |######LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                   o    o o      w  |######LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                 ###########   ############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                 ###########LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                o###########LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#         o       ###########LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#                 ###########LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#  2   o      o  e###########LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#########   #################LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#########LLL#################LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#########LLL#################LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#########LLL#################LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#########LLL#################LLL############LLLLLLLLLLLLLLLL################LLL################LL############LLLLLLLLLLLLLLLLLL###########LLL#################LLL###############LLLLLLLLLLLLLLLL############LLL################LL###############LLLLLLLLLLLLLLLL#############",
+        "#############################################################################################################################################################################################################################################################################"
+        ]
+      },
+      hart: {
+        name: T("The Giant's Hall", "De zaal van de reus"),
+        theme: "volcano",
+        map: [
+        "################################################################",
+        "#######                                           ##############",
+        "#######                                           ##############",
+        "#######                                           ##############",
+        "#######                                           ##############",
+        "#                                                     ZZ       #",
+        "#                                                     ZZ       #",
+        "#                                    ######           ZZ       #",
+        "#                                    ##___#           ZZ       #",
+        "#                                    ##oHo#           ZZ       #",
+        "#                                    ##???#           ZZ       #",
+        "#                                                     ZZ       #",
+        "#             oo o o                  o o o           ZZ       #",
+        "#             ######                 ######           ZZ       #",
+        "#                                                     ZZ       #",
+        "#                                                     ZZ       #",
+        "#                                                     ZZ       #",
+        "#                                                     ZZ       #",
+        "#  3 o oo   e         o       K     o       e     o   ZZ  o X  #",
+        "################################################################",
+        "################################################################",
+        "################################################################"
+        ]
+      }
+    }
   }
 ];
 
@@ -3415,7 +4225,7 @@ function plankAnchors(map) {
 // one per 6 tiles, only in a tall space, with ground or a plank to hook from 5 to 8 rows further down, and not within 3
 // tiles of another ring or eye. The room's top row counts only indoors (outdoors it is sky). Each is a ring cell
 // (x, y): the cell just under the ceiling. Shared by the game (buildRoom()) and the level check.
-const INDOOR_THEMES = ["wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "hull", "factory", "observatory"];
+const INDOOR_THEMES = ["wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "hull", "factory", "observatory", "crystal", "temple"];
 function ceilingAnchors(map, theme) {
   const out = [], at = (x, y) => (map[y] || "")[x] || " ";
   const air = (c) => " o%".includes(c), floorC = (c) => "#~=T|{}".includes(c);
@@ -3461,4 +4271,4 @@ function soakCells(grid) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { LEVELS, plankAnchors, ceilingAnchors, soakCells };
+if (typeof module !== "undefined") module.exports = { LEVELS, JOURNAL_PAGES, plankAnchors, ceilingAnchors, soakCells };

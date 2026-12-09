@@ -67,6 +67,11 @@ const THEMES = {
   reef:    { kind: "rock", base: "#c98a6a", dark: "#9a5e48", light: "#ecb898", cap: "sand", capC: ["#c8a464", "#f2da9e", "#fff4d0"], plank: ["#6e5038", "#ac8a64", "#d8be96"], spike: "urchin", sky: "reef", deco: "reef", water: "sea" },
   sunken:  { kind: "brick", base: "#5f8a86", dark: "#3e605e", light: "#8ab8b0", cap: "slab", capC: ["#3e605e", "#7aa8a0", "#b8dcd2"], plank: ["#4a3a2a", "#7a6448", "#a8906a"], spike: "urchin", back: "sunken", deco: "sunken", water: "sea" },
   deep:    { kind: "rock", base: "#3a4a6a", dark: "#252f48", light: "#5a6e94", cap: "moss", capC: ["#1a4a5a", "#2a9a9a", "#7fe8d8"], plank: ["#3a3a4a", "#6a6a7a", "#9a9aaa"], spike: "urchin", back: "deep", deco: "deep", water: "sea" },
+  // the Volcano Isles: the jungle at the foot of the volcano, the black lava fields, the crystal caves and the fire temple
+  jungle:  { kind: "earth", base: "#8a5a3a", dark: "#5e3a22", light: "#b07a50", cap: "grass", capC: ["#1e7a2e", "#3aaa3a", "#8ae05a"], plank: ["#5a3a1e", "#9a6a3a", "#d0a468"], spike: "thorn", sky: "jungle", deco: "jungle" },
+  volcano: { kind: "rock", base: "#4a3e46", dark: "#2e262c", light: "#6e6068", cap: "ash", capC: ["#4a4448", "#8a8288", "#b8b0b4"], plank: ["#3a2a22", "#6a4a3a", "#9a7a60"], spike: "obsidian", sky: "volcano", deco: "volcano" },
+  crystal: { kind: "rock", base: "#4a3e78", dark: "#2e2650", light: "#7468b0", cap: "moss", capC: ["#3a3a8a", "#6a7ae0", "#b8d8ff"], plank: ["#3a3048", "#6a5a7a", "#a090b0"], spike: "crystal", back: "crystal", deco: "crystal" },
+  temple:  { kind: "brick", base: "#9a5238", dark: "#6a3222", light: "#c87a52", cap: "slab", capC: ["#6a3222", "#c88a5a", "#f0c08a"], plank: ["#4a2a1a", "#8a5a34", "#c8945a"], spike: "obsidian", back: "temple", deco: "temple" },
   ice:     { kind: "rock", base: "#4c6f9e", dark: "#344e78", light: "#86b6e0", cap: "snow", capC: ["#8fb0d8", "#dcecfa", "#ffffff"], plank: ["#4a3420", "#8a6a4a", "#c09a70"], spike: "icicle", back: "ice", deco: "ice" }
 };
 const themeOf = (room) => THEMES[room.theme] || THEMES.forest;
@@ -145,6 +150,7 @@ function roomCache(room) {
     else if (t === "|") ladder(x, px, py, at(cx, cy - 1) !== "|");
     else if (t === "q") climbingRope(x, px, py, at(cx, cy - 1) !== "q");
     else if (t === "^") spikes(x, th, px, py, cx);
+    else if (t === "L") lavaTile(x, px, py, cx, cy, at(cx, cy - 1) !== "L", lavaFallCell(at, cx, cy));
     else if (t === ":") { if (th.water === "sea") seaWaterTile(x, room, px, py, cx, cy, at); else waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":", th.water === "choc"); }
     else if (t === "+") { // a ring hangs from the rock above it, on a plate in the back wall indoors, or from an iron post outdoors
       const how = hard(cx, cy - 1) || at(cx, cy - 1) === "=" ? "hang" : th.back ? "wall" : ringPost(x, at, hard, cx, cy);
@@ -168,6 +174,9 @@ function roomCache(room) {
   // the surface of deep water ripples: drawn every frame (drawWater)
   room.water = [];
   for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (at(cx, cy) === ":" && at(cx, cy - 1) !== ":" && !hard(cx, cy - 1) && !isSolid(at(cx, cy - 1))) room.water.push([cx, cy]); // under rock there is no surface
+  // lava glows and flows: drawn every frame too (drawLava)
+  room.lava = [];
+  for (let cy = 0; cy < room.h; cy++) for (let cx = 0; cx < room.w; cx++) if (at(cx, cy) === "L") room.lava.push([cx, cy, at(cx, cy - 1) !== "L" && !hard(cx, cy - 1), lavaFallCell(at, cx, cy)]);
   room.cache = c; room.dirty = false;
   return c;
 }
@@ -301,6 +310,7 @@ function wallGearDrive(room, cx, cy, metal) {
 function drawMover(m, ix, t) {
   const mx = Math.round(m.px + (m.x - m.px) * ix), my = Math.round(m.py + (m.y - m.py) * ix), n = Math.round(m.w / TS);
   if (R.train && !m.lift) return drawToyTrain(m, mx, my, t);
+  if (m.lava) return lavaSlab(m, mx, my, t);
   if (m.lift) { // two ropes up to the top of the track, with a pulley
     const top = m.min - 10;
     for (const rx of [mx + 6, mx + m.w - 7]) { g.fillStyle = OL; g.fillRect(rx - 1, top, 3, my - top); g.fillStyle = "#d8c49a"; g.fillRect(rx, top, 1, my - top); }
@@ -335,48 +345,100 @@ function drawMover(m, ix, t) {
 // In a room with a toy train, a raft is a little toy wagon on rails: a flat painted car you stand on, with wheels
 // that turn as it rolls, buffers at both ends and a little funnel puffing at the front
 function toyRails(x, m, at, hard) {
-  const y = m.y + 17, x0 = m.min - 6, x1 = m.max + m.w + 6;
-  for (let rx = Math.ceil(x0 / TS) * TS; rx < x1; rx += 2 * TS) { // trestles down to the ground below
+  const y = m.y + 17, x0 = m.min - 6, x1 = m.max + m.w + 6, bx = Math.round(DX * 0.8), by = Math.round(DY * 0.8);
+  for (let rx = Math.ceil(x0 / TS) * TS; rx < x1; rx += 2 * TS) { // trestles down to the ground below: a front and a back leg with a cross brace
     const cx = Math.floor(rx / TS);
     let gy = Math.floor(y / TS) + 1;
     while (gy < m.y / TS + 10 && !hard(cx, gy)) gy++;
     if (gy >= m.y / TS + 10 || at(cx, gy - 1) === ":") continue;
-    x.fillStyle = OL; x.fillRect(rx + 12, y + 2, 8, gy * TS - y - 2);
-    x.fillStyle = "#c8946a"; x.fillRect(rx + 13, y + 2, 6, gy * TS - y - 2);
-    x.fillStyle = "#a8724a"; for (let yy = y + 10; yy < gy * TS - 4; yy += 14) x.fillRect(rx + 13, yy, 6, 2);
+    const foot = gy * TS, top = y + 7;
+    x.fillStyle = OL; x.fillRect(rx + 13 + bx, top - by, 6, foot - top + by - 6); // the back leg, in the shade
+    x.fillStyle = "#8a5a3a"; x.fillRect(rx + 14 + bx, top - by, 4, foot - top + by - 6);
+    x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(rx + 8, foot - 2); x.lineTo(rx + 16, top + 4); x.lineTo(rx + 24, foot - 2); x.stroke();
+    x.strokeStyle = "#b07a50"; x.lineWidth = 2; x.stroke();
+    x.fillStyle = OL; x.fillRect(rx + 12, top, 8, foot - top);
+    x.fillStyle = "#d8a274"; x.fillRect(rx + 13, top, 6, foot - top);
+    x.fillStyle = "#f0c090"; x.fillRect(rx + 13, top, 2, foot - top);
+    x.fillStyle = "#a8724a"; for (let yy = top + 8; yy < foot - 4; yy += 14) x.fillRect(rx + 13, yy, 6, 2);
+    x.fillStyle = OL; x.fillRect(rx + 10, foot - 3, 12, 3);
   }
-  x.fillStyle = OL; x.fillRect(x0, y, x1 - x0, 6);
-  x.fillStyle = "#8a5a3a"; for (let rx = x0 + 3; rx < x1 - 4; rx += 9) x.fillRect(rx, y + 1, 5, 4); // sleepers
-  x.fillStyle = "#c8ccd8"; x.fillRect(x0, y - 1, x1 - x0, 2);
-  x.fillStyle = "#ffffff"; x.fillRect(x0, y - 1, x1 - x0, 1);
+  // the bed: sleepers seen from above, between a far rail and a near rail
+  quad(x, x0, y + 1, x1, y + 1, x1 + bx, y + 1 - by, x0 + bx, y + 1 - by); x.fillStyle = "rgba(60,30,40,.25)"; x.fill();
+  for (let rx = x0 + 2; rx < x1 - 6; rx += 10) {
+    quad(x, rx, y + 2, rx + 6, y + 2, rx + 6 + bx, y + 2 - by, rx + bx, y + 2 - by); x.fillStyle = OL; x.fill();
+    quad(x, rx + 1, y + 1, rx + 5, y + 1, rx + 5 + bx, y + 1 - by, rx + 1 + bx, y + 1 - by); x.fillStyle = "#a86a44"; x.fill();
+    x.fillStyle = "#c88a5a"; x.fillRect(rx + 1 + bx, y + 1 - by, 4, 1);
+  }
+  const rail = (yy, dx) => { // a steel rail: a dark foot, a bright head
+    x.fillStyle = OL; x.fillRect(x0 + dx, yy - 2, x1 - x0, 4);
+    x.fillStyle = "#9aa0b4"; x.fillRect(x0 + dx, yy - 1, x1 - x0, 2);
+    x.fillStyle = "#ffffff"; x.fillRect(x0 + dx, yy - 1, x1 - x0, 1);
+  };
+  rail(y - by + 3, bx - 2);
+  rail(y, 0);
+  // the near beam under the track, with bolts, and its end
+  x.fillStyle = OL; x.fillRect(x0, y + 2, x1 - x0, 7);
+  x.fillStyle = "#e8344a"; x.fillRect(x0, y + 3, x1 - x0, 5);
+  x.fillStyle = "#ff7a88"; x.fillRect(x0, y + 3, x1 - x0, 1);
+  x.fillStyle = "#ffd23f"; for (let rx = x0 + 6; rx < x1 - 2; rx += 16) x.fillRect(rx, y + 5, 2, 2);
+  quad(x, x1, y + 9, x1, y + 2, x1 + bx, y + 2 - by, x1 + bx, y + 9 - by); x.fillStyle = "#a01e30"; x.fill();
 }
 function drawToyTrain(m, mx, my, t) {
   const dir = m.dx > 0 ? 1 : m.dx < 0 ? -1 : (m.dir || 1), front = dir > 0 ? mx + m.w : mx;
   const roll = (m.x - (m.min || 0)) / 5; // the wheels turn as it rolls
-  // the deck you stand on, seen a little from above
+  const moving = !!(m.dx || m.dy), jig = moving && t % 10 < 5 ? 1 : 0; // a toy rattles a little as it rolls
+  my -= jig;
+  // the deck you stand on, seen a little from above: planks with a painted rim
   quad(g, mx, my, mx + m.w, my, mx + m.w + DX, my - DY, mx + DX, my - DY); g.fillStyle = "#f0c890"; g.fill();
-  g.fillStyle = "#c89060"; for (let i = 1; i < m.w / 8; i++) g.fillRect(mx + i * 8 + 3, my - 6, 1, 5);
+  g.fillStyle = "#d8a870"; for (let i = 1; i < 4; i++) { const k = i / 4; g.fillRect(mx + Math.round(DX * k), my - Math.round(DY * k), m.w, 1); }
+  g.fillStyle = "#ffe0b0"; g.fillRect(mx + 1, my - 1, m.w - 1, 1);
   g.fillStyle = OL; g.fillRect(mx + DX, my - DY - 1, m.w, 1);
-  quad(g, mx + m.w, my, mx + m.w + DX, my - DY, mx + m.w + DX, my - DY + 11, mx + m.w, my + 11); g.fillStyle = "#a01e30"; g.fill();
-  // the painted body, with a yellow stripe and a star
+  quad(g, mx + DX, my - DY, mx + DX + m.w, my - DY, mx + DX + m.w, my - DY + 2, mx + DX, my - DY + 2); g.fillStyle = "#ffd23f"; g.fill(); // the far rim
+  quad(g, mx + m.w, my, mx + m.w + DX, my - DY, mx + m.w + DX, my - DY + 13, mx + m.w, my + 13); g.fillStyle = "#a01e30"; g.fill();
+  g.fillStyle = "#c8283c"; g.fillRect(mx + m.w + 1, my + 2, 2, 9);
+  // the chassis under it, dark, with the wheels and a coupling rod
+  g.fillStyle = OL; g.fillRect(mx + 3, my + 11, m.w - 6, 4);
+  // the painted body: red with a yellow stripe, panels with rivets and a star
   g.fillStyle = OL; g.fillRect(mx, my - 1, m.w, 13);
   g.fillStyle = "#e8344a"; g.fillRect(mx + 1, my, m.w - 2, 11);
-  g.fillStyle = "#ffd23f"; g.fillRect(mx + 1, my + 4, m.w - 2, 2);
   g.fillStyle = "#ff7a88"; g.fillRect(mx + 1, my, m.w - 2, 1);
+  g.fillStyle = "#b8203a"; g.fillRect(mx + 1, my + 9, m.w - 2, 2);
+  g.fillStyle = "#ffd23f"; g.fillRect(mx + 1, my + 4, m.w - 2, 2);
+  g.fillStyle = "#ffe68a"; g.fillRect(mx + 1, my + 4, m.w - 2, 1);
+  g.fillStyle = "#ffffff"; for (let rx = mx + 4; rx < mx + m.w - 3; rx += 8) { g.fillRect(rx, my + 2, 1, 1); g.fillRect(rx, my + 7, 1, 1); }
+  g.beginPath(); g.arc(mx + m.w / 2, my + 5, 6, 0, Math.PI * 2); outlined(g, "#3a8ad8", 1.5);
   star(mx + m.w / 2, my + 5, 4, "#ffffff");
-  // buffers
-  for (const bx of [mx - 4, mx + m.w]) { g.fillStyle = OL; g.fillRect(bx, my + 2, 4, 6); g.fillStyle = "#3a3f5a"; g.fillRect(bx + 1, my + 3, 2, 4); }
-  // wheels on the rails
-  for (let i = 0; i < Math.max(2, Math.round(m.w / 24)); i++) {
-    const wx = mx + 10 + i * ((m.w - 20) / Math.max(1, Math.round(m.w / 24) - 1)), wy = my + 13;
-    g.fillStyle = OL; g.beginPath(); g.arc(wx, wy, 5.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#3a8ad8"; g.beginPath(); g.arc(wx, wy, 4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#ffffff"; g.fillRect(Math.round(wx + Math.cos(roll) * 2.5) - 1, Math.round(wy + Math.sin(roll) * 2.5) - 1, 2, 2);
+  // the wheels in front of the body's lower edge, on the rails, and the coupling rod
+  const n = Math.max(2, Math.round(m.w / 24)), wxs = [];
+  for (let i = 0; i < n; i++) wxs.push(mx + 10 + i * ((m.w - 20) / Math.max(1, n - 1)));
+  const wy = my + 11 + jig;
+  for (const wx of wxs) {
+    g.fillStyle = OL; g.beginPath(); g.arc(wx, wy, 6.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#3a8ad8"; g.beginPath(); g.arc(wx, wy, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#7ac0ff"; g.beginPath(); g.arc(wx - 1, wy - 1, 2.5, Math.PI, Math.PI * 1.6); g.lineTo(wx - 1, wy - 1); g.fill();
+    g.strokeStyle = "#1e5aa0"; g.lineWidth = 1; g.beginPath();
+    for (let k = 0; k < 3; k++) { const a = roll + (k * Math.PI) / 3; g.moveTo(wx - Math.cos(a) * 4, wy - Math.sin(a) * 4); g.lineTo(wx + Math.cos(a) * 4, wy + Math.sin(a) * 4); }
+    g.stroke();
+    g.fillStyle = "#ffd23f"; g.fillRect(Math.round(wx) - 1, Math.round(wy) - 1, 2, 2);
   }
-  // a little funnel at the front, puffing while it rolls
-  const fx = front - dir * 7 - 3;
-  g.fillStyle = OL; g.fillRect(fx - 1, my - 10, 8, 10); g.fillStyle = "#3a3f5a"; g.fillRect(fx, my - 9, 6, 9); g.fillStyle = "#ffd23f"; g.fillRect(fx - 2, my - 12, 10, 3);
-  if (m.dx || m.dy) { g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i * 9) % 26; g.beginPath(); g.arc(fx + 3 - dir * k * 0.6, my - 14 - k * 0.6, 2 + k * 0.1, 0, Math.PI * 2); g.fill(); } }
+  const cr = 2.5; // the rod joins the wheels' crank pins and goes round with them
+  const rx0 = wxs[0] + Math.cos(roll) * cr, rx1 = wxs[wxs.length - 1] + Math.cos(roll) * cr, ry = wy + Math.sin(roll) * cr;
+  g.fillStyle = OL; g.fillRect(Math.round(rx0) - 1, Math.round(ry) - 1, Math.round(rx1 - rx0) + 3, 3);
+  g.fillStyle = "#d8dce8"; g.fillRect(Math.round(rx0), Math.round(ry), Math.round(rx1 - rx0) + 1, 1);
+  // buffers at both ends, a cowcatcher and a lamp at the front
+  for (const bx of [mx - 4, mx + m.w]) { g.fillStyle = OL; g.fillRect(bx, my + 2, 4, 6); g.fillStyle = "#3a3f5a"; g.fillRect(bx + 1, my + 3, 2, 4); g.fillStyle = "#d8dce8"; g.fillRect(bx + (bx < mx ? 0 : 3), my + 3, 1, 4); }
+  const fe = dir > 0 ? mx + m.w + 4 : mx - 4;
+  g.beginPath(); g.moveTo(fe, my + 9); g.lineTo(fe + dir * 7, my + 16); g.lineTo(fe, my + 16); g.closePath(); outlined(g, "#ffd23f", 1.5);
+  g.fillStyle = "#c8a020"; for (let i = 1; i < 3; i++) g.fillRect(Math.round(fe + dir * i * 2) - (dir < 0 ? 1 : 0), my + 10 + i * 2, 1, 5 - i);
+  const lx = front - dir * 2 - (dir > 0 ? 4 : 0);
+  g.fillStyle = OL; g.fillRect(lx - 1, my - 6, 6, 6); g.fillStyle = "#fff2a0"; g.fillRect(lx, my - 5, 4, 4);
+  g.fillStyle = "rgba(255,240,160,.35)"; g.beginPath(); g.moveTo(lx + (dir > 0 ? 4 : 0), my - 4); g.lineTo(lx + (dir > 0 ? 4 : 0) + dir * 22, my - 10); g.lineTo(lx + (dir > 0 ? 4 : 0) + dir * 22, my + 2); g.fill();
+  // a little funnel near the front, with a cap and a band, puffing while it rolls
+  const fx = front - dir * 12 - 3;
+  g.fillStyle = OL; g.fillRect(fx - 1, my - 13, 8, 13); g.fillStyle = "#3a3f5a"; g.fillRect(fx, my - 12, 6, 12); g.fillStyle = "#5a6080"; g.fillRect(fx, my - 12, 2, 12);
+  g.fillStyle = "#ffd23f"; g.fillRect(fx, my - 6, 6, 2);
+  g.fillStyle = OL; g.fillRect(fx - 3, my - 16, 12, 4); g.fillStyle = "#e8344a"; g.fillRect(fx - 2, my - 15, 10, 2);
+  if (moving) { for (let i = 0; i < 4; i++) { const k = (t * 0.5 + i * 7) % 28; g.fillStyle = `rgba(255,255,255,${0.85 - k / 40})`; g.beginPath(); g.arc(fx + 3 - dir * k * 0.7, my - 18 - k * 0.6, 2 + k * 0.12, 0, Math.PI * 2); g.fill(); } }
 }
 
 // a path with a dark outline: stroke wide, then fill on top
@@ -473,6 +535,7 @@ function canopy(x, px, py, cx, bottom) {
 function cap(x, th, px, py, cx, cy, left, right) {
   const [d, m, l] = th.capC;
   if (th.cap === "icing") return icingCap(x, th, px, py, cx, cy, left, right);
+  if (th.cap === "ash") return ashCap(x, th, px, py, cx, cy, left, right);
   if (th.cap === "grass" || th.cap === "moss" || th.cap === "slime") {
     // a band with drips hanging over the side
     x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
@@ -623,6 +686,10 @@ function topFace(x, th, t, px, py, cx, cy, leftEnd, rightEnd) {
     x.fillStyle = l; x.fill();
     x.fillStyle = "#b8d0ec"; for (let i = 0; i < 3; i++) x.fillRect(px + 4 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 3 - Math.floor(hash(cx, cy, 50 + i) * 8), 1, 1);
   } else if (th.cap === "icing") icingTop(x, th, px, py, cx, cy);
+  else if (th.cap === "ash") { // grey ash with a glowing crack now and then
+    x.fillStyle = d; for (let i = 0; i < 4; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 2 - Math.floor(hash(cx, cy, 50 + i) * 10), 3, 1);
+    if (hash(cx, cy, 63) < 0.25) { x.fillStyle = "#ff8a2a"; x.fillRect(px + 8 + Math.floor(hash(cx, cy, 64) * 14), py - 6, 4, 1); }
+  }
   else if (th.cap === "moss" || th.cap === "slime") {
     x.fillStyle = l; for (let i = 0; i < 3; i++) x.fillRect(px + 3 + Math.floor(hash(cx, cy, 40 + i) * 26), py - 2 - Math.floor(hash(cx, cy, 50 + i) * 5), 2, 1);
   }
@@ -780,6 +847,7 @@ function hatchTile(x, px, py) {
 function spikes(x, th, px, py, cx) {
   if (th.spike === "candy") return candySpikes(x, px, py, cx);
   if (th.spike === "tack") return tackSpikes(x, px, py, cx);
+  if (th.spike === "obsidian") return obsidianSpikes(x, px, py, cx);
   if (th.spike === "thorn") { // a thorny bramble
     x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + 27, 17, 8, 0, Math.PI, 0); x.fill();
     x.fillStyle = "#3e6a24"; x.beginPath(); x.ellipse(px + 16, py + 27, 15, 6, 0, Math.PI, 0); x.fill();
@@ -937,6 +1005,7 @@ function lockTile(x, px, py, col, top, bottom, left, right) {
 function backWall(x, kind, px, py, cx, cy) {
   if (kind === "wafer" || kind === "wallpaper") return sweetWall(x, kind, px, py, cx, cy);
   if (kind === "sunken" || kind === "deep") return seaWall(x, kind, px, py, cx, cy);
+  if (kind === "crystal" || kind === "temple") return volcanoWall(x, kind, px, py, cx, cy);
   if (kind === "rings") {
     x.fillStyle = "#4a2c16"; x.fillRect(px, py, TS, TS);
     x.fillStyle = "#3e2412";
@@ -994,6 +1063,7 @@ function backWall(x, kind, px, py, cx, cy) {
 
 function wallDecor(x, room, th, at, hard, busy) {
   if (th.back === "sunken" || th.back === "deep") return seaWallDecor(x, room, th, at, hard, busy);
+  if (th.back === "crystal" || th.back === "temple") return volcanoWallDecor(x, room, th, at, hard, busy);
   const air = (cx, cy) => at(cx, cy) === " " && !busy.has(`${cx},${cy}`);
   const used = new Set();
   const free = (cx, cy, w, h) => {
@@ -1079,8 +1149,18 @@ function wallDecor(x, room, th, at, hard, busy) {
   // the waterline outside a ship: a few rows above its first row of deep water, or well below the room
   let wl = room.h + 6;
   for (let cy = 0; cy < room.h; cy++) if (room.grid[cy].includes(":")) { wl = cy - 3; break; }
-  windows.forEach(([cx, cy], i) => (th.back === "boards" || th.back === "wafer" ? roundWindow : th.back === "hull" ? porthole : th.back === "factory" ? factoryWindow : th.back === "wallpaper" ? dollWindow : windowArch)(x, cx * TS, cy * TS, i === best, cy + 1 - wl));
-  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl })); // for the tests: one moon (or sun) at most, and the height of a porthole
+  // the ground outside lies at the room's lowest open floor: a window shows the view from its own height above it
+  let floor = room.h - 1;
+  while (floor > 0 && !Array.from(room.grid[floor - 1]).some((c, cx) => !hard(cx, floor - 1))) floor--;
+  const above = (cy) => Math.max(0, floor - (cy + 2));
+  windows.forEach(([cx, cy], i) => {
+    if (th.back === "hull") porthole(x, cx * TS, cy * TS, i === best, cy + 1 - wl);
+    else if (th.back === "boards" || th.back === "wafer") roundWindow(x, cx * TS, cy * TS, i === best, above(cy), th.back === "wafer" ? "candy" : "fields");
+    else if (th.back === "factory") factoryWindow(x, cx * TS, cy * TS, i === best, above(cy));
+    else if (th.back === "wallpaper") dollWindow(x, cx * TS, cy * TS, i === best, above(cy));
+    else windowArch(x, cx * TS, cy * TS, i === best);
+  });
+  room.windows = windows.map(([cx, cy], i) => ({ x: cx, y: cy, moon: i === best, d: cy + 1 - wl, up: above(cy) })); // for the tests: one moon (or sun) at most, the height of a porthole and of a window above the ground
 }
 
 // The instruments are painted on the back wall; the platforms and everything Timmy can collect stay in front.
@@ -1135,18 +1215,72 @@ function telescope(x, px, gy) {
 }
 
 // a big window in the toy factory: a steel frame with little panes, a blue day sky with a cloud, the sun in only one
-function factoryWindow(x, px, py, sun) {
+function factoryWindow(x, px, py, sun, up = 4) {
   const w = 2 * TS - 8, h = 2 * TS - 10, wx = px + 4, wy = py + 4;
   x.fillStyle = OL; x.fillRect(wx - 3, wy - 3, w + 6, h + 6);
   x.fillStyle = "#6a7184"; x.fillRect(wx - 2, wy - 2, w + 4, h + 4);
-  const gr = x.createLinearGradient(0, wy, 0, wy + h); gr.addColorStop(0, "#5aa8e8"); gr.addColorStop(1, "#bfe4fa");
-  x.fillStyle = gr; x.fillRect(wx, wy, w, h);
-  if (sun) { x.fillStyle = "rgba(255,244,190,.55)"; x.beginPath(); x.arc(wx + w - 14, wy + 14, 10, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff4c0"; x.beginPath(); x.arc(wx + w - 14, wy + 14, 6, 0, Math.PI * 2); x.fill(); }
-  x.fillStyle = "#ffffff"; const o = Math.floor(hash(px, py) * 20);
-  for (const [dx, dy, r] of [[8, 34, 6], [15, 31, 7], [22, 35, 5]]) { x.beginPath(); x.arc(wx + dx + o, wy + dy, r, 0, Math.PI * 2); x.fill(); }
+  x.save(); x.beginPath(); x.rect(wx, wy, w, h); x.clip();
+  windowView(x, wx, wy, w, h, up, hash(px, py), sun, "town");
+  x.restore();
   x.fillStyle = "#6a7184"; for (let i = 1; i < 3; i++) x.fillRect(wx + Math.round(i * w / 3) - 1, wy, 2, h); x.fillRect(wx, wy + Math.round(h / 2) - 1, w, 2);
   x.fillStyle = "rgba(255,255,255,.5)"; x.fillRect(wx + 3, wy + 3, 5, 1); x.fillRect(wx + 3, wy + 3, 1, 5);
   x.fillStyle = "#8a92a8"; x.fillRect(wx - 3, wy + h + 3, w + 6, 3); // the sill
+}
+// What a window shows from `up` tiles above the ground outside. Low down the ground fills the bottom of the glass, close by,
+// with grass, flowers and a fence; higher up the horizon sinks with hills and houses far away; high up there is only sky,
+// clouds and the treetops below. `kind` chooses the land: a garden, a town, candy hills or fields. Each window has its own
+// little extra from `seed` (a tree, a house, a balloon, a bird), and the sun is in only one of them.
+const VIEW_LANDS = {
+  garden: { sky: ["#6ab4f4", "#d8f0ff"], far: "#9ac8a8", near: "#7ac85a", ground: "#5aa84a", dark: "#3a8a3a", extra: ["#ff6a8a", "#ffd24a", "#ffffff"] },
+  town:   { sky: ["#5aa8e8", "#d4ecfa"], far: "#a8b8c8", near: "#8ab878", ground: "#7a8a6a", dark: "#5a6a50", extra: ["#d8603a", "#ffd24a", "#ffffff"] },
+  candy:  { sky: ["#7a90e0", "#ffc8dc"], far: "#e8b0e0", near: "#a8e8c0", ground: "#ff9cc8", dark: "#e070a8", extra: ["#ffd84a", "#5ad0ff", "#ffffff"] },
+  fields: { sky: ["#6aa8e0", "#e0f0f8"], far: "#a8c0a0", near: "#a8c860", ground: "#8ab050", dark: "#6a9040", extra: ["#e83a4a", "#ffd24a", "#ffffff"] }
+};
+function windowView(x, wx, wy, w, h, up, seed, sun, kind) {
+  const L = VIEW_LANDS[kind] || VIEW_LANDS.garden, hz = wy + h * Math.min(1.25, 0.32 + up * 0.04); // the horizon sinks as you go up
+  const sky = x.createLinearGradient(0, wy - h * 0.3, 0, hz); sky.addColorStop(0, L.sky[0]); sky.addColorStop(1, L.sky[1]);
+  x.fillStyle = sky; x.fillRect(wx, wy, w, h);
+  if (sun) { x.fillStyle = "rgba(255,244,190,.55)"; x.beginPath(); x.arc(wx + w - 12, wy + 11, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff4c0"; x.beginPath(); x.arc(wx + w - 12, wy + 11, 5, 0, Math.PI * 2); x.fill(); }
+  // clouds: higher up there are more, and very high some float below you
+  const o = Math.floor(seed * 24) - 6, puff = (cx, cy, s) => { x.fillStyle = kind === "candy" ? "#fff0f6" : "#ffffff"; for (const [dx, dy, r] of [[-6, 1, 5], [0, -2, 7], [7, 1, 5]]) { x.beginPath(); x.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2); x.fill(); } };
+  puff(wx + 14 + o, wy + 10 + (seed * 8) % 6, 0.8);
+  if (up > 5) puff(wx + w - 16 - o / 2, wy + h * 0.45, 0.9);
+  if (up > 14) puff(wx + 10 + o, Math.min(hz, wy + h) - 6, 1.1);
+  if (seed > 0.55 && up > 2) { x.strokeStyle = OL; x.lineWidth = 1; const bx = wx + 10 + seed * (w - 20), by = wy + 8 + seed * 10; x.beginPath(); x.moveTo(bx - 3, by - 2); x.lineTo(bx, by); x.lineTo(bx + 3, by - 2); x.stroke(); } // a bird
+  if (hz >= wy + h) return; // so high that only the sky shows
+  // far hills on the horizon, and on them little houses or lollipops
+  x.fillStyle = L.far; x.beginPath(); x.moveTo(wx, hz);
+  for (let i = 0; i <= w; i += 4) x.lineTo(wx + i, hz - 3 - Math.abs(Math.sin((i + seed * 50) / 11)) * 4);
+  x.lineTo(wx + w, wy + h); x.lineTo(wx, wy + h); x.fill();
+  if (up >= 3) for (let i = 0; i < 3; i++) {
+    const hx = wx + 6 + ((seed * 37 + i * 17) % (w - 12)), hy = hz - 2;
+    if (kind === "candy") { x.fillStyle = "#ffffff"; x.fillRect(hx, hy - 6, 1, 6); x.fillStyle = L.extra[i % 3]; x.beginPath(); x.arc(hx + 0.5, hy - 7, 2, 0, Math.PI * 2); x.fill(); }
+    else if (kind === "town") { x.fillStyle = "#c8b8a8"; x.fillRect(hx - 2, hy - 5, 4, 5); x.fillStyle = "#a84a3a"; x.fillRect(hx - 3, hy - 6, 6, 2); }
+    else { x.fillStyle = "#4a8a4a"; x.beginPath(); x.arc(hx, hy - 3, 2.5, 0, Math.PI * 2); x.fill(); }
+  }
+  // nearer ground: from high up a band far below; low down close, with grass, flowers and a fence
+  const gy = hz + Math.max(3, 10 - up);
+  if (gy < wy + h) {
+    x.fillStyle = L.near; x.fillRect(wx, gy, w, wy + h - gy);
+    if (kind === "fields") { x.fillStyle = L.dark; for (let i = 0; i < w; i += 6) x.fillRect(wx + i, gy + 2, 3, wy + h - gy); }
+  }
+  if (up < 3) { // close by: a fence, tall grass and flowers right outside
+    const fy = gy + 2;
+    x.fillStyle = kind === "candy" ? "#ffffff" : "#f0e8d8";
+    for (let i = 2; i < w; i += 7) x.fillRect(wx + i, fy - 6, 2, 8);
+    x.fillRect(wx, fy - 4, w, 1);
+    x.fillStyle = L.ground; x.fillRect(wx, fy + 2, w, wy + h - fy);
+    x.fillStyle = L.dark; for (let i = 0; i < w; i += 3) x.fillRect(wx + i, fy + 1 - (i % 2), 1, 3);
+    for (let i = 0; i < 4; i++) { x.fillStyle = L.extra[i % 3]; x.fillRect(wx + 4 + ((seed * 29 + i * 11) % (w - 8)), fy + 3 + (i % 2) * 2, 2, 2); }
+  } else if (up < 7 && seed < 0.5) { // a tree a little way off
+    const tx = wx + 8 + seed * (w - 16);
+    x.fillStyle = "#7a5030"; x.fillRect(tx - 1, gy - 6, 2, 7);
+    x.fillStyle = kind === "candy" ? "#ff9cc8" : "#4aa84a"; x.beginPath(); x.arc(tx, gy - 8, 5, 0, Math.PI * 2); x.fill();
+  } else if (up >= 7 && up < 22 && seed > 0.4) { // treetops far below the window
+    x.fillStyle = kind === "candy" ? "#f0a8d0" : "#3a8a3a";
+    for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(wx + 6 + i * 9 + seed * 10, wy + h + 1, 5, Math.PI, 0); x.fill(); }
+  }
+  if (kind === "garden" && seed > 0.75 && up > 1) { const bx = wx + w * 0.3, by = wy + h * 0.3; x.fillStyle = "#ff5a7a"; x.beginPath(); x.arc(bx, by, 3, 0, Math.PI * 2); x.fill(); x.fillStyle = OL; x.fillRect(Math.round(bx), Math.round(by) + 3, 1, 5); } // a balloon drifting by
 }
 // a pipe along the factory wall, with flanges and now and then a red valve wheel
 function pipe(x, px, py, len, valve) {
@@ -1208,17 +1342,12 @@ function factoryLamp(x, mx, py) {
 }
 
 // a round window in the windmill: the evening sky with a cloud, and the sun in only one of them
-function roundWindow(x, px, py, sun) {
+function roundWindow(x, px, py, sun, up = 4, kind = "fields") {
   const mx = px + TS, my = py + TS, r = 22;
   x.fillStyle = OL; x.beginPath(); x.arc(mx, my, r + 3, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#8a5c34"; x.beginPath(); x.arc(mx, my, r + 1, 0, Math.PI * 2); x.fill();
   x.save(); x.beginPath(); x.arc(mx, my, r - 4, 0, Math.PI * 2); x.clip();
-  const gr = x.createLinearGradient(0, my - r, 0, my + r);
-  gr.addColorStop(0, "#6a86d8"); gr.addColorStop(0.6, "#f0a8b8"); gr.addColorStop(1, "#ffd8a0");
-  x.fillStyle = gr; x.fillRect(mx - r, my - r, r * 2, r * 2);
-  if (sun) { x.fillStyle = "rgba(255,240,190,.5)"; x.beginPath(); x.arc(mx + 5, my + 4, 11, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff0b8"; x.beginPath(); x.arc(mx + 5, my + 4, 7, 0, Math.PI * 2); x.fill(); }
-  x.fillStyle = "#ffffff"; const o = hash(px, py) * 14 - 7;
-  for (const [dx, dy, rr2] of [[-8, 10, 6], [-1, 7, 7], [7, 11, 5]]) { x.beginPath(); x.arc(mx + dx + o, my + dy, rr2, 0, Math.PI * 2); x.fill(); }
+  windowView(x, mx - r, my - r, r * 2, r * 2, up, hash(px, py), sun, kind);
   x.restore();
   x.fillStyle = OL; x.fillRect(mx - 1, my - r + 3, 2, 2 * r - 6); x.fillRect(mx - r + 3, my - 1, 2 * r - 6, 2);
 }
@@ -1538,6 +1667,7 @@ function willow(x, mx, gy, s) {
 function topDecor(x, room, th, cx, cy, at) {
   const h = hash(cx, cy, 99), px = cx * TS + 4, py = cy * TS - 7; // in the middle of the top face
   if (th.water === "sea") return seaFloorDecor(x, room, th, cx, cy, at, h, px + 16, py);
+  if (VOLCANO_DECO.includes(th.deco)) return volcanoTopDecor(x, room, th, cx, cy, at, h, px + 16, py);
   if (th.deco === "autumn") {
     // by the water in a reed room: tall reeds, some with cattails, growing on the banks
     const wet = room.reeds && [-3, -2, -1, 0, 1, 2, 3].some((dx) => [0, 1, 2].some((dy) => at(cx + dx, cy + dy) === ":"));
@@ -1707,6 +1837,7 @@ function drawForestMist(cx, cy, t, vw, vh, px, py) {
 function hangDecor(x, th, cx, cy) {
   const h = hash(cx, cy, 55), px = cx * TS, py = (cy + 1) * TS;
   if (th.water === "sea") return seaHang(x, th, cx, cy, h, px, py);
+  if (VOLCANO_DECO.includes(th.deco)) return volcanoHang(x, th, cx, cy, h, px, py);
   if (th.kind === "earth" && h < 0.35) { // roots and vines
     const len = 8 + hash(cx, cy, 1) * 22, vx = px + 6 + hash(cx, cy, 2) * 20;
     x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(vx, py - 2); x.quadraticCurveTo(vx + 4, py + len / 2, vx, py + len); x.stroke();
@@ -2025,16 +2156,13 @@ function sweetWall(x, kind, px, py, cx, cy) {
 }
 
 // a window in the dollhouse: a white frame with curtains, and the sky (the sun in only one of them)
-function dollWindow(x, px, py, sun) {
+function dollWindow(x, px, py, sun, up = 4) {
   const w = 2 * TS, h = 2 * TS;
   x.fillStyle = OL; x.fillRect(px - 2, py - 2, w + 4, h + 4);
   x.fillStyle = "#fff8f0"; x.fillRect(px, py, w, h);
-  const gr = x.createLinearGradient(0, py + 4, 0, py + h - 4);
-  gr.addColorStop(0, "#7ec0ff"); gr.addColorStop(1, "#d8f0ff");
-  x.fillStyle = gr; x.fillRect(px + 4, py + 4, w - 8, h - 8);
-  if (sun) { x.fillStyle = "#fff2a8"; x.beginPath(); x.arc(px + w - 18, py + 18, 7, 0, Math.PI * 2); x.fill(); }
-  x.fillStyle = "#ffffff"; for (const [dx, dy, r] of [[16, 34, 6], [24, 31, 7], [32, 35, 5]]) { x.beginPath(); x.arc(px + dx, py + dy, r, 0, Math.PI * 2); x.fill(); }
-  x.fillStyle = "#8ad06a"; x.fillRect(px + 4, py + h - 12, w - 8, 8);
+  x.save(); x.beginPath(); x.rect(px + 4, py + 4, w - 8, h - 8); x.clip();
+  windowView(x, px + 4, py + 4, w - 8, h - 8, up, hash(px, py), sun, "garden");
+  x.restore();
   x.fillStyle = "#fff8f0"; x.fillRect(px + w / 2 - 1, py, 3, h); x.fillRect(px, py + h / 2 - 1, w, 3);
   for (const [cx2, dir] of [[px - 4, 1], [px + w + 4, -1]]) { // the curtains, tied back
     x.beginPath(); x.moveTo(cx2, py - 6); x.lineTo(cx2 + dir * 14, py - 6); x.quadraticCurveTo(cx2 + dir * 4, py + h * 0.45, cx2 + dir * 10, py + h + 4); x.lineTo(cx2, py + h + 4); x.closePath();
@@ -2465,6 +2593,7 @@ function bgLayer(sky, which, scene) {
   else if (sky === "candy") c.fill = sweetLayer(x, which, W, H, wave);
   else if (sky === "fair") c.fill = fairLayer(x, which, W, H, wave);
   else if (sky === "reef") c.fill = reefLayer(x, which, W, H, wave);
+  else if (sky === "jungle" || sky === "volcano") c.fill = volcanoLayer(x, sky, which, W, H, wave);
   else if (sky === "autumn" || sky === "ruins") {
     const colors = ["#9a8791", "#b86746", "#734834"];
     x.fillStyle = colors[which]; x.beginPath(); x.moveTo(0, H);
@@ -2673,6 +2802,7 @@ function drawSky(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (!th.sky) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); return; }
   if (th.sky === "reef") return drawReefSky(room, cx, cy, t, vw, vh);
+  if (th.sky === "jungle" || th.sky === "volcano") return drawVolcanoSky(room, th, cx, cy, t, vw, vh);
   const sea = th.sky === "sea" || th.sky === "reef", autumn = th.sky === "autumn" || th.sky === "ruins", day = th.sky === "day" || sea, snow = th.sky === "snow", sunset = th.sky === "sunset";
   const gr = g.createLinearGradient(0, 0, 0, vh);
   if (autumn) { gr.addColorStop(0, "#8c9fb4"); gr.addColorStop(0.65, "#d5b9aa"); gr.addColorStop(1, "#f3d9bd"); }
@@ -2867,6 +2997,7 @@ function drawFan(cx, y, t) {
 
 // ---------- animated things in the room ----------
 function drawAnim(a, t) {
+  if (a.k === "smoke") return drawSmoke(a, t);
   if (a.k === "torch" || a.k === "candle" || a.k === "lantern") {
     const big = a.k === "torch" ? 1 : a.k === "lantern" ? 0.8 : 0.55;
     const fl = Math.sin(t / 4 + a.x) * 1.5 + Math.sin(t / 7 + a.y) * 1;
@@ -2923,6 +3054,7 @@ function drawAnim(a, t) {
 function drawAmbient(room, cx, cy, t) {
   const { vw, vh } = view(), th = themeOf(room);
   if (th.water === "sea") drawSeaAmbient(room, cx, cy, t, vw, vh);
+  if (VOLCANO_DECO.includes(th.deco)) drawVolcanoAmbient(room, th, cx, cy, t, vw, vh);
   const fire = th.deco === "forest" || th.deco === "cave" || th.deco === "wood";
   if (th.deco === "snow") { // snow falling, drifting a little in the wind; near flakes are bigger and move faster
     for (let i = 0; i < 60; i++) {
@@ -2996,6 +3128,8 @@ const HOUSES = {
   sky: { fill: "#7ac85a", light: "#9ade70", dark: "#4a9a40", stone: "#c8c0d8", tuft: "#5ab048", chimney: false },
   beach: { fill: "#ecd49a", light: "#f8e6b8", dark: "#c8a868", stone: "#d8d0c0", tuft: "#9ab85a", chimney: false, dots: true },
   candy: { fill: "#c8783e", light: "#e8a464", dark: "#8a4a24", stone: "#fff0f6", chimney: true, icing: "#fff8fc", plain: true },
+  jungle: { fill: "#4aa83a", light: "#72c852", dark: "#2a7a2e", stone: "#b8a888", tuft: "#3a9a34", chimney: false },
+  volcano: { fill: "#5a5058", light: "#7a7078", dark: "#3a3238", stone: "#8a7a70", chimney: true },
   fair: { fill: "#e8344a", light: "#ff7a88", dark: "#a01e30", stone: "#ffd23f", chimney: false, stripes: "#fff4e6", flag: true, plain: true }
 };
 const HOUSE_BACK = { x: 2, y: -4 }; // from the middle of the top face a little way back, with ground still all round its foot
@@ -3582,7 +3716,9 @@ function drawDarkness(cx, cy, t) {
   };
   if (mode !== "title") light(P.x + P.w / 2, P.y + P.h / 2, 46, 0.85); // a little glow around Timmy, always
   for (const l of R.lamps) if (l.on) light((l.x + 0.5) * TS, l.y * TS + 12, 120 + Math.sin(t / 20 + l.x) * 3);
-  for (const a of R.anim) if (a.k !== "weed") light(a.x, a.y, a.k === "torch" ? 80 : a.k === "glow" ? 26 : a.k === "glint" ? 18 : a.k === "glowc" ? 42 : 55, a.k === "glint" ? 0.5 : 1);
+  for (const [lx, ly, top] of R.lava || []) if (top && lx % 2 === 0) light((lx + 1) * TS, ly * TS + 10, 70, 0.85); // lava glows
+  for (const f of R.lavafalls || []) if (f.len) light((f.x + 0.5) * TS, f.y * TS + f.len / 2, 40 + f.len / 2, 0.8);
+  for (const a of R.anim) if (a.k !== "weed" && a.k !== "smoke") light(a.x, a.y, a.k === "torch" ? 80 : a.k === "glow" ? 26 : a.k === "glint" ? 18 : a.k === "glowc" ? 42 : 55, a.k === "glint" ? 0.5 : 1);
   for (const e of R.exits) light((e.x + 0.5) * TS, e.y * TS, 64, 0.9);
   for (const it of R.items) if (!it.taken) light((it.x + 0.5) * TS, (it.y + 0.5) * TS, 22, 0.7);
   for (const tl of R.tools) if (!tl.taken) light((tl.x + 0.5) * TS, (tl.y + 0.5) * TS, 30, 0.8);
@@ -3631,6 +3767,7 @@ function drawEnemy(e, t) {
   const ex = Math.round(e.x), ey = Math.round(e.y);
   if (e.kind === "m") return drawToad(e, ex, ey, t);
   if (e.kind === "M") return drawSeaMonster(e, ex, ey, t);
+  if (e.kind === "K") return drawGiant(e, ex, ey, t);
   if (e.kind === "J") return drawJellyfish(e, ex, ey, t);
   if (R.sea && e.kind === "w") return drawCrab(e, ex, ey, t);
   if (R.sea && e.kind === "v") return drawPuffer(e, ex, ey, t);
@@ -4070,6 +4207,7 @@ function drawPlayer(px, py, t) {
 function render(alpha) {
   tick++;
   if (mode === "map" && MAPP) return drawMap(alpha);
+  if (mode === "intro" && typeof drawIntro === "function") return drawIntro(alpha);
   const { vw, vh } = view();
   if (!G || !R) { g.fillStyle = "#120e1e"; g.fillRect(0, 0, vw, vh); present(); return; }
   const t = mode === "title" ? tick : G.time;
@@ -4114,9 +4252,11 @@ function render(alpha) {
     for (const b of R.belts) if ((b.x1 + 1) * TS > cx - 40 && b.x0 * TS < cx + vw + 40 && b.y * TS > cy - 40 && b.y * TS < cy + vh + 40) drawBelt(b, t);
     g.restore();
   }
-  if (R.water.length || R.movers.length) { // the rippling sea and the rafts and lifts on it (like the tiles: not lifted 6 px)
+  if (R.water.length || R.movers.length || (R.lava && R.lava.length) || (R.lavafalls && R.lavafalls.length)) { // the rippling sea, the lava, and the rafts and lifts on them (like the tiles: not lifted 6 px)
     g.save(); g.translate(-cx, -cy);
     drawWater(R, t);
+    drawLava(R, t, cx, cy, vw, vh);
+    for (const f of R.lavafalls || []) if ((f.x + 0.5) * TS > cx - 80 && (f.x + 0.5) * TS < cx + vw + 80 && f.y * TS < cy + vh + 80 && (f.bottom + 1) * TS > cy - 80) drawLavafall(f, t);
     for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 60 && (m.lift ? m.min - 20 : m.y) < cy + vh + 60) drawMover(m, ix, t); // a lift's ropes reach up to its pulley
     g.restore();
   }
@@ -4127,6 +4267,7 @@ function render(alpha) {
   for (const updraft of R.updrafts || []) if ((updraft.x + 0.5) * TS > cx - 80 && (updraft.x + 0.5) * TS < cx + vw + 80 &&
       updraft.y * TS > cy - 80 && updraft.top * TS < cy + vh + 80) drawUpdraft(updraft, t);
   for (const ic of R.icicles) if (inView(ic.x, ic.y)) drawIcicle(ic, t);
+  for (const gy of R.geysers || []) if (inView((gy.x + 0.5) * TS, gy.y * TS, 80 + (gy.y - gy.top) * TS)) drawGeyser(gy, t);
   for (const c of R.clouds) if (inView(c.x0 * TS, c.y * TS, 80 + (c.x1 - c.x0) * TS)) drawCloudPlat(c, t);
   const near = mode === "play" ? doorHere() : null;
   for (const d of R.doors) if (!d.hidden || d.seen) drawDoor(d, t, near === d);
@@ -4153,6 +4294,7 @@ function render(alpha) {
   for (const f of R.fish || []) if (inView(f.x, f.y)) drawFishSchool(f, t);
   for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot, t: drawTurtle })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y) || inView(e.x + e.w, e.y + e.h)) drawEnemy(e, t);
+  for (const sh of R.shots || []) if (inView(sh.x, sh.y)) drawShot(sh, t);
   if (R.mist) {
     g.restore();
     drawForestMist(cx, cy, t, vw, vh, P.px + (P.x - P.px) * ix + P.w / 2, P.py + (P.y - P.py) * ix + P.h / 2);
@@ -4689,4 +4831,607 @@ function drawSeaMonster(e, ex, ey, t) {
     if (i < e.hp) { g.fillStyle = "#ffffff"; g.fillRect(px - 2, py - 2, 2, 2); }
   }
   if (stun) for (let i = 0; i < 3; i++) star(ex + W / 2 + Math.cos(t / 6 + i * 2.1) * 26, ey - 6 + Math.sin(t / 6 + i * 2.1) * 5, 4, "#ffd23f");
+}
+
+const VOLCANO_DECO = typeof VOLCANO_THEMES !== "undefined" ? VOLCANO_THEMES : ["jungle", "volcano", "crystal", "temple"];
+
+// ---------- the Volcano Isles ----------
+// Four themes: "jungle" (outdoors, the jungle at the foot of the volcano), "volcano" (outdoors, black rock, ash and
+// rivers of lava under a red sky), "crystal" (indoors, caves of glowing crystals with geysers) and "temple" (indoors,
+// the old fire temple of carved red stone, with torches and fire bowls). Lava (L) flows and glows in all of them.
+const LAVA_COL = { deep: "#a82a10", mid: "#e0521a", hot: "#ff9a2a", glow: "#ffd84a", crust: "#5a1a10" };
+
+// a cell of lava, drawn once in the room cache: molten red, darker crust here and there; the moving glow and the
+// rippling surface come every frame (drawLava)
+function lavaTile(x, px, py, cx, cy, top, fall) {
+  if (fall) { // a lavafall in the map: a stream pouring down between the rock
+    x.fillStyle = LAVA_COL.deep; x.fillRect(px + 5, py, TS - 10, TS);
+    x.fillStyle = LAVA_COL.mid; x.fillRect(px + 8, py, TS - 16, TS);
+    return;
+  }
+  x.fillStyle = top ? LAVA_COL.mid : LAVA_COL.deep; x.fillRect(px, py + (top ? 8 : 0), TS, TS - (top ? 8 : 0));
+  x.fillStyle = top ? "#c43c14" : "#8a200c";
+  for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(px + hash(cx, cy, i) * TS, py + 12 + hash(cx, cy, i + 3) * 18, 5 + hash(cy, cx, i) * 5, 2 + hash(cx, i, cy) * 2, 0, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = LAVA_COL.hot; x.fillRect(px + Math.floor(hash(cx, cy, 7) * 24), py + 14 + Math.floor(hash(cx, cy, 8) * 14), 6, 1);
+}
+// a lava cell that pours down: lava above it and no lava beside it
+const lavaFallCell = (at, cx, cy) => at(cx, cy) === "L" && at(cx, cy - 1) === "L" && at(cx - 1, cy) !== "L" && at(cx + 1, cy) !== "L";
+
+// the lava every frame: the surface ripples and glows, bright streaks drift with the flow (room.flow, -1 or 1; a
+// lavafall in the map runs down), crusts drift on top, sparks jump up now and then
+function drawLava(room, t, cx, cy, vw, vh) {
+  if (!room.lava || !room.lava.length) return;
+  const dir = room.flow || 1;
+  for (const [lx, ly, top, fall] of room.lava) {
+    const px = lx * TS, py = ly * TS;
+    if (px + TS < cx - 20 || px > cx + vw + 20 || py + TS < cy - 30 || py > cy + vh + 20) continue;
+    if (fall) {
+      for (let i = 0; i < 3; i++) {
+        const sy = py + ((t * 1.6 + i * 11 + hash(lx, ly, i) * 32) % TS);
+        g.fillStyle = i % 2 ? LAVA_COL.hot : LAVA_COL.glow; g.fillRect(px + 10 + i * 4, Math.round(sy), 2, 6);
+      }
+      continue;
+    }
+    // bright streaks in the flow
+    for (let i = 0; i < 2; i++) {
+      const sx = ((hash(lx, ly, i + 20) * TS + t * 0.45 * dir) % TS + TS) % TS;
+      g.fillStyle = i ? LAVA_COL.hot : "#ff7a26";
+      g.fillRect(px + Math.round(sx) - 4, py + (top ? 14 : 4) + i * 9 + Math.round(hash(lx, ly, i + 30) * 6), 9, 2);
+    }
+    if (!top) continue;
+    // the rippling, glowing surface
+    for (let i = 0; i < TS; i += 4) {
+      const h = Math.round(Math.sin((px + i) / 10 + t / 18 * dir) * 1.5 + Math.sin((px + i) / 5 - t / 11) * 0.8);
+      g.fillStyle = LAVA_COL.hot; g.fillRect(px + i, py + 6 + h, 4, 4 - h);
+      g.fillStyle = (px + i + Math.floor(t / 5) * 4 * dir) % 28 < 10 ? LAVA_COL.glow : "#ffb83a"; g.fillRect(px + i, py + 6 + h, 4, 1);
+    }
+    // a crust drifting along
+    const kx = ((hash(lx, ly, 41) * 64 + t * 0.3 * dir) % 64 + 64) % 64 - 16;
+    if (kx > -8 && kx < TS) { g.fillStyle = LAVA_COL.crust; g.fillRect(px + Math.round(kx), py + 8, 10, 2); g.fillStyle = "#7a2a14"; g.fillRect(px + Math.round(kx) + 2, py + 7, 6, 1); }
+    // a bubble that swells and pops, and sparks that jump up
+    const bp = (t + hash(lx, ly, 43) * 240) % 240;
+    if (bp < 30) { g.fillStyle = LAVA_COL.glow; g.beginPath(); g.arc(px + 8 + hash(lx, ly, 44) * 16, py + 8, 1 + bp / 10, Math.PI, 0); g.fill(); }
+    else if (bp < 60) for (let i = 0; i < 3; i++) {
+      const k = (bp - 30) / 30, sx = px + 8 + hash(lx, ly, 44) * 16 + (i - 1) * 6 * k, sy = py + 6 - Math.sin(k * Math.PI) * (10 + i * 4);
+      g.fillStyle = i % 2 ? LAVA_COL.glow : LAVA_COL.hot; g.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+    }
+  }
+  // the warm glow above the surface
+  g.globalCompositeOperation = "lighter";
+  for (const [lx, ly, top] of room.lava) {
+    if (!top || lx % 2) continue;
+    const px = lx * TS, py = ly * TS;
+    if (px + TS < cx - 40 || px > cx + vw + 40 || py < cy - 60 || py > cy + vh + 40) continue;
+    const gr = g.createLinearGradient(0, py + 8, 0, py - 40);
+    gr.addColorStop(0, `rgba(255,120,40,${0.22 + Math.sin(t / 30 + lx) * 0.04})`); gr.addColorStop(1, "rgba(255,80,20,0)");
+    g.fillStyle = gr; g.fillRect(px - 16, py - 40, TS * 2, 48);
+  }
+  g.globalCompositeOperation = "source-over";
+}
+
+// a slab of cool black rock drifting on the lava (a raft over lava), with glowing cracks
+function lavaSlab(m, mx, my, t) {
+  quad(g, mx, my, mx + m.w, my, mx + m.w + DX, my - DY, mx + DX, my - DY);
+  g.fillStyle = "#4a4048"; g.fill();
+  g.fillStyle = "#6a5e66"; g.fillRect(mx + DX, my - DY, m.w, 2);
+  g.fillStyle = OL; g.fillRect(mx + DX, my - DY - 1, m.w, 1);
+  quad(g, mx + m.w, my, mx + m.w + DX, my - DY, mx + m.w + DX, my - DY + 11, mx + m.w, my + 11); g.fillStyle = "#2a2228"; g.fill();
+  g.fillStyle = OL; g.fillRect(mx, my - 1, m.w, 13);
+  g.fillStyle = "#3a3038"; g.fillRect(mx + 1, my, m.w - 2, 11);
+  g.fillStyle = "#56484e"; g.fillRect(mx + 1, my, m.w - 2, 2);
+  const glow = 0.6 + Math.sin(t / 12 + mx / 40) * 0.3;
+  g.fillStyle = `rgba(255,140,40,${glow})`;
+  for (let i = 0; i < m.w / 16; i++) { const cx0 = mx + 6 + i * 16 + (i % 2) * 3; g.fillRect(cx0, my + 4, 1, 4); g.fillRect(cx0, my + 7, 4, 1); }
+  g.fillStyle = "rgba(255,180,60,.7)"; g.fillRect(mx + 2, my + 11, m.w - 4, 1); // where it touches the lava
+}
+
+// a geyser: a little mound of mineral crust round a vent; it bubbles, puffs and then blows a column of steam
+function drawGeyser(gy, t) {
+  const vx = (gy.x + 0.5) * TS, vy = (gy.y + 1) * TS, ph = typeof geyserPhase === "function" ? geyserPhase(gy) : "rest";
+  const crystalCave = R.theme === "crystal";
+  const rim = crystalCave ? ["#9ab8d8", "#d8ecff"] : ["#c8b088", "#f0e0b8"];
+  g.fillStyle = OL; g.beginPath(); g.ellipse(vx, vy, 15, 6, 0, Math.PI, 0); g.fill();
+  g.fillStyle = rim[0]; g.beginPath(); g.ellipse(vx, vy, 13, 5, 0, Math.PI, 0); g.fill();
+  g.fillStyle = rim[1]; g.fillRect(vx - 9, vy - 5, 6, 1); g.fillRect(vx + 3, vy - 4, 5, 1);
+  g.fillStyle = "#2a2a3a"; g.beginPath(); g.ellipse(vx, vy - 3, 5, 2, 0, 0, Math.PI * 2); g.fill();
+  if (ph === "rest" && (t + gy.x * 7) % 50 < 18) { g.fillStyle = "rgba(240,248,255,.8)"; g.beginPath(); g.arc(vx + Math.sin(t / 5) * 2, vy - 5 - ((t + gy.x * 7) % 50) / 3, 1.5, 0, Math.PI * 2); g.fill(); }
+  if (ph === "warn") { // it rumbles: puffs of steam and a wobbling dome of water in the vent
+    const w = Math.sin(t / 2) * 1.5;
+    g.fillStyle = "rgba(200,230,255,.85)"; g.beginPath(); g.ellipse(vx, vy - 4, 5 + w, 3 + Math.abs(w), 0, Math.PI, 0); g.fill();
+  }
+  if (gy.h <= 0) return;
+  // the column: wide steam round a core of white water, swaying a little, spray at the top
+  const top = vy - gy.h;
+  g.globalAlpha = 0.55;
+  for (let y = vy - 4; y > top; y -= 6) {
+    const k = (vy - y) / Math.max(1, gy.h), w = 8 + k * 8 + Math.sin(y / 9 + t / 3) * 2;
+    g.fillStyle = "#e4f2ff"; g.fillRect(Math.round(vx - w), Math.round(y - 6), Math.round(w * 2), 7);
+  }
+  g.globalAlpha = 0.9;
+  for (let y = vy - 4; y > top; y -= 5) {
+    const w = 4 + Math.sin(y / 7 - t / 2) * 1.5;
+    g.fillStyle = (Math.floor((y + t * 3) / 5) % 3) ? "#ffffff" : "#bfe2ff"; g.fillRect(Math.round(vx - w), Math.round(y - 5), Math.round(w * 2), 6);
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 8; i++) { // spray
+    const a = (i / 8) * Math.PI + Math.sin(t / 6 + i) * 0.3, r = 8 + ((t * 2 + i * 7) % 14);
+    g.fillStyle = i % 2 ? "#ffffff" : "#cfe8ff"; g.fillRect(Math.round(vx + Math.cos(a) * r * 1.3), Math.round(top + 4 - Math.sin(a) * r * 0.6), 2, 2);
+  }
+}
+
+// a lava spout in the rock: a glowing lip; it drips, then pours a stream down to the ground, where it splashes
+function drawLavafall(f, t) {
+  const mx = (f.x + 0.5) * TS, y0 = f.y * TS, ph = typeof lavafallPhase === "function" ? lavafallPhase(f) : "off";
+  g.fillStyle = OL; g.beginPath(); g.ellipse(mx, y0 + 2, 11, 6, 0, 0, Math.PI); g.fill();
+  g.fillStyle = "#3a2a2a"; g.beginPath(); g.ellipse(mx, y0 + 1, 9, 4, 0, 0, Math.PI); g.fill();
+  g.fillStyle = ph === "off" ? "#7a2a14" : LAVA_COL.hot; g.beginPath(); g.ellipse(mx, y0 + 2, 5, 2, 0, 0, Math.PI * 2); g.fill();
+  if (ph === "warn") { // drops of lava, ever faster
+    const k = (f.t % LAVAFALL.cycle - LAVAFALL.off) / LAVAFALL.warn, dy = (t * (2 + k * 4)) % ((f.bottom - f.y + 1) * TS);
+    g.fillStyle = LAVA_COL.glow; g.fillRect(Math.round(mx) - 1, Math.round(y0 + 4 + dy), 3, 4);
+    g.fillStyle = LAVA_COL.hot; g.beginPath(); g.arc(mx, y0 + 5, 2 + k * 2, 0, Math.PI * 2); g.fill();
+  }
+  if (!f.len) return;
+  const len = f.len;
+  g.fillStyle = OL; g.fillRect(Math.round(mx) - 8, y0 + 2, 16, len - 2);
+  g.fillStyle = LAVA_COL.deep; g.fillRect(Math.round(mx) - 7, y0 + 2, 14, len - 2);
+  g.fillStyle = LAVA_COL.mid; g.fillRect(Math.round(mx) - 5, y0 + 2, 10, len - 2);
+  g.fillStyle = LAVA_COL.hot; g.fillRect(Math.round(mx) - 2, y0 + 2, 4, len - 2);
+  for (let y = (t * 3) % 12; y < len - 6; y += 12) { g.fillStyle = LAVA_COL.glow; g.fillRect(Math.round(mx) - 3, y0 + 2 + y, 2, 5); g.fillRect(Math.round(mx) + 2, y0 + 8 + y, 1, 4); }
+  if (len >= (f.bottom - f.y + 1) * TS) { // a splash at the bottom
+    const by = (f.bottom + 1) * TS;
+    g.fillStyle = LAVA_COL.mid; g.beginPath(); g.ellipse(mx, by - 2, 12 + Math.sin(t / 3) * 2, 4, 0, Math.PI, 0); g.fill();
+    g.fillStyle = LAVA_COL.glow; g.fillRect(Math.round(mx) - 6, by - 5, 12, 1);
+  }
+  g.globalCompositeOperation = "lighter";
+  const gr = g.createRadialGradient(mx, y0 + len / 2, 4, mx, y0 + len / 2, Math.max(30, len / 2 + 20));
+  gr.addColorStop(0, "rgba(255,130,40,.25)"); gr.addColorStop(1, "rgba(255,90,20,0)");
+  g.fillStyle = gr; g.fillRect(mx - 50, y0 - 20, 100, len + 40);
+  g.globalCompositeOperation = "source-over";
+}
+
+// the ground of the volcano: a crust of grey ash with glowing cracks here and there
+function ashCap(x, th, px, py, cx, cy, left, right) {
+  const [d, m, l] = th.capC;
+  x.fillStyle = OL; x.fillRect(px, py - 1, TS, 2);
+  x.fillStyle = d;
+  x.beginPath(); x.moveTo(px, py);
+  for (let i = 0; i <= 4; i++) x.lineTo(px + i * 8, py + 6 + Math.floor(hash(cx * 5 + i, cy, 6) * 4));
+  x.lineTo(px + TS, py); x.closePath(); x.fill();
+  x.fillStyle = m; x.fillRect(px, py + 1, TS, 4);
+  x.fillStyle = l; x.fillRect(px, py + 1, TS, 1);
+  if (hash(cx, cy, 61) < 0.35) { x.fillStyle = "#ff8a2a"; const gx = px + 4 + Math.floor(hash(cx, cy, 62) * 22); x.fillRect(gx, py + 3, 5, 1); x.fillRect(gx + 4, py + 4, 1, 2); }
+  if (left) { x.fillStyle = OL; x.fillRect(px, py - 1, 2, 8); }
+  if (right) { x.fillStyle = OL; x.fillRect(px + TS - 2, py - 1, 2, 8); }
+}
+// sharp black shards of volcanic glass
+function obsidianSpikes(x, px, py, cx) {
+  for (let i = 0; i < 4; i++) {
+    const sx = px + i * 8, h = 12 + ((i * 7 + cx) % 3) * 5, lean = ((i + cx) % 3 - 1) * 2;
+    x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 1, py + TS); x.lineTo(sx + 4 + lean, py + TS - h - 2); x.lineTo(sx + 9, py + TS); x.fill();
+    x.fillStyle = "#2a2038"; x.beginPath(); x.moveTo(sx + 1, py + TS); x.lineTo(sx + 4 + lean, py + TS - h); x.lineTo(sx + 7, py + TS); x.fill();
+    x.fillStyle = "#8a7ab8"; x.fillRect(sx + 3 + Math.round(lean / 2), py + TS - h + 4, 1, h - 7);
+  }
+  x.fillStyle = OL; x.beginPath(); x.ellipse(px + 16, py + TS, 17, 5, 0, Math.PI, 0); x.fill();
+  x.fillStyle = "#3a3038"; x.beginPath(); x.ellipse(px + 16, py + TS, 15, 4, 0, Math.PI, 0); x.fill();
+  x.fillStyle = "#ff8a2a"; x.fillRect(px + 8 + (cx % 3) * 5, py + TS - 2, 3, 1);
+}
+
+// back walls inside: the crystal caves (dark violet rock with veins of crystal) and the fire temple (big carved blocks
+// of red stone, with a band of glyphs now and then)
+function volcanoWall(x, kind, px, py, cx, cy) {
+  if (kind === "crystal") {
+    x.fillStyle = "#1c1636"; x.fillRect(px, py, TS, TS);
+    x.fillStyle = "#241c46";
+    x.beginPath(); x.moveTo(px + hash(cx, cy, 1) * 16, py); x.lineTo(px + TS, py + hash(cx, cy, 2) * 20); x.lineTo(px + 10 + hash(cx, cy, 3) * 16, py + TS); x.lineTo(px, py + 12 + hash(cx, cy, 4) * 16); x.closePath(); x.fill();
+    if (hash(cx, cy, 5) < 0.18) { // a little crystal in the wall
+      const sx = px + 6 + hash(cx, cy, 6) * 20, sy = py + 6 + hash(cx, cy, 7) * 20, c = ["#5ac8ff", "#d06aff", "#6affc8"][Math.floor(hash(cx, cy, 8) * 3)];
+      x.fillStyle = c; x.beginPath(); x.moveTo(sx, sy - 4); x.lineTo(sx + 2, sy); x.lineTo(sx, sy + 4); x.lineTo(sx - 2, sy); x.closePath(); x.fill();
+      x.fillStyle = "rgba(255,255,255,.7)"; x.fillRect(sx, sy - 2, 1, 2);
+    }
+    return;
+  }
+  // temple: blocks of 2 by 1 tiles, carved; a frieze of glyphs every 6 rows
+  x.fillStyle = "#4a2420"; x.fillRect(px, py, TS, TS);
+  x.fillStyle = "#5a2e26"; x.fillRect(px + 1, py + 1, TS - 2, TS - 2);
+  x.fillStyle = "#3a1a18"; if ((cx + (cy % 2)) % 2 === 0) x.fillRect(px, py, 1, TS); x.fillRect(px, py, TS, 1);
+  x.fillStyle = "#6a3a2e"; x.fillRect(px + 1, py + 1, TS - 2, 1);
+  if (cy % 6 === 3) { // the frieze: little suns, waves and spirals
+    x.fillStyle = "#3a1a18"; x.fillRect(px, py + 6, TS, 20);
+    x.fillStyle = "#c8783a";
+    const k = cx % 3;
+    if (k === 0) { x.beginPath(); x.arc(px + 16, py + 16, 5, 0, Math.PI * 2); x.fill(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; x.fillRect(px + 15 + Math.cos(a) * 8, py + 15 + Math.sin(a) * 8, 2, 2); } }
+    else if (k === 1) { for (let i = 0; i < 4; i++) x.fillRect(px + 2 + i * 8, py + 14 + (i % 2 ? 3 : -3), 6, 2); }
+    else { x.strokeStyle = "#c8783a"; x.lineWidth = 2; x.beginPath(); x.arc(px + 16, py + 16, 6, 0, Math.PI * 1.6); x.stroke(); x.beginPath(); x.arc(px + 16, py + 16, 2, 0, Math.PI * 2); x.stroke(); }
+    x.fillStyle = "#e8a050"; x.fillRect(px, py + 6, TS, 1); x.fillRect(px, py + 25, TS, 1);
+  } else if (hash(cx, cy, 9) < 0.06) { x.fillStyle = "#3a1a18"; x.fillRect(px + 6, py + 8 + Math.floor(hash(cx, cy, 3) * 12), 12, 1); }
+}
+
+// things on the back walls inside: glowing crystal clusters in the caves; torches, carved stone faces and banners in the temple
+function volcanoWallDecor(x, room, th, at, hard, busy) {
+  const air = (cx, cy) => at(cx, cy) === " " && !busy.has(`${cx},${cy}`);
+  const used = new Set();
+  const free = (cx, cy, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (!air(cx + i, cy + j) || used.has(`${cx + i},${cy + j}`)) return false; return true; };
+  const take = (cx, cy, w, h) => { for (let i = -1; i <= w; i++) for (let j = -1; j <= h; j++) used.add(`${cx + i},${cy + j}`); };
+  for (let cy = 1; cy < room.h - 1; cy++) for (let cx = 1; cx < room.w - 1; cx++) {
+    const h = hash(cx, cy, 177);
+    if (th.back === "crystal") {
+      if (h < 0.025 && free(cx, cy, 2, 2)) { // a cluster of big crystals growing out of the wall, glowing
+        const c = ["#5ac8ff", "#d06aff", "#6affc8"][Math.floor(hash(cx, cy, 3) * 3)];
+        wallCrystals(x, cx * TS + 32, cy * TS + 32, c, hash(cx, cy, 4));
+        room.anim.push({ k: "glow", x: cx * TS + 32, y: cy * TS + 30, c }); take(cx, cy, 2, 2);
+      }
+    } else if (th.back === "temple") {
+      if (h < 0.03 && hard(cx, cy + 3) && free(cx, cy, 1, 3) && !used.has(`${cx - 3},${cy}`)) { // a torch
+        torchBracket(x, cx * TS + 16, cy * TS + 14); room.anim.push({ k: "torch", x: cx * TS + 16, y: cy * TS + 6 }); take(cx - 1, cy, 3, 3);
+      } else if (h > 0.97 && free(cx, cy, 2, 2)) { // a carved stone face
+        stoneFace(x, cx * TS + 32, cy * TS + 32); take(cx, cy, 2, 2);
+      } else if (h > 0.93 && h < 0.95 && hard(cx, cy - 1) && free(cx, cy, 1, 3)) { // a red banner with a golden sun
+        x.fillStyle = OL; x.fillRect(cx * TS + 5, cy * TS, 22, 70);
+        x.fillStyle = "#a82a1e"; x.fillRect(cx * TS + 7, cy * TS, 18, 64);
+        x.beginPath(); x.moveTo(cx * TS + 7, cy * TS + 64); x.lineTo(cx * TS + 16, cy * TS + 70); x.lineTo(cx * TS + 25, cy * TS + 64); x.fill();
+        x.fillStyle = "#ffc84a"; x.beginPath(); x.arc(cx * TS + 16, cy * TS + 26, 5, 0, Math.PI * 2); x.fill();
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; x.fillRect(cx * TS + 15 + Math.cos(a) * 8, cy * TS + 25 + Math.sin(a) * 8, 2, 2); }
+        take(cx, cy, 1, 3);
+      }
+    }
+  }
+}
+function wallCrystals(x, mx, my, c, k) {
+  for (const [dx, dy, len, ang] of [[-10, 8, 18, -0.6], [0, 6, 26, -0.1], [10, 8, 20, 0.5], [-4, 12, 12, -1.1]]) {
+    x.save(); x.translate(mx + dx, my + dy); x.rotate(ang + (k - 0.5) * 0.3);
+    x.beginPath(); x.moveTo(-4, 0); x.lineTo(-4, -len + 5); x.lineTo(0, -len); x.lineTo(4, -len + 5); x.lineTo(4, 0); x.closePath();
+    outlined(x, c); x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(-1, -len + 4, 1, len - 6);
+    x.restore();
+  }
+}
+function stoneFace(x, mx, my) {
+  rr(x, mx - 20, my - 22, 40, 40, 6); outlined(x, "#8a4a34");
+  x.fillStyle = "#6a3424"; x.fillRect(mx - 14, my - 10, 10, 5); x.fillRect(mx + 4, my - 10, 10, 5); // brows
+  x.fillStyle = OL; x.fillRect(mx - 12, my - 4, 7, 4); x.fillRect(mx + 5, my - 4, 7, 4); // eyes
+  x.fillStyle = "#ffb84a"; x.fillRect(mx - 10, my - 3, 3, 2); x.fillRect(mx + 7, my - 3, 3, 2);
+  x.fillStyle = "#6a3424"; x.fillRect(mx - 3, my - 2, 6, 10); // nose
+  x.fillStyle = OL; rr(x, mx - 10, my + 10, 20, 5, 2); x.fill(); // mouth
+  x.fillStyle = "#c87a4a"; x.fillRect(mx - 18, my - 20, 36, 2);
+}
+
+// decorations standing on the ground in the volcano themes
+function volcanoTopDecor(x, room, th, cx, cy, at, h, px, py) {
+  if (th.deco === "jungle") {
+    if (h < 0.1) bigLeaf(x, px, py, h);
+    else if (h < 0.17) fern(x, px, py, h);
+    else if (h < 0.22) { jungleFlower(x, px - 6, py, "#ff4a7a"); jungleFlower(x, px + 6, py, "#ffb43a"); }
+    else if (h < 0.25 && at(cx, cy - 1) === " " && at(cx, cy - 2) === " " && at(cx, cy - 3) === " ") palm(x, px, py, hash(cx, cy, 5));
+    else if (h < 0.3) rock(x, px, py);
+  } else if (th.deco === "volcano") {
+    if (h < 0.08) basaltRocks(x, px, py, h);
+    else if (h < 0.14) { // a little vent that smokes (the smoke is drawn every frame)
+      x.fillStyle = OL; x.beginPath(); x.ellipse(px, py, 8, 4, 0, Math.PI, 0); x.fill();
+      x.fillStyle = "#4a4048"; x.beginPath(); x.ellipse(px, py, 6, 3, 0, Math.PI, 0); x.fill();
+      x.fillStyle = "#ff8a2a"; x.fillRect(px - 2, py - 2, 4, 1);
+      room.anim.push({ k: "smoke", x: px, y: py - 3 });
+    } else if (h < 0.18) deadTree(x, px, py, h);
+    else if (h < 0.22) { x.fillStyle = "#6a5a50"; x.fillRect(px - 8, py - 2, 5, 2); x.fillRect(px + 3, py - 3, 6, 3); }
+  } else if (th.deco === "crystal") {
+    if (h < 0.12) { crystal(x, px, py); room.anim.push({ k: "glint", x: px, y: py - 12 }); }
+    else if (h < 0.2) { mushroom(x, px - 2, py, "#8a5aff", "#e0c8ff"); room.anim.push({ k: "glow", x: px - 2, y: py - 8, c: "#b08aff" }); }
+    else if (h < 0.26) { x.fillStyle = "#4a3a6a"; x.fillRect(px - 7, py - 3, 5, 3); x.fillRect(px + 2, py - 2, 4, 2); }
+  } else if (th.deco === "temple") {
+    if (h < 0.06 && at(cx, cy - 1) === " " && at(cx, cy - 2) === " ") { fireBowl(x, px, py); room.anim.push({ k: "torch", x: px, y: py - 20 }); }
+    else if (h < 0.1) { x.fillStyle = OL; rr(x, px - 7, py - 8, 14, 8, 2); x.fill(); x.fillStyle = "#c8783a"; x.fillRect(px - 5, py - 7, 10, 5); x.fillStyle = "#ffd84a"; x.fillRect(px - 2, py - 6, 4, 3); } // a little golden idol box
+    else if (h < 0.16) { x.fillStyle = "#6a3a2e"; x.fillRect(px - 8, py - 3, 6, 3); x.fillRect(px + 3, py - 2, 5, 2); }
+  }
+}
+function volcanoHang(x, th, cx, cy, h, px, py) {
+  if (th.deco === "jungle" && h < 0.45) { // long vines with leaves
+    const len = 14 + hash(cx, cy, 1) * 30, vx = px + 6 + hash(cx, cy, 2) * 20;
+    x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(vx, py - 2); x.quadraticCurveTo(vx + 5, py + len / 2, vx, py + len); x.stroke();
+    x.strokeStyle = "#3a9a34"; x.lineWidth = 2; x.stroke();
+    x.fillStyle = "#6ad04a"; for (let i = 1; i < 4; i++) x.fillRect(vx + (i % 2 ? -4 : 1), py + len * i / 4, 4, 2);
+    if (h < 0.08) { x.fillStyle = "#ff4a7a"; x.fillRect(vx - 2, py + len - 1, 4, 3); }
+  } else if ((th.deco === "volcano" || th.deco === "temple") && h < 0.2) { // drips of cooled rock, one still glowing
+    const sx = px + 6 + hash(cx, cy, 3) * 18, len = 5 + hash(cx, cy, 4) * 9;
+    x.fillStyle = OL; x.beginPath(); x.moveTo(sx - 4, py - 2); x.lineTo(sx, py + len + 2); x.lineTo(sx + 4, py - 2); x.fill();
+    x.fillStyle = th.deco === "temple" ? "#7a4234" : "#4a4048"; x.beginPath(); x.moveTo(sx - 2, py - 2); x.lineTo(sx, py + len); x.lineTo(sx + 2, py - 2); x.fill();
+    if (h < 0.06) { x.fillStyle = "#ff8a2a"; x.fillRect(sx - 1, py + len - 2, 2, 2); }
+  } else if (th.deco === "crystal" && h < 0.3) { // crystals hanging from the roof
+    const sx = px + 6 + hash(cx, cy, 3) * 18, len = 6 + hash(cx, cy, 4) * 12, c = ["#5ac8ff", "#d06aff", "#6affc8"][Math.floor(hash(cx, cy, 8) * 3)];
+    x.beginPath(); x.moveTo(sx - 4, py - 2); x.lineTo(sx - 4, py + len - 4); x.lineTo(sx, py + len); x.lineTo(sx + 4, py + len - 4); x.lineTo(sx + 4, py - 2); x.closePath();
+    outlined(x, c); x.fillStyle = "rgba(255,255,255,.6)"; x.fillRect(sx - 1, py, 1, len - 4);
+  }
+}
+function bigLeaf(x, mx, gy, k) {
+  for (const [ang, len] of [[-2.2, 22], [-1.6, 26], [-0.9, 20]]) {
+    const a = ang + (k - 0.05) * 2, ex = mx + Math.cos(a) * len, ey = gy + Math.sin(a) * len;
+    x.beginPath(); x.moveTo(mx, gy); x.quadraticCurveTo((mx + ex) / 2 + Math.sin(a) * 7, (gy + ey) / 2 - Math.cos(a) * 7, ex, ey); x.quadraticCurveTo((mx + ex) / 2 - Math.sin(a) * 5, (gy + ey) / 2 + Math.cos(a) * 5, mx, gy);
+    outlined(x, "#2f9a3a");
+    x.strokeStyle = "#7ad85a"; x.lineWidth = 1; x.beginPath(); x.moveTo(mx, gy); x.lineTo(ex, ey); x.stroke();
+  }
+}
+function fern(x, mx, gy, k) {
+  for (let i = -2; i <= 2; i++) {
+    const ex = mx + i * 7, ey = gy - 12 - (2 - Math.abs(i)) * 4;
+    x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(mx, gy); x.quadraticCurveTo(mx + i * 3, ey, ex, ey + 3); x.stroke();
+    x.strokeStyle = i % 2 ? "#4ab83a" : "#3a9a34"; x.lineWidth = 2; x.stroke();
+  }
+}
+function jungleFlower(x, mx, gy, c) {
+  x.fillStyle = "#2f8a34"; x.fillRect(mx - 1, gy - 8, 2, 8);
+  x.fillStyle = OL; x.beginPath(); x.arc(mx, gy - 10, 5, 0, Math.PI * 2); x.fill();
+  x.fillStyle = c; for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; x.beginPath(); x.arc(mx + Math.cos(a) * 2.5, gy - 10 + Math.sin(a) * 2.5, 2.2, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = "#ffe06a"; x.fillRect(mx - 1, gy - 11, 2, 2);
+}
+function basaltRocks(x, mx, gy, k) {
+  for (const [dx, w, hh] of [[-7, 6, 12], [0, 7, 18], [7, 6, 9]]) {
+    x.beginPath(); x.moveTo(mx + dx - w / 2, gy); x.lineTo(mx + dx - w / 2, gy - hh + 2); x.lineTo(mx + dx, gy - hh); x.lineTo(mx + dx + w / 2, gy - hh + 2); x.lineTo(mx + dx + w / 2, gy); x.closePath();
+    outlined(x, "#3a3238");
+    x.fillStyle = "#5a5058"; x.fillRect(mx + dx - w / 2 + 1, gy - hh + 2, 2, hh - 3);
+  }
+}
+function deadTree(x, mx, gy, k) {
+  x.strokeStyle = OL; x.lineWidth = 5; x.beginPath(); x.moveTo(mx, gy); x.lineTo(mx + 1, gy - 26); x.moveTo(mx + 1, gy - 18); x.lineTo(mx + 9, gy - 28); x.moveTo(mx, gy - 12); x.lineTo(mx - 8, gy - 20); x.stroke();
+  x.strokeStyle = "#3a2a26"; x.lineWidth = 3; x.stroke();
+}
+function fireBowl(x, mx, gy) {
+  x.fillStyle = OL; x.fillRect(mx - 3, gy - 12, 6, 12); x.fillRect(mx - 7, gy - 3, 14, 3);
+  x.fillStyle = "#8a5a2a"; x.fillRect(mx - 2, gy - 11, 4, 10);
+  x.beginPath(); x.moveTo(mx - 11, gy - 20); x.lineTo(mx + 11, gy - 20); x.lineTo(mx + 6, gy - 11); x.lineTo(mx - 6, gy - 11); x.closePath(); outlined(x, "#c8883a");
+  x.fillStyle = "#ffd84a"; x.fillRect(mx - 9, gy - 20, 18, 2);
+}
+
+// the sky over the jungle and over the volcano
+function drawVolcanoSky(room, th, cx, cy, t, vw, vh) {
+  const jungle = th.sky === "jungle";
+  const gr = g.createLinearGradient(0, 0, 0, vh);
+  if (jungle) { gr.addColorStop(0, "#3a9ad8"); gr.addColorStop(0.55, "#8fd8d0"); gr.addColorStop(1, "#ffe2a8"); }
+  else { gr.addColorStop(0, "#1e0c1c"); gr.addColorStop(0.5, "#5a1c1e"); gr.addColorStop(0.85, "#b8401e"); gr.addColorStop(1, "#f07a2a"); }
+  g.fillStyle = gr; g.fillRect(0, 0, vw, vh);
+  if (jungle) {
+    const sx = vw * 0.8, sy = 48;
+    g.fillStyle = "rgba(255,240,190,.3)"; g.beginPath(); g.arc(sx, sy, 36, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff0b0"; g.beginPath(); g.arc(sx, sy, 20, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.8;
+    for (const c of CLOUDS) { const x = ((c.x - cx * 0.08 + t * 0.04 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80; cloud(Math.round(x), Math.round(c.y), c.s, "#fffaf0", "#e8d8c8"); }
+    g.globalAlpha = 1;
+  } else { // ash clouds drifting low and a red glow
+    g.globalAlpha = 0.55;
+    for (const c of CLOUDS) { const x = ((c.x - cx * 0.08 + t * 0.03 * c.s) % (vw + 160) + vw + 160) % (vw + 160) - 80; cloud(Math.round(x), Math.round(c.y * 0.8), c.s * 1.3, "#5a3a3e", "#3a2228"); }
+    g.globalAlpha = 1;
+  }
+  const maxY = Math.max(0, room.h * TS - vh);
+  [[0, 0.1], [1, 0.25], [2, 0.45]].forEach(([which, f]) => {
+    const img = bgLayer(th.sky, which, room.scene);
+    const ox = -(((cx * f) % img.width) + img.width) % img.width;
+    const oy = Math.round(vh - img.height + Math.min(120, (maxY - cy) * f * 0.6));
+    for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), oy);
+    if (which === 0) { // the volcano smokes (and, over the lava fields, glows and spits)
+      const peak = (x0) => [Math.round(x0 + 384), oy + 92];
+      for (let x = ox; x < vw + img.width; x += img.width) {
+        const [px, py] = peak(x);
+        if (px < -120 || px > vw + 120) continue;
+        for (let i = 0; i < 7; i++) {
+          const k = ((t * 0.25 + i * 30) % 210) / 210;
+          g.globalAlpha = (1 - k) * (jungle ? 0.5 : 0.65);
+          g.fillStyle = jungle ? "#e8e4e0" : "#4a3438";
+          g.beginPath(); g.arc(px + k * 70 + Math.sin(k * 6 + i) * 6, py - 6 - k * 110, 8 + k * 26, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+        if (!jungle) {
+          g.globalCompositeOperation = "lighter";
+          const gl = g.createRadialGradient(px, py, 2, px, py, 40);
+          gl.addColorStop(0, "rgba(255,150,50,.6)"); gl.addColorStop(1, "rgba(255,80,20,0)");
+          g.fillStyle = gl; g.fillRect(px - 40, py - 40, 80, 80);
+          g.globalCompositeOperation = "source-over";
+          for (let i = 0; i < 5; i++) { // glowing rocks thrown up
+            const k = ((t + i * 37) % 90) / 90, bx = px + (i - 2) * 14 * k, by = py - Math.sin(k * Math.PI) * (30 + i * 6);
+            g.fillStyle = i % 2 ? "#ffd84a" : "#ff7a26"; g.fillRect(Math.round(bx), Math.round(by), 2, 2);
+          }
+        }
+      }
+    }
+    if (oy + img.height < vh) { g.fillStyle = which === 2 ? img.fill : "rgba(0,0,0,0)"; g.fillRect(0, oy + img.height, vw, vh); }
+  });
+}
+// the three layers: far off the volcano (with the sea or the lava plain at its foot), then hills, then near things
+function volcanoLayer(x, sky, which, W, H, wave) {
+  const jungle = sky === "jungle";
+  if (which === 0) {
+    if (jungle) { x.fillStyle = "#7ab8c8"; x.fillRect(0, 238, W, H - 238); } // the sea far off
+    // the volcano: a broad cone with a notched crater, lava streaks down its side over the lava fields
+    x.fillStyle = jungle ? "#6a7a8a" : "#2a1a22";
+    x.beginPath(); x.moveTo(140, H); x.lineTo(330, 100); x.lineTo(360, 92); x.lineTo(384, 98); x.lineTo(408, 90); x.lineTo(440, 100); x.lineTo(628, H); x.closePath(); x.fill();
+    x.fillStyle = jungle ? "#7e8e9c" : "#3a2430";
+    x.beginPath(); x.moveTo(330, 100); x.lineTo(360, 92); x.lineTo(384, 98); x.lineTo(260, H); x.lineTo(160, H); x.closePath(); x.fill();
+    if (jungle) { x.fillStyle = "#4a8a5a"; x.beginPath(); x.moveTo(140, H); x.lineTo(230, 210); x.quadraticCurveTo(384, 170, 540, 210); x.lineTo(628, H); x.fill(); } // green slopes
+    else { x.strokeStyle = "#ff7a26"; x.lineWidth = 2; x.beginPath(); x.moveTo(376, 98); x.quadraticCurveTo(360, 160, 330, 240); x.moveTo(396, 96); x.quadraticCurveTo(420, 170, 470, 260); x.stroke(); }
+    for (let i = 0; i < 3; i++) { // smaller far isles or peaks
+      const px = 40 + i * 270 + (i === 1 ? 420 : 0), w = 60 + i * 12;
+      x.fillStyle = jungle ? "#5a8a8a" : "#221418"; x.beginPath(); x.moveTo((px - w) % W, H); x.lineTo(px % W, 200 - i * 10); x.lineTo((px + w) % W, H); x.fill();
+    }
+    return;
+  }
+  if (which === 1) {
+    x.fillStyle = jungle ? "#2f7a44" : "#2a1416";
+    x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 8) x.lineTo(i, 178 + wave(i, 60, 18, 23)); x.lineTo(W, H); x.fill();
+    if (jungle) for (let i = 0; i < 26; i++) { // the jungle roof: round crowns of trees
+      const tx = (i * 31 + 9) % W, ty = 176 + wave(tx, 60, 18, 23);
+      x.fillStyle = i % 3 ? "#3a8a4a" : "#2a6a3a"; x.beginPath(); x.arc(tx, ty, 14 + i % 4 * 2, 0, Math.PI * 2); x.fill();
+    } else for (let i = 0; i < 8; i++) { // glowing rivers of lava down the dark hills
+      const tx = (i * 101 + 30) % W;
+      x.strokeStyle = "#e0521a"; x.lineWidth = 2; x.beginPath(); x.moveTo(tx, 180 + wave(tx, 60, 18, 23)); x.quadraticCurveTo(tx + 10, 240, tx - 6, H); x.stroke();
+    }
+    return;
+  }
+  // near: palms and big leaves in the jungle; black jagged rock with a glowing lava lake on the volcano
+  x.fillStyle = jungle ? "#1e5a2e" : "#1c0e12";
+  x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= W; i += 6) x.lineTo(i, 236 + (jungle ? wave(i, 40, 8, 17) : Math.abs(Math.sin(i / 13)) * -14 + wave(i, 50, 6, 11))); x.lineTo(W, H); x.fill();
+  if (jungle) for (let i = 0; i < 9; i++) { // palms
+    const tx = (i * 89 + 40) % W, ty = 236 + wave(tx, 40, 8, 17);
+    x.strokeStyle = "#3a2a1a"; x.lineWidth = 4; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx + 8, ty - 30, tx + 4, ty - 56); x.stroke();
+    x.fillStyle = "#1e6a2e";
+    for (let j = 0; j < 5; j++) { const a = -Math.PI / 2 + (j - 2) * 0.6; x.beginPath(); x.ellipse(tx + 4 + Math.cos(a) * 14, ty - 56 + Math.sin(a) * 6 + 6, 16, 4, a, 0, Math.PI * 2); x.fill(); }
+  } else { x.fillStyle = "#ff6a1e"; for (let i = 0; i < 6; i++) { const tx = (i * 131 + 50) % W; x.fillRect(tx, 262 + (i % 3) * 8, 24 + (i % 2) * 18, 2); } }
+  return jungle ? "#1e5a2e" : "#1c0e12";
+}
+
+// drifting things in the air: embers and ash over the volcano and in the temple, sparkles in the crystal caves,
+// butterflies and fireflies in the jungle
+function drawVolcanoAmbient(room, th, cx, cy, t, vw, vh) {
+  if (th.deco === "volcano" || th.deco === "temple") {
+    for (let i = 0; i < (th.deco === "volcano" ? 30 : 14); i++) {
+      const x = ((hash(i, 81) * 1300 + Math.sin(t / 40 + i) * 14 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+      const y = ((hash(i, 82) * 900 - t * (0.3 + hash(i, 83) * 0.5) - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = i % 3 ? "#ff8a2a" : "#ffd84a"; g.globalAlpha = 0.5 + 0.5 * Math.sin(t / 9 + i); g.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2);
+    }
+    g.globalAlpha = 1;
+    if (th.deco === "volcano") for (let i = 0; i < 16; i++) { // grey flakes of ash, falling
+      const x = ((hash(i, 84) * 1100 + Math.sin(t / 60 + i) * 20 + t * 0.2 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+      const y = ((hash(i, 85) * 800 + t * (0.3 + hash(i, 86) * 0.3) - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = "rgba(180,170,175,.6)"; g.fillRect(Math.round(x), Math.round(y), 2, 1);
+    }
+  } else if (th.deco === "crystal") {
+    for (let i = 0; i < 18; i++) {
+      const x = ((hash(i, 91) * 1100 + Math.sin(t / 70 + i) * 20 - cx * 0.9) % (vw + 40) + vw + 40) % (vw + 40) - 20;
+      const y = ((hash(i, 92) * 800 + Math.cos(t / 90 + i) * 14 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      g.fillStyle = ["#9ae0ff", "#e0a8ff", "#a8ffe0"][i % 3]; g.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(t / 15 + i * 2)); g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    g.globalAlpha = 1;
+  } else if (th.deco === "jungle") {
+    for (let i = 0; i < 5; i++) { // butterflies
+      const x = ((hash(i, 95) * 1400 + t * 0.4 + Math.sin(t / 30 + i) * 30 - cx * 0.9) % (vw + 60) + vw + 60) % (vw + 60) - 30;
+      const y = ((hash(i, 96) * 600 + Math.sin(t / 22 + i * 3) * 18 - cy * 0.9) % (vh + 40) + vh + 40) % (vh + 40) - 20;
+      const f = Math.abs(Math.sin(t / 4 + i)) * 3 + 1;
+      g.fillStyle = ["#ffb43a", "#4ad8ff", "#ff6aa8"][i % 3];
+      g.fillRect(Math.round(x - f), Math.round(y), Math.round(f), 3); g.fillRect(Math.round(x + 1), Math.round(y), Math.round(f), 3);
+      g.fillStyle = OL; g.fillRect(Math.round(x), Math.round(y), 1, 4);
+    }
+  }
+}
+// smoke curling up from a little vent in the volcano's ground
+function drawSmoke(a, t) {
+  for (let i = 0; i < 4; i++) {
+    const k = ((t * 0.6 + i * 25 + a.x) % 100) / 100;
+    g.globalAlpha = (1 - k) * 0.45; g.fillStyle = "#8a7a80";
+    g.beginPath(); g.arc(a.x + Math.sin(k * 5 + i) * 4 + k * 6, a.y - k * 40, 2 + k * 7, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// the lava giant: a hulking giant of black rock, lava glowing through its cracks, a crown of obsidian shards, glowing
+// eyes and two great fists. Its pose shows what it does: arms swinging as it stomps along, both fists high above its
+// head (the warning, its cracks glowing white), fists in the ground and kneeling (now jump on its head), one arm
+// back with a glowing rock to throw. Once beaten it turns grey and still.
+function drawGiant(e, ex, ey, t) {
+  const stone = e.state === "cool", k = e.kneel * GIANT.kneel, d = e.dir, mid = ex + e.w / 2, feet = ey + e.h;
+  const angry = giantAnger(e), fade = stone ? Math.max(0, 1 - e.wait / 60) : 1;
+  const hot = e.state === "raise" ? (Math.sin(t / 2) > 0 ? "#ffffff" : "#ffe08a") : e.flinch > 0 && t % 6 < 3 ? "#ffffff" : "#ffb030";
+  const rock = stone ? "#6a6468" : "#2e262c", rockL = stone ? "#8a8488" : "#4a3e46", rockD = stone ? "#4a4448" : "#1c161a";
+  const crack = (x1, y1, x2, y2, w = 2) => { if (fade <= 0) return; g.globalAlpha = fade; g.strokeStyle = hot; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.globalAlpha = 1; };
+  const limb = (x1, y1, x2, y2, w) => {
+    g.lineCap = "round"; g.strokeStyle = OL; g.lineWidth = w + 4; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    g.strokeStyle = rock; g.lineWidth = w; g.stroke();
+    g.strokeStyle = rockL; g.lineWidth = w / 3; g.beginPath(); g.moveTo(x1 - w / 4, y1 - 2); g.lineTo(x2 - w / 4, y2 - 2); g.stroke();
+    g.lineCap = "butt";
+  };
+  const fist = (fx, fy, r = 13) => {
+    g.fillStyle = OL; g.beginPath(); g.arc(fx, fy, r + 2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = rock; g.beginPath(); g.arc(fx, fy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = rockL; g.beginPath(); g.arc(fx - 3, fy - 4, r * 0.5, 0, Math.PI * 2); g.fill();
+    crack(fx - 6, fy + 2, fx + 1, fy - 3); crack(fx + 1, fy - 3, fx + 7, fy + 4);
+  };
+  // a glow round it
+  if (!stone) {
+    g.globalCompositeOperation = "lighter";
+    const gl = g.createRadialGradient(mid, ey + k + 60, 10, mid, ey + k + 60, 110);
+    gl.addColorStop(0, `rgba(255,110,30,${0.16 + angry * 0.06})`); gl.addColorStop(1, "rgba(255,60,10,0)");
+    g.fillStyle = gl; g.fillRect(mid - 120, ey - 60, 240, e.h + 100);
+    g.globalCompositeOperation = "source-over";
+  }
+  // legs: pillars of rock; kneeling folds them
+  const hipY = feet - 44 + k * 0.6, step = e.state === "walk" && !stone ? Math.sin(e.t / 8) * 5 : 0;
+  for (const s of [-1, 1]) {
+    const hx = mid + s * 22, fx = mid + s * 26 + (s === d ? step : -step);
+    if (k > 20) limb(hx, hipY, hx + s * 6 + d * 18, feet - 8, 20); // kneeling: the shins flat on the ground
+    else limb(hx, hipY, fx, feet - 10, 22);
+    g.fillStyle = OL; rr(g, (k > 20 ? hx + s * 6 + d * 18 : fx) - 16, feet - 12, 32, 12, 4); g.fill(); // a foot
+    g.fillStyle = rockD; rr(g, (k > 20 ? hx + s * 6 + d * 18 : fx) - 14, feet - 10, 28, 9, 3); g.fill();
+  }
+  // the body: a great boulder, wider at the shoulders
+  const top = ey + 30 + k, bot = hipY + 8;
+  g.beginPath(); g.moveTo(mid - 50, top + 10); g.quadraticCurveTo(mid, top - 14, mid + 50, top + 10); g.lineTo(mid + 36, bot); g.quadraticCurveTo(mid, bot + 10, mid - 36, bot); g.closePath();
+  outlined(g, rock, 3);
+  g.fillStyle = rockL; g.beginPath(); g.moveTo(mid - 44, top + 12); g.quadraticCurveTo(mid - 10, top - 4, mid + 8, top + 4); g.lineTo(mid - 30, top + 26); g.closePath(); g.fill();
+  crack(mid - 20, top + 14, mid - 6, top + 32, 3); crack(mid - 6, top + 32, mid - 14, bot - 6, 3); crack(mid + 10, top + 8, mid + 24, top + 30, 2); crack(mid + 24, top + 30, mid + 16, top + 44, 2);
+  if (!stone) { // the heart of lava in its chest, beating
+    const r = 6 + Math.sin(t / (8 / angry)) * 1.5;
+    g.fillStyle = hot; g.beginPath(); g.arc(mid + d * 4, top + 26, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff4c0"; g.beginPath(); g.arc(mid + d * 4, top + 26, r * 0.4, 0, Math.PI * 2); g.fill();
+  }
+  // the head, with a crown of black shards
+  const hy = ey + k + (e.state === "walk" ? Math.abs(Math.sin(e.t / 8)) * 2 : 0), hx = mid + d * 4;
+  for (let i = -2; i <= 2; i++) {
+    const sx = hx + i * 9, sh = 14 - Math.abs(i) * 3;
+    g.fillStyle = OL; g.beginPath(); g.moveTo(sx - 6, hy + 8); g.lineTo(sx + i, hy - sh - 2); g.lineTo(sx + 6, hy + 8); g.fill();
+    g.fillStyle = stone ? "#5a5458" : "#3a2a4a"; g.beginPath(); g.moveTo(sx - 4, hy + 8); g.lineTo(sx + i, hy - sh); g.lineTo(sx + 4, hy + 8); g.fill();
+    if (!stone) { g.fillStyle = "#8a7ab8"; g.fillRect(sx + i - 1, hy - sh + 4, 1, sh - 4); }
+  }
+  rr(g, hx - 24, hy + 2, 48, 36, 10); outlined(g, rock, 3);
+  g.fillStyle = rockL; g.fillRect(hx - 18, hy + 6, 22, 3);
+  // eyes and mouth
+  if (e.flinch > 0 && !stone) { // dazed: x eyes
+    g.strokeStyle = hot; g.lineWidth = 2;
+    for (const s of [-1, 1]) { const cx0 = hx + s * 10 + d * 3; g.beginPath(); g.moveTo(cx0 - 4, hy + 14); g.lineTo(cx0 + 4, hy + 22); g.moveTo(cx0 + 4, hy + 14); g.lineTo(cx0 - 4, hy + 22); g.stroke(); }
+  } else {
+    g.fillStyle = stone ? "#3a3438" : hot;
+    for (const s of [-1, 1]) { const cx0 = hx + s * 10 + d * 3; g.fillRect(cx0 - 5, hy + 16, 10, 5); g.fillStyle = stone ? "#3a3438" : "#fff4c0"; g.fillRect(cx0 - 2 + d * 2, hy + 17, 3, 3); g.fillStyle = stone ? "#3a3438" : hot; }
+    g.fillStyle = OL; g.fillRect(hx - 14 + d * 3, hy + 12, 10, 2); g.fillRect(hx + 4 + d * 3, hy + 12, 10, 2); // heavy brows
+  }
+  const open = e.state === "raise" || e.flinch > 0 ? 7 : 3;
+  g.fillStyle = OL; g.fillRect(hx - 10 + d * 3, hy + 27, 20, open + 2);
+  if (!stone) { g.fillStyle = hot; g.fillRect(hx - 8 + d * 3, hy + 28, 16, open); }
+  // arms
+  const sy = top + 8, swing = e.state === "walk" && !stone ? Math.sin(e.t / 8) * 10 : 0;
+  for (const s of [-1, 1]) {
+    const shx = mid + s * 46;
+    let fx, fy;
+    if (e.state === "raise") { fx = mid + s * 22; fy = hy - 26 + Math.sin(t / 3) * 2; }
+    else if (e.state === "slam" || e.state === "stuck" || stone) { fx = mid + s * 56; fy = feet - 14; }
+    else if (e.state === "throw" && s === -d) { fx = shx - d * 18; fy = sy - 30; }
+    else if (e.throwT > 0 && s === -d) { fx = shx + d * 30; fy = sy + 6; }
+    else { fx = shx + s * 6 + (s === d ? swing : -swing); fy = sy + 44; }
+    limb(shx, sy, fx, fy, 18); fist(fx, fy);
+    if (e.state === "throw" && s === -d) { // the rock it is about to throw
+      g.fillStyle = OL; g.beginPath(); g.arc(fx, fy - 14, 10, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ff7a26"; g.beginPath(); g.arc(fx, fy - 14, 8, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(fx - 2, fy - 16, 3, 0, Math.PI * 2); g.fill();
+    }
+    if (e.state === "stuck" && !stone) { // cracks in the ground round its fists, glowing
+      g.strokeStyle = "#ff8a2a"; g.lineWidth = 2; g.beginPath(); g.moveTo(fx - 18, feet); g.lineTo(fx - 6, feet - 3); g.lineTo(fx + 4, feet); g.lineTo(fx + 18, feet - 2); g.stroke();
+    }
+  }
+  // hit points: three glowing embers over its head
+  if (!stone) for (let i = 0; i < GIANT.hp; i++) {
+    const px = mid - 16 + i * 16, py = hy - 30;
+    g.fillStyle = OL; g.beginPath(); g.arc(px, py, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = i < e.hp ? "#ff8a2a" : "#3a3038"; g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.fill();
+    if (i < e.hp) { g.fillStyle = "#ffe08a"; g.fillRect(px - 1, py - 2, 2, 2); }
+  }
+}
+// a shock wave of fire running along the floor, and a glowing rock flying
+function drawShot(s, t) {
+  if (s.k === "wave") {
+    const h = 16 + Math.sin(s.t / 2) * 3, fade = Math.max(0, 1 - s.t / GIANT.waveLife);
+    g.globalAlpha = 0.6 + fade * 0.4;
+    for (let i = 0; i < 5; i++) {
+      const fx = s.x - s.dir * i * 5, fh = h * (1 - i * 0.18);
+      g.fillStyle = i % 2 ? "#ffd84a" : "#ff6a1e";
+      g.beginPath(); g.moveTo(fx - 6, s.y); g.quadraticCurveTo(fx - 3, s.y - fh * 0.6, fx + Math.sin(t / 3 + i) * 2, s.y - fh); g.quadraticCurveTo(fx + 3, s.y - fh * 0.6, fx + 6, s.y); g.fill();
+    }
+    g.fillStyle = "#ff8a2a"; g.fillRect(Math.round(s.x - s.dir * 40), Math.round(s.y - 2), 40, 2);
+    g.globalAlpha = 1;
+    return;
+  }
+  g.fillStyle = OL; g.beginPath(); g.arc(s.x, s.y, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#3a2a2a"; g.beginPath(); g.arc(s.x, s.y, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#ff7a26"; g.beginPath(); g.arc(s.x, s.y, 5, s.t / 4, s.t / 4 + 4); g.fill();
+  g.fillStyle = "#ffd84a"; g.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 2, 3, 2);
 }

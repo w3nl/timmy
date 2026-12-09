@@ -5,7 +5,7 @@ const { expect } = require("@playwright/test");
  * Start with a clean browser: no progress (or the given save), the given language (English by default).
  * Collects page errors and console errors in page.errors, so every test can check there were none.
  */
-async function seed(page, { lang = "en", save = null, sound = null } = {}) {
+async function seed(page, { lang = "en", save = null, sound = null, intro = false } = {}) {
   if (!page.errors) { // once per page: a second seed() keeps the errors of the first part of the test
     page.errors = [];
     page.on("pageerror", (e) => page.errors.push(e.message));
@@ -27,12 +27,13 @@ async function seed(page, { lang = "en", save = null, sound = null } = {}) {
     });
   }
   await page.goto("/?lang=" + lang);
-  await page.evaluate(([lang, save, sound]) => {
+  await page.evaluate(([lang, save, sound, intro]) => {
     localStorage.clear();
     localStorage.setItem("timmy-lang", lang);
+    if (!intro) localStorage.setItem("timmy-intro", "1"); // seen: ▶ Play goes straight to the map
     if (save) localStorage.setItem("timmy", JSON.stringify(save));
     if (sound) localStorage.setItem("timmy-sound", JSON.stringify(sound));
-  }, [lang, save, sound]);
+  }, [lang, save, sound, intro]);
   await page.reload();
   await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
 }

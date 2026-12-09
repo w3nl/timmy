@@ -96,7 +96,7 @@ test("the second gate opens only after the highlands and leads to three separate
     expect(await go(direction)).toBe(node);
     await expect(page.locator("#mapRegion")).toHaveText("The Amber Lands");
     if (node === 10) {
-      await expect(page.locator("#mapPrev")).toBeDisabled();
+      await expect(page.locator("#mapPrev")).toBeEnabled(); // the path back sets off up and to the left
       await expect(page.locator("#mapNext")).toBeDisabled();
       await expect(page.locator("#mapUp")).toBeVisible();
     }
@@ -330,4 +330,93 @@ test("the underwater stops lie out in a wide open sea south of the lands, deeper
     };
   });
   expect(sea).toEqual({ tall: true, south: true, wide: true, dockOnShore: true, noTrees: true, blue: true, camDown: true });
+});
+
+test("past the monster's lair lie the Volcano Isles: a beach gate, four stops round the island and the fire gate up the volcano", async ({ page }) => {
+  const sea = [...Array(15).keys()];
+  await seed(page, { save: { unlocked: 19, best: done(sea), tools: ["dive"], tool: "hands", at: 24 } });
+  await page.evaluate(() => openMap(24));
+  const go = (d) => page.evaluate((d) => { mapGo(d); for (let i = 0; i < 2000 && MAPP.leg >= 0; i++) step(); return MAPP.node; }, d);
+  expect(await go("down")).toBe(25);
+  await expect(page.locator("#mapName")).toHaveText("The black beach");
+  await expect(page.locator("#mapRegion")).toHaveText("The Underwater Realm → The Volcano Isles");
+  expect(await go("down")).toBe(25); // shut until the four sea levels have flags
+  await expect(page.locator("#mapInfo")).toContainText("0/4");
+  await page.evaluate(() => { [15, 16, 17, 18].forEach((li) => (save.best[li] = { gems: 1, secrets: 0 })); buildMapPanel(); });
+  expect(await go("down")).toBe(26);
+  await expect(page.locator("#mapName")).toContainText("20 · The Jungle Shore");
+  await expect(page.locator("#mapRegion")).toHaveText("The Volcano Isles");
+  await expect(page.locator("#mapInfo")).toContainText("volcano rumbles");
+  for (const [node, name] of [[27, "The Lava Rivers"], [28, "The Crystal Caverns"], [29, "The Fire Temple"]]) {
+    expect(await go("left")).toBe(node);
+    await expect(page.locator("#mapName")).toContainText(name);
+  }
+  expect(await go("up")).toBe(30);
+  await expect(page.locator("#mapName")).toHaveText("The fire gate");
+  expect(await go("right")).toBe(30); // shut until the four isles are done
+  await page.evaluate(() => { [19, 20, 21, 22].forEach((li) => (save.best[li] = { gems: 1, secrets: 0 })); buildMapPanel(); });
+  await expect(page.locator("#mapInfo")).toContainText("fire gate is open");
+  expect(await go("right")).toBe(31);
+  await expect(page.locator("#mapName")).toContainText("24 · The Heart of the Volcano");
+  await page.click("#mapPlay");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 23]);
+});
+
+test("the isles lie in the sea, the trees stay on land, and the volcano sleeps once the lava giant is beaten", async ({ page }) => {
+  await seed(page, { save: { unlocked: 24, best: done([...Array(23).keys()]), tools: ["dive"], tool: "hands", at: 31 } });
+  const r = await page.evaluate(() => {
+    openMap(31);
+    const stops = [26, 27, 28, 29, 31].map((i) => MAP_NODES[i]);
+    const before = volcanoAsleep();
+    save.best[23] = { gems: 1, secrets: 0 }; buildMapPanel();
+    return { south: stops.every((n) => n.y > 1040), sea: stops.every((n) => n.y > seaCoast(n.x)), before, after: volcanoAsleep(), story: document.getElementById("mapStory").textContent };
+  });
+  expect(r).toMatchObject({ south: true, sea: true, before: false, after: true });
+  expect(r.story).toContain("every land");
+});
+
+test("Timmy's home tells his goal, and it follows the journey to the end", async ({ page }) => {
+  const story = async (best, lang) => {
+    await seed(page, { lang, save: { unlocked: 24, best: done(best), tools: [], tool: "hands", at: 0 } });
+    await page.evaluate(() => openMap(0));
+    return page.locator("#mapStory").textContent();
+  };
+  expect(await story([], "en")).toContain("find out where the storm came from");
+  expect(await story([0, 1, 2, 3, 4, 5, 6], "en")).toContain("where did the ash storm come from?");
+  expect(await story([...Array(24).keys()], "en")).toContain("Timmy is home again");
+  expect(await story([], "nl")).toContain("waar die storm vandaan kwam");
+  expect(await story([...Array(24).keys()], "nl")).toContain("Timmy is weer thuis");
+});
+
+test("the star map points to the volcano once the amber lands are done, with a constellation over the observatory", async ({ page }) => {
+  await seed(page, { save: { unlocked: 12, best: done([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), tools: [], tool: "hands", at: 0 } });
+  const before = await page.evaluate(() => { openMap(mapNodeOf(9)); return [starMapDone(), document.getElementById("mapStory").textContent]; });
+  expect(before[0]).toBe(false);
+  expect(before[1]).toContain("telescope");
+  const after = await page.evaluate(() => { save.best[10] = { gems: 1, secrets: 0 }; buildMapPanel(); for (let i = 0; i < 5; i++) step(); return [starMapDone(), document.getElementById("mapStory").textContent]; });
+  expect(after[0]).toBe(true);
+  expect(after[1]).toContain("smoking volcano");
+});
+
+test("beating the sea monster opens the way south on the level-complete card", async ({ page }) => {
+  await seed(page, { save: { unlocked: 19, best: done([...Array(18).keys()]), tools: ["dive"], tool: "hands", at: 0 } });
+  await page.evaluate(() => { play(18); finishLevel(); });
+  await expect(page.locator("#cardText")).toContainText("cool far ocean");
+  await expect(page.locator("#cardText")).toContainText("Volcano Isles");
+});
+
+test("↑ and ↓ follow the path that really goes that way, also where the road has no junction", async ({ page }) => {
+  await seed(page, { save: { unlocked: 24, best: done([...Array(24).keys()]), tools: [], tool: "hands", at: 0 } });
+  const dest = (node, d) => page.evaluate(([n, d]) => mapDestination(n, d) ?? null, [node, d]);
+  expect(await dest(7, "up")).toBe(8); // from the sunny bay north up the coast to the toy factory
+  expect(await dest(7, "down")).toBe(20); // and south to the diving dock
+  expect(await dest(8, "down")).toBe(7); // and back down again
+  expect(await dest(4, "down")).toBe(5); // down from the frosty peaks to the old bridge
+  expect(await dest(5, "up")).toBe(4);
+  // the panel shows ▲ where ↑ goes somewhere, and walking there works
+  await page.evaluate(() => openMap(8));
+  await expect(page.locator("#mapDown")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.evaluate(() => { for (let i = 0; i < 600 && MAPP.leg >= 0; i++) step(); });
+  expect(await page.evaluate(() => MAPP.node)).toBe(7);
 });

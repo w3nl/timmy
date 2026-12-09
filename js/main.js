@@ -279,6 +279,10 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (mode === "wheel") return wheelKey(e);
+  if (mode === "intro") { // the intro: Escape, Enter, Space or jump skips it
+    if (["Escape", "Enter", "NumpadEnter"].includes(e.code) || KEYMAP[e.code] === "jump") { e.preventDefault(); if (!e.repeat) skipIntro(); }
+    return;
+  }
   if (mode === "map") { // the world map: walk with the game's keys, Enter plays, Escape goes to the menu
     const k = KEYMAP[e.code];
     if (k === "jump" && e.code === "Space" && document.activeElement?.tagName === "BUTTON") return; // Space presses a focused button, like Enter
@@ -410,6 +414,8 @@ function pollPad() {
     gameButtons(["left", "right", "up", "down", "jump", "act"]);
     for (const direction of ["left", "right", "up", "down"]) if (went(direction)) { mapWalk(direction); break; }
     if (went("back") || went("pause")) toTitle();
+  } else if (mode === "intro") {
+    if (went("jump") || went("hop") || went("back") || went("pause")) skipIntro();
   } else if (mode === "wheel") {
     if (went("left") || went("up")) wheelMove(-1);
     if (went("right") || went("down")) wheelMove(1);
@@ -468,6 +474,7 @@ window.appBack = () => {
   if (mode === "title") return false;
   if (mode === "play") pause();
   else if (mode === "map") toTitle(); // like Escape or B on the map
+  else if (mode === "intro") skipIntro();
   else if (mode === "wheel") closeWheel(false);
   else if (mode !== "fade") menuBack();
   return true;
@@ -575,6 +582,8 @@ function setScreen(m) {
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
   $("map").hidden = m !== "map";
+  const intro = $("intro"); // missing in a page from before the intro
+  if (intro) intro.hidden = m !== "intro";
   $("touch").hidden = !((playing || m === "map") && touchOn);
   if (!playing) Object.keys(held).forEach((k) => (held[k] = false));
   else syncHeld();
@@ -582,12 +591,12 @@ function setScreen(m) {
 }
 
 function buildTitle() {
-  $("tagline").textContent = T("Help Timmy find the keys, open the locks and explore every room.", "Help Timmy de sleutels te vinden, de sloten te openen en elke kamer te ontdekken.");
+  $("tagline").textContent = T("Help Timmy relight the lighthouse and find out where the ash storms come from.", "Help Timmy de vuurtoren weer aan te steken en te ontdekken waar de asstormen vandaan komen.");
   const pb = $("playBtn");
   const done = LEVELS.filter((_, i) => save.best[i]).length;
   pb.innerHTML = `${T("▶ Play", "▶ Spelen")}<small>🚩 ${done}/${LEVELS.length}</small>`;
   pb.setAttribute("aria-label", T(`Play: the world map, ${done} of ${LEVELS.length} levels done`, `Spelen: de wereldkaart, ${done} van ${LEVELS.length} levels gehaald`));
-  pb.onclick = () => { unlockAudio(); openMap(); };
+  pb.onclick = () => { unlockAudio(); if (typeof wantIntro === "function" && $("intro") && wantIntro()) openIntro(); else openMap(); }; // a new game starts with the intro
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const privacyLink = $("privacyLink");
@@ -671,10 +680,15 @@ finishLevel = () => {
   const all = li < 7 && [0, 1, 2, 3, 4, 5, 6].every((i) => save.best[i]);
   const amber = li >= 7 && li <= 10 && [7, 8, 9, ...(LEVELS.length >= 11 ? [10] : [])].every((i) => save.best[i]);
   const sweet = li >= 11 && li <= 14 && LEVELS.length >= 15 && [11, 12, 13, 14].every((i) => save.best[i]);
+  const sea = li >= 15 && li <= 18 && LEVELS.length >= 19 && [15, 16, 17, 18].every((i) => save.best[i]);
   const text = T(
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
-  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam sweeps across every land again!", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel strijkt weer over alle landen!") : sweet ? "<br>" + T("The sugar bell rings out over the sweet lands! Every lost toy hears it and finds its way home.", "De suikerklok luidt over de zoete landen! Elk verdwaald speelgoed hoort hem en vindt de weg naar huis.") : amber ? "<br>" + T("The star marks form a map of the lands. From the observatory, Timmy sees their lights twinkle below.", "De stertekens vormen samen een kaart van de landen. Vanaf de sterrenwacht ziet Timmy hun lichtjes beneden fonkelen.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
+  ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (li === 23 ? "<br>" + T("The lava giant cools down to stone, and the volcano falls asleep. No more ash storms: the lighthouse shines over every land, and a rainbow rises over the isles. Timmy has done it!", "De lavareus koelt af tot steen en de vulkaan valt in slaap. Geen asstormen meer: de vuurtoren schijnt over elk land, en boven de eilanden verschijnt een regenboog. Het is Timmy gelukt!") : all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam reaches far over the sea, where star marks glow on a distant shore. Where did that ash come from?", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel reikt ver over zee, waar stertekens oplichten op een verre kust. Waar kwam die as vandaan?") : sea ? "<br>" + T("The sea monster swims off to the cool far ocean. The way south is open: the Volcano Isles rise out of the warm sea.", "Het zeemonster zwemt weg naar de koele verre oceaan. De weg naar het zuiden is open: de Vulkaaneilanden rijzen op uit de warme zee.") : sweet ? "<br>" + T("The sugar bell rings out over the sweet lands! Every lost toy hears it and finds its way home, and far out at sea, something big hears it too.", "De suikerklok luidt over de zoete landen! Elk verdwaald speeltje hoort hem en vindt de weg naar huis, en ver op zee hoort iets groots hem ook.") : amber ? "<br>" + T("The star marks form a map! Its trail leads over the chocolate river and under the sea, to a smoking volcano far in the south.", "De stertekens vormen samen een kaart! Het spoor gaat over de chocoladerivier en onder de zee door, naar een rokende vulkaan ver in het zuiden.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
+  if (li === 23 && first && typeof openEnding === "function" && typeof FILMS !== "undefined" && FILMS.ending) { // the lava giant is beaten: the end scene, then the score
+    openEnding(() => showEndScore(() => mapAfterLevel(li, first)));
+    return;
+  }
   showCard(T("Level complete!", "Level gehaald!"), text, [
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
     [T("Play again", "Nog een keer"), () => play(li)]
