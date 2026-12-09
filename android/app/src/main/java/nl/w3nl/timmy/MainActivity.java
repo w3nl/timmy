@@ -3,6 +3,7 @@ package nl.w3nl.timmy;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.AssetManager;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +14,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -23,6 +25,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 
 /**
  * Timmy on Android (phone, tablet, Chromebook).
@@ -117,9 +120,9 @@ public class MainActivity extends Activity {
         String name = path.substring("/assets/".length());
         if (name.isEmpty() || name.contains("..")) return missing();
         try {
-            InputStream in = getAssets().open(name);
+            InputStream in = getAssets().open(name, AssetManager.ACCESS_STREAMING);
             String mime = mimeType(name);
-            return new WebResourceResponse(mime, mime.startsWith("image/png") ? null : "utf-8", in);
+            return new WebResourceResponse(mime, isText(mime) ? "utf-8" : null, in);
         } catch (IOException e) {
             return missing();
         }
@@ -129,17 +132,27 @@ public class MainActivity extends Activity {
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
     }
 
+    /** The MIME type by file extension; a script must be text/javascript or the WebView will not run it. */
     private static String mimeType(String name) {
-        String n = name.toLowerCase(java.util.Locale.ROOT);
-        if (n.endsWith(".html")) return "text/html";
-        if (n.endsWith(".js")) return "text/javascript";
-        if (n.endsWith(".css")) return "text/css";
-        if (n.endsWith(".json")) return "application/json";
-        if (n.endsWith(".webmanifest")) return "application/manifest+json";
-        if (n.endsWith(".png")) return "image/png";
-        if (n.endsWith(".svg")) return "image/svg+xml";
-        if (n.endsWith(".ico")) return "image/x-icon";
-        return "text/plain";
+        int dot = name.lastIndexOf('.');
+        String ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        switch (ext) {
+            case "html": return "text/html";
+            case "js": return "text/javascript";
+            case "css": return "text/css";
+            case "json": return "application/json";
+            case "webmanifest": return "application/manifest+json";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "": return "text/plain";
+            default:
+                String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+                return type != null ? type : "application/octet-stream";
+        }
+    }
+
+    private static boolean isText(String mime) {
+        return mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("+xml");
     }
 
     /** Back: the game takes one step back; on the title screen the app closes. */
