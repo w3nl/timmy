@@ -394,14 +394,16 @@ async function artwork(browser, covers, videos) {
       d.innerHTML = `<div class="logo"><img src="${icon}" alt=""><h1>Timmy</h1></div>`;
     }, [c.scene, c.steps, sceneStep.toString(), icon]);
     // taken next to it first, so a run with errors in the page never replaces the cover that is there
-    const file = path.join(out, `${c.name}.jpg`), part = path.join(os.tmpdir(), `timmy-${PROFILE}-${c.name}.jpg`);
-    await page.screenshot({ path: part, type: "jpeg", quality: 92 });
-    await page.close();
+    // (in a private folder of its own, like the video frames, never at a name another user could guess)
+    const file = path.join(out, `${c.name}.jpg`), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-cover-"));
     try {
+      const part = path.join(tmp, "cover.jpg");
+      await page.screenshot({ path: part, type: "jpeg", quality: 92 });
+      await page.close();
       if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
       fs.copyFileSync(part, file);
     } finally {
-      fs.rmSync(part, { force: true });
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
     console.log("Cover:", path.relative(root, file));
   }
