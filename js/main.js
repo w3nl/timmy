@@ -21,6 +21,25 @@ function journalDom() {
 }
 journalDom();
 
+// the score screen (#score, mode "score"): the total of everything found, and per land and level. Built here, so an
+// older cached page has it too.
+function scoreDom() {
+  if (!$("score")) {
+    const screen = document.createElement("div");
+    screen.id = "score"; screen.className = "screen"; screen.hidden = true;
+    screen.innerHTML = '<div class="panel settings"><h2 id="scoreTitle"></h2><p class="note" id="scoreTotal"></p><div id="scoreLands"></div><div class="row"><button type="button" id="scoreBack"></button></div></div>';
+    document.body.appendChild(screen);
+  }
+  if (!$("scoreBtn")) {
+    const button = document.createElement("button");
+    button.type = "button"; button.id = "scoreBtn"; button.className = "small";
+    const row = $("journalBtn")?.parentElement;
+    if (row) row.appendChild(button);
+    else document.querySelector("#title .panel")?.appendChild(button);
+  }
+}
+scoreDom();
+
 // A secret on the title screen, like the makers' notes hidden in old platform games: type "pieter", or tap the title
 // five times, and a card about the maker appears (#maker, mode "maker"). Built here, so an older cached page has it too.
 let makerFrom = "", makerTaps = [];
@@ -258,6 +277,44 @@ function closeJournal() {
 }
 function journalScroll(d) { $("journalPages").scrollBy({ top: d * 90, behavior: "smooth" }); }
 
+let scoreFrom = "title";
+function openScore(from) {
+  scoreFrom = from;
+  $("scoreTitle").textContent = T("📊 Score", "📊 Score");
+  $("scoreTotal").textContent = typeof scoreLine === "function" ? scoreLine() : "";
+  const list = $("scoreLands");
+  list.replaceChildren();
+  const lands = typeof MAP_REGIONS !== "undefined" ? MAP_REGIONS : [{ name: "", first: 0, last: LEVELS.length - 1 }];
+  for (const land of lands) {
+    const section = document.createElement("section"), h = document.createElement("h3");
+    let flags = 0, gems = 0, gemsAll = 0, secrets = 0, secretsAll = 0;
+    const rows = [];
+    for (let li = land.first; li <= land.last && li < LEVELS.length; li++) {
+      const b = save.best[li], tot = levelTotals(li);
+      const g = b ? Math.min(b.gems || 0, tot.gems) : 0, sc = b ? Math.min(b.secrets || 0, tot.secrets) : 0;
+      if (b) flags++;
+      gems += g; gemsAll += tot.gems; secrets += sc; secretsAll += tot.secrets;
+      const row = document.createElement("div"), name = document.createElement("span"), nums = document.createElement("span");
+      row.className = "srow score"; if (!b) row.classList.add("todo");
+      name.textContent = `${b ? "🚩" : "▫️"} ${li + 1} · ${LEVELS[li].name}`;
+      nums.textContent = `💎 ${g}/${tot.gems}` + (tot.secrets ? ` · ✨ ${sc}/${tot.secrets}` : "");
+      row.append(name, nums); rows.push(row);
+    }
+    h.textContent = `${land.name} · 🚩 ${flags}/${rows.length} · 💎 ${gems}/${gemsAll}` + (secretsAll ? ` · ✨ ${secrets}/${secretsAll}` : "");
+    section.append(h, ...rows); list.appendChild(section);
+  }
+  $("scoreBack").textContent = T("Back", "Terug");
+  $("scoreBack").onclick = closeScore;
+  setScreen("score");
+  list.scrollTop = 0;
+  $("scoreBack").focus({ preventScroll: true });
+}
+function closeScore() {
+  if (scoreFrom === "pause") { setScreen("pause"); showPause(); }
+  else { buildTitle(); setScreen("title"); $("scoreBtn")?.focus(); }
+}
+function scoreScroll(d) { $("scoreLands").scrollBy({ top: d * 90, behavior: "smooth" }); }
+
 // tools Timmy has found stay his (also in levels he plays again)
 if (!Array.isArray(save.tools)) save.tools = [];
 owned = new Set(save.tools.filter((t) => TOOLS[t] && t !== "hands"));
@@ -471,8 +528,8 @@ function pollPad() {
     if (went("back") || went("pause")) closeWheel(false);
   } else {
     const el = document.activeElement, slider = el && el.type === "range";
-    if ((mode === "help" || mode === "journal") && (went("up") || went("down"))) {
-      (mode === "help" ? helpScroll : journalScroll)(went("up") ? -1 : 1); Object.assign(padPrev, now); return;
+    if ((mode === "help" || mode === "journal" || mode === "score") && (went("up") || went("down"))) {
+      (mode === "help" ? helpScroll : mode === "score" ? scoreScroll : journalScroll)(went("up") ? -1 : 1); Object.assign(padPrev, now); return;
     }
     if (slider && (went("left") || went("right"))) nudgeSlider(el, went("right") ? 1 : -1);
     else {
@@ -488,7 +545,7 @@ function pollPad() {
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
   const ins = $("install"); // missing in a page from before the install screen
-  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : $("maker") && !$("maker").hidden ? $("maker") : !$("card").hidden ? $("card") : $("title");
+  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : !$("score").hidden ? $("score") : $("maker") && !$("maker").hidden ? $("maker") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
@@ -507,8 +564,8 @@ function menuKey(e) {
     if (e.key === "Escape") { e.preventDefault(); document.activeElement.blur(); }
     return;
   }
-  if ((mode === "help" || mode === "journal") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-    e.preventDefault(); (mode === "help" ? helpScroll : journalScroll)(e.key === "ArrowUp" ? -1 : 1); return;
+  if ((mode === "help" || mode === "journal" || mode === "score") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault(); (mode === "help" ? helpScroll : mode === "score" ? scoreScroll : journalScroll)(e.key === "ArrowUp" ? -1 : 1); return;
   }
   // a focused slider: ← → change it (the browser does that), ↑ ↓ leave it
   if (document.activeElement?.type === "range" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
@@ -533,6 +590,7 @@ function menuBack() {
   else if (mode === "save") closeSave();
   else if (mode === "help") closeHelp();
   else if (mode === "journal") closeJournal();
+  else if (mode === "score") closeScore();
   else if (mode === "maker") closeMaker();
   else if (mode === "pause") resume();
   else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
@@ -627,6 +685,7 @@ function setScreen(m) {
   $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
   $("journal").hidden = m !== "journal";
+  $("score").hidden = m !== "score";
   if ($("maker")) $("maker").hidden = m !== "maker";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
@@ -661,6 +720,8 @@ function buildTitle() {
   vb.onclick = () => openSave("title");
   const jb = $("journalBtn");
   if (jb) { jb.hidden = !journalPages; jb.textContent = T("📜 Journal", "📜 Dagboek"); jb.onclick = () => openJournal("title"); }
+  const scb = $("scoreBtn");
+  if (scb) { scb.textContent = T("📊 Score", "📊 Score"); scb.onclick = () => openScore("title"); }
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -712,6 +773,7 @@ function showPause() {
     [T("Start again", "Opnieuw"), () => play(G.li)],
     [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
     ...(journalPages ? [[T("📜 Journal", "📜 Dagboek"), () => openJournal("pause")]] : []),
+    [T("📊 Score", "📊 Score"), () => openScore("pause")],
     [T("💾 Save games", "💾 Savegames"), () => openSave("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => openMap(mapNodeOf(G.li))]

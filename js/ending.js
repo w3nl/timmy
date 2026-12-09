@@ -36,6 +36,12 @@ function endScore() {
   const pages = pagesAll ? (save.journal || []).filter((id) => Object.hasOwn(journalPages, id)).length : 0;
   return { flags, flagsAll: LEVELS.length, gems, gemsAll, secrets, secretsAll, pages, pagesAll };
 }
+// the total so far on one line, shown at Timmy's home on the world map
+function scoreLine() {
+  const s = endScore();
+  return `🚩 ${s.flags}/${s.flagsAll} ${T("levels", "levels")} · 💎 ${s.gems}/${s.gemsAll} ${T("gems", "edelstenen")} · ✨ ${s.secrets}/${s.secretsAll} ${T("secret places", "geheime plekken")}` +
+    (s.pagesAll ? ` · 📜 ${s.pages}/${s.pagesAll} ${T("journal pages", "dagboekbladzijden")}` : "");
+}
 function showEndScore(after) {
   const s = endScore(), all = s.flags === s.flagsAll && s.gems === s.gemsAll && s.secrets === s.secretsAll && s.pages === s.pagesAll;
   setScreen("card");

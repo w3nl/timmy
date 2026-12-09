@@ -1288,6 +1288,7 @@ function buildMapPanel() {
     regionText = MAP_REGIONS[0].name;
     storyText = homeStory();
     info = T("Walk along the path (← →) to a level. You can play them in any order; the gate at the bridge opens when all of them are done.", "Loop over het pad (← →) naar een level. Je mag ze in elke volgorde spelen; de poort bij de brug gaat open als ze allemaal gehaald zijn.");
+    if (typeof scoreLine === "function") info = `${scoreLine()} · ${info}`; // the total of everything found so far (ending.js)
   } else {
     const li = n.lv, best = save.best[li], tot = levelTotals(li), tl = mapLevelTool(li);
     name = `${li + 1} · ${LEVELS[li].name}`;

@@ -403,6 +403,18 @@ test("Timmy's home tells his goal, and it follows the journey to the end", async
   expect(await story([...Array(24).keys()], "nl")).toContain("Timmy is weer thuis");
 });
 
+test("Timmy's home shows the total score of everything found so far", async ({ page }) => {
+  await seed(page, { save: { unlocked: 24, best: { 0: { gems: 20, secrets: 1 }, 1: { gems: 5, secrets: 0 } }, tools: [], tool: "hands", at: 0 } });
+  const tot = await page.evaluate(() => { openMap(0); return endScore(); });
+  expect(tot).toMatchObject({ flags: 2, flagsAll: 24, gems: 25, secrets: 1 });
+  await expect(page.locator("#mapInfo")).toContainText(`🚩 2/24 levels`);
+  await expect(page.locator("#mapInfo")).toContainText(`💎 25/${tot.gemsAll} gems`);
+  await expect(page.locator("#mapInfo")).toContainText(`✨ 1/${tot.secretsAll} secret places`);
+  await seed(page, { lang: "nl", save: { unlocked: 24, best: { 0: { gems: 20, secrets: 1 } }, tools: [], tool: "hands", at: 0 } });
+  await page.evaluate(() => openMap(0));
+  await expect(page.locator("#mapInfo")).toContainText(`💎 20/${tot.gemsAll} edelstenen`);
+});
+
 test("the star map points to the volcano once the amber lands are done, with a constellation over the observatory", async ({ page }) => {
   await seed(page, { save: { unlocked: 12, best: done([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), tools: [], tool: "hands", at: 0 } });
   const before = await page.evaluate(() => { openMap(mapNodeOf(9)); return [starMapDone(), document.getElementById("mapStory").textContent]; });
