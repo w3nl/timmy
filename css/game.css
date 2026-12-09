@@ -131,6 +131,12 @@ body.touched #mapHint { display: none; }
 #journal .panel { display: flex; flex-direction: column; }
 #journalPages { overflow-y: auto; min-height: 0; }
 #journal .panel > .row { flex-shrink: 0; }
+#score .panel { display: flex; flex-direction: column; }
+#scoreTotal { text-align: center; font-weight: bold; }
+#scoreLands { overflow-y: auto; min-height: 0; }
+#score .panel > .row { flex-shrink: 0; }
+.srow.score { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.srow.score.todo { opacity: .6; }
 .srow { display: grid; grid-template-columns: 9.5em 4.5em 1fr 3em; gap: 10px; align-items: center; margin: 6px 0; }
 .panel.settings textarea { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 2px solid var(--edge); border-radius: 8px;
   color: #fff; background: #100d20; font: 12px/1.4 ui-monospace, monospace; resize: vertical; overflow-wrap: anywhere; }

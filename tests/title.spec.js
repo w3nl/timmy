@@ -529,3 +529,32 @@ test("the end scene in Dutch, and Timmy's home replays it once the volcano sleep
   await page.getByRole("button", { name: "▶ Verder spelen" }).click();
   expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
 });
+
+test("📊 Score shows the total of everything found, per land and level, from the title and the pause card", async ({ page }) => {
+  await seed(page, { save: { unlocked: 24, best: { 0: { gems: 20, secrets: 1 }, 4: { gems: 7, secrets: 0 } }, tools: [], tool: "hands", at: 0 } });
+  const tot = await page.evaluate(() => endScore());
+  await page.click("#scoreBtn");
+  expect(await page.evaluate(() => mode)).toBe("score");
+  await expect(page.locator("#scoreTotal")).toContainText(`🚩 2/24 levels · 💎 27/${tot.gemsAll} gems · ✨ 1/${tot.secretsAll} secret places`);
+  await expect(page.locator("#scoreLands section")).toHaveCount(await page.evaluate(() => MAP_REGIONS.length));
+  await expect(page.locator("#scoreLands section").first().locator("h3")).toContainText("The Old Lands · 🚩 1/4 · 💎 20/");
+  await expect(page.locator("#scoreLands .srow.score")).toHaveCount(24);
+  await expect(page.locator("#scoreLands .srow.score.todo")).toHaveCount(22);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => mode)).toBe("title");
+  await expect(page.locator("#scoreBtn")).toBeFocused();
+  await page.evaluate(() => { play(0); pause(); });
+  await page.getByRole("button", { name: "📊 Score" }).click();
+  expect(await page.evaluate(() => mode)).toBe("score");
+  await page.click("#scoreBack");
+  expect(await page.evaluate(() => mode)).toBe("pause");
+});
+
+test("the score screen in Dutch", async ({ page }) => {
+  await seed(page, { lang: "nl" });
+  await page.click("#scoreBtn");
+  await expect(page.locator("#scoreTotal")).toContainText("🚩 0/24 levels · 💎 0/");
+  await expect(page.locator("#scoreTotal")).toContainText("edelstenen");
+  await expect(page.locator("#scoreLands h3").first()).toContainText("De Oude Landen");
+  await expect(page.locator("#scoreBack")).toHaveText("Terug");
+});
