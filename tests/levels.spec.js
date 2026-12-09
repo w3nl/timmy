@@ -563,3 +563,44 @@ test("the sea levels start safely when Timmy waits at the entrance", async ({ pa
   }));
   for (const state of states) expect(state).toEqual({ hearts: 3, mode: "play" });
 });
+
+test("sea creatures stay under the water and land animals stay out of it, also while they come for Timmy", async ({ page }) => {
+  const bad = await page.evaluate(() => {
+    const out = [];
+    for (const li of [10, 15, 16, 17, 18]) for (const id of Object.keys(LEVELS[li].rooms)) {
+      play(li); owned.add("dive");
+      const r = G.rooms[id] || buildRoom(id, LEVELS[li].rooms[id]);
+      const start = r.doors[0] || r.start || { x: 2, y: 2 };
+      enterRoom(id, start.x, start.y);
+      // visit every creature, school and friend in turn, so each one also chases, flees or comes to say hello
+      const spots = [...R.enemies, ...R.friends, ...R.fish].map((c) => ({ x: c.x, y: c.y }));
+      for (let i = 0; i < Math.max(1, spots.length) * 120; i++) {
+        const s = spots[Math.floor(i / 120)];
+        if (s && i % 120 === 0) { P.x = s.x + 2.5 * TS; P.y = s.y; P.vx = P.vy = 0; }
+        P.inv = 99; P.hearts = 3; for (const k in held) held[k] = false;
+        step();
+        if (mode !== "play") { mode = "play"; G.dying = null; }
+        const where = (what, x, y) => out.push(`${LEVELS[li].name} ${id}: ${what} at ${Math.round(x)},${Math.round(y)}`);
+        for (const f of R.fish) if (!fishRoom(f.x, f.y)) where("fish", f.x, f.y);
+        for (const e of R.enemies) {
+          if (e.dead || e.caught) continue;
+          const cx = e.x + e.w / 2;
+          if (R.sea && e.kind === "v" && !underWater(cx, e.y - 10)) where("pufferfish", cx, e.y);
+          if (e.kind === "J" && !underWater(cx, e.y - 4)) where("jellyfish", cx, e.y);
+          if (!R.sea && "wf".includes(e.kind) && [e.x + 2, e.x + e.w - 2].some((x) => cell(Math.floor(x / TS), Math.floor((e.y + e.h - 2) / TS)) === ":")) where(e.kind, e.x, e.y);
+        }
+        for (const f of R.friends) {
+          if (f.kind === "t" && (!underWater(f.x + f.w / 2, f.y - 4) || !underWater(f.x + f.w / 2, f.y + f.h))) where("turtle", f.x, f.y);
+          if ("cn".includes(f.kind) && [f.x + 2, f.x + f.w - 2].some((x) => cell(Math.floor(x / TS), Math.floor((f.y + f.h - 2) / TS)) === ":")) where(f.kind, f.x, f.y);
+        }
+        if (out.length > 20) return out;
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  // and there are sea turtles: the one in the shipwrecks swims instead of a caterpillar drowning
+  const turtles = await page.evaluate(() => { play(18); enterRoom("wrakken", 2, 2); return R.friends.filter((f) => f.kind === "t").length; });
+  expect(turtles).toBeGreaterThan(0);
+  noErrors(page);
+});

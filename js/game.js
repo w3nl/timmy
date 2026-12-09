@@ -142,6 +142,8 @@ function buildRoom(id, def) {
     else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
     else if (c === "n") room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1,
       say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
+    else if (c === "c" && SEA_THEMES.includes(def.theme) && soaked.some(([sx, sy]) => sx === x && sy === y) && (grid[y + 1] || [])[x] === ":") // in the sea a caterpillar would drown: there it is a sea turtle
+      room.friends.push({ kind: "t", x: x * TS, w: 30, h: 16, y: y * TS + 10, y0: y * TS + 10, vx: x % 2 ? 0.45 : -0.45, face: x % 2 ? 1 : -1, t: x * 13, heart: 60 });
     else if (c === "c") room.friends.push({ kind: "c", x: x * TS + 4, w: 26, h: 11, y: (y + 1) * TS - 11, vx: x % 2 ? 0.35 : -0.35, t: x * 13, col: (x * 7 + y) % 3, heart: 60 });
     else if (c === "@") room.start = { x, y };
     else if (c === "a") room.enemies.push({ kind: "a", x: x * TS + 4, y: y * TS, top: y * TS, bottom: (y + 3) * TS, w: 16, h: 16, dir: 1, speed: 1.1, wait: 24, dead: 0 });
@@ -737,7 +739,7 @@ function stepFriends(box) {
       if (f.vx) {
         f.x += f.vx;
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge or the water
         f.walk = (f.walk || 0) + Math.abs(f.vx);
       }
       if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
@@ -753,8 +755,26 @@ function stepFriends(box) {
         const step = f.vx * Math.max(0, Math.sin(f.t * 0.09)) * 2.2;
         f.x += step; f.face = Math.sign(f.vx);
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; }
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; } // turns at the water too
       }
+    } else if (f.kind === "t") { // a sea turtle: it paddles slowly to and fro under the water, and comes to say hello
+      f.t++;
+      if (!f.settled) { // one that starts in the top row of the water sinks a little first
+        f.settled = true;
+        for (let i = 0; i < 2 * TS && !underWater(f.x + f.w / 2, f.y0 - 8) && underWater(f.x + f.w / 2, f.y0 + f.h + 8); i++) f.y = ++f.y0;
+      }
+      const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h / 2 - (f.y + f.h / 2);
+      f.happy = Math.abs(dx) < 2.5 * TS && Math.abs(dy) < 2 * TS;
+      if (f.happy) {
+        f.face = Math.sign(dx) || f.face;
+        if (--f.heart <= 0) { f.heart = 100; pops.push({ text: "❤", x: f.x + f.w / 2, y: f.y - 6, t: 50, col: "#ff6a8a" }); SFX.coo(); }
+      } else {
+        const nx = f.x + f.vx, front = f.vx > 0 ? nx + f.w + 4 : nx - 4;
+        if (underWater(front, f.y0 - 4) && underWater(front, f.y0 + f.h + 4)) f.x = nx; else f.vx = -f.vx;
+        f.face = Math.sign(f.vx);
+      }
+      const ny = f.y0 + Math.sin(f.t / 40) * 4;
+      if (underWater(f.x + f.w / 2, ny - 4) && underWater(f.x + f.w / 2, ny + f.h + 2)) f.y = ny;
     }
   }
   stepFish();
@@ -1143,6 +1163,14 @@ const blocksCreature = (c) => isSolid(c) || c === "?";
 
 // ---------- the Underwater Realm ----------
 const SEA_THEMES = ["reef", "sunken", "deep"];
+// is this point well under the water: in a water cell, and in the top row of open water below the ripples on top
+// (SEA_SURFACE px down, in the world, as stepping sees it)? Fish, pufferfish, jellyfish and turtles keep to such points, so they never swim in the air.
+const SEA_SURFACE = 20; // the ripples reach about 12 px down, and creatures are drawn 6 px higher than they stand
+function underWater(px, py) {
+  const x = Math.floor(px / TS), y = Math.floor(py / TS);
+  const up = cell(x, y - 1); // under rock there is no surface (as room.water in draw.js): right up to the rock is fine
+  return cell(x, y) === ":" && (up === ":" || isSolid(up) || py - y * TS >= SEA_SURFACE);
+}
 const CHOC_THEMES = ["candy", "sweets"]; // their rivers are chocolate: you swim at the top, never dive (and so never stay stuck in one)
 // Jellyfish (J in the map): they drift slowly up and down in the water (JELLY.range tiles), glowing a little, and sting
 // when you touch them. They cannot be beaten: wait until one has drifted past, or swim round it.
@@ -1154,6 +1182,9 @@ function stepJelly(e) {
     while (up < JELLY.range && cell(col, row - up - 1) === ":") up++;
     while (down < JELLY.range && cell(col, row + down + 1) === ":") down++;
     e.top = e.y0 - up * TS; e.bottom = e.y0 + down * TS;
+    const cx = e.x + e.w / 2; // never up into the ripples at the top: all of its bell stays under the water
+    while (e.top < e.bottom && !underWater(cx, e.top - 4)) e.top++;
+    if (!underWater(cx, e.y0 - 4)) e.y0 = e.y = e.top;
   }
   e.t += JELLY.speed * TS / Math.max(TS, e.bottom - e.top) * 2;
   e.py = e.y;
@@ -1216,6 +1247,7 @@ function monsterBop(e) {
 }
 
 // little schools of fish: they turn round their home, dart away from Timmy when he comes close and swim back later
+const fishRoom = (x, y) => underWater(x, y - 8) && underWater(x, y + 8) && underWater(x - 8, y) && underWater(x + 8, y); // room for a school
 function stepFish() {
   for (const f of R.fish) {
     f.t++;
@@ -1227,8 +1259,8 @@ function stepFish() {
     if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
     f.vx *= 0.97; f.vy *= 0.97;
     const nx = f.x + f.vx, ny = f.y + f.vy;
-    if (cell(Math.floor(nx / TS), Math.floor(f.y / TS)) === ":") f.x = nx; else f.vx = -f.vx;
-    if (cell(Math.floor(f.x / TS), Math.floor(ny / TS)) === ":") f.y = ny; else f.vy = -f.vy;
+    if (fishRoom(nx, f.y)) f.x = nx; else f.vx = -f.vx;
+    if (fishRoom(f.x, ny)) f.y = ny; else f.vy = -f.vy;
     if (Math.abs(f.vx) > 0.15) f.face = Math.sign(f.vx);
   }
 }
@@ -1437,7 +1469,8 @@ function stepWalker(e) {
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
-  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  const wetFront = !R.sea && cell(front, fr) === ":"; // a beetle never walks into the water (a crab on the sea floor may)
+  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || wetFront || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
 }
 
 function stepSpider(e) {
@@ -1460,6 +1493,7 @@ function stepSpider(e) {
   e.y = nextY;
 }
 
+const PUFF_TOP = 24; // a pufferfish's bob (14 px) and its puffed-up spikes over the top of its box
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
 function stepBat(e) {
   if (e.scared > 0) { // caught in the light: it flutters away from Timmy, up and off, and calms down after a while
@@ -1475,17 +1509,23 @@ function stepBat(e) {
     if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
     return;
   }
+  // a pufferfish keeps all of itself under the water, even at the top of its bob (PUFF_TOP px over y0) and puffed up
+  const cx = e.x + e.w / 2, wet = (x, y0) => underWater(x, y0 - PUFF_TOP) && underWater(x, y0 + e.h + 14);
+  if (R.sea && !e.settled) { // one that starts in the top row of the water sinks a little first
+    e.settled = true;
+    for (let i = 0; i < 2 * TS && !underWater(cx, e.y0 - PUFF_TOP) && underWater(cx, e.y0 + e.h + 15); i++) e.y0++;
+  }
   const dy = chase(e, 6 * TS, 5 * TS);
   e.t += 0.05;
   if (dy !== null && Math.abs(dy) > 4) {
-    const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor((e.x + e.w / 2) / TS);
+    const ny = e.y0 + Math.sign(dy) * 0.6, col = Math.floor(cx / TS);
     const edgeY = dy > 0 ? ny + e.h + 14 : ny - 14;
-    const c2 = cell(col, Math.floor(edgeY / TS));
-    if (!blocksCreature(c2) && !(R.sea && c2 !== ":")) e.y0 = ny; // a pufferfish never leaves the water
+    if (R.sea ? wet(cx, ny) : !blocksCreature(cell(col, Math.floor(edgeY / TS)))) e.y0 = ny; // a pufferfish never leaves the water
   }
   e.x += e.vx;
   const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-  if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  const frontX = e.vx > 0 ? e.x + e.w + 6 : e.x - 6;
+  if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS))) || (R.sea && !wet(frontX, e.y0))) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
   e.y = e.y0 + Math.sin(e.t) * 14;
 }
 

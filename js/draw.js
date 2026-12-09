@@ -4090,7 +4090,7 @@ function render(alpha) {
   for (const sp of R.springs) if (inView(sp.x * TS, sp.y * TS)) drawSpring(sp, t);
   for (const b of R.birds) if (inView(b.x, b.y)) drawBird(b, t);
   for (const f of R.fish || []) if (inView(f.x, f.y)) drawFishSchool(f, t);
-  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot })[f.kind](f, t);
+  for (const f of R.friends) if (inView(f.x, f.y, 120)) ({ j: drawJelly, c: drawCaterpillar, n: drawRobot, t: drawTurtle })[f.kind](f, t);
   for (const e of R.enemies) if (inView(e.x, e.y) || inView(e.x + e.w, e.y + e.h)) drawEnemy(e, t);
   if (R.mist) {
     g.restore();
@@ -4442,6 +4442,24 @@ function drawCrab(e, ex, ey, t) {
   }
 }
 
+// a sea turtle (a caterpillar's place in the sea): a domed green shell with a pattern of plates, a friendly head, and
+// four flippers that row slowly; it smiles and looks at Timmy when he swims up to it
+function drawTurtle(f, t) {
+  const d = f.face || 1, cx = Math.round(f.x + f.w / 2), cy = Math.round(f.y + f.h / 2), row = Math.sin(t / 14 + f.t / 9);
+  g.save(); g.translate(cx, cy); g.scale(d, 1);
+  for (const [fx, fy, s] of [[7, 3, 1], [-8, 3, -1]]) { // the flippers, the near ones rowing
+    g.save(); g.translate(fx, fy); g.rotate((s > 0 ? 0.5 : -0.4) + row * 0.45 * s);
+    g.beginPath(); g.ellipse(s * 5, 2, 7, 3, 0, 0, Math.PI * 2); outlined(g, "#7ac070", 1.5); g.restore();
+  }
+  g.beginPath(); g.ellipse(17, -1, 6, 5, 0, 0, Math.PI * 2); outlined(g, "#8ad080", 1.5); // the head
+  g.fillStyle = "#fff"; g.fillRect(18, -4, 3, 3); g.fillStyle = OL; g.fillRect(19 + (f.happy ? 0 : 1), -3, 2, 2);
+  if (f.happy) { g.fillStyle = OL; g.fillRect(18, 1, 4, 1); g.fillRect(21, 0, 1, 1); } // a smile
+  g.beginPath(); g.ellipse(0, 0, 13, 8, 0, Math.PI, 0); g.lineTo(13, 3); g.lineTo(-13, 3); g.closePath(); outlined(g, "#3f8a52"); // the shell
+  g.fillStyle = "#5aa868"; for (const [px, py] of [[-6, -3], [0, -5], [6, -3]]) g.fillRect(px - 2, py - 1, 4, 3); // its plates
+  g.fillStyle = "#c8b070"; g.fillRect(-12, 2, 24, 2); // its pale belly rim
+  g.restore();
+}
+
 // a pufferfish instead of a bat: round and spiky, puffed up when it comes for you, with little fins that whirr
 function drawPuffer(e, ex, ey, t) {
   const cx = ex + e.w / 2, cy = ey + e.h / 2, d = e.vx >= 0 ? 1 : -1, r = e.chase ? 11 : 8;
@@ -4467,6 +4485,7 @@ function drawFishSchool(f, t) {
   for (let i = 0; i < f.n; i++) {
     const ox = Math.cos(i * 2.4 + f.t / 40) * (6 + (i % 3) * 6), oy = Math.sin(i * 1.7 + f.t / 33) * 7 + (i - f.n / 2) * 3;
     const x = Math.round(f.x + ox), y = Math.round(f.y + oy), d = f.face, wig = Math.sin(t / 3 + i) > 0 ? 1 : 0;
+    if (typeof underWater === "function" && (!underWater(x - 7, y - 3) || !underWater(x + 7, y - 3) || !underWater(x, y + 3))) continue; // a fish never shows above the water or in the rock (an older cached game.js has no underWater)
     g.fillStyle = OL; g.fillRect(x - 5, y - 2, 10, 5); g.fillRect(x - d * 7 - 1, y - 2 - wig, 3, 5 + wig);
     g.fillStyle = cols[0]; g.fillRect(x - 4, y - 1, 8, 3); g.fillRect(x - d * 6 - (d > 0 ? 0 : 1), y - 1 - wig, 2, 3 + wig);
     g.fillStyle = cols[1]; g.fillRect(x - 3, y + 1, 5, 1);
