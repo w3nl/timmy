@@ -21,6 +21,7 @@ if (CAN_SPEAK) { voicePick = pickVoice(); speechSynthesis.addEventListener?.("vo
 // narrate: the films' storyteller, a calmer voice, and lines queue up instead of cutting each other off
 function speak(text, narrate) {
   if (!CAN_SPEAK || !SOUND.voices.on || !text) return;
+  if (typeof demo !== "undefined" && demo) return; // the demo on the title screen plays without voices
   const clean = String(text).replace(/<small>/g, ". ").replace(/<[^>]*>/g, "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}]/gu, "").trim();
   if (!clean) return;
   try {

@@ -58,11 +58,12 @@ function makerTap() { // five taps or clicks on the title within three seconds
 }
 
 // ---------- saving (every access in try/catch: the game also works without storage) ----------
+let demo = null; // the demo that plays itself on the title screen (see "the demo" below); it never saves
 let save = { unlocked: 1, best: {}, tools: [], tool: "hands", journal: [] };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
 if (!Array.isArray(save.journal)) save.journal = [];
 save.journal = [...new Set(save.journal.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,32}$/.test(id) && (!journalPages || Object.hasOwn(journalPages, id))))];
-function persist() { try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
+function persist() { if (demo) return; try { localStorage.setItem("timmy", JSON.stringify(save)); } catch (e) {} }
 const MAX_SAVE_INPUT_LENGTH = 16_384;
 
 function cleanProgress(data) {
@@ -298,6 +299,9 @@ function mapWalk(direction) {
 }
 
 addEventListener("keydown", (e) => {
+  titleQuiet = 0;
+  if (demo) { e.preventDefault(); demoKey = e.code; endDemo(); return; } // any key ends the demo
+  if (e.code === demoKey) { e.preventDefault(); return; } // and is swallowed until it is let go (a held Enter must not press Play)
   unlockAudio();
   keysDown.add(e.code);
   if (mode === "death") { e.preventDefault(); return; }
@@ -335,6 +339,7 @@ const PAD_ALSO = { jump: "hop", act: "tool" };
 const padHeld = (k) => !!padPrev[k] || (k in PAD_ALSO && !!padPrev[PAD_ALSO[k]]);
 addEventListener("keyup", (e) => {
   keysDown.delete(e.code);
+  if (e.code === demoKey) { demoKey = null; e.preventDefault(); }
   const k = KEYMAP[e.code];
   if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k); // another key or the controller may still hold it
 });
@@ -433,7 +438,13 @@ function pollPad() {
   const f = (i) => !!(p.fresh && p.fresh[i]); // pressed again since the last look (the Android app only)
   const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), hop: f(6), tool: f(7) };
   const went = (k) => now[k] && (!padPrev[k] || tap[k]);
-  if (Object.keys(now).some(went)) lastDevice = "pad";
+  // any button at all (also Select or a stick click, which the game does not use) ends the demo and restarts its wait
+  const anyBtn = [...p.buttons].some((x) => x && x.pressed), anyNew = anyBtn && !padAnyPrev;
+  padAnyPrev = anyBtn;
+  if (anyNew || Object.keys(now).some(went)) {
+    lastDevice = "pad"; titleQuiet = 0;
+    if (demo) { Object.assign(padPrev, now); endDemo(); return; }
+  }
   if (mode === "death") { Object.assign(padPrev, now); return; }
   const gameButtons = (keys) => {
     for (const k of keys) {
@@ -690,6 +701,7 @@ function showCard(title, text, buttons) {
 }
 
 function pause() {
+  if (demo) return endDemo(); // the page hidden or the pause button: the demo stops, back to the title
   if (mode !== "play") return;
   setScreen("pause");
   showPause();
@@ -708,6 +720,7 @@ function showPause() {
 function resume() { setScreen("play"); document.activeElement?.blur?.(); }
 
 finishLevel = () => {
+  if (demo) return endDemo();
   SFX.win();
   speak(T("Yes! I did it!", "Ja! Gelukt!"));
   const li = G.li, secs = Math.round(G.time / 60);
@@ -739,6 +752,111 @@ finishLevel = () => {
 $("pauseBtn").addEventListener("click", pause);
 $("hudTool").addEventListener("click", () => { unlockAudio(); openWheel(); });
 
+// ---------- the demo: after a while of quiet on the title screen the game plays itself ----------
+// Like the attract mode of the old arcade and DOS games: DEMO_WAIT steps without a key, a tap or a button on the
+// title screen and a few short scenes play (DEMO_SCENES, DEMO_RUN of them per demo, a different few each time), walked
+// by demoPilot(); then the title comes back. Any key, tap, click or controller button ends it at once. It never saves:
+// persist() does nothing while demo is set, and the save, tools and tool in hand are put back as they were.
+const DEMO_WAIT = 30 * 60, DEMO_SCENE = 8 * 60, DEMO_RUN = 4;
+const DEMO_SCENES = [
+  { lv: 0, room: "bos", x: 3, y: 20 },
+  { lv: 0, room: "tops", x: 24, y: 9, tool: "umbrella" },
+  { lv: 1, room: "kantelen", x: 3, y: 17, tool: "hook" },
+  { lv: 3, room: "kam", x: 3, y: 19 },
+  { lv: 5, room: "steiger", x: 3, y: 19 },
+  { lv: 6, room: "band", x: 3, y: 15 },
+  { lv: 11, room: "laan", x: 49, y: 12, tool: "umbrella" },
+  { lv: 14, room: "station", x: 3, y: 21, ride: 0 },
+  { lv: 15, room: "lagune", x: 18, y: 12, tool: "dive", swim: true },
+  { lv: 20, room: "velden", x: 3, y: 19, tool: "umbrella" }
+];
+let titleQuiet = 0, demoNext = 0, demoKey = null, padAnyPrev = false;
+addEventListener("pointerdown", (e) => { // a tap or click ends the demo (and does nothing else)
+  titleQuiet = 0;
+  if (demo) { e.preventDefault(); e.stopPropagation(); endDemo(); }
+}, true);
+function demoBanner(show) {
+  let el = $("demo");
+  if (!el && show) {
+    el = document.createElement("div"); el.id = "demo"; el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  if (!el) return;
+  el.hidden = !show;
+  el.innerHTML = `<b>${T("Demo", "Demo")}</b> ${T("Press any key or tap to play", "Druk op een toets of tik om te spelen")}`;
+}
+function startDemo() {
+  if (demo || mode !== "title" || document.hidden) return;
+  demo = { save: JSON.stringify(save), owned: [...owned], tool, n: 0, t: 0 };
+  demoBanner(true);
+  demoScene();
+}
+function demoScene() {
+  const sc = DEMO_SCENES[demoNext++ % DEMO_SCENES.length];
+  demo.sc = sc; demo.t = 0; demo.jumpT = 0; demo.hangT = 0;
+  startLevel(sc.lv);
+  setScreen("play");
+  $("touch").hidden = true;
+  enterRoom(sc.room, sc.x, sc.y);
+  if (sc.tool) owned.add(sc.tool);
+  tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // the diving gear is worn, not held
+  P.inv = 0;
+  if (sc.ride !== undefined && R.movers[sc.ride]) { // stand on the train and let it carry Timmy
+    const m = R.movers[sc.ride];
+    P.x = P.px = m.x + 6; P.y = P.py = m.y - P.h - 1; P.vx = P.vy = 0;
+  }
+  snapCam(); onHud();
+}
+function endDemo() {
+  if (!demo) return;
+  const d = demo;
+  demo = null;
+  save = JSON.parse(d.save); owned = new Set(d.owned); tool = d.tool;
+  Object.keys(held).forEach((k) => (held[k] = false)); clearEdges();
+  if (typeof death !== "undefined") death = null;
+  fade = null;
+  demoBanner(false);
+  titleQuiet = 0;
+  toTitle();
+}
+// walk one way; jump at a wall, an edge, spikes, lava or water, and hold jump in the air (the umbrella floats then);
+// hook a ring at a gap; dive along the reef; ride the train
+function demoPilot() {
+  const sc = demo.sc, s = demo.t;
+  for (const k in held) held[k] = false;
+  if (sc.swim) { held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140; return; }
+  if (sc.ride !== undefined) return;
+  held.right = true;
+  const feet = feetRow(), top = Math.floor(P.y / TS), ahead = Math.floor((P.x + P.w + 8) / TS);
+  let wall = false;
+  for (let y = top; y <= feet; y++) if (isSolid(cell(ahead, y))) wall = true;
+  const below = cell(ahead, feet + 1), floor = isSolid(below) || isLedge(ahead, feet + 1);
+  const danger = (c) => c === "^" || c === ":" || c === "L";
+  const risky = !floor || danger(below) || danger(cell(ahead, feet)) || danger(cell(ahead + 1, feet + 1));
+  if (tool === "hook" && P.hook && P.hook.phase === "hang") {
+    held.right = false;
+    if (++demo.hangT > 16) { press("jump"); demo.hangT = 0; demo.jumpT = 22; }
+    return;
+  }
+  if (tool === "hook" && !P.hook && hookAim() && (risky || wall || !P.onGround) && P.vy >= -2) { edges.act = true; demo.hangT = 0; return; }
+  if ((P.onGround || P.ride) && (wall || risky) && demo.jumpT <= 0) { press("jump"); demo.jumpT = 22; }
+  held.jump = demo.jumpT > 0 || (!P.onGround && P.vy > 0);
+  if (demo.jumpT > 0) demo.jumpT--;
+}
+// one step of the demo, before the game's own step(): count the quiet on the title, drive Timmy, change scenes
+function demoStep() {
+  if (!demo) {
+    if (mode === "title" && !document.hidden && ++titleQuiet >= DEMO_WAIT) startDemo();
+    else if (mode !== "title") titleQuiet = 0;
+    return;
+  }
+  if (mode === "play") demoPilot();
+  if (++demo.t >= DEMO_SCENE) {
+    if (++demo.n >= DEMO_RUN) endDemo();
+    else demoScene();
+  }
+}
+
 // ---------- the loop: a fixed step of 1/60 s, drawn with interpolation ----------
 const STEP = 1000 / 60;
 let last = performance.now(), acc = 0;
@@ -747,7 +865,7 @@ function frame(now) {
   last = now;
   pollPad();
   countFps(now);
-  while (acc >= STEP) { step(); acc -= STEP; }
+  while (acc >= STEP) { demoStep(); step(); acc -= STEP; }
   render(acc / STEP);
   requestAnimationFrame(frame);
 }

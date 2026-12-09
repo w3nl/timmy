@@ -1031,6 +1031,8 @@ function stepMap() {
   m.px = m.x; m.py = m.y; m.pcx = m.cx; m.pcy = m.cy;
   if (mapFlagT > 0) mapFlagT--;
   if (m.bump > 0) m.bump--;
+  // standing still at a stop, Timmy sits down after a while and then takes out his phone, as in the game (P.idle)
+  m.idle = m.leg < 0 && !Object.values(held).some(Boolean) ? (m.idle || 0) + 1 : 0;
   if (m.leg < 0) {
     if (edges.up) mapGo("up");
     else if (edges.down) mapGo("down");
@@ -1103,7 +1105,7 @@ function drawMap(alpha) {
   const tx = m.px + (m.x - m.px) * alpha, ty = m.py + (m.y - m.py) * alpha;
   g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(tx, ty + 2, 12, 4, 0, 0, Math.PI * 2); g.fill();
   const keep = P;
-  P = { x: tx - 11, y: ty - 40, px: tx - 11, py: ty - 40, w: 22, h: 40, vx: m.leg >= 0 ? m.face * 2 : 0, vy: 0, onGround: true, face: m.face, walk: m.walk * 1.6, inv: 0, slide: 0, climb: false, glide: false, hook: null, tilt: 0 };
+  P = { x: tx - 11, y: ty - 40, px: tx - 11, py: ty - 40, w: 22, h: 40, vx: m.leg >= 0 ? m.face * 2 : 0, vy: 0, onGround: true, face: m.face, walk: m.walk * 1.6, idle: m.leg >= 0 ? 0 : m.idle || 0, inv: 0, slide: 0, climb: false, glide: false, hook: null, tilt: 0 };
   drawPlayer(P.x, P.y, t);
   P = keep;
   // a bouncing arrow over a level you can enter

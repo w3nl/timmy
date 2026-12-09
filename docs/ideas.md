@@ -56,7 +56,7 @@ Old platformers hid little winks to their makers: a name worked into the scenery
 
 Lessons from a review of those games, to try in our own way later (short, and only where they make the game more fun):
 
-- **A demo that plays itself** on the title screen after a while: the promo video's autopilot (`tools/promo-video.js`) already plays scenes; it could run in the background behind the menu.
+- **A demo that plays itself** (built: "the demo" in `js/main.js`): after 30 seconds of quiet on the title screen, four short scenes play by themselves, a different few each time; any key, tap or button ends it, and it never saves.
 - **A hint friend** who appears once per land, like the robots but rarer, with a tip about the land's tool or a secret. Keep the dialogue as brief as the robots'.
 - **A recurring joke creature**: one harmless, silly animal that shows up in an unlikely place in every land (a goldfish in a bowl in the castle, in the snow, in the toy factory…), a running joke for players who look closely. Our own creature, not a borrowed one.
 - **Platforms that flicker into view**: blocks that only show for a moment now and then, or only in the flashlight's beam, for a secret way up. Never the only way.
@@ -64,3 +64,15 @@ Lessons from a review of those games, to try in our own way later (short, and on
 - **A puzzle secret**: arrange friends or switches in a pattern to open a hidden room, a reward for the curious, never needed to finish.
 - **A lighthouse alphabet**: signs in the levels in a simple code of light flashes (short and long), with the key in the keeper's journal, so the curious can read hidden messages.
 - **A choice of difficulty**: an easy mode with more hearts and slower creatures for young players. The level check must still pass with the normal jumps.
+
+### What a second review taught us: difficulty that feels fair
+
+A review of the later keycard platformers praised their look and secrets but found them frustrating, mostly because of mistakes the player could not see coming. Its wish list was short: a few hits instead of one, a moment of safety after a hit, and not having to replay a whole level after one slip. Checked against Timmy as it is now:
+
+- **Already in Timmy:** three hearts and a blink of safety after a hit (`P.inv`, 90 steps); keys, gems and open locks stay after a fall, with no game over; `npm run check` forbids traps and dead ends, also in secret places (a secret that only kills you is no fun); ordinary creatures (beetles, bats) only come for you within about 6 tiles while the view shows about 10 to each side, and ↑/↓ looks around; the bosses see further (the toad 11 tiles, the sea monster 11, the lava giant 16), but each warns before it strikes (a crouch, a flashing lure, raised fists) and has a blink of safety after a hit; the title screen has music.
+- **Where Timmy falls short: checkpoints in long rooms.** After a fall Timmy goes back to the last door. In 51 of the 110 rooms more than 80 tiles lie between two doors, and in the longest rooms (the foot of the volcano and the ash plains, levels 20–21, the temple roof and the crater, levels 23–24) almost 300 tiles. A slip by the exit can mean walking back nearly the whole room.
+  - **Idea: lanterns along the way.** A little lantern post (a new letter in `levels.js`) that lights up as Timmy passes and becomes the checkpoint (`G.check`) instead of the door behind him: about every 40–60 tiles, on safe, solid ground, never right before a hazard. `npm run check` could warn when a room has a longer stretch without a door or lantern, and treat a lantern like a door in its trap search (every lantern needs a way on).
+- **A creature with a weakness you can learn:** a big, simple sea creature with a one-track mind that gobbles up the little fish swimming around it and then stops for a moment, the moment to slip past. Our own creature, with its own look and its own trick.
+- **A secret in the instructions:** the controls screen (`js/help.js`) could carry a small riddle or hint, for example towards the maker's card on the title screen, for players who read everything.
+- **Teach the hidden techniques:** the run-up (longer jumps), the 4-tile climb pressed against a wall and hooking a ring mid-jump are easy to miss. A line in the controls screen or a robot's tip near a place that rewards them makes them a skill to learn, not a secret by accident.
+- **Keep collisions honest:** every platform must hold Timmy along its whole visible top (clouds, rafts, slabs, belts); a test that walks along each kind of platform guards against falling through an edge that looks solid.

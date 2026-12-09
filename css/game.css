@@ -203,3 +203,10 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 1px 0; 
 @media (max-height: 480px) { .panel.helpp { padding: 8px 14px; } .panel.helpp h2 { font-size: 20px; margin: 0 0 4px; } #helpBody table { font-size: 12.5px; } kbd { font-size: 11.5px; } }
 
 /* the level list: the score stays in one piece, on its own line when there is no room next to the name */
+
+/* the demo that plays itself on the title screen (main.js): a label at the bottom, pulsing gently */
+#demo { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+  padding: 8px 18px; border-radius: 999px; background: #170f24cc; color: #fff; font-weight: 700; font-size: clamp(14px, 2.2vw, 20px);
+  white-space: nowrap; pointer-events: none; animation: demoPulse 2.4s ease-in-out infinite; }
+#demo b { color: var(--gold); margin-right: .4em; text-transform: uppercase; letter-spacing: 1px; }
+@keyframes demoPulse { 50% { opacity: .65; } }

@@ -15,6 +15,61 @@ test("the title screen in English and in Dutch", async ({ page }) => {
   await expect(page.locator("#privacyLink")).toHaveText("Privacybeleid");
 });
 
+test("after a while of quiet on the title screen a demo plays itself, saves nothing, and any key, tap or button ends it", async ({ page }) => {
+  const saved = { unlocked: 2, best: { 0: { gems: 3, total: 9, secrets: 0, secretsTotal: 3 } }, tools: [], tool: "hands", journal: [] };
+  await seed(page, { save: saved, lang: "nl" });
+  const quiet = (n) => { for (let i = 0; i < n; i++) { demoStep(); step(); } };
+  const start = await page.evaluate((q) => {
+    const go = new Function("return " + q)();
+    titleQuiet = 0; // the page's own loop has been counting since it loaded; start from a known point
+    go(DEMO_WAIT - 10); const before = !!demo;
+    go(20);
+    return { before, after: !!demo, mode, room: demo && demo.sc.room };
+  }, quiet.toString());
+  expect(start).toEqual({ before: false, after: true, mode: "play", room: "bos" });
+  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#demo")).toContainText("Druk op een toets of tik om te spelen");
+  const played = await page.evaluate((q) => {
+    const go = new Function("return " + q)(), rooms = [], x0 = P.x;
+    go(DEMO_SCENE - 30); const moved = P.x - x0 > 5 * TS;
+    for (let i = 0; i < DEMO_RUN; i++) { if (demo) rooms.push(demo.sc.room); go(DEMO_SCENE); }
+    return { moved, rooms, mode, demo: !!demo, tools: [...owned], tool, stored: JSON.parse(localStorage.getItem("timmy")) };
+  }, quiet.toString());
+  expect(played.moved).toBe(true); // the autopilot walks on
+  expect(played.rooms).toEqual(["bos", "tops", "kantelen", "kam"]);
+  expect([played.mode, played.demo, played.tools, played.tool]).toEqual(["title", false, [], "hands"]); // back, with nothing kept
+  expect(played.stored).toEqual(saved);
+  await expect(page.locator("#demo")).toBeHidden();
+  // the next demo shows other scenes; a key ends it at once, and a tap too
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  const next = await page.evaluate(() => [mode, demo && demo.sc.room]);
+  expect(next[0]).toBe("play");
+  expect(played.rooms).not.toContain(next[1]);
+  await page.keyboard.press("KeyA");
+  expect(await page.evaluate(() => [mode, !!demo])).toEqual(["title", false]);
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  await page.mouse.click(480, 270);
+  expect(await page.evaluate(() => [mode, !!demo])).toEqual(["title", false]);
+  await expect(page.locator("#demo")).toBeHidden();
+  // a held Enter ends the demo but does not press ▶ Play as its key repeats; letting go frees it again
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  await page.keyboard.down("Enter");
+  for (let i = 0; i < 5; i++) await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", repeat: true, bubbles: true, cancelable: true })));
+  await page.keyboard.up("Enter");
+  expect(await page.evaluate(() => [mode, !!demo, demoKey])).toEqual(["title", false, null]);
+  // a controller button the game does not use (Select) ends it too
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  expect(await page.evaluate(() => {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === 8, value: i === 8 ? 1 : 0 }));
+    navigator.getGamepads = () => [{ buttons, axes: [0, 0] }];
+    pollPad();
+    navigator.getGamepads = () => [];
+    return [mode, !!demo];
+  })).toEqual(["title", false]);
+  // anything done on the title screen starts the wait again
+  expect(await page.evaluate((q) => { const go = new Function("return " + q)(); go(DEMO_WAIT - 5); document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true })); go(10); return [!!demo, titleQuiet]; }, quiet.toString())).toEqual([false, 10]);
+});
+
 test("a secret maker's card: type pieter, or tap the title five times", async ({ page }) => {
   await seed(page);
   await page.keyboard.type("pieter");
