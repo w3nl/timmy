@@ -4,6 +4,7 @@
 //  - with the real jumps (3 tiles up; 4 across, less on a high jump) and the tools Timmy has (found in an earlier
 //    level, or in this one), you can reach every key and tool, and the exit, from the start, going through doors and
 //    opening locks;
+//  - no traps or dead ends: from every place you can get to, you can get out again (see below);
 //  - says which tools a level needs (the exit or a key cannot be reached without them);
 //  - reports gems you can never reach or touch mid-jump (a warning, not an error).
 // Run: node tools/check.js
@@ -15,9 +16,9 @@ const { LEVELS, plankAnchors, ceilingAnchors, soakCells } = require(path.join(__
 // How far you get: 3 tiles up, and across 4 tiles on a flat or low jump, 3 when you also climb 2, 2 when you climb 3.
 // (Measured with the walking speed of 3.3 px per step; running gets further, so this is on the safe side.)
 const UP = 3, ACROSS = [4, 4, 3, 2];
-// The umbrella: floating at 1.5 px down for 3.3 across, about 0.45 rows down for every tile across. The hook: a ring within 6.5 tiles (the game allows 7),
-// above your hands, with nothing in between; you hang below it and can jump from there.
-const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_TILES = 6.5;
+// The umbrella: floating at 1.5 px down for 3.3 across, about 0.45 rows down for every tile across. The hook: the ring the
+// game picks (see hookFrom()), standing or in the middle of a jump; you hang below it and can jump from there.
+const GLIDE_ROWS_PER_COL = 0.45, GLIDE_MAX = 30, HOOK_RANGE = 7;
 const TOOL_LETTERS = { u: "umbrella", h: "hook", l: "lamp", d: "dive" };
 const SEA_THEMES = ["reef", "sunken", "deep"]; // as in game.js: there w is a crab and v a pufferfish
 // A lever (k) works like a key for the gates (Z), in every room. A hidden door (a room's hiddenDoors) can only be
@@ -56,6 +57,8 @@ function parse(room) {
   // lever (the k key) sets the mill going: the rest of its track is P, a plank only with that key
   for (const [x, y, power] of planks) if (g[y][x] === " ") g[y][x] = power ? "P" : "=";
   g.anchors = anchors;
+  g.rings = [];
+  g.forEach((row, y) => row.forEach((c, x) => { if (c === "+" || anchors.has(`${x},${y}`)) g.rings.push([x, y]); }));
   g.choc = ["candy", "sweets"].includes(room.theme);
   // the water as the game sees it (buildRoom()): things lying in it, then a lock, gate or hatch beside the water that
   // floods once it opens (floodOpened()); the water stops at a closed one, as in the game
@@ -270,6 +273,21 @@ function checkLevel(lv, li) {
   const traps = {};
   for (const t of reach.traps) { const [room, c] = t.split(":"); (traps[room] = traps[room] || []).push(c); }
   for (const [room, cells] of Object.entries(traps)) err(`a trap in "${room}": ${cells.length} place(s) you cannot get out of again, e.g. ${cells.slice(0, 6).join(" ")}`);
+  // dead ends: with every key and tool of the level, places from which no move leads back on your way to the exit,
+  // with a normal jump and with a skilled player's (running jumps, a 4-tile climb). Unlike a trap above, losing your
+  // hearts in spikes, water or a pit does not count as a way out here: falling into a spot you can only leave by dying
+  // is no fun either.
+  for (const generous of [false, true]) {
+    const r = generous ? search(rooms, doors, start, keys, tools, null, true) : reach;
+    const how = generous ? " (with running jumps)" : "";
+    for (const [room, { cells, trap }] of Object.entries(deadEnds(r, exits))) {
+      if (reach.traps && trap.every(([x, y]) => reach.traps.has(`${room}:${x},${y}`)) && cells.length === trap.length) continue; // already reported as a trap
+      const soft = cells.filter((c) => !trap.includes(c)), list = (cs) => cs.slice(0, 6).map(([x, y]) => `(${x},${y})`).join(" ");
+      if (trap.length) err(`dead end${how} in "${room}": ${trap.length} cells with no way out at all, e.g. ${list(trap)}`);
+      if (soft.length) err(`dead end${how} in "${room}": ${soft.length} cells you only leave by losing your hearts, e.g. ${list(soft)}`);
+      if (room === process.env.MAP) for (const [x, y] of cells) reach.traps.add(`${room}:${x},${y}`);
+    }
+  }
   // MAP=room: print that room with the cells you can stand on marked (·, • in water, ¤ where you are trapped), to see where a level gets stuck
   if (process.env.MAP && rooms[process.env.MAP] && (!process.env.LEVEL || +process.env.LEVEL === li + 1)) rooms[process.env.MAP].forEach((row, y) => console.log(String(y).padStart(3) + " " + row.map((c, x) => (reach.has(`${process.env.MAP}:${x},${y}`) && (c === " " || c === ":") ? (reach.traps && reach.traps.has(`${process.env.MAP}:${x},${y}`) ? "¤" : c === ":" ? "•" : "·") : c)).join("")));
   for (const [k, p] of Object.entries(keysAt)) if (!keys.has(k)) err(`key ${k} in "${p.room}" (${p.x},${p.y}) is unreachable`);
@@ -285,6 +303,25 @@ function checkLevel(lv, li) {
     return !exits.every((e) => r.has(`${e.room}:${e.x},${e.y}`));
   });
   console.log(`  ✓ level ${li + 1} (${lv.name}): ${Object.keys(rooms).length} rooms, ${Object.keys(doors).length} door pairs, keys ${[...keys].join("") || "-"}, tools ${[...tools].join(", ") || "-"}${needs.length ? ` (needs ${needs.join(", ")})` : ""}, ${gems.length - lost.length}/${gems.length} gems, ${secrets} secret places, ${reach.size} cells reachable`);
+}
+
+// Dead ends, per room: the places (feet on the ground) the search reached from which no move leads back to an exit.
+// `trap`: those from which you cannot even jump into spikes, water or a pit to go back to the checkpoint.
+function deadEnds(r, exits) {
+  const grow = (set, within) => {
+    const todo = [...set];
+    while (todo.length) for (const a of r.back.get(todo.pop()) || []) if (!set.has(a) && (!within || within.has(a))) { set.add(a); todo.push(a); }
+    return set;
+  };
+  const out = grow(new Set(exits.map((e) => `${e.room}:${e.x},${e.y}:ground`).filter((k) => r.states.has(k))));
+  const stuck = {};
+  for (const [k, [room, x, y, air]] of r.states) if (!air && !out.has(k)) (stuck[room] = stuck[room] || []).push([x, y, k]);
+  const res = {};
+  for (const [room, cells] of Object.entries(stuck)) {
+    const dies = grow(new Set(cells.filter((c) => r.deadly.has(c[2])).map((c) => c[2])), new Set(cells.map((c) => c[2])));
+    res[room] = { cells, trap: cells.filter((c) => !dies.has(c[2])) };
+  }
+  return res;
 }
 
 // A cell is where the player's feet are; the head is the cell above.
@@ -322,15 +359,17 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
   // falls straight down from (x, y) until it lands; null in a pit or spikes
   const fall = (g, x, y) => {
     for (; y < g.length; y++) {
-      if (!free(g, x, y)) return null;
+      if (!free(g, x, y)) { if (!solid(g, x, y) && from) deadly.add(from); return null; } // spikes or water: back to the checkpoint
       if (stand(g, x, y)) return y;
     }
+    if (from) deadly.add(from); // a pit
     return null;
   };
   // Keep airborne and grounded positions separate so an updraft cannot grant a fresh ground jump.
   const seen = new Set(), q = [], touched = new Set(), states = new Map();
   const back = new Map(); // for every state, the states it was reached from (to find places you cannot get out of)
   let from = null;
+  const deadly = new Set(); // states from which you can jump into spikes, water or a pit (and so back to the checkpoint)
   const touch = (room, x, y) => { touched.add(`${room}:${x},${y}`); touched.add(`${room}:${x},${y - 1}`); };
   const add = (room, x, y, airborne = false) => {
     const k = `${room}:${x},${y}`;
@@ -349,6 +388,33 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 4);
     for (let i = 1; i < n; i++) if (solid(g, Math.floor(x1 + 0.5 + ((x2 - x1) * i) / n), Math.floor(y1 + 0.5 + ((y2 - y1) * i) / n))) return false;
     return true;
+  };
+  // The hook as in the game (hookTarget()): not "any ring in reach", but per facing the nearest ring within 7 tiles,
+  // not below the hands, not behind, with a clear line (a ring in front counts a tile nearer). So a ring right by
+  // your hands wins over the one above it you meant. Tried from the middle of the cell and a little to either side.
+  const hookMemo = new Map();
+  const hookFrom = (room, g, x, y, faces) => {
+    const key = `${room}:${x},${y}:${faces}`;
+    let pick = hookMemo.get(key);
+    if (!pick) {
+      pick = new Set();
+      for (const ox of [-10, 0, 10]) {
+        const hx = x * 32 + 16 + ox, hy = y * 32 + 4; // hands: P.y + 12, with Timmy 40 px tall
+        const line = (x2, y2) => { const n = Math.ceil(Math.hypot(x2 - hx, y2 - hy) / 6); for (let i = 1; i < n - 1; i++) if (solid(g, Math.floor((hx + ((x2 - hx) * i) / n) / 32), Math.floor((hy + ((y2 - hy) * i) / n) / 32))) return false; return true; };
+        for (const face of faces) {
+          let best = null, bs = Infinity;
+          for (const [rx, ry] of g.rings) {
+            const dx = rx * 32 + 16 - hx, dy = ry * 32 + 16 - hy, d = Math.hypot(dx, dy);
+            if (d > HOOK_RANGE * 32 || dy > 8 || dx * face < -32 || d < 8) continue;
+            const sc = d - (dx * face > 0 ? 32 : 0);
+            if (sc < bs && line(rx * 32 + 16, ry * 32 + 16)) { bs = sc; best = `${rx},${ry}`; }
+          }
+          if (best) pick.add(best);
+        }
+      }
+      hookMemo.set(key, pick);
+    }
+    for (const k of pick) { const [rx, ry] = k.split(",").map(Number); if (free(g, rx, ry + 1)) add(room, rx, ry + 1); }
   };
   // pick up tools as soon as the search touches them (but not the banned one, or any in a banned set)
   const isBanned = (t) => (banned instanceof Set ? banned.has(t) : t === banned);
@@ -404,17 +470,18 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
         // drop through a plank
         if (plank(g, x, y + 1)) { const ly = fall(g, x, y + 2); if (ly != null) add(room, x, ly); }
         // jumps: rise straight up, move across at the top, fall down (or float down with the umbrella)
-        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : rope(g, x, y) && !floor(g, x, y + 1) ? 2 : UP;
+        const up = y + 1 < g.length && BOUNCERS.includes(g[y + 1][x]) ? BOUNCE_UP : rope(g, x, y) && !floor(g, x, y + 1) ? 2 : generous ? UP + 1 : UP; // a skilled jump, pressed against the wall, just clears 4
         for (let r = 0; r <= up; r++) {
           if (!free(g, x, y - r)) break;
           touch(room, x, y - r);
           for (const dir of [-1, 1]) {
             let d = 1;
-            const across = ACROSS[r] ?? 2;
+            const across = ACROSS[r] ?? (generous && r === UP + 1 ? 1 : 2);
             for (; d <= across; d++) {
               const nx = x + dir * d;
               if (!free(g, nx, y - r)) break;
               touch(room, nx, y - r);
+              if (tools.has("hook")) hookFrom(room, g, nx, y - r, [dir]); // fired in the air, facing the way you jump
               if (rope(g, nx, y - r)) add(room, nx, y - r);
               if (updraft(g, nx, y - r)) add(room, nx, y - r, true);
               const ly = fall(g, nx, y - r);
@@ -447,15 +514,8 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
           }
         }
       }
-      // the hook: from here to any ring in reach; you hang with your feet one row below the ring
-      if (tools.has("hook") && !swimming) {
-        for (let ry = Math.max(0, y - 8); ry <= y; ry++) for (let rx = Math.max(0, x - 7); rx <= Math.min(g[0].length - 1, x + 7); rx++) {
-          if (g[ry][rx] !== "+" && !g.anchors.has(`${rx},${ry}`)) continue; // a ring, an iron eye under a plank or a ring under the ceiling
-          if (Math.hypot(rx - x, ry - (y - 1)) > HOOK_TILES || ry > y - 1) continue;
-          if (!free(g, rx, ry + 1) || !sight(g, x, y - 1, rx, ry)) continue;
-          add(room, rx, ry + 1);
-        }
-      }
+      // the hook: the ring the game would pick (hookTarget()), facing either way; you hang with your feet one row below it
+      if (tools.has("hook") && !swimming) hookFrom(room, g, x, y, [-1, 1]);
       // doors
       const c = g[y][x];
       // like the game: only the door you stand at has to be found (a hidden one needs the flashlight), not its partner
@@ -467,7 +527,7 @@ function search(rooms, doors, start, keys, tools, banned = null, generous = fals
     for (const state of states.values()) q.push(state);
   }
   seen.touched = touched;
-  seen.states = states; seen.back = back;
+  seen.states = states; seen.back = back; seen.deadly = deadly;
   return seen;
 }
 
@@ -491,8 +551,24 @@ function checkUpdraftMidairEntry() {
   }
 }
 
+// a pit 4 deep with a floor is a trap; with spikes at the bottom it is no dead end; 2 deep you jump out again
+function checkDeadEnds() {
+  const pit = (bottom, deep) => {
+    const map = ["#          #", "#          #", "# @      X #"];
+    for (let i = 0; i < deep; i++) map.push("####  ######");
+    map.push(`####${bottom}######`, "############");
+    const rooms = { pit: parse({ map }) };
+    const r = search(rooms, {}, { room: "pit", x: 2, y: 2 }, new Set(), new Set());
+    const d = deadEnds(r, [{ room: "pit", x: 9, y: 2 }]).pit;
+    return d ? (d.trap.length ? "trap" : "dead end") : "fine";
+  };
+  const got = [pit("##", 4), pit("^^", 4), pit("##", 2)].join(", ");
+  if (got !== "trap, fine, fine") { console.log(`  ✗ level checker dead-end regression: ${got}`); errors++; }
+}
+
 if (require.main === module) {
   checkUpdraftMidairEntry();
+  checkDeadEnds();
   LEVELS.forEach(checkLevel);
   if (errors) { console.log(`${errors} problem(s)`); process.exit(1); }
   console.log("All levels OK");
