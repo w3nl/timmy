@@ -71,6 +71,9 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // the game comes from asset() over https: no file:// or content:// pages
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -109,28 +112,36 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * The game's files from the app's assets, at https://appassets.androidplatform.net/assets/... (what the AndroidX
-     * WebViewAssetLoader did; done here so the app needs no library and R8 can shrink all of its code).
-     * Anything else (another host, another path) goes to the network as usual.
+     * The game's files from the app's assets, at https://appassets.androidplatform.net/assets/... (a secure origin, so
+     * localStorage works). This is what the AndroidX WebViewAssetLoader did; done here so the app needs no library and
+     * R8 can shrink, optimise and rename all of its code. Anything else (another host, another path) goes to the network.
      */
     private WebResourceResponse asset(Uri url) {
+        if (!"https".equals(url.getScheme()) || !HOST.equals(url.getHost())) return null;
         String path = url.getPath();
-        if (!"https".equals(url.getScheme()) || !HOST.equals(url.getHost()) || path == null
-                || !path.startsWith("/assets/") || path.contains("..")) return null;
+        if (path == null || !path.startsWith("/assets/")) return null;
         String name = path.substring("/assets/".length());
+        if (name.isEmpty() || name.contains("..")) return missing();
         try {
             InputStream in = getAssets().open(name, AssetManager.ACCESS_STREAMING);
-            return new WebResourceResponse(mimeType(name), null, in);
+            String mime = mimeType(name);
+            // text in UTF-8 (the game's texts hold emoji and accents); images are bytes
+            return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "utf-8", in);
         } catch (IOException e) {
-            // not in the app: an empty answer, as the asset loader gave (the WebView reports it as not found)
-            return new WebResourceResponse(null, null, null);
+            return missing();
         }
+    }
+
+    /** A file the app does not hold: a real 404, so the game and the console see it as not found. */
+    private static WebResourceResponse missing() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
     }
 
     /** The MIME type by file extension; a script must be text/javascript or the WebView will not run it. */
     private static String mimeType(String name) {
         int dot = name.lastIndexOf('.');
-        String ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        int slash = name.lastIndexOf('/');
+        String ext = dot <= slash ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
         switch (ext) {
             case "html": return "text/html";
             case "js": return "text/javascript";
@@ -139,7 +150,8 @@ public class MainActivity extends Activity {
             case "webmanifest": return "application/manifest+json";
             case "svg": return "image/svg+xml";
             case "png": return "image/png";
-            case "": return "text/plain";
+            case "ico": return "image/x-icon";
+            case "": return "text/plain"; // LICENSE
             default:
                 String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
                 return type != null ? type : "application/octet-stream";
