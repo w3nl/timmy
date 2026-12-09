@@ -86,7 +86,7 @@ function buildRoom(id, def) {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], fish: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
     dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks, train: !!def.train, flow: def.flow, sea: SEA_THEMES.includes(def.theme),
-    lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: [],
+    lamps: [], switches: [], hearts: [], secrets: [], journal: [], notes: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: [],
     geysers: [], lavafalls: [], shots: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
@@ -199,6 +199,8 @@ function buildRoom(id, def) {
     const { id: pageId, x, y } = def.journal;
     room.journal.push({ id: pageId, x, y, secret: secretOf(x, y), taken: Array.isArray(save.journal) && save.journal.includes(pageId) });
   }
+  // the maker's notes (room notes): a scribble, a plate or a lost thing in a secret hollow, readable once it is found
+  for (const n of def.notes || []) { const sc = secretOf(n.x, n.y); if (sc) room.notes.push({ ...n, secret: sc, near: false, read: false, show: 0 }); }
   // little birds sit on the grass in the forest, here and there
   if (def.theme === "forest") {
     grid.forEach((row, y) => row.forEach((c, x) => {
@@ -866,6 +868,21 @@ function stepWorld() {
     burst((page.x + 0.5) * TS, (page.y + 0.5) * TS, "#ffe08a", 12);
     pops.push({ text: T("A journal page! 📜", "Een dagboekpagina! 📜"), x: P.x + P.w / 2, y: P.y - 20, t: 180, col: "#ffe08a" });
   }
+  // a maker's note: being by it (in a found secret) shows its text for a while (NOTE_SHOW steps, so a note in a
+  // hollow over a fake ceiling, which you jump into and fall out of, can still be read), and the first time Timmy reads
+  // it aloud. Not at once: first the secret's own "A secret place!" floats away (NOTE_WAIT steps).
+  for (const n of R.notes || []) {
+    if (!n.secret.found) continue;
+    if (n.wait === undefined) n.wait = NOTE_WAIT;
+    if (n.wait > 0) n.wait--;
+    const close = Math.abs(P.x + P.w / 2 - (n.x + 0.5) * TS) < TS * 1.6 && P.y < (n.y + 2) * TS && P.y + P.h > n.y * TS;
+    if (close) n.visited = true;
+    if (n.wait === 0 && (close || (n.visited && !n.read))) {
+      n.show = NOTE_SHOW;
+      if (!n.read) { n.read = true; SFX.secret(); if (typeof speak === "function") speak(n.text); }
+    } else if (n.show > 0) n.show--;
+    n.near = n.show > 0;
+  }
   for (const h of R.hearts) if (!h.taken && (!h.secret || h.secret.found) && overlap(box, { x: h.x * TS + 6, y: h.y * TS + 6, w: 20, h: 20 })) {
     h.taken = true; P.hearts = Math.min(3, P.hearts + 1); SFX.key(); burst((h.x + 0.5) * TS, (h.y + 0.5) * TS, "#ff6a8a", 14);
     pop("❤", (h.x + 0.5) * TS, h.y * TS - 6, "#ff6a8a"); onHud();
@@ -975,6 +992,7 @@ const ICICLE = { warn: 22, grav: 0.5, maxFall: 11, reach: 12 };
 // CLOUD.warn steps, then puffs away (the whole cloud, every - of its run); CLOUD.back steps later it comes back,
 // once nobody is in its way. Keep moving and they carry you across.
 const CLOUD = { warn: 40, back: 170 };
+const NOTE_WAIT = 80, NOTE_SHOW = 150; // steps after a secret is found before a maker's note in it shows its text; how long the text stays
 // Rafts and lifts (> in the map, with a track of , or ;): they glide along their track at MOVER.speed and wait
 // MOVER.wait steps at each end. Stand on one and it carries you (P.ride); ↓ standing still drops you through, as on a plank.
 // Stay out from under a lift that comes down: on the ground it squashes you (a heart, and back to the last door).

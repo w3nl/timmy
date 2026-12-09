@@ -3291,6 +3291,47 @@ function drawJournalPage(page, t) {
   g.restore();
 }
 
+// The maker's notes in secret hollows (room.notes): letters carved in wood, a brass plate, a sign, a paper, a box or a
+// lost mug. A little sparkle until Timmy has read it; standing by it shows its text in a speech bubble.
+function drawNote(n, t) {
+  const x = Math.round((n.x + 0.5) * TS), y = Math.round((n.y + 0.5) * TS);
+  g.save(); g.translate(x, y);
+  if (n.kind === "carve") { // P.W. and a heart scratched in the wood
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(-9, -6, 1, 9); g.fillRect(-8, -6, 4, 1); g.fillRect(-5, -5, 1, 3); g.fillRect(-8, -2, 3, 1);
+    g.fillRect(-1, -6, 1, 9); g.fillRect(0, 2, 2, 1); g.fillRect(2, -2, 1, 4); g.fillRect(3, 2, 2, 1); g.fillRect(5, -6, 1, 9);
+    g.fillStyle = "#e06a7a"; g.fillRect(-3, 6, 2, 2); g.fillRect(0, 6, 2, 2); g.fillRect(-3, 7, 5, 2); g.fillRect(-2, 9, 3, 1); g.fillRect(-1, 10, 1, 1);
+  } else if (n.kind === "plate" || n.kind === "sign") {
+    const brass = n.kind === "plate";
+    if (!brass) { g.fillStyle = "#6b4a2a"; g.fillRect(-1, 5, 2, 10); }
+    rr(g, -11, -7, 22, 13, 2); outlined(g, brass ? "#d9a441" : "#f2d48a", 1.5);
+    g.fillStyle = brass ? "#8a5a1a" : "#6b4a2a"; g.fillRect(-7, -3, 14, 1); g.fillRect(-7, 0, 10, 1); g.fillRect(-7, 3, 12, 1);
+    if (brass) { g.fillStyle = "#fff3c0"; g.fillRect(-9, -5, 1, 1); g.fillRect(8, -5, 1, 1); g.fillRect(-9, 3, 1, 1); g.fillRect(8, 3, 1, 1); }
+  } else if (n.kind === "paper") {
+    g.rotate(0.1); rr(g, -8, -10, 16, 20, 1); outlined(g, "#f6f0dc", 1.5);
+    g.fillStyle = "#ffd75e"; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2 : 5; g.lineTo(Math.cos(a) * r, -3 + Math.sin(a) * r); } g.fill();
+    g.fillStyle = "#9a8a6a"; g.fillRect(-5, 5, 10, 1); g.fillRect(-5, 7, 7, 1);
+  } else if (n.kind === "box" || n.kind === "mug") { // on a little shelf on the back wall (the floor may hold gems)
+    g.fillStyle = OL; g.fillRect(-14, 9, 28, 4); g.fillStyle = "#9a6a3a"; g.fillRect(-13, 10, 26, 2);
+    g.fillStyle = "#6b4a2a"; g.fillRect(-11, 13, 2, 4); g.fillRect(9, 13, 2, 4);
+    g.translate(0, 9);
+  }
+  if (n.kind === "box") { // a cardboard box with "P." on it
+    rr(g, -12, -14, 24, 14, 1); outlined(g, "#c9925a", 1.5);
+    g.fillStyle = "#a87240"; g.fillRect(-12, -14, 24, 3); g.fillStyle = "#e8d8b0"; g.fillRect(-5, -9, 10, 6);
+    g.fillStyle = "#5a3a20"; g.fillRect(-3, -8, 1, 4); g.fillRect(-2, -8, 2, 1); g.fillRect(0, -7, 1, 1); g.fillRect(-2, -6, 2, 1); g.fillRect(2, -5, 1, 1);
+  } else if (n.kind === "mug") { // a coffee mug, a bubble rising from it now and then
+    rr(g, -6, -11, 11, 11, 2); outlined(g, "#f4f4f4", 1.5);
+    g.beginPath(); g.arc(6, -6, 3, -Math.PI / 2, Math.PI / 2); g.strokeStyle = OL; g.lineWidth = 3; g.stroke(); g.strokeStyle = "#f4f4f4"; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = "#e05a4a"; g.fillRect(-4, -7, 7, 3);
+    const b = (t % 90) / 90; g.fillStyle = "rgba(210,240,255,.7)"; g.beginPath(); g.arc(Math.sin(t / 9) * 2, -14 - b * 22, 1.5 + b, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+  if (!n.read) { // a twinkle so the note is noticed
+    const a = 0.5 + 0.5 * Math.sin(t / 8), sx = x + 10, sy = y - 10;
+    g.fillStyle = `rgba(255,240,170,${a})`; g.fillRect(sx - 3, sy, 7, 1); g.fillRect(sx, sy - 3, 1, 7);
+  }
+}
+
 function drawKey(k, x, y, s = 1) {
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(s, s);
   g.beginPath(); g.arc(-7, 0, 7, 0, Math.PI * 2); outlined(g, KEY_COLOUR[k]);
@@ -3615,10 +3656,13 @@ function drawOverlay(cx, cy, alpha) {
     for (const w of words) { const tryL = line ? line + " " + w : w; if (c.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
     if (line) lines.push(line);
     const w = Math.min(maxW, Math.max(...lines.map((l) => c.measureText(l).width))) + 14, h = lines.length * 12.5 + 9;
-    const left = Math.max(cx + 4, Math.min(cx + vw - w - 4, o.x - w / 2)), top = o.y - h;
+    // on screen: not off the sides, nor up under the top bar (then without its tail, which would point at nothing)
+    const left = Math.max(cx + 4, Math.min(cx + vw - w - 4, o.x - w / 2)), top = Math.max(cy + 30, o.y - h), tail = top === o.y - h;
     rr(c, left, top, w, h, 6); c.strokeStyle = OL; c.lineWidth = 2; c.stroke(); c.fillStyle = "#fffbea"; c.fill();
-    c.beginPath(); c.moveTo(o.x - 5, o.y - 1); c.lineTo(o.x + 5, o.y - 1); c.lineTo(o.x, o.y + 6); c.closePath(); c.fill();
-    c.strokeStyle = OL; c.lineWidth = 1.5; c.beginPath(); c.moveTo(o.x - 5, o.y); c.lineTo(o.x, o.y + 6); c.lineTo(o.x + 5, o.y); c.stroke();
+    if (tail) {
+      c.beginPath(); c.moveTo(o.x - 5, o.y - 1); c.lineTo(o.x + 5, o.y - 1); c.lineTo(o.x, o.y + 6); c.closePath(); c.fill();
+      c.strokeStyle = OL; c.lineWidth = 1.5; c.beginPath(); c.moveTo(o.x - 5, o.y); c.lineTo(o.x, o.y + 6); c.lineTo(o.x + 5, o.y); c.stroke();
+    }
     c.fillStyle = "#2a2040"; c.textAlign = "left"; c.textBaseline = "top";
     lines.forEach((l, i) => c.fillText(l, left + 7, top + 5 + i * 12.5));
   }
@@ -4278,6 +4322,7 @@ function render(alpha) {
   for (const e of R.exits) drawExit(e, t, near === "exit");
   for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && inView(gm.x * TS, gm.y * TS)) drawGem(gm, t);
   for (const page of R.journal || []) if (!page.taken && page.secret && page.secret.found && inView(page.x * TS, page.y * TS)) drawJournalPage(page, t);
+  for (const n of R.notes || []) if (n.secret.found && inView(n.x * TS, n.y * TS)) { drawNote(n, t); if (n.near && mode === "play") speechBubble((n.x + 0.5) * TS, n.y * TS - 2, n.text); }
   for (const it of R.items) if (!it.taken) {
     const kx = (it.x + 0.5) * TS, ky = (it.y + 0.5) * TS;
     g.globalCompositeOperation = "lighter";

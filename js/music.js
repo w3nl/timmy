@@ -1,6 +1,7 @@
 // Timmy: background music. A short, original looping tune for every kind of room (MUSIC_THEMES), played with
 // Web Audio oscillators: a lead, a soft bass and, in some rooms, an echo. No files.
-// It follows the room on screen (also the forest behind the title menu), stops when the page is hidden, and
+// It follows the room on screen (also the forest behind the title menu) or, during the intro and the end scene, the
+// film's own scene (the film* tunes), stops when the page is hidden, and
 // follows the music switch and volume in the settings (the BUS.music gain in audio.js).
 
 const SCALES = {
@@ -10,6 +11,17 @@ const SCALES = {
 };
 // mel: scale steps per eighth note (7 = an octave up, -1 = rest); chords: the bass note (a scale step) per bar of 4
 const MUSIC_THEMES = {
+  // the films (js/intro.js, js/ending.js): each scene picks one of these with its film's music(t)
+  filmNight: { root: 64, scale: "major", beat: 0.3, lead: "sine", vol: 0.06, echo: 0.45, chords: [0, 5, 3, 4, 0, 5, 3, 0],
+            mel: [4, -1, 2, -1, 0, -1, 2, 4, 5, -1, 4, -1, 2, -1, -1, -1, 4, -1, 7, -1, 5, 4, 2, -1, 1, -1, 2, -1, 0, -1, -1, -1] },
+  filmStorm: { root: 50, scale: "minor", beat: 0.2, lead: "triangle", vol: 0.07, echo: 0.3, chords: [0, 0, 5, 5, 6, 6, 4, 4],
+            mel: [0, 0, 3, -1, 0, 0, 4, -1, 0, 0, 5, 4, 3, -1, 2, -1, 0, 0, 3, -1, 5, 6, 7, -1, 6, 5, 4, 3, 2, -1, -1, -1] },
+  filmDawn: { root: 67, scale: "major", beat: 0.22, lead: "triangle", vol: 0.06, chords: [0, 3, 4, 0, 5, 3, 4, 4],
+            mel: [0, 2, 4, -1, 4, 5, 7, -1, 5, 4, 2, -1, 4, -1, -1, -1, 3, 4, 5, -1, 7, 5, 4, -1, 2, 4, 3, 2, 0, -1, -1, -1] },
+  filmCalm: { root: 62, scale: "major", beat: 0.28, lead: "sine", vol: 0.065, echo: 0.4, chords: [0, 4, 5, 3, 0, 4, 3, 4],
+            mel: [7, -1, 4, -1, 5, -1, 2, -1, 4, -1, 2, 0, 2, -1, -1, -1, 3, -1, 5, -1, 4, -1, 7, -1, 6, 5, 4, -1, 4, -1, -1, -1] },
+  filmHome: { root: 65, scale: "major", beat: 0.18, lead: "square", vol: 0.028, echo: 0.2, chords: [0, 3, 4, 0, 0, 3, 4, 0],
+            mel: [0, 2, 4, 7, 4, -1, 7, -1, 9, 7, 5, 4, 5, -1, -1, -1, 3, 5, 7, 9, 7, -1, 4, -1, 5, 4, 2, 1, 0, -1, 7, -1] },
   candy:  { root: 67, scale: "major", beat: 0.17, lead: "square", vol: 0.03, chords: [0, 5, 3, 4, 0, 5, 3, 4],
             mel: [0, 2, 4, 7, 4, 2, 4, -1, 5, 7, 9, 7, 5, -1, 4, -1, 3, 4, 5, 7, 5, 4, 2, -1, 4, 2, 1, 2, 0, -1, 0, -1] },
   fair:   { root: 60, scale: "major", beat: 0.2, lead: "square", vol: 0.03, echo: 0.22, chords: [0, 0, 4, 4, 3, 3, 4, 0],
@@ -114,7 +126,9 @@ function musicStop() {
 
 // start, change or stop the music to fit what is on screen
 function musicFollow() {
-  const id = R && R.theme;
+  // a film plays its own music, scene by scene; otherwise the room on screen chooses
+  const film = mode === "intro" && typeof INTRO !== "undefined" && INTRO && INTRO.film;
+  const id = film ? (film.music ? film.music(INTRO.t) : null) : R && R.theme;
   const th = MUSIC_THEMES[id];
   if (!AC || !SOUND.music.on || document.hidden || !th) { musicStop(); return; }
   if (MUSIC && MUSIC.id === id) return;

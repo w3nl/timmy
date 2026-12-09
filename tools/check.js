@@ -145,6 +145,10 @@ function checkLevel(lv, li) {
     const hollowThing = "oH%".includes(up) && [[1, 0], [-1, 0], [0, -1]].some(([p, q]) => (g[y - 1 + q] || [])[x + p] === "_");
     if (!("#T~?_".includes(up) || hollowThing)) err(`secret in "${id}" (${x},${y}) is a fake floor: make it a fake wall or ceiling`);
   }));
+  // the maker's notes (room notes) hang in the hollow of a secret place, so they are only found by those who look
+  for (const [id, room] of Object.entries(lv.rooms)) for (const n of room.notes || []) {
+    if ((rooms[id][n.y] || [])[n.x] !== "_") err(`note in "${id}" (${n.x},${n.y}) is not in the hollow (_) of a secret place`);
+  }
   if (!start) err("no start @");
   // deep water lies below its banks: where the surface meets the ground, the ground rises at least one row above it
   // (water level with the grass looked as if it stood higher than the land)

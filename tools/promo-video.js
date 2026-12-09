@@ -34,18 +34,26 @@ const SCENES = [
     cap: ["Light up hidden gems in the dark", "Laat verborgen edelstenen oplichten in het donker"] },
   { id: "snow", lv: 3, room: "kam", x: 3, y: 19, secs: 4.5, dir: 1,
     cap: ["Slide over ice on the frosty peaks", "Glijd over het ijs op de bevroren toppen"] },
-  { id: "clouds", lv: 4, room: "wolkenbrug", x: 3, y: 19, secs: 4.5, dir: 1, tool: "umbrella",
-    cap: ["Hop over sleepy clouds", "Spring over slaperige wolkjes"] },
   { id: "bay", lv: 5, room: "steiger", x: 3, y: 19, secs: 4.5, dir: 1,
     cap: ["Explore jetties and shipwrecks by the sea", "Ontdek steigers en scheepswrakken aan zee"] },
   { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.5, dir: 1,
     cap: ["Ride the conveyor belts in the toy factory", "Rijd mee op de lopende banden in de speelgoedfabriek"] },
-  { id: "mist", lv: 7, room: "start", x: 3, y: 19, secs: 4.5, dir: 1,
-    cap: ["Find your way through the misty Amber Lands", "Vind je weg door de mistige Amberlanden"] },
   { id: "observatory", lv: 9, room: "sterren", x: 47, y: 9, secs: 4.5, dir: 1,
     cap: ["Climb to the stars in the old observatory", "Klim naar de sterren in de oude sterrenwacht"] },
-  { id: "map", map: 4, secs: 4,
-    cap: ["Fifteen levels in four lands, in any order", "Vijftien levels in vier landen, in elke volgorde"] },
+  { id: "candy", lv: 11, room: "laan", x: 49, y: 12, secs: 4.5, dir: 1, tool: "umbrella",
+    cap: ["Float over the candy woods of the Sweet Lands", "Zweef over de snoepbossen van de Zoete Landen"] },
+  { id: "train", lv: 14, room: "station", x: 3, y: 21, secs: 4.5, dir: 1, ride: 0,
+    cap: ["Ride the toy train over candy canyons", "Rijd met de speelgoedtrein over snoepkloven"] },
+  { id: "reef", lv: 15, room: "lagune", x: 18, y: 12, secs: 4.5, dir: 1, tool: "dive", swim: true,
+    cap: ["Dive to the coral reef in your diving gear", "Duik naar het koraalrif in je duikpak"] },
+  { id: "volcano", lv: 20, room: "velden", x: 3, y: 19, secs: 4.5, dir: 1, tool: "umbrella",
+    cap: ["Jump lava and ride the geysers on the Volcano Isles", "Spring over lava en vlieg op geisers op de Vulkaaneilanden"] },
+  { id: "giant", lv: 23, room: "hart", x: 3, y: 18, secs: 4.5, dir: 1,
+    cap: ["Face the lava giant in the heart of the volcano", "Versla de lavareus in het hart van de vulkaan"] },
+  { id: "film", film: "ending", from: 420, secs: 4,
+    cap: ["A story from the dark lighthouse to the sleeping volcano", "Een verhaal van de donkere vuurtoren tot de slapende vulkaan"] },
+  { id: "map", map: 25, walk: "left", secs: 4,
+    cap: ["Twenty-four levels in six lands, in any order", "Vierentwintig levels in zes landen, in elke volgorde"] },
   { id: "end", card: "end", secs: 4 }
 ];
 
@@ -201,7 +209,11 @@ async function main() {
         await page.evaluate((lang) => {
           localStorage.clear();
           localStorage.setItem("timmy-lang", lang);
-          localStorage.setItem("timmy", JSON.stringify({ unlocked: 11, best: { 0: { gems: 105, total: 105 }, 1: { gems: 90, total: 90 }, 2: { gems: 60, total: 65 }, 3: { gems: 150, total: 158 }, 4: { gems: 163, total: 163 }, 5: { gems: 140, total: 160 } }, tools: ["umbrella", "hook", "lamp"], tool: "hands", at: 0 }));
+          // a game well on its way: the first 23 levels done, so the world map shows flags all the way to the volcano
+          const best = {};
+          for (let i = 0; i < 23; i++) best[i] = { gems: 60 + (i * 37) % 90, total: 200, secrets: i % 4, secretsTotal: 3 };
+          localStorage.setItem("timmy", JSON.stringify({ unlocked: 24, best, tools: ["umbrella", "hook", "lamp", "dive"], tool: "hands", at: 0 }));
+          localStorage.setItem("timmy-intro", "1");
         }, lang);
         await page.reload();
         await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
@@ -228,7 +240,11 @@ async function main() {
             const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
             c.hidden = !card; c.innerHTML = card || "";
             p.hidden = !cap; p.textContent = cap || "";
-            if (sc.card) { // the cards play over the title screen's slow tour of the first room
+            for (const id of ["introSkip", "introText"]) { const e = document.getElementById(id); if (e) e.style.visibility = sc.film ? "hidden" : ""; }
+            if (sc.film) { // a moment from the intro or the end scene, with the video's own caption
+              openFilm(sc.film, () => {});
+              INTRO.t = sc.from;
+            } else if (sc.card) { // the cards play over the title screen's slow tour of the first room
               setScreen("title");
               document.getElementById("title").hidden = true;
             } else if (sc.map !== undefined) {
@@ -237,9 +253,15 @@ async function main() {
               play(sc.lv);
               enterRoom(sc.room, sc.x, sc.y);
               if (sc.tool) owned.add(sc.tool);
-              tool = sc.tool || "hands"; // empty hands unless the scene shows a tool
+              tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // empty hands unless the scene shows a tool (the diving gear is worn)
               P.inv = 0;
               for (let i = 0; i < 20; i++) step(); // settle on the ground
+              if (sc.ride !== undefined) { // stand on a raft or train and let it carry Timmy
+                const m = R.movers[sc.ride];
+                P.x = P.px = m.x + 6; P.y = P.py = m.y - P.h - 1; P.vx = P.vy = 0;
+                for (let i = 0; i < 10; i++) step();
+                snapCam();
+              }
             }
           }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : "", n / FPS, (n + frames) / FPS]);
           for (let f = 0; f < frames; f++) {
@@ -247,10 +269,15 @@ async function main() {
               window.audioClock(t); // the sound of this frame's steps starts at its own time in the video
               for (let i = 0; i < 2; i++) {
                 const s = f * 2 + i;
-                if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
-                if (sc.map !== undefined) held.right = f > 8; // walk along the path, from stop to stop
+                if (sc.swim) { // dive down, then swim along the reef, up and down a little
+                  for (const k in held) held[k] = false;
+                  held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140;
+                } else if (sc.ride !== undefined) {
+                  for (const k in held) held[k] = false; // just ride along
+                } else if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
+                if (sc.map !== undefined) held[sc.walk || "right"] = f > 8; // walk along the path, from stop to stop
                 step();
-                if (!sc.card && sc.map === undefined) P.hearts = 3; // never a game-over in the video
+                if (sc.lv !== undefined) P.hearts = 3; // never a game-over in the video
               }
               render(1);
               // fade in and out over 6 frames

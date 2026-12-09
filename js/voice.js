@@ -18,16 +18,17 @@ function pickVoice() {
 }
 if (CAN_SPEAK) { voicePick = pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", () => { voicePick = pickVoice(); }); }
 
-function speak(text) {
+// narrate: the films' storyteller, a calmer voice, and lines queue up instead of cutting each other off
+function speak(text, narrate) {
   if (!CAN_SPEAK || !SOUND.voices.on || !text) return;
-  const clean = String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}]/gu, "").trim();
+  const clean = String(text).replace(/<small>/g, ". ").replace(/<[^>]*>/g, "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}]/gu, "").trim();
   if (!clean) return;
   try {
-    speechSynthesis.cancel();
+    if (!narrate) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = LANG === "nl" ? "nl-NL" : "en-GB";
     if (voicePick) u.voice = voicePick;
-    u.pitch = 1.45; u.rate = 1.05; u.volume = SOUND.voices.vol;
+    u.pitch = narrate ? 1.1 : 1.45; u.rate = narrate ? 1.08 : 1.05; u.volume = SOUND.voices.vol;
     speechSynthesis.speak(u);
   } catch (e) {}
 }

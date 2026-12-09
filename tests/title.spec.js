@@ -15,6 +15,25 @@ test("the title screen in English and in Dutch", async ({ page }) => {
   await expect(page.locator("#privacyLink")).toHaveText("Privacybeleid");
 });
 
+test("a secret maker's card: type pieter, or tap the title five times", async ({ page }) => {
+  await seed(page);
+  await page.keyboard.type("pieter");
+  await expect(page.locator("#maker")).toBeVisible();
+  await expect(page.locator("#makerBody")).toContainText("Timmy is made by Pieter Wigboldus.");
+  await expect(page.locator("#makerBack")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+  await expect(page.locator("#maker")).toBeHidden();
+  await page.keyboard.type("peter"); // only the right name opens it
+  await expect(page.locator("#maker")).toBeHidden();
+  await seed(page, { lang: "nl" });
+  for (let i = 0; i < 5; i++) await page.click("#title h1");
+  await expect(page.locator("#makerBody")).toContainText("Timmy is gemaakt door Pieter Wigboldus.");
+  await page.click("#makerBack");
+  await expect(page.locator("#title")).toBeVisible();
+  expect(await page.evaluate(() => mode)).toBe("title");
+});
+
 test("?lang= chooses the language and remembers it", async ({ page }) => {
   await seed(page);
   await page.goto("/?lang=nl");
@@ -333,6 +352,48 @@ test("a new game starts with the intro; it can be skipped and plays only once", 
   expect(await page.evaluate(() => mode)).toBe("map"); // seen: straight to the map
 });
 
+test("the films play their own music scene by scene, and with the voices on a storyteller reads the captions", async ({ page }) => {
+  // a speech engine that only listens, so the test hears what would be said
+  await page.addInitScript(() => {
+    window.spoken = [];
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      speak: (u) => window.spoken.push({ text: u.text, pitch: u.pitch }), cancel: () => { window.spoken.push("cancel"); },
+      getVoices: () => [], addEventListener: () => {} } });
+  });
+  const on = { on: true, vol: 0.5 };
+  await seed(page, { intro: true, sound: { effects: on, music: on, ambience: on, voices: on } });
+  await page.click("#playBtn"); // a tap starts the sound
+  const intro = await page.evaluate(() => {
+    const tunes = [], said = () => window.spoken.filter((x) => x !== "cancel").map((x) => x.text);
+    let ambience = false;
+    while (mode === "intro") {
+      step();
+      if (mode === "intro" && MUSIC && tunes[tunes.length - 1] !== MUSIC.id) tunes.push(MUSIC.id);
+      if (mode === "intro" && AMBI) ambience = true;
+    }
+    return { tunes, ambience, said: said(), pitch: window.spoken.find((x) => x.text).pitch, cancels: window.spoken.filter((x) => x === "cancel").length, after: [mode, MUSIC && MUSIC.id] };
+  });
+  expect(intro.tunes).toEqual(["filmNight", "filmStorm", "filmDawn"]);
+  expect(intro.ambience).toBe(false); // no birds or wind over the film
+  expect(intro.said).toEqual(["Sunny Bay. Every night, the lighthouse kept the ships safe.",
+    "Then, one night, a strange storm blew in from the south: grey, and full of ash.", "The lighthouse flickered… and went out.",
+    "In the morning Timmy saw it: the lighthouse was dark, and ash lay everywhere.",
+    "He packed his bag. He would light the lighthouse again… and find out where that storm came from!", "Timmy"]);
+  expect(intro.pitch).toBeLessThan(1.3); // a storyteller, not Timmy's own high voice
+  expect(intro.cancels).toBe(1); // lines queue up; only the end of the film stops the storyteller
+  expect(intro.after[0]).toBe("map");
+  expect(intro.after[1]).not.toMatch(/^film/); // back on the map, the map's own sound follows
+  const ending = await page.evaluate(() => {
+    const tunes = [];
+    openEnding(() => openMap(0));
+    while (mode === "intro") { step(); if (mode === "intro" && MUSIC && tunes[tunes.length - 1] !== MUSIC.id) tunes.push(MUSIC.id); }
+    return { tunes, last: window.spoken.filter((x) => x !== "cancel").pop().text };
+  });
+  expect(ending).toEqual({ tunes: ["filmCalm", "filmDawn", "filmHome", "filmNight"], last: "The End. A game by Pieter Wigboldus" }); // the maker's credit under "The End"
+  noErrors(page);
+});
+
 test("the intro tells the story in Dutch too, draws every frame, ends by itself and skips with Escape", async ({ page }) => {
   await seed(page, { lang: "nl", intro: true });
   await page.click("#playBtn");
@@ -365,7 +426,7 @@ test("a game with progress skips the intro, and Timmy's home on the map plays it
 
 // ---- the end scene
 const ALL_BUT_LAST = { unlocked: 24, best: Object.fromEntries([...Array(23)].map((_, i) => [i, { gems: 10, secrets: 1 }])), tools: ["umbrella", "hook", "lamp", "dive"], tool: "hands", at: 31 };
-test("beating the lava giant the first time plays the end scene, then the score card", async ({ page }) => {
+test("beating the lava giant plays the end scene, then the score card, every time", async ({ page }) => {
   await seed(page, { save: ALL_BUT_LAST });
   await page.evaluate(() => { play(23); G.gems = 5; finishLevel(); });
   expect(await page.evaluate(() => [mode, INTRO && INTRO.kind])).toEqual(["intro", "ending"]);
@@ -377,7 +438,7 @@ test("beating the lava giant the first time plays the end scene, then the score 
   });
   expect(lines.join(" ")).toContain("lava giant");
   expect(lines.join(" ")).toContain("sea monster");
-  expect(lines).toContain("The End");
+  expect(lines).toContain("The EndA game by Pieter Wigboldus"); // "The End", the maker's credit below it
   expect(await page.evaluate(() => mode)).toBe("card");
   await expect(page.locator("#card")).toContainText("24/24");
   await expect(page.locator("#card")).toContainText("Thank you for playing");
@@ -388,10 +449,12 @@ test("beating the lava giant the first time plays the end scene, then the score 
   expect(await page.evaluate(() => mode)).toBe("card");
   await page.getByRole("button", { name: "▶ Keep playing" }).click();
   expect(await page.evaluate(() => mode)).toBe("map");
-  // a second time it is a normal level-complete card
+  // a second time it plays again: skip it, and the score card follows
   await page.evaluate(() => { play(23); finishLevel(); });
+  expect(await page.evaluate(() => [mode, INTRO && INTRO.kind])).toEqual(["intro", "ending"]);
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => mode)).toBe("card");
-  await expect(page.locator("#card")).not.toContainText("24/24");
+  await expect(page.locator("#card")).toContainText("24/24");
 });
 
 test("the end scene in Dutch, and Timmy's home replays it once the volcano sleeps", async ({ page }) => {
@@ -405,7 +468,7 @@ test("the end scene in Dutch, and Timmy's home replays it once the volcano sleep
   expect(await page.evaluate(() => INTRO && INTRO.kind)).toBe("ending");
   await expect(page.locator("#introSkip")).toHaveText("Overslaan ⏭");
   await page.evaluate(() => { while (INTRO && INTRO.t < 2300) step(); });
-  await expect(page.locator("#introText")).toHaveText("Einde");
+  await expect(page.locator("#introText")).toHaveText("EindeEen spel van Pieter Wigboldus");
   await page.click("#introSkip");
   await expect(page.locator("#card")).toContainText("Bedankt voor het spelen");
   await page.getByRole("button", { name: "▶ Verder spelen" }).click();

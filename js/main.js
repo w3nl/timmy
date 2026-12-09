@@ -21,6 +21,42 @@ function journalDom() {
 }
 journalDom();
 
+// A secret on the title screen, like the makers' notes hidden in old platform games: type "pieter", or tap the title
+// five times, and a card about the maker appears (#maker, mode "maker"). Built here, so an older cached page has it too.
+let makerFrom = "", makerTaps = [];
+function openMaker() {
+  if (!$("maker")) {
+    const screen = document.createElement("div");
+    screen.id = "maker"; screen.className = "screen"; screen.hidden = true;
+    screen.innerHTML = '<div class="panel settings"><h2 id="makerTitle"></h2><div id="makerBody"></div><div class="row"><button type="button" id="makerBack"></button></div></div>';
+    document.body.appendChild(screen);
+  }
+  $("makerTitle").textContent = T("🔦 You found a secret!", "🔦 Je hebt een geheim gevonden!");
+  const body = $("makerBody");
+  body.replaceChildren();
+  for (const text of [
+    T("Timmy is made by Pieter Wigboldus.", "Timmy is gemaakt door Pieter Wigboldus."),
+    T("Drawn in code, pixel by pixel, with plain HTML and JavaScript, and quite a lot of coffee.", "Getekend in code, pixel voor pixel, met gewone HTML en JavaScript, en best veel koffie."),
+    T("Pieter left a few notes of his own in secret places across the lands. Look behind the walls that are not quite walls…", "Pieter liet in geheime plekken door de landen heen een paar briefjes van zichzelf achter. Kijk eens achter de muren die net geen muren zijn…")
+  ]) { const p = document.createElement("p"); p.textContent = text; body.appendChild(p); }
+  $("makerBack").textContent = T("Back", "Terug");
+  $("makerBack").onclick = closeMaker;
+  SFX.secret();
+  setScreen("maker");
+  $("makerBack").focus({ preventScroll: true });
+}
+function closeMaker() { buildTitle(); setScreen("title"); $("playBtn").focus({ preventScroll: true }); }
+function makerKey(e) { // the last six letters typed on the title screen
+  if (mode !== "title" || !/^[a-z]$/i.test(e.key || "")) return;
+  makerFrom = (makerFrom + e.key.toLowerCase()).slice(-6);
+  if (makerFrom === "pieter") { makerFrom = ""; openMaker(); }
+}
+function makerTap() { // five taps or clicks on the title within three seconds
+  const now = performance.now();
+  makerTaps = makerTaps.filter((t) => now - t < 3000).concat(now);
+  if (makerTaps.length >= 5) { makerTaps = []; openMaker(); }
+}
+
 // ---------- saving (every access in try/catch: the game also works without storage) ----------
 let save = { unlocked: 1, best: {}, tools: [], tool: "hands", journal: [] };
 try { Object.assign(save, JSON.parse(localStorage.getItem("timmy") || "{}")); } catch (e) {}
@@ -291,6 +327,7 @@ addEventListener("keydown", (e) => {
     if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) toTitle(); }
     return;
   }
+  makerKey(e);
   menuKey(e);
 });
 // LT and RT are a second jump and a second tool button on a controller: a game action is held while either is down
@@ -440,7 +477,7 @@ function pollPad() {
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
   const ins = $("install"); // missing in a page from before the install screen
-  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : !$("card").hidden ? $("card") : $("title");
+  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : $("maker") && !$("maker").hidden ? $("maker") : !$("card").hidden ? $("card") : $("title");
   return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
@@ -485,6 +522,7 @@ function menuBack() {
   else if (mode === "save") closeSave();
   else if (mode === "help") closeHelp();
   else if (mode === "journal") closeJournal();
+  else if (mode === "maker") closeMaker();
   else if (mode === "pause") resume();
   else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
 }
@@ -578,6 +616,7 @@ function setScreen(m) {
   $("save").hidden = m !== "save";
   $("help").hidden = m !== "help";
   $("journal").hidden = m !== "journal";
+  if ($("maker")) $("maker").hidden = m !== "maker";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
@@ -591,6 +630,8 @@ function setScreen(m) {
 }
 
 function buildTitle() {
+  const logo = $("title").querySelector("h1");
+  if (logo) logo.onclick = makerTap;
   $("tagline").textContent = T("Help Timmy relight the lighthouse and find out where the ash storms come from.", "Help Timmy de vuurtoren weer aan te steken en te ontdekken waar de asstormen vandaan komen.");
   const pb = $("playBtn");
   const done = LEVELS.filter((_, i) => save.best[i]).length;
@@ -685,7 +726,7 @@ finishLevel = () => {
     `💎 ${G.gems} of ${G.total} gems · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`,
     `💎 ${G.gems} van ${G.total} edelstenen · ⏱️ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
   ) + (G.secretsTotal ? `<br>✨ ${T("Secret places", "Geheime plekken")}: ${G.secrets}/${G.secretsTotal}` : "") + (li === 23 ? "<br>" + T("The lava giant cools down to stone, and the volcano falls asleep. No more ash storms: the lighthouse shines over every land, and a rainbow rises over the isles. Timmy has done it!", "De lavareus koelt af tot steen en de vulkaan valt in slaap. Geen asstormen meer: de vuurtoren schijnt over elk land, en boven de eilanden verschijnt een regenboog. Het is Timmy gelukt!") : all ? "<br>" + T("With every route explored, Timmy carries the spare lens to Sunny Bay and relights the lighthouse. Its beam reaches far over the sea, where star marks glow on a distant shore. Where did that ash come from?", "Nu alle routes zijn verkend, brengt Timmy de reservelens naar de Zonnige Baai en ontsteekt de vuurtoren opnieuw. De lichtbundel reikt ver over zee, waar stertekens oplichten op een verre kust. Waar kwam die as vandaan?") : sea ? "<br>" + T("The sea monster swims off to the cool far ocean. The way south is open: the Volcano Isles rise out of the warm sea.", "Het zeemonster zwemt weg naar de koele verre oceaan. De weg naar het zuiden is open: de Vulkaaneilanden rijzen op uit de warme zee.") : sweet ? "<br>" + T("The sugar bell rings out over the sweet lands! Every lost toy hears it and finds its way home, and far out at sea, something big hears it too.", "De suikerklok luidt over de zoete landen! Elk verdwaald speeltje hoort hem en vindt de weg naar huis, en ver op zee hoort iets groots hem ook.") : amber ? "<br>" + T("The star marks form a map! Its trail leads over the chocolate river and under the sea, to a smoking volcano far in the south.", "De stertekens vormen samen een kaart! Het spoor gaat over de chocoladerivier en onder de zee door, naar een rokende vulkaan ver in het zuiden.") : first ? "<br>" + T("A flag goes up on the world map!", "Op de wereldkaart gaat een vlag omhoog!") : "");
-  if (li === 23 && first && typeof openEnding === "function" && typeof FILMS !== "undefined" && FILMS.ending) { // the lava giant is beaten: the end scene, then the score
+  if (li === 23 && typeof openEnding === "function" && typeof FILMS !== "undefined" && FILMS.ending) { // the lava giant is beaten (every time): the end scene, then the score
     openEnding(() => showEndScore(() => mapAfterLevel(li, first)));
     return;
   }

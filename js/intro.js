@@ -18,7 +18,8 @@ const INTRO_LINES = [
   [1400, 1580, "Tim<span>my</span>", true]
 ];
 const FILMS = {
-  intro: { len: INTRO_LEN, lines: INTRO_LINES, draw: (t, vw, vh) => introScenes(t, vw, vh), sound: (t) => introSounds(t) }
+  intro: { len: INTRO_LEN, lines: INTRO_LINES, draw: (t, vw, vh) => introScenes(t, vw, vh), sound: (t) => introSounds(t),
+    music: (t) => t < 345 ? "filmNight" : t < 770 ? "filmStorm" : "filmDawn" } // MUSIC_THEMES in js/music.js
 };
 let INTRO = null;
 
@@ -40,6 +41,7 @@ function skipIntro() {
   if (!INTRO) return;
   const then = INTRO.then;
   INTRO = null;
+  if (typeof stopSpeaking === "function") stopSpeaking(); // the storyteller stops with the film
   then();
 }
 function introText(html, big) {
@@ -56,11 +58,14 @@ function stepIntro() {
   if (line !== INTRO.line) {
     INTRO.line = line;
     introText(line >= 0 ? film.lines[line][2] : "", line >= 0 && film.lines[line][3]);
+    if (line >= 0 && typeof speak === "function") speak(film.lines[line][2], true); // with the voices on, a storyteller reads it
   }
+  if (film.music && typeof musicFollow === "function" && (t === 1 || film.music(t) !== film.music(t - 1))) musicFollow(); // the next scene's tune
   if (typeof hiss === "function") film.sound(t);
   if (t >= film.len) skipIntro();
 }
-// sounds, on the effects channel: the sea, thunder, the light going out, a little tune at the end
+// sounds, on the effects channel: the sea, thunder, the light going out, a little tune at the end (the music, on the
+// music channel, is the film's music(t): a tune from MUSIC_THEMES per scene; the voices read the captions)
 function introSounds(t) {
   if (t < 760 && t % 150 === 20) hiss(1.8, t < 330 ? 420 : 700, t < 330 ? 0.03 : 0.06, "effects", 0, 0.7);
   if (t === 470 || t === 600) { hiss(1.6, 160, 0.22, "effects", 0.05, 0.8); hiss(0.25, 1800, 0.08, "effects"); }
