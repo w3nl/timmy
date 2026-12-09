@@ -17,11 +17,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.webkit.WebViewAssetLoader;
-import androidx.webkit.WebViewClientCompat;
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * Timmy on Android (phone, tablet, Chromebook).
@@ -61,19 +62,17 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
-
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClientCompat() {
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                return asset(request.getUrl());
             }
 
             @Override
@@ -105,6 +104,42 @@ public class MainActivity extends Activity {
             backCallback = this::goBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
+    }
+
+    /**
+     * The game's files from assets/, at https://appassets.androidplatform.net/assets/… (a secure origin, so
+     * localStorage works). Done here instead of with androidx.webkit, whose kept classes left R8 little to shrink.
+     */
+    private WebResourceResponse asset(Uri url) {
+        if (!"https".equals(url.getScheme()) || !HOST.equals(url.getHost())) return null;
+        String path = url.getPath();
+        if (path == null || !path.startsWith("/assets/")) return null;
+        String name = path.substring("/assets/".length());
+        if (name.isEmpty() || name.contains("..")) return missing();
+        try {
+            InputStream in = getAssets().open(name);
+            String mime = mimeType(name);
+            return new WebResourceResponse(mime, mime.startsWith("image/png") ? null : "utf-8", in);
+        } catch (IOException e) {
+            return missing();
+        }
+    }
+
+    private static WebResourceResponse missing() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+    }
+
+    private static String mimeType(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".html")) return "text/html";
+        if (n.endsWith(".js")) return "text/javascript";
+        if (n.endsWith(".css")) return "text/css";
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".webmanifest")) return "application/manifest+json";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".svg")) return "image/svg+xml";
+        if (n.endsWith(".ico")) return "image/x-icon";
+        return "text/plain";
     }
 
     /** Back: the game takes one step back; on the title screen the app closes. */
