@@ -51,6 +51,19 @@ h2 { margin: 0 0 8px; color: var(--gold); }
   border-color: var(--gold); background: #f2c23033; }
 .panel button.big small { font-size: 13px; color: var(--muted); font-weight: 600; }
 
+/* the intro: a skip button at the top right and the captions at the bottom, over the animation */
+#intro { position: fixed; inset: 0; pointer-events: none; }
+#introSkip { pointer-events: auto; position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+  background: #1a1430cc; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
+#introSkip:hover, #introSkip:focus-visible { border-color: var(--gold); outline: none; }
+#introText { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0;
+  width: max-content; max-width: min(46em, calc(100% - 28px)); text-align: center; font-size: clamp(15px, 2.4vw, 22px); font-weight: 700;
+  color: #fff; text-shadow: 0 2px 0 #170f24, 0 0 8px #170f24; background: #170f2488; border-radius: 12px; padding: 8px 16px; }
+#introText:empty { display: none; }
+#introText.big { bottom: 42%; background: none; font-size: clamp(48px, 12vw, 96px); font-weight: 900; color: var(--gold); letter-spacing: 1px;
+  text-shadow: 3px 0 #170f24, -3px 0 #170f24, 0 3px #170f24, 0 -3px #170f24, 3px 3px #170f24, -3px 3px #170f24, 3px -3px #170f24, -3px -3px #170f24, 0 7px 0 #00000088; }
+#introText.big span { color: var(--accent); }
+
 /* the world map: a bar at the top with where Timmy is, and a hint at the bottom (the touch buttons stay free) */
 #map { position: fixed; inset: 0; pointer-events: none; }
 .mappanel { pointer-events: auto; position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);

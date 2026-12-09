@@ -317,3 +317,97 @@ test("the canvas is drawn with crisp pixels and fills the window", async ({ page
   expect(r.h).toBeGreaterThanOrEqual(r.ih - 1);
   expect(r.scroll).toBeLessThanOrEqual(r.iw);
 });
+
+// ---- the intro
+test("a new game starts with the intro; it can be skipped and plays only once", async ({ page }) => {
+  await seed(page, { intro: true });
+  await page.click("#playBtn");
+  expect(await page.evaluate(() => mode)).toBe("intro");
+  await expect(page.locator("#introSkip")).toHaveText("Skip ⏭");
+  await page.evaluate(() => { for (let i = 0; i < 60; i++) step(); });
+  await expect(page.locator("#introText")).toContainText("Sunny Bay");
+  await page.click("#introSkip");
+  expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
+  await page.keyboard.press("Escape");
+  await page.click("#playBtn");
+  expect(await page.evaluate(() => mode)).toBe("map"); // seen: straight to the map
+});
+
+test("the intro tells the story in Dutch too, draws every frame, ends by itself and skips with Escape", async ({ page }) => {
+  await seed(page, { lang: "nl", intro: true });
+  await page.click("#playBtn");
+  await expect(page.locator("#introSkip")).toHaveText("Overslaan ⏭");
+  const lines = await page.evaluate(() => {
+    const seen = new Set();
+    while (mode === "intro") { step(); if (INTRO && INTRO.t % 10 === 0) { render(0.5); seen.add(document.getElementById("introText").textContent); } }
+    return [...seen];
+  });
+  expect(lines.join(" ")).toContain("vuurtoren");
+  expect(lines.join(" ")).toContain("storm");
+  expect(lines).toContain("Timmy");
+  expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
+  await page.evaluate(() => openIntro());
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => mode)).toBe("map");
+});
+
+test("a game with progress skips the intro, and Timmy's home on the map plays it again", async ({ page }) => {
+  await seed(page, { intro: true, save: { unlocked: 2, best: { 0: { gems: 1, secrets: 0 } }, tools: [], tool: "hands", at: 0 } });
+  await page.click("#playBtn");
+  expect(await page.evaluate(() => mode)).toBe("map");
+  await expect(page.locator("#mapPlay")).toHaveText("🎬 Intro");
+  await expect(page.locator("#mapPlay")).toBeEnabled();
+  await page.click("#mapPlay");
+  expect(await page.evaluate(() => mode)).toBe("intro");
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
+});
+
+// ---- the end scene
+const ALL_BUT_LAST = { unlocked: 24, best: Object.fromEntries([...Array(23)].map((_, i) => [i, { gems: 10, secrets: 1 }])), tools: ["umbrella", "hook", "lamp", "dive"], tool: "hands", at: 31 };
+test("beating the lava giant the first time plays the end scene, then the score card", async ({ page }) => {
+  await seed(page, { save: ALL_BUT_LAST });
+  await page.evaluate(() => { play(23); G.gems = 5; finishLevel(); });
+  expect(await page.evaluate(() => [mode, INTRO && INTRO.kind])).toEqual(["intro", "ending"]);
+  await expect(page.locator("#introSkip")).toHaveText("Skip ⏭");
+  const lines = await page.evaluate(() => {
+    const seen = new Set();
+    while (mode === "intro") { step(); if (INTRO && INTRO.t % 10 === 0) { render(0.5); seen.add(document.getElementById("introText").textContent); } }
+    return [...seen];
+  });
+  expect(lines.join(" ")).toContain("lava giant");
+  expect(lines.join(" ")).toContain("sea monster");
+  expect(lines).toContain("The End");
+  expect(await page.evaluate(() => mode)).toBe("card");
+  await expect(page.locator("#card")).toContainText("24/24");
+  await expect(page.locator("#card")).toContainText("Thank you for playing");
+  // watch it again, skip it, and keep playing
+  await page.getByRole("button", { name: "🎬 Watch again" }).click();
+  expect(await page.evaluate(() => mode)).toBe("intro");
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => mode)).toBe("card");
+  await page.getByRole("button", { name: "▶ Keep playing" }).click();
+  expect(await page.evaluate(() => mode)).toBe("map");
+  // a second time it is a normal level-complete card
+  await page.evaluate(() => { play(23); finishLevel(); });
+  expect(await page.evaluate(() => mode)).toBe("card");
+  await expect(page.locator("#card")).not.toContainText("24/24");
+});
+
+test("the end scene in Dutch, and Timmy's home replays it once the volcano sleeps", async ({ page }) => {
+  await seed(page, { lang: "nl", save: { ...ALL_BUT_LAST, at: 0 } });
+  await page.evaluate(() => openMap(0));
+  await expect(page.locator("#mapEnd")).toBeHidden();
+  await page.evaluate(() => { save.best[23] = { gems: 1, secrets: 0 }; openMap(0); });
+  await expect(page.locator("#mapEnd")).toBeVisible();
+  await expect(page.locator("#mapEnd")).toHaveText("🎬 Einde");
+  await page.click("#mapEnd");
+  expect(await page.evaluate(() => INTRO && INTRO.kind)).toBe("ending");
+  await expect(page.locator("#introSkip")).toHaveText("Overslaan ⏭");
+  await page.evaluate(() => { while (INTRO && INTRO.t < 2300) step(); });
+  await expect(page.locator("#introText")).toHaveText("Einde");
+  await page.click("#introSkip");
+  await expect(page.locator("#card")).toContainText("Bedankt voor het spelen");
+  await page.getByRole("button", { name: "▶ Verder spelen" }).click();
+  expect(await page.evaluate(() => [mode, MAPP.node])).toEqual(["map", 0]);
+});

@@ -120,5 +120,11 @@ const SFX = {
   sting: () => { tone(1400, 0.06, "square", 0.04, -600); hiss(0.12, 3000, 0.06); },
   crack: () => { hiss(0.12, 3200, 0.1, "effects", 0, 4); tone(1400, 0.05, "square", 0.02, -300, 0.06); },
   shatter: () => { hiss(0.25, 4200, 0.14, "effects", 0, 2); [2600, 3300, 2900].forEach((f, i) => tone(f, 0.12, "sine", 0.03, 0, 0.02 + i * 0.05)); },
+  // the Volcano Isles: lava hisses, a geyser rumbles and whooshes, a lavafall pours, the lava giant stamps and roars
+  sizzle: () => { hiss(0.6, 2200, 0.16, "effects", 0, 0.6); tone(180, 0.3, "sawtooth", 0.04, -120); },
+  geyser: (k) => (k ? (hiss(0.9, 700, 0.16, "effects", 0, 0.5), tone(90, 0.5, "sine", 0.06, 120)) : (hiss(0.3, 500, 0.05, "effects", 0, 1), tone(70, 0.25, "sine", 0.04, 10))),
+  pour: () => hiss(0.5, 380, 0.07, "effects", 0, 0.8),
+  stamp: () => { tone(55, 0.45, "square", 0.08, -20); hiss(0.35, 300, 0.12, "effects", 0, 0.7); },
+  roar: () => { tone(80, 0.8, "sawtooth", 0.07, -30); tone(120, 0.6, "square", 0.04, -50, 0.1); hiss(0.7, 500, 0.08, "effects", 0.05, 0.5); },
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };

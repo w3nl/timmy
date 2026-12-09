@@ -3,7 +3,7 @@
 // zoom (how many rows you see), an FPS counter, and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 55; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 60; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
@@ -211,6 +211,7 @@ function testSound(k) {
 
 // what plays: music and ambience follow the room on screen (also behind the title menu), voices stop when off
 function soundFollow() {
+  if (mode === "intro") { musicStop(); ambStop(); return; } // the intro makes its own sounds
   musicFollow();
   ambFollow();
   if (!SOUND.voices.on) stopSpeaking();

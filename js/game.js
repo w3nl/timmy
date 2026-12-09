@@ -85,8 +85,9 @@ function buildRoom(id, def) {
   const room = {
     id, name: def.name, theme: def.theme, w, h: grid.length, grid,
     gems: [], items: [], tools: [], rings: [], springs: [], friends: [], birds: [], fish: [], doors: [], exits: [], enemies: [], start: null, cache: null, dirty: true,
-    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks, train: !!def.train, sea: SEA_THEMES.includes(def.theme),
-    lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: []
+    dark: !!def.dark, power: !!def.power, mist: !!def.mist, reeds: !!def.reeds, observatory: def.observatory, scene: def.scene, landmarks: def.landmarks, train: !!def.train, flow: def.flow, sea: SEA_THEMES.includes(def.theme),
+    lamps: [], switches: [], hearts: [], secrets: [], journal: [], icicles: [], updrafts: [], clouds: [], movers: [], belts: [],
+    geysers: [], lavafalls: [], shots: []
   };
   // rafts and lifts (> in the map, one per run in a row) and their tracks: , to the left and right of a raft, ; above or
   // below a lift (under its left end). They move along the track, wait a moment at each end, and carry you.
@@ -104,8 +105,9 @@ function buildRoom(id, def) {
     }
     room.movers.push(m);
     if (!m.lift) for (let i = a; i <= b; i++) if ((grid[y + 1] || [])[i] === ":") wet.push([i, y]); // a raft floats in the water
+    if (!m.lift && (grid[y + 1] || [])[x] === "L") { m.lava = true; for (let i = a; i <= b; i++) if (grid[y + 1][i] === "L") wet.push([i, y, "L"]); } // a slab of cool rock drifts on the lava
   }));
-  for (const [x, y] of wet) grid[y][x] = ":";
+  for (const [x, y, c] of wet) grid[y][x] = c || ":";
   const soaked = typeof soakCells === "function" ? soakCells(grid) : []; // (a cached levels.js one version older has none) // a gem, a key or a creature in the water: its cell is water too (soakCells() in levels.js)
   grid.forEach((row, y) => row.forEach((c, x) => {
     let keep = false;
@@ -123,7 +125,15 @@ function buildRoom(id, def) {
       while (top > 0 && !isSolid(grid[top - 1][x])) top--;
       room.updrafts.push({ x, y, top });
     }
-    else if (c === "?" || c === "_" || c === "Z" || c === "D" || c === ":") keep = true;
+    else if (c === "?" || c === "_" || c === "Z" || c === "D" || c === ":" || c === "L") keep = true;
+    else if (c === "e") { // a geyser: its vent on the ground, its column of steam up to the rock above (at most GEYSER.rows rows more)
+      let top = y; while (top > y - GEYSER.rows && top > 0 && !isSolid(grid[top - 1][x])) top--;
+      room.geysers.push({ x, y, top, t: (x * 53 + y * 17) % GEYSER.cycle, h: 0 });
+    }
+    else if (c === "V") { // a lava spout in the rock above: it pours now and then, down to the ground (or the lava) below
+      let bottom = y; while (bottom + 1 < grid.length && !isSolid(grid[bottom + 1][x]) && grid[bottom + 1][x] !== "L" && grid[bottom + 1][x] !== "=") bottom++;
+      room.lavafalls.push({ x, y, bottom, t: (x * 31 + y * 7) % LAVAFALL.cycle, len: 0 });
+    }
     else if (c === "{" || c === "}") { // a conveyor belt: one per run of the same direction in a row (for drawing)
       keep = true;
       if (row[x - 1] !== c) { let x1 = x; while (row[x1 + 1] === c) x1++; room.belts.push({ x0: x, x1, y, dir: c === "}" ? 1 : -1 }); }
@@ -154,6 +164,8 @@ function buildRoom(id, def) {
     else if (c === "J") room.enemies.push({ kind: "J", x: x * TS + 6, y: y * TS + 4, y0: y * TS + 4, w: 20, h: 24, t: x * 1.3 + y, dead: 0 });
     else if (c === "M") room.enemies.push({ kind: "M", x: x * TS + (TS - SEA_MONSTER.w) / 2, y: (y + 1) * TS - SEA_MONSTER.h, y0: (y + 1) * TS - SEA_MONSTER.h, w: SEA_MONSTER.w, h: SEA_MONSTER.h,
       dir: -1, vx: 0, dead: 0, hp: SEA_MONSTER.hp, flinch: 0, state: "swim", t: 0, cool: 60, run: 0 });
+    else if (c === "K") room.enemies.push({ kind: "K", x: x * TS + (TS - GIANT.w) / 2, y: (y + 1) * TS - GIANT.h, w: GIANT.w, h: GIANT.h,
+      dir: -1, vx: 0, dead: 0, hp: GIANT.hp, flinch: 0, state: "walk", t: 0, wait: 0, cool: 90, kneel: 0 });
     else if (c === "f") room.enemies.push({ kind: "f", x: x * TS + 5, y: (y + 1) * TS - 16, w: 22, h: 16, vx: 0, vy: 0, dead: 0, wait: 30 + (x * 7) % 40, dir: x % 2 ? 1 : -1, ground: true });
     else keep = true;
     if (!keep) row[x] = " ";
@@ -249,6 +261,8 @@ function startLevel(li) {
 
 function enterRoom(id, cx, cy) {
   R = G.rooms[id];
+  if (R.shots) R.shots.length = 0; // the lava giant's rocks and waves are gone, and it gives you a moment
+  for (const e of R.enemies) if (e.kind === "K" && e.state !== "cool") { e.state = "walk"; e.cool = 150; }
   P.h = PLAYER_H;
   P.x = cx * TS + (TS - P.w) / 2;
   P.y = (cy + 1) * TS - P.h;
@@ -355,11 +369,12 @@ function useSwitch(sw) {
 }
 
 // a lever (or the sea monster, once it gives up) opens every gate (Z) and hatch (D) in the whole level
+// a lever opens every gate (Z) and hatch (D) in the level; a hatch over a ladder opens onto the ladder
 function openGates() {
   let opened = 0, hatches = 0;
   for (const room of Object.values(G.rooms)) {
     const cells = [];
-    room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z" || c === "D") { row[x] = " "; room.dirty = true; opened++; cells.push([x, y]); if (c === "D") hatches++; } }));
+    room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z" || c === "D") { row[x] = c === "D" && (room.grid[y + 1] || [])[x] === "|" ? "|" : " "; room.dirty = true; opened++; cells.push([x, y]); if (c === "D") hatches++; } }));
     floodOpened(room, cells);
   }
   if (opened) setTimeout(() => SFX.gate(), 300);
@@ -489,6 +504,7 @@ function step() {
   if (mode === "death") return stepDeath();
   if (mode === "fade") return stepFade();
   if (mode === "map") return stepMap();
+  if (mode === "intro") { if (typeof stepIntro === "function") stepIntro(); return; }
   if (mode !== "play") return;
   G.time++;
   P.px = P.x; P.py = P.y; cam.px = cam.x; cam.py = cam.y;
@@ -740,7 +756,7 @@ function stepFriends(box) {
       if (f.vx) {
         f.x += f.vx;
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge or the water
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || cell(front, row) === "L" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge or the water
         f.walk = (f.walk || 0) + Math.abs(f.vx);
       }
       if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
@@ -756,7 +772,7 @@ function stepFriends(box) {
         const step = f.vx * Math.max(0, Math.sin(f.t * 0.09)) * 2.2;
         f.x += step; f.face = Math.sign(f.vx);
         const front = f.vx > 0 ? Math.floor((f.x + f.w) / TS) : Math.floor(f.x / TS), row = Math.floor((f.y + f.h - 1) / TS);
-        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; } // turns at the water too
+        if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || cell(front, row) === "L" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= step; f.vx = -f.vx; } // turns at the water too
       }
     } else if (f.kind === "t") { // a sea turtle: it paddles slowly to and fro under the water, and comes to say hello
       f.t++;
@@ -818,6 +834,10 @@ function stepWorld() {
     P.spikeTime = 0;
   }
   if (P.y > R.h * TS + 40) { P.hearts--; SFX.hurt(); return respawn(T("Whoops!", "Oeps!")); }
+  if (inLava()) { // lava: far too hot to swim in, straight back to the checkpoint
+    P.hearts--; SFX.sizzle?.(); burst(P.x + P.w / 2, P.y + P.h, "#ffb040", 16);
+    return respawn(T("Hot, hot, hot!", "Heet, heet, heet!"));
+  }
   // deep water (:): a big splash, and Timmy swims (stepSwim)
   if (!P.swim && !P.climb && P.vy >= 0 && inWater()) startSwim(); // not on the way up, jumping out
 
@@ -878,13 +898,22 @@ function stepWorld() {
     else if (e.kind === "v") stepBat(e);
     else if (e.kind === "J") stepJelly(e);
     else if (e.kind === "M") stepMonster(e);
+    else if (e.kind === "K") { stepGiant(e); if (e.dead) continue; }
     else stepSpider(e);
     if (e.kind === "m" && e.tongue && !P.inv && tongueTouches(e, box)) { hurt(e.x + e.w / 2); continue; }
-    if (!overlap(box, e, 3)) continue;
+    if (e.kind !== "K" && !overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
     if (e.kind === "J") { // a jellyfish stings: it cannot be beaten, only avoided
       if (P.inv <= 0) { SFX.sting(); pop(T("Ouch, a jellyfish!", "Au, een kwal!"), P.x + P.w / 2, P.y - 12, "#ffb8e8"); }
       hurt(e.x + e.w / 2); continue;
+    }
+    if (e.kind === "K") { // the lava giant: only a jump on its head while it kneels, its fists stuck in the ground
+      if (e.state === "cool") continue;
+      const hb = giantBox(e);
+      if (!overlap(box, hb, 3)) continue;
+      if (e.state === "stuck") { if (!e.flinch && P.vy > 0 && P.py + P.h <= hb.y + 14) giantBop(e); } // kneeling, it cannot hit you: only its head counts
+      else if (!e.flinch) hurt(e.x + e.w / 2);
+      continue;
     }
     if (e.kind === "M") { // the sea monster: only a bop on its head while it is dizzy counts, three times
       if (e.state === "stun" && !e.flinch) { if (P.y + P.h / 2 < e.y + e.h * 0.55) monsterBop(e); }
@@ -904,6 +933,9 @@ function stepWorld() {
   }
   R.enemies = R.enemies.filter((e) => e.dead < 40);
   stepIcicles(box);
+  stepGeysers(box);
+  stepLavafalls(box);
+  stepShots(box);
   stepClouds(box);
   stepFriends(box);
 
@@ -1137,7 +1169,7 @@ function stepIcicles(box) {
       const tipX = Math.floor(ic.x / TS), tipY = Math.floor((ic.y + ic.len) / TS);
       const spike = { x: ic.x - 6, y: ic.y + 4, w: 12, h: ic.len - 4 };
       const hit = R.enemies.find((e) => !e.dead && !e.caught && overlap(e, spike));
-      if (hit && (hit.kind === "J" || hit.kind === "M")) shatter(ic); // too soft or too big
+      if (hit && (hit.kind === "J" || hit.kind === "M" || hit.kind === "K")) shatter(ic); // too soft or too big
       else if (hit && hit.kind === "m") { // the bog toad shrugs it off: one less to go, like a stomp
         if (!hit.flinch) { hit.hp--; hit.flinch = TOAD.flinch; SFX.stomp(); if (hit.hp <= 0) hit.dead = 1; }
         shatter(ic);
@@ -1157,6 +1189,156 @@ function shatter(ic) {
   ic.state = "gone"; SFX.shatter();
   const by = Math.min(ic.y + ic.len, Math.floor((ic.y + ic.len) / TS) * TS);
   for (let i = 0; i < 9; i++) parts.push({ x: ic.x + (Math.random() - 0.5) * 10, y: by - 2, vx: (Math.random() - 0.5) * 4, vy: -1.5 - Math.random() * 2.5, t: 22, col: i % 3 ? "#d4f0ff" : "#ffffff" });
+}
+
+// ---------- the Volcano Isles ----------
+const VOLCANO_THEMES = ["jungle", "volcano", "crystal", "temple"];
+// Lava (L): a river or a pool of molten rock, flowing and glowing. Step in it and Timmy goes back to the checkpoint
+// with a heart less (like a pit). Creatures turn at it. A raft (>) on lava is a slab of cool rock that drifts along.
+function inLava() {
+  const l = Math.floor((P.x + 3) / TS), r = Math.floor((P.x + P.w - 3) / TS), row = Math.floor((P.y + P.h - 8) / TS);
+  for (let x = l; x <= r; x++) if (cell(x, row) === "L") return true;
+  return false;
+}
+// Geysers (e, on the ground): a vent that bubbles for a while (GEYSER.rest), rumbles and puffs (GEYSER.warn), then
+// blows a column of steam up to GEYSER.rows rows high (GEYSER.blow steps). Anyone in the column is lifted up fast
+// (GEYSER.lift px per step) and thrown out at the top: about 6 rows above the vent, then on with a jump sideways.
+// Stand on the vent and wait. They never hurt. The level check treats a vent as a bouncer that throws you GEYSER_UP rows.
+const GEYSER = { rest: 140, warn: 50, blow: 80, rows: 5, lift: 8.5 };
+GEYSER.cycle = GEYSER.rest + GEYSER.warn + GEYSER.blow;
+function geyserPhase(gy) { const t = gy.t % GEYSER.cycle; return t < GEYSER.rest ? "rest" : t < GEYSER.rest + GEYSER.warn ? "warn" : "blow"; }
+function stepGeysers(box) {
+  for (const gy of R.geysers) {
+    gy.t++;
+    const ph = geyserPhase(gy), full = (gy.y - gy.top + 1) * TS;
+    gy.h = ph === "blow" ? Math.min(full, gy.h + full / 8) : Math.max(0, gy.h - full / 10); // the column shoots up, and sinks back
+    const near = Math.abs((gy.x + 0.5) * TS - (P.x + P.w / 2)) < 10 * TS && Math.abs(gy.y * TS - P.y) < 8 * TS;
+    if (near && gy.t % GEYSER.cycle === GEYSER.rest) SFX.geyser?.(0);
+    if (near && gy.t % GEYSER.cycle === GEYSER.rest + GEYSER.warn) SFX.geyser?.(1);
+    if (ph === "warn" && gy.t % 6 === 0) parts.push({ x: (gy.x + 0.5) * TS + (Math.random() - 0.5) * 12, y: (gy.y + 1) * TS - 4, vx: (Math.random() - 0.5) * 0.6, vy: -1 - Math.random() * 1.5, t: 20, col: "#f4f8ff" });
+    const col = { x: gy.x * TS + 5, y: (gy.y + 1) * TS - gy.h, w: TS - 10, h: gy.h };
+    if (gy.h > TS && !P.climb && !P.swim && !(P.hook && P.hook.phase === "hang") && overlap(box, col, 0)) {
+      P.vy = Math.min(P.vy, -GEYSER.lift); P.onGround = false; P.coyote = 0; P.ride = null; P.slide = 0;
+      if (P.hook) P.hook = null;
+    }
+  }
+}
+// Lavafalls (V, under the rock): a spout that drips (LAVAFALL.warn), then pours a stream of lava straight down to
+// the ground for LAVAFALL.on steps, then stops for LAVAFALL.off steps. Walk under it while it is dry; caught in the
+// stream costs a heart and pushes Timmy away (like an icicle), it never sends him back. The level check treats it as air.
+const LAVAFALL = { off: 120, warn: 45, on: 95 };
+LAVAFALL.cycle = LAVAFALL.off + LAVAFALL.warn + LAVAFALL.on;
+function lavafallPhase(f) { const t = f.t % LAVAFALL.cycle; return t < LAVAFALL.off ? "off" : t < LAVAFALL.off + LAVAFALL.warn ? "warn" : "on"; }
+function stepLavafalls(box) {
+  for (const f of R.lavafalls) {
+    f.t++;
+    const ph = lavafallPhase(f), full = (f.bottom - f.y + 1) * TS;
+    f.len = ph === "on" ? Math.min(full, f.len + 9) : 0;
+    if (ph === "on" && f.len >= full && f.t % 30 === 0 && Math.abs((f.x + 0.5) * TS - (P.x + P.w / 2)) < 9 * TS) SFX.pour?.();
+    if (ph === "warn" && f.t % 14 === 0) parts.push({ x: (f.x + 0.5) * TS, y: f.y * TS + 6, vx: 0, vy: 1.5, t: Math.min(40, (f.bottom - f.y + 1) * 10), col: "#ff9a30" });
+    if (ph === "on" && f.len >= full && f.t % 5 === 0) parts.push({ x: (f.x + 0.5) * TS + (Math.random() - 0.5) * 16, y: (f.bottom + 1) * TS - 4, vx: (Math.random() - 0.5) * 2, vy: -1.5 - Math.random() * 2, t: 16, col: Math.random() < 0.5 ? "#ffd040" : "#ff7020" });
+    if (ph === "on" && overlap(box, { x: f.x * TS + 8, y: f.y * TS, w: TS - 16, h: f.len }, 0) && P.inv <= 0) {
+      pop(T("Ouch, hot!", "Au, heet!"), P.x + P.w / 2, P.y - 12, "#ffb040"); SFX.sizzle?.();
+      hurt((f.x + 0.5) * TS);
+    }
+  }
+}
+
+// The lava giant (K in the map, in the heart of the volcano): the great boss at the very end, a giant of black rock
+// with lava glowing through its cracks, four tiles wide and more than four tall. It stomps towards Timmy. Close by it
+// raises both fists (GIANT.warn steps, the warning: it roars and its cracks glow white) and slams them into the
+// ground: a shock wave of fire runs along the floor both ways (jump over it). Its fists are stuck then and it kneels
+// for GIANT.stuck steps: only now its head is low enough to jump on. Further away it throws glowing rocks in an arc
+// at the spot where Timmy stands (step aside). Each bop makes it angrier: faster, rocks more often and more of them.
+// After GIANT.hp bops it cools down to stone and, like a lever, opens every gate in the level.
+const GIANT = { w: 112, h: 136, hp: 3, speed: 0.8, sight: 16 * TS, reach: 5 * TS, warn: 55, slam: 14, stuck: 170, cool: 110, wind: 34, kneel: 62, flinch: 60, wave: 4.2, waveLife: 90, rockT: 52, grav: 0.25 };
+const giantAnger = (e) => 1 + (GIANT.hp - e.hp) * 0.4; // 1, 1.4, 1.8
+function giantBox(e) { const k = e.kneel * GIANT.kneel; return { x: e.x + 14, y: e.y + k + 6, w: e.w - 28, h: e.h - k - 6 }; }
+function giantGround(e, nx) { // ground under both feet, no lava, no wall in the way
+  const fy = Math.floor((e.y + e.h + 2) / TS);
+  for (const fx of [nx + 16, nx + e.w - 16]) { const c = cell(Math.floor(fx / TS), fy); if (!(isSolid(c) || isLedge(Math.floor(fx / TS), fy)) || c === "L") return false; }
+  for (let y = Math.floor((e.y + 8) / TS); y <= Math.floor((e.y + e.h - 4) / TS); y++) for (const fx of [nx + 10, nx + e.w - 10]) if (isSolid(cell(Math.floor(fx / TS), y))) return false;
+  return true;
+}
+function stepGiant(e) {
+  e.t++;
+  const ang = giantAnger(e), mx = e.x + e.w / 2, dx = P.x + P.w / 2 - mx, dy = P.y + P.h - (e.y + e.h);
+  const sees = mode === "play" && Math.abs(dx) < GIANT.sight && Math.abs(dy) < 7 * TS;
+  if (e.cool > 0) e.cool -= ang;
+  if (e.state === "cool") { // turning to stone, then it crumbles
+    e.kneel = Math.min(1, e.kneel + 0.02);
+    if (++e.wait > 150) { e.dead = 1; burst(mx, e.y + e.h * 0.6, "#6a6068", 30); rumble = 20; }
+    return;
+  }
+  if (e.state === "walk") {
+    e.kneel = Math.max(0, e.kneel - 0.05);
+    if (sees && Math.abs(dx) > 20) e.dir = Math.sign(dx);
+    const sp = GIANT.speed * ang * (sees ? 1 : 0.5), nx = e.x + e.dir * sp;
+    if (Math.abs(dx) > e.w / 2 + 34 || !sees) { if (giantGround(e, nx)) e.x = nx; else if (!sees) e.dir = -e.dir; } // it stops a little way off, to slam
+    if (e.t % 48 === 0 && sees) { rumble = Math.max(rumble, 4); SFX.stamp?.(); }
+    if (sees && e.cool <= 0 && P.inv <= 0) {
+      if (Math.abs(dx) < GIANT.reach && dy > -3 * TS) { e.state = "raise"; e.wait = Math.round(GIANT.warn / Math.sqrt(ang)); SFX.roar?.(); }
+      else { e.state = "throw"; e.wait = GIANT.wind; e.rocks = Math.round(ang * 1.4); }
+    }
+  } else if (e.state === "raise") { // both fists up, its cracks glowing white: the warning
+    if (--e.wait <= 0) { e.state = "slam"; e.wait = GIANT.slam; }
+  } else if (e.state === "slam") {
+    e.kneel = Math.min(1, e.kneel + 1 / GIANT.slam);
+    if (--e.wait <= 0) { // the fists hit the ground: a shock wave of fire runs both ways along the floor
+      e.state = "stuck"; e.wait = GIANT.stuck; e.kneel = 1; rumble = 22; SFX.stamp?.(); SFX.crash();
+      const fy = e.y + e.h;
+      for (const dir of [-1, 1]) R.shots.push({ k: "wave", x: mx + dir * (e.w / 2 + 4), y: fy, dir, t: 0 });
+      burst(mx, fy - 4, "#ff8a2a", 24);
+      if (P.onGround && Math.abs(dx) < 10 * TS) { P.vy = -4; P.onGround = false; } // the floor shakes
+    }
+  } else if (e.state === "stuck") { // kneeling, tugging at its fists: now its head is in reach
+    if (--e.wait <= 0) { e.state = "walk"; e.cool = GIANT.cool / ang; }
+  } else if (e.state === "throw") {
+    if (--e.wait <= 0) { // a glowing rock in an arc, to the spot where Timmy stands (more of them when it is angry)
+      const sx = mx + e.dir * 30, sy = e.y + 20, T0 = GIANT.rockT;
+      const tx = P.x + P.w / 2 + [0, -56, 56][(e.thrown = (e.thrown || 0) + 1) % 3], ty = P.y + P.h / 2;
+      R.shots.push({ k: "rock", x: sx, y: sy, vx: (tx - sx) / T0, vy: (ty - sy - 0.5 * GIANT.grav * T0 * T0) / T0, t: 0 });
+      SFX.geyser?.(0); e.throwT = 12;
+      if (--e.rocks > 0) e.wait = 16; else { e.state = "walk"; e.cool = GIANT.cool / ang; }
+    }
+  }
+  if (e.throwT > 0) e.throwT--;
+}
+function giantBop(e) {
+  e.hp--; e.flinch = GIANT.flinch; SFX.stomp(); SFX.roar?.();
+  P.vy = held.jump ? -12 : -9;
+  const hb = giantBox(e);
+  burst(e.x + e.w / 2, hb.y + 6, "#ffb040", 18);
+  e.state = "walk"; e.cool = GIANT.cool * 0.7; e.dir = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1; // it backs off a little
+  if (e.hp <= 0) {
+    e.state = "cool"; e.wait = 0; rumble = 30;
+    R.shots.length = 0;
+    const { opened } = openGates();
+    pop(T("The lava giant cools down to stone!", "De lavareus koelt af tot steen!"), e.x + e.w / 2, e.y - 10, "#ffd84a", true);
+    if (typeof speak === "function") speak(T("I did it!", "Het is gelukt!"));
+    if (opened) setTimeout(() => pop(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), P.x + P.w / 2, P.y - 30, "#ffe08a", true), 700);
+  } else pop(e.hp === 1 ? T("One more!", "Nog één keer!") : T("Again!", "Nog een keer!"), e.x + e.w / 2, e.y - 10, "#ffe08a");
+}
+// what the lava giant sends: shock waves of fire along the floor and glowing rocks in an arc
+function stepShots(box) {
+  if (!R.shots || !R.shots.length) return;
+  for (const s of R.shots) {
+    s.t++;
+    if (s.k === "wave") {
+      const nx = s.x + s.dir * GIANT.wave, col = Math.floor(nx / TS), row = Math.floor(s.y / TS);
+      if (s.t > GIANT.waveLife || isSolid(cell(col, row - 1)) || !(isSolid(cell(col, row)) || isLedge(col, row))) { s.gone = true; continue; }
+      s.x = nx;
+      if (s.t % 4 === 0) parts.push({ x: s.x, y: s.y - 4, vx: -s.dir * 0.4, vy: -1 - Math.random() * 1.5, t: 18, col: Math.random() < 0.5 ? "#ffd040" : "#ff6a20" });
+      if (overlap(box, { x: s.x - 10, y: s.y - 20, w: 20, h: 20 }, 0)) hurt(s.x - s.dir * 20);
+    } else {
+      s.x += s.vx; s.y += s.vy; s.vy += GIANT.grav;
+      if (s.t % 3 === 0) parts.push({ x: s.x, y: s.y, vx: 0, vy: -0.3, t: 14, col: "#ff9a30" });
+      const c = cell(Math.floor(s.x / TS), Math.floor((s.y + 6) / TS));
+      if (s.t > 8 && (isSolid(c) || c === "L" || s.t > 200)) { s.gone = true; burst(s.x, s.y, "#ff8a2a", 10); SFX.sizzle?.(); continue; }
+      if (overlap(box, { x: s.x - 7, y: s.y - 7, w: 14, h: 14 }, 0)) { s.gone = true; burst(s.x, s.y, "#ff8a2a", 10); hurt(s.x); }
+    }
+  }
+  R.shots = R.shots.filter((s) => !s.gone);
 }
 
 // a fake wall (?) is a wall to creatures too, so they never walk or fly into a secret and give it away
@@ -1284,7 +1466,7 @@ function toadSafe(e, dir, dist) {
   const fr = Math.floor((e.y + e.h - 1) / TS);
   for (let k = TS / 2; k <= dist + e.w / 2; k += TS / 2) {
     const cx = Math.floor((e.x + e.w / 2 + dir * k) / TS);
-    if (cell(cx, fr + 1) === "^" || cell(cx, fr + 1) === ":" || cell(cx, fr) === "^") return false;
+    if (cell(cx, fr + 1) === "^" || cell(cx, fr + 1) === ":" || cell(cx, fr + 1) === "L" || cell(cx, fr) === "^") return false;
   }
   const lx0 = Math.floor((e.x + dir * dist) / TS), lx1 = Math.floor((e.x + e.w - 1 + dir * dist) / TS);
   for (let x = lx0; x <= lx1; x++) if (!(isSolid(cell(x, fr + 1)) || isLedge(x, fr + 1))) return false;
@@ -1435,7 +1617,7 @@ function stepFrog(e) {
     for (const k of [1, 2]) {
       const lx = Math.floor((e.x + e.w / 2 + dir * k * TS) / TS);
       if (blocksCreature(cell(lx, fr))) return k > 1; // a wall right in front: no hop that way
-      for (let y = fr; y <= fr + 1; y++) if (cell(lx, y) === "^" || cell(lx, y) === ":") return false;
+      for (let y = fr; y <= fr + 1; y++) if (cell(lx, y) === "^" || cell(lx, y) === ":" || cell(lx, y) === "L") return false;
       if (!(isSolid(cell(lx, fr + 1)) || isLedge(lx, fr + 1))) return false;
     }
     return true;
@@ -1471,7 +1653,7 @@ function stepWalker(e) {
   const fr = Math.floor((e.y + e.h - 1) / TS);
   const ground = isSolid(cell(front, fr + 1)) || isLedge(front, fr + 1);
   const wetFront = !R.sea && cell(front, fr) === ":"; // a beetle never walks into the water (a crab on the sea floor may)
-  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || wetFront || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
+  if (blocksCreature(cell(front, fr)) || cell(front, fr) === "^" || cell(front, fr) === "L" || wetFront || (e.vy === 0 && !ground)) { e.x -= e.vx; if (!e.chase) e.vx = -e.vx; }
 }
 
 function stepSpider(e) {
@@ -1561,7 +1743,7 @@ function catchTarget() {
   const hx = P.x + P.w / 2, hy = P.y + 12;
   let best = null, bd = Infinity;
   for (const e of R.enemies) {
-    if (e.dead || e.kind === "m" || e.kind === "M" || e.kind === "J") continue; // the bog toad and the sea monster are too big to lasso, a jellyfish too soft
+    if (e.dead || e.kind === "m" || e.kind === "M" || e.kind === "K" || e.kind === "J") continue; // the bog toad, the sea monster and the lava giant are too big to lasso, a jellyfish too soft
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = ex - hx, dy = ey - hy, d = Math.hypot(dx, dy);
     if (d > 5 * TS || dx * P.face <= 0 || Math.abs(dy) > 3 * TS) continue;
     if (d < bd && clearLine(hx, hy, ex, ey)) { bd = d; best = e; }

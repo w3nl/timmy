@@ -27,7 +27,11 @@ const AMB = {
   factory: { bed: [120, 1.6, 0.06], events: ["clank", "steam", "boing", "clank", "squeak"], every: [1.2, 3.5] },
   reef:    { bed: [300, 0.9, 0.08], events: ["bubble", "bubble", "glub", "tinkle"], every: [1.2, 3.5] },
   sunken:  { bed: [220, 1.1, 0.07], events: ["bubble", "glub", "bell", "creak"], every: [1.8, 4.5] },
-  deep:    { bed: [110, 1.6, 0.08], events: ["whale", "bubble", "glub", "rumble"], every: [2.5, 6] }
+  deep:    { bed: [110, 1.6, 0.08], events: ["whale", "bubble", "glub", "rumble"], every: [2.5, 6] },
+  jungle:  { bed: [520, 0.5, 0.06], events: ["parrot", "bird", "frogs", "bird", "drip"], every: [1.2, 3.5] },
+  volcano: { bed: [120, 1.4, 0.1], events: ["rumble", "bloop", "hissing", "rumble"], every: [1.5, 4] },
+  crystal: { bed: [180, 1.2, 0.06], events: ["tinkle", "drip", "hissing", "tinkle"], every: [1.5, 4] },
+  temple:  { bed: [160, 1.2, 0.06], events: ["crackle", "bloop", "rumble", "crackle"], every: [2, 5] }
 };
 
 let AMBI = null;
@@ -100,5 +104,9 @@ function ambEvent(k) {
   else if (k === "bubble") { const n = 2 + Math.floor(r() * 4); for (let i = 0; i < n; i++) ambTone(500 + r() * 500, 0.07, "sine", 0.03, 700, i * 0.1 + r() * 0.05); } // bubbles rising
   else if (k === "glub") { ambTone(260 + r() * 80, 0.18, "sine", 0.04, 240); ambTone(200, 0.2, "sine", 0.03, 180, 0.2); }
   else if (k === "whale") { ambTone(160 + r() * 40, 1.6, "sine", 0.035, 90); ambTone(240, 1.2, "sine", 0.02, -60, 1.3); } // a far, slow song in the deep
+  else if (k === "parrot") { ambTone(1100 + r() * 300, 0.16, "sawtooth", 0.012, 600); ambTone(1500, 0.14, "sawtooth", 0.01, -500, 0.2); } // a parrot far off in the jungle
+  else if (k === "frogs") for (let i = 0; i < 4; i++) ambTone(300 + r() * 80, 0.09, "square", 0.012, -60, i * 0.13); // tree frogs
+  else if (k === "bloop") { ambTone(120 + r() * 40, 0.25, "sine", 0.05, 160); hiss(0.15, 600, 0.05, "ambience", 0.12, 1); } // lava bubbling
+  else if (k === "hissing") hiss(1.2, 3000 + r() * 1000, 0.05, "ambience", 0, 0.9); // steam from a vent
   else if (k === "bell") { ambTone(392, 2.2, "sine", 0.04); ambTone(784, 1.5, "sine", 0.015); ambTone(1176, 1, "sine", 0.008); }
 }

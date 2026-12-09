@@ -3,11 +3,11 @@
 // Raise CACHE together with GAME_VERSION in js/settings.js on every change to the game, and put new files in CORE.
 // Every file is fetched past the browser's own HTTP cache (GitHub Pages lets it keep files for 10 minutes): otherwise,
 // right after an update, a stale index.html or script from that cache can meet newer ones and the game cannot start.
-const CACHE = "timmy-v55";
+const CACHE = "timmy-v60";
 const CORE = [
   "./", "index.html", "privacy.html", "manifest.webmanifest", "css/game.css",
   "js/i18n.js", "js/levels.js", "js/audio.js", "js/music.js", "js/ambience.js", "js/voice.js",
-  "js/game.js", "js/draw.js", "js/settings.js", "js/help.js", "js/map.js", "js/main.js",
+  "js/game.js", "js/draw.js", "js/settings.js", "js/help.js", "js/map.js", "js/intro.js", "js/ending.js", "js/main.js",
   "icons/icon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
 ];
 

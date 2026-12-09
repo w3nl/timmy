@@ -57,6 +57,16 @@ const MUSIC_THEMES = {
              mel: [0, -1, 2, 3, 4, -1, 2, -1, 5, -1, 4, 3, 2, -1, -1, -1, 7, -1, 5, -1, 4, 3, 2, -1, 3, 2, 1, -1, 0, -1, -1, -1] },
   deep:    { root: 50, scale: "minor",  beat: 0.34, lead: "sine",     vol: 0.075, echo: 0.48, chords: [0, 0, 5, 5, 3, 3, 4, 4],
              mel: [0, -1, -1, 3, 2, -1, -1, -1, 4, -1, 3, -1, 0, -1, -1, -1, 5, -1, 4, -1, 7, -1, 5, -1, 4, 3, 2, -1, 0, -1, -1, -1] },
+  // the Volcano Isles: a bright jungle tune with a skip in it; a heavy, rolling one over the lava; a glassy one among
+  // the crystals; a solemn one in the fire temple; and a driving one in the heart of the volcano
+  jungle:  { root: 62, scale: "dorian", beat: 0.18, lead: "square",   vol: 0.03, chords: [0, 3, 0, 4, 0, 3, 6, 4],
+             mel: [0, -1, 4, 5, 7, -1, 5, 4, 2, -1, 4, -1, 0, -1, -1, -1, 3, -1, 5, 7, 9, 7, 5, -1, 4, 2, 3, 1, 0, -1, 0, -1] },
+  volcano: { root: 50, scale: "minor",  beat: 0.22, lead: "triangle", vol: 0.065, echo: 0.3, chords: [0, 0, 5, 5, 6, 6, 4, 4],
+             mel: [0, 0, 3, -1, 2, 0, -1, -1, 5, 5, 4, -1, 3, 2, -1, -1, 0, 0, 3, -1, 5, 7, 6, -1, 5, 4, 3, 2, 0, -1, -1, -1] },
+  crystal: { root: 69, scale: "minor",  beat: 0.27, lead: "sine",     vol: 0.07, echo: 0.45, chords: [0, 0, 5, 5, 3, 3, 6, 4],
+             mel: [7, -1, 9, -1, 11, -1, 9, 7, 4, -1, -1, -1, 6, -1, 4, -1, 7, -1, 9, 11, 14, -1, 11, -1, 9, 7, 6, 4, 7, -1, -1, -1] },
+  temple:  { root: 55, scale: "dorian", beat: 0.25, lead: "triangle", vol: 0.065, echo: 0.36, chords: [0, 0, 6, 6, 3, 3, 4, 4],
+             mel: [0, -1, 2, 3, 4, -1, 3, -1, 2, -1, 0, -1, 1, -1, -1, -1, 4, -1, 5, 6, 7, -1, 6, 4, 3, 4, 2, 1, 0, -1, -1, -1] },
   // the toy factory: a bouncy, clockwork tune, like a music box that runs a bit too fast
   factory: { root: 64, scale: "major",  beat: 0.17, lead: "square",   vol: 0.03, chords: [0, 0, 3, 4, 0, 5, 3, 4],
              mel: [0, 4, 7, 4, 0, 4, 7, -1, 5, 4, 2, 4, 5, -1, -1, -1, 3, 5, 7, 5, 3, 5, 9, -1, 7, 5, 4, 2, 0, -1, 0, -1] }

@@ -10,6 +10,7 @@
     "check": "node tools/check.js",
     "test": "playwright test",
     "maps": "node tools/build-level-maps.js",
+    "stats": "node tools/stats.js",
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",
     "build:aab": "node tools/build-aab.js",
