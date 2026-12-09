@@ -23,9 +23,11 @@ Find coloured keys, open matching locks and explore Timmy's world.
 **Full description**
 
 ```text
-Help Timmy explore a colourful platform world. Find coloured keys, open matching locks and discover connected rooms. Jump, climb and slide through twenty-four big levels in six lands: mossy forests, a castle, a dark mine, frosty peaks, cloud isles, a sunny bay, a toy factory, the misty Amber Lands with ruins, an observatory and a marsh, the Sweet Lands with candy woods, a funfair, a dollhouse and a toy train, and the Underwater Realm, where Timmy dives past coral reefs and a sunken city to the lair of a grumpy sea monster, and the Volcano Isles, with a jungle shore, lava rivers, crystal caves, a fire temple and a lava giant in the heart of the volcano. Climb ladders and ropes, ride lifts and rafts, collect gems, meet friendly creatures and find secret places.
+An ash storm has put out the lighthouse in Sunny Bay. Help Timmy light it again and find out where the storm came from. Explore a colourful platform world. Find coloured keys, open matching locks and discover connected rooms. Jump, climb and slide through twenty-four big levels in six lands: mossy forests, a castle, a dark mine, frosty peaks, cloud isles, a sunny bay, a toy factory, the misty Amber Lands with ruins, an observatory and a marsh, the Sweet Lands with candy woods, a funfair, a dollhouse and a toy train, and the Underwater Realm, where Timmy dives past coral reefs and a sunken city to the lair of a grumpy sea monster, and the Volcano Isles, with a jungle shore, lava rivers, crystal caves, a fire temple and a lava giant in the heart of the volcano. Climb ladders and ropes, ride lifts and rafts, collect gems, meet friendly creatures and find secret places.
 
-Find an umbrella, a grappling hook and a flashlight. Use them to cross long gaps, reach high ledges and reveal hidden doors and gems. Pick any level from the world map and explore at your own pace.
+Find an umbrella, a grappling hook, a flashlight and diving gear. Use them to cross long gaps, reach high ledges, reveal hidden doors and gems, and dive deep under the sea. Pick any level from the world map and explore at your own pace.
+
+A short animated intro starts the journey, and an end film awaits whoever beats the lava giant. Turn on the voices and a storyteller reads them to you. Curious explorers will find a journal of the lighthouse keeper and a few notes left by the maker in secret places.
 
 Play offline with crisp, code-drawn pixel art, original music and sound, and English or Dutch text. Use touch controls, a keyboard or a game controller.
 
@@ -49,9 +51,11 @@ Zoek gekleurde sleutels, open sloten en ontdek Timmys wereld.
 **Volledige beschrijving**
 
 ```text
-Help Timmy een kleurrijke platformwereld ontdekken. Zoek gekleurde sleutels, open bijpassende sloten en ontdek verbonden kamers. Spring, klim en glijd door vierentwintig grote levels in zes landen: mossige bossen, een kasteel, een donkere mijn, ijzige toppen, wolkeneilanden, een zonnige baai, een speelgoedfabriek, de mistige Amberlanden met ruïnes, een sterrenwacht en een moeras, de Zoete Landen met een snoepbos, een kermis, een poppenhuis en een speelgoedtrein, en het Onderwaterrijk, waar Timmy langs koraalriffen en een verzonken stad naar het hol van een chagrijnig zeemonster duikt, en de Vulkaaneilanden, met een junglekust, lavarivieren, kristalgrotten, een vuurtempel en een lavareus in het hart van de vulkaan. Klim langs ladders en touwen, rijd mee op liften en vlotten, verzamel edelstenen, ontmoet vriendelijke wezens en vind geheime plekken.
+Een asstorm heeft de vuurtoren in de Zonnige Baai gedoofd. Help Timmy hem weer aan te steken en ontdek waar de storm vandaan kwam. Verken een kleurrijke platformwereld. Zoek gekleurde sleutels, open bijpassende sloten en ontdek verbonden kamers. Spring, klim en glijd door vierentwintig grote levels in zes landen: mossige bossen, een kasteel, een donkere mijn, ijzige toppen, wolkeneilanden, een zonnige baai, een speelgoedfabriek, de mistige Amberlanden met ruïnes, een sterrenwacht en een moeras, de Zoete Landen met een snoepbos, een kermis, een poppenhuis en een speelgoedtrein, en het Onderwaterrijk, waar Timmy langs koraalriffen en een verzonken stad naar het hol van een chagrijnig zeemonster duikt, en de Vulkaaneilanden, met een junglekust, lavarivieren, kristalgrotten, een vuurtempel en een lavareus in het hart van de vulkaan. Klim langs ladders en touwen, rijd mee op liften en vlotten, verzamel edelstenen, ontmoet vriendelijke wezens en vind geheime plekken.
 
-Vind een paraplu, grijphaak en zaklamp. Gebruik ze om grote afstanden te overbruggen, hoge richels te bereiken en verborgen deuren en edelstenen te ontdekken. Kies zelf een level op de wereldkaart en verken op je eigen tempo.
+Vind een paraplu, grijphaak, zaklamp en duikpak. Gebruik ze om grote afstanden te overbruggen, hoge richels te bereiken, verborgen deuren en edelstenen te ontdekken en diep onder zee te duiken. Kies zelf een level op de wereldkaart en verken op je eigen tempo.
+
+Een korte animatie begint de reis, en wie de lavareus verslaat, krijgt een eindfilm. Zet de stemmen aan en een verteller leest ze voor. Nieuwsgierige ontdekkers vinden in geheime plekken een dagboek van de vuurtorenwachter en een paar briefjes van de maker.
 
 Speel offline met scherpe, in code getekende pixelkunst, eigen muziek en geluid, en Engelse of Nederlandse teksten. Gebruik aanraakbediening, een toetsenbord of controller.
 

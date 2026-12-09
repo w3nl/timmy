@@ -15,6 +15,25 @@ test("the title screen in English and in Dutch", async ({ page }) => {
   await expect(page.locator("#privacyLink")).toHaveText("Privacybeleid");
 });
 
+test("a secret maker's card: type pieter, or tap the title five times", async ({ page }) => {
+  await seed(page);
+  await page.keyboard.type("pieter");
+  await expect(page.locator("#maker")).toBeVisible();
+  await expect(page.locator("#makerBody")).toContainText("Timmy is made by Pieter Wigboldus.");
+  await expect(page.locator("#makerBack")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#title")).toBeVisible();
+  await expect(page.locator("#maker")).toBeHidden();
+  await page.keyboard.type("peter"); // only the right name opens it
+  await expect(page.locator("#maker")).toBeHidden();
+  await seed(page, { lang: "nl" });
+  for (let i = 0; i < 5; i++) await page.click("#title h1");
+  await expect(page.locator("#makerBody")).toContainText("Timmy is gemaakt door Pieter Wigboldus.");
+  await page.click("#makerBack");
+  await expect(page.locator("#title")).toBeVisible();
+  expect(await page.evaluate(() => mode)).toBe("title");
+});
+
 test("?lang= chooses the language and remembers it", async ({ page }) => {
   await seed(page);
   await page.goto("/?lang=nl");
@@ -371,7 +390,7 @@ test("the films play their own music scene by scene, and with the voices on a st
     while (mode === "intro") { step(); if (mode === "intro" && MUSIC && tunes[tunes.length - 1] !== MUSIC.id) tunes.push(MUSIC.id); }
     return { tunes, last: window.spoken.filter((x) => x !== "cancel").pop().text };
   });
-  expect(ending).toEqual({ tunes: ["filmCalm", "filmDawn", "filmHome", "filmNight"], last: "The End" });
+  expect(ending).toEqual({ tunes: ["filmCalm", "filmDawn", "filmHome", "filmNight"], last: "The End. A game by Pieter Wigboldus" }); // the maker's credit under "The End"
   noErrors(page);
 });
 
@@ -419,7 +438,7 @@ test("beating the lava giant plays the end scene, then the score card, every tim
   });
   expect(lines.join(" ")).toContain("lava giant");
   expect(lines.join(" ")).toContain("sea monster");
-  expect(lines).toContain("The End");
+  expect(lines).toContain("The EndA game by Pieter Wigboldus"); // "The End", the maker's credit below it
   expect(await page.evaluate(() => mode)).toBe("card");
   await expect(page.locator("#card")).toContainText("24/24");
   await expect(page.locator("#card")).toContainText("Thank you for playing");
@@ -449,7 +468,7 @@ test("the end scene in Dutch, and Timmy's home replays it once the volcano sleep
   expect(await page.evaluate(() => INTRO && INTRO.kind)).toBe("ending");
   await expect(page.locator("#introSkip")).toHaveText("Overslaan ⏭");
   await page.evaluate(() => { while (INTRO && INTRO.t < 2300) step(); });
-  await expect(page.locator("#introText")).toHaveText("Einde");
+  await expect(page.locator("#introText")).toHaveText("EindeEen spel van Pieter Wigboldus");
   await page.click("#introSkip");
   await expect(page.locator("#card")).toContainText("Bedankt voor het spelen");
   await page.getByRole("button", { name: "▶ Verder spelen" }).click();

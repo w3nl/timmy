@@ -63,6 +63,7 @@ h2 { margin: 0 0 8px; color: var(--gold); }
 #introText.big { bottom: 42%; background: none; font-size: clamp(48px, 12vw, 96px); font-weight: 900; color: var(--gold); letter-spacing: 1px;
   text-shadow: 3px 0 #170f24, -3px 0 #170f24, 0 3px #170f24, 0 -3px #170f24, 3px 3px #170f24, -3px 3px #170f24, 3px -3px #170f24, -3px -3px #170f24, 0 7px 0 #00000088; }
 #introText.big span { color: var(--accent); }
+#introText.big small { display: block; margin-top: .3em; font-size: .24em; font-weight: 800; color: #fff; letter-spacing: 0; }
 
 /* the world map: a bar at the top with where Timmy is, and a hint at the bottom (the touch buttons stay free) */
 #map { position: fixed; inset: 0; pointer-events: none; }

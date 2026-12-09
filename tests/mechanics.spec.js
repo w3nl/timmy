@@ -412,6 +412,28 @@ test("journal pages are found inside existing secret places and remain collected
   })).toEqual({ pages: ["forest", "mine", "bay"], taken: true });
 });
 
+test("the maker's notes lie in secret hollows: hidden until found, then readable by standing next to them", async ({ page }) => {
+  const notes = await page.evaluate(() => {
+    owned.add("dive"); // one lies at the bottom of the trench
+    const out = [], said = [], bubble = speechBubble;
+    window.speechBubble = (x, y, text) => { said.push(text); bubble(x, y, text); };
+    LEVELS.forEach((lv, li) => Object.entries(lv.rooms).forEach(([id, room]) => (room.notes || []).forEach((n) => {
+      play(li); enterRoom(id, n.x, n.y + 1);
+      const note = R.notes[0], hidden = !note.secret.found;
+      run(3, () => {});
+      const early = note.near; // the secret's own message first
+      run(NOTE_WAIT, () => {});
+      said.length = 0; render(0.5);
+      out.push({ id, hidden, early, found: note.secret.found, near: note.near, read: note.read, bubble: said.includes(note.text), pieter: /Pieter|P\.W\./.test(note.text) });
+    })));
+    return out;
+  });
+  expect(notes.length).toBe(7);
+  for (const n of notes) expect(n, n.id).toEqual({ id: n.id, hidden: true, early: false, found: true, near: true, read: true, bubble: true, pieter: true });
+  // away from it, the text goes again after a while
+  expect(await page.evaluate(() => { play(0); enterRoom("boom", 15, 21); run(NOTE_WAIT + 3, () => {}); const n = R.notes[0]; P.x -= 5 * TS; run(NOTE_SHOW + 2, () => {}); return n.near; })).toBe(false);
+});
+
 test("a caterpillar never crawls into a secret place: the fake wall stops it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["####################", "#               ####", "#               ?__#", "#@            c ?__#", "####################"]);

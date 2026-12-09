@@ -4,7 +4,7 @@
 //   3. the way home: the sea monster, happy in the cool water, carries Timmy across the sea;
 //   4. the lands at peace: the star map over the observatory, the sugar bell, the mill;
 //   5. evening in Sunny Bay: the lighthouse shines, the keeper waves, fireworks;
-//   6. home: Timmy sits on the bench in front of his house, watches the beam and falls asleep. "The End".
+//   6. home: Timmy sits on the bench in front of his house, watches the beam and falls asleep. "The End", with the maker's credit below it.
 // Then the score card (`showEndScore()`): what he found of everything there is. It plays every time level 24 is
 // finished (`finishLevel` in main.js) and again with *🎬 The end* at Timmy's home on the map once the volcano sleeps.
 
@@ -16,7 +16,7 @@ const ENDING_LINES = [
   [1240, 1680, T("Everywhere he passed, the lands were at peace again.", "Overal waar hij langskwam, was het weer rustig in het land.")],
   [1720, 2040, T("That evening the lighthouse shone over every land, and the keeper waved from the top.", "Die avond scheen de vuurtoren over elk land, en de wachter zwaaide van bovenaf.")],
   [2080, 2270, T("Timmy was home. He watched the beam sweep over the sea… and fell asleep.", "Timmy was thuis. Hij keek naar de lichtbundel boven de zee… en viel in slaap.")],
-  [2290, 2500, T("The End", "Einde"), true]
+  [2290, 2500, T("The End<small>A game by Pieter Wigboldus</small>", "Einde<small>Een spel van Pieter Wigboldus</small>"), true]
 ];
 if (typeof FILMS !== "undefined") FILMS.ending = { len: ENDING_LEN, lines: ENDING_LINES, draw: (t, vw, vh) => endingScenes(t, vw, vh), sound: (t) => endingSounds(t),
   music: (t) => t < 760 ? "filmCalm" : t < 1700 ? "filmDawn" : t < 2070 ? "filmHome" : "filmNight" }; // MUSIC_THEMES in js/music.js

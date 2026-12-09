@@ -45,3 +45,22 @@ A short animation after the lava giant, like the intro: drawn in code, with capt
 
 Keep it gentle and short, without new dialogue: the captions only say what happened.
 
+
+## The maker's notes (built) and lessons from the classic keycard platformers
+
+Old platformers hid little winks to their makers: a name worked into the scenery, a joke room behind a wall. Timmy has its own, in its own style, never copied:
+
+- **The maker's notes** (built: room `notes` in `js/levels.js`, `drawNote()` in `js/draw.js`): seven secret hollows hold something of Pieter Wigboldus's: “P.W. was here” carved in the oak (level 1), a brass plate on machine no. 1 (3), a sign in the secret tunnel under the belts (7), Pieter's Star in the star catalogue (10), a box of his old games in the attic (14), his lost coffee mug at the bottom of the trench (18), and a thank-you in the giant's arena (24). Stand by one and its text appears; Timmy reads it aloud with the voices on.
+- **A secret card on the title screen** (built): type `pieter`, or tap the title five times.
+- **A credit in the end film** (built): “A game by Pieter Wigboldus” under “The End”.
+
+Lessons from a review of those games, to try in our own way later (short, and only where they make the game more fun):
+
+- **A demo that plays itself** on the title screen after a while: the promo video's autopilot (`tools/promo-video.js`) already plays scenes; it could run in the background behind the menu.
+- **A hint friend** who appears once per land, like the robots but rarer, with a tip about the land's tool or a secret. Keep the dialogue as brief as the robots'.
+- **A recurring joke creature**: one harmless, silly animal that shows up in an unlikely place in every land (a goldfish in a bowl in the castle, in the snow, in the toy factory…), a running joke for players who look closely. Our own creature, not a borrowed one.
+- **Platforms that flicker into view**: blocks that only show for a moment now and then, or only in the flashlight's beam, for a secret way up. Never the only way.
+- **A second ending**: something optional found across the lands (all journal pages, or all of Pieter's notes) adds a last scene to the end film.
+- **A puzzle secret**: arrange friends or switches in a pattern to open a hidden room, a reward for the curious, never needed to finish.
+- **A lighthouse alphabet**: signs in the levels in a simple code of light flashes (short and long), with the key in the keeper's journal, so the curious can read hidden messages.
+- **A choice of difficulty**: an easy mode with more hearts and slower creatures for young players. The level check must still pass with the normal jumps.

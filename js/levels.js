@@ -33,7 +33,9 @@
 //   V  a lavafall: it pours down from the rock above now and then; walk under it while it is dry
 //   K  the lava giant: it slams the ground and throws rocks; when its fist is stuck, jump on its head (three times)
 // Room options: dark: true (you only see what is lit), hiddenDoors: ["2"] (doors you only see in the light),
-//   flow: 1 or -1 (which way the lava in the room flows: to the right or to the left)
+//   flow: 1 or -1 (which way the lava in the room flows: to the right or to the left),
+//   notes: [{ x, y, kind, text }] (a note from the maker on the back wall of a secret hollow, on a _ cell: kind carve,
+//   plate, sign, paper, box or mug; standing by it once the secret is found shows its text)
 //
 // Themes: forest, castle, snow, sky, beach, autumn, ruins, candy, fair, reef, jungle, volcano (outdoors); wood, cave, tower, dungeon, hall, ice, mill, hull, factory, observatory, sweets, toys, sunken, deep, crystal, temple (indoors, with a back wall).
 // Room option train: true draws every raft in the room as a toy train on rails (the Toy Train).
@@ -88,6 +90,7 @@ const LEVELS = [
       boom: {
         name: T("Inside the Old Oak", "In de oude eik"),
         theme: "wood",
+        notes: [{ x: 15, y: 20, kind: "carve", text: T("Carved in the wood: “P.W. was here”, with a little heart.", "In het hout gekerfd: “P.W. was hier”, met een hartje.") }],
         map: [
         "##################",
         "#       a        #",
@@ -542,6 +545,7 @@ const LEVELS = [
       machinekamer: {
         name: T("The Machine Room", "De machinekamer"),
         theme: "dungeon",
+        notes: [{ x: 36, y: 13, kind: "plate", text: T("A brass plate: “Machine no. 1, built by Pieter Wigboldus. Please do not feed the cogs.”", "Een koperen plaatje: “Machine nr. 1, gebouwd door Pieter Wigboldus. De tandwielen niet voeren a.u.b.”") }],
         dark: true,
         map: [
         "########################################",
@@ -1279,6 +1283,7 @@ const LEVELS = [
       band: {
         name: T("The Long Belt Line", "De lange lopende band"),
         theme: "factory",
+        notes: [{ x: 55, y: 18, kind: "sign", text: T("A sign: “Tunnel dug by Pieter, chief toymaker. Shh, it's a secret!”", "Een bordje: “Tunnel gegraven door Pieter, hoofd-speelgoedmaker. Sst, het is geheim!”") }],
         talk: [T("The last belt line! Let the belts carry you over the spikes, and jump at the end. Those hatches in the floor? Somewhere in the warehouse a lever works them.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind. Die luiken in de vloer? Ergens in het magazijn zit een hendel voor.")],
         map: [
         "################################################################################################################",
@@ -1851,6 +1856,7 @@ const LEVELS = [
       archief: {
         name: T("The Archive", "Het archief"),
         theme: "observatory",
+        notes: [{ x: 28, y: 1, kind: "paper", text: T("From the star catalogue: “Pieter's Star: small, bright, and fond of platform games.”", "Uit de sterrencatalogus: “De ster van Pieter: klein, helder, en dol op platformspellen.”") }],
         talk: [T("Shine the flashlight along the shelves: some gems only show in its light.", "Schijn met de zaklamp langs de kasten: sommige diamanten zie je alleen in het licht.")],
         map: [
         "####################################################################################################",
@@ -2518,6 +2524,7 @@ const LEVELS = [
       zolder: {
         name: T("The Dark Attic", "De donkere zolder"),
         theme: "toys",
+        notes: [{ x: 93, y: 10, kind: "box", text: T("A dusty box: “Pieter's old games. Do NOT throw away!”", "Een stoffige doos: “De oude spelletjes van Pieter. NIET weggooien!”") }],
         dark: true,
         talk: [T("It is dark up here! The switch turns on the lamps. Shine the flashlight to find hidden gems.", "Het is donker hier boven! De schakelaar doet de lampen aan. Schijn met de zaklamp om verstopte edelstenen te vinden.")],
         map: [
@@ -3223,6 +3230,7 @@ const LEVELS = [
       bel: {
         name: T("The Diving Bell", "De duikklok"),
         theme: "deep",
+        notes: [{ x: 42, y: 13, kind: "mug", text: T("Pieter's lost coffee mug! How did it end up down here?", "De kwijtgeraakte koffiemok van Pieter! Hoe komt die nou hier beneden?") }],
         map: [
         "####################################################",
         "####################################################",
@@ -4172,6 +4180,7 @@ const LEVELS = [
       hart: {
         name: T("The Giant's Hall", "De zaal van de reus"),
         theme: "volcano",
+        notes: [{ x: 40, y: 8, kind: "plate", text: T("A note in the rock: “Thank you for playing, and for finding this! Pieter Wigboldus”", "Een briefje in de rots: “Bedankt voor het spelen, en voor het vinden van dit plekje! Pieter Wigboldus”") }],
         map: [
         "################################################################",
         "#######                                           ##############",
