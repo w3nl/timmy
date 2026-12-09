@@ -272,3 +272,62 @@ test("every level has its own stop on the map, joined by the path, in order", as
   expect(r.legs).toBe(r.nodes - 1);
   expect(r.inside).toBe(true);
 });
+
+test("the diving dock by the lighthouse opens with the diving gear and leads through the Underwater Realm", async ({ page }) => {
+  await seed(page, { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 7 } });
+  await page.evaluate(() => openMap(7));
+  const go = (d) => page.evaluate((d) => { mapGo(d); for (let i = 0; i < 2000 && MAPP.leg >= 0; i++) step(); return MAPP.node; }, d);
+  expect(await go("down")).toBe(20);
+  await expect(page.locator("#mapName")).toHaveText("The diving dock");
+  await expect(page.locator("#mapRegion")).toHaveText("Windy Highlands → The Underwater Realm");
+  await expect(page.locator("#mapInfo")).toContainText("Reedwater Marsh");
+  expect(await walk(page, 1)).toBe(20); // shut without the gear
+  await page.evaluate(() => { save.tools = ["dive"]; buildMapPanel(); });
+  await expect(page.locator("#mapInfo")).toContainText("Diving gear on");
+  expect(await walk(page, 1)).toBe(21);
+  await expect(page.locator("#mapName")).toContainText("16 · The Coral Reef");
+  await expect(page.locator("#mapRegion")).toHaveText("The Underwater Realm");
+  await expect(page.locator("#mapInfo")).toContainText("Bubbles");
+  for (const [node, name] of [[22, "The Sunken City"], [23, "The Deep Trench"], [24, "The Monster's Lair"]]) {
+    expect(await walk(page, 1)).toBe(node);
+    await expect(page.locator("#mapName")).toContainText(name);
+  }
+  expect(await go("left")).toBe(23);
+  await page.evaluate(() => openMap(24));
+  await page.click("#mapPlay");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 18]);
+});
+
+test("finding the diving gear in the marsh says the dock is open", async ({ page }) => {
+  await seed(page, { save: { unlocked: 11, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 14 } });
+  const where = await page.evaluate(() => {
+    play(10);
+    const pool = LEVELS[10].rooms.poel.map, y = pool.findIndex((row) => row.includes("d"));
+    return { room: "poel", x: pool[y].indexOf("d"), y };
+  });
+  expect(where.y).toBeGreaterThan(0); // the gear lies in the toad's pool, by the red key
+  await page.evaluate(() => { owned.add("dive"); onToolFound("dive"); finishLevel(); });
+  await page.locator("#cardButtons button").first().click();
+  await expect(page.locator("#mapInfo")).toContainText("the dock by the lighthouse is open");
+  expect(await page.evaluate(() => save.tools.includes("dive") && mapGateOpen(MAP_NODES[20]))).toBe(true);
+});
+
+test("the underwater stops lie out in a wide open sea south of the lands, deeper than the strait", async ({ page }) => {
+  await seed(page, { save: { unlocked: 19, best: done([...Array(15).keys()]), tools: ["dive"], tool: "hands", at: 20 } });
+  const sea = await page.evaluate(() => {
+    openMap(20);
+    const stops = [21, 22, 23, 24].map((i) => MAP_NODES[i]);
+    const cv = mapCache(), x = cv.getContext("2d");
+    const px = (a, b) => [...x.getImageData(a, b, 1, 1).data];
+    return {
+      tall: MH > LAND_H,
+      south: stops.every((n) => n.y > LAND_H + 100 && n.y > seaCoast(n.x) + 100), // well out from the beach
+      wide: Math.max(...stops.map((n) => n.x)) - Math.min(...stops.map((n) => n.x)) > 2 * (AUTUMN_LAND - COAST) && Math.max(...stops.map((n) => n.x)) > AUTUMN_LAND + 400, // much wider than the strait, out past its far shore
+      dockOnShore: Math.abs(MAP_NODES[20].y - seaCoast(MAP_NODES[20].x)) < 50,
+      noTrees: stops.every((n) => !mapFree(n.x + 60, n.y + 60)), // nothing grows in the sea
+      blue: [[2400, 1000], [1700, 900], [2900, 900]].every(([a, b]) => { const [r, g, bl] = px(a, b); return bl > r + 40 && bl > g; }),
+      camDown: (() => { const c = mapCam(); MAPP.x = 2790; MAPP.y = 940; const d = mapCam(); return d[1] > c[1]; })()
+    };
+  });
+  expect(sea).toEqual({ tall: true, south: true, wide: true, dockOnShore: true, noTrees: true, blue: true, camDown: true });
+});

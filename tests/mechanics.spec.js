@@ -773,6 +773,34 @@ test("Timmy can paddle to a bank and jump out without losing a heart, but cannot
   expect(r).toEqual({ swam: true, hearts: 3, onBank: true, stillSwimming: true });
 });
 
+test("with the diving gear Timmy dives: he swims down to a gem on the bottom, through a low flooded tunnel, never runs out of air, and climbs out", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    owned.add("dive");
+    arena([
+      "#                        #",
+      "# @                      #",
+      "####::::::::#####::::#####",
+      "####::::::::#####::::#####",
+      "####::::::::#####::::#####",
+      "####:::::::::::::::::#####",
+      "####::::o:###########:####",
+      "##########################"], "beach");
+    const g0 = G.gems;
+    let dived = false, low = false, deep = 0;
+    run(900, (i) => {
+      held.right = !P.swim || P.x < 19 * TS || G.gems === g0;
+      const back = G.gems > g0, tunnel = back && P.x < 17.5 * TS; // along the tunnel (row 5), then up and out
+      held.down = !!P.swim && (back ? tunnel && P.y < 5 * TS : P.y < 6 * TS);
+      held.up = !!P.swim && tunnel && P.y > 5.3 * TS;
+      held.jump = edges.jump = !!P.swim && back && !tunnel && i % 2 === 0;
+      if (P.swim && P.swim.under) { dived = true; deep = Math.max(deep, P.y); }
+      if (P.swim && P.h < 30) low = true;
+    });
+    return { gem: G.gems - g0, dived, low, deep: deep > 5 * TS, hearts: P.hearts, out: !P.swim && P.onGround && P.x > 20 * TS, soaked: R.grid[6][8] };
+  });
+  expect(r).toEqual({ gem: 1, dived: true, low: true, deep: true, hearts: 3, out: true, soaked: ":" });
+});
+
 test("reaching the exit finishes the level", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#          #", "# @     X  #", "############"]);
@@ -867,4 +895,89 @@ test("in the great hall a second ring to the right of the high ring gets Timmy o
   });
   expect(r).toEqual({ ring1: true, hung0: true, hung1: true, onLedge: true });
   noErrors(page);
+});
+
+const SEA = [
+  "##############################",
+  "#::::::::::::::::::::::::::::#",
+  "#::::::::::::::::::::::::::::#",
+  "#::::::::::::::::::::::::::::#",
+  "#::::::::::::::::::::::::::::#",
+  "#::::::::::::::::::::::::::::#",
+  "#::::::::::::::::::::::::::::#",
+  "#::@:::::::::::::::::::::::::#",
+  "##############################"];
+
+test("a jellyfish stings a diver and cannot be beaten", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    owned.add("dive");
+    const m = map.slice(); m[3] = "#::::::J:::::::::::::::::::::#";
+    arena(m, "reef");
+    const jelly = R.enemies.find((e) => e.kind === "J");
+    run(300, () => { const dx = jelly.x + jelly.w / 2 - (P.x + P.w / 2), dy = jelly.y + jelly.h / 2 - (P.y + P.h / 2); held.right = dx > 4; held.left = dx < -4; held.up = dy < -4; held.down = dy > 4; });
+    return { hearts: P.hearts, alive: !jelly.dead, moved: jelly.bottom > jelly.top };
+  }, SEA);
+  expect(r.hearts).toBeLessThan(3);
+  expect(r).toMatchObject({ alive: true, moved: true });
+});
+
+test("the sea monster warns, charges into the rock and gets dizzy; three bops send it off and open the gates", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    owned.add("dive");
+    const m = map.slice(); m[6] = "#:::::::::::::::::::M::::::::#"; m[7] = "#::@::::::::::::::::::::::ZZ:#";
+    m[6] = m[6].slice(0, 26) + "ZZ" + m[6].slice(28);
+    arena(m, "deep");
+    const e = R.enemies.find((e) => e.kind === "M");
+    const seen = new Set();
+    for (let i = 0; i < 600 && e.state !== "stun"; i++) { seen.add(e.state); held.up = e.state === "charge"; step(); }
+    seen.add(e.state); held.up = false;
+    for (let k = 0; k < 3; k++) { // swim down onto its head while it is dizzy
+      e.state = "stun"; e.wait = 200; e.flinch = 0;
+      P.x = e.x + e.w / 2 - P.w / 2; P.y = e.y - P.h - 2; P.py = P.y; P.vy = 2; if (P.swim) P.swim.vy = 2;
+      run(10, () => { held.down = true; });
+      held.down = false;
+    }
+    return { seen: [...seen].sort(), hp: e.hp, dead: e.dead > 0, gate: R.grid[7][26], hearts: P.hearts > 0 };
+  }, SEA);
+  expect(r).toEqual({ seen: ["charge", "stun", "swim", "warn"], hp: 0, dead: true, gate: ":", hearts: true });
+});
+
+test("a diver can pull a lever under water and the gate floods open", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    owned.add("dive");
+    const m = map.slice(); m[7] = "#::@::k:::::ZZ::::::::::::::#".padEnd(30, ":").slice(0, 29) + "#"; m[6] = m[6].slice(0, 12) + "ZZ" + m[6].slice(14);
+    arena(m, "sunken");
+    run(80, () => { held.right = P.x < 6 * TS; held.down = true; });
+    held.right = held.down = false;
+    edges.up = true; step();
+    return [R.grid[7][12], R.grid[6][13]];
+  }, SEA);
+  expect(r).toEqual([":", ":"]);
+});
+
+test("chocolate is too thick to dive in: with the gear Timmy still paddles at the top", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    owned.add("dive");
+    arena([
+      "#                #",
+      "# @              #",
+      "####:::::::::#####",
+      "####:::::::::#####",
+      "##################"], "candy");
+    run(80, () => { held.right = P.x < 7 * TS; });
+    return { swim: !!P.swim, dive: !!(P.swim && P.swim.dive) };
+  });
+  expect(r).toEqual({ swim: true, dive: false });
+});
+
+test("little schools of fish swim in the sea rooms and dart away from Timmy", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(15); enterRoom("lagune", 30, 18);
+    const f = R.fish[0];
+    const far = Math.hypot(f.x - (P.x + P.w / 2), f.y - (P.y + P.h / 2));
+    P.x = f.x - P.w / 2; P.y = f.y - P.h / 2; step(); step();
+    return { schools: R.fish.length, fled: f.flee > 0, far: far > 0 };
+  });
+  expect(r.schools).toBeGreaterThan(2);
+  expect(r.fled).toBe(true);
 });

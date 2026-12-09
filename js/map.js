@@ -8,9 +8,13 @@
 const HAS_AUTUMN_LAND = LEVELS.length >= 10;
 const HAS_AMBER_MARSH = LEVELS.length >= 11;
 const HAS_SWEET_LAND = LEVELS.length >= 15;
-const MW = HAS_SWEET_LAND ? 4240 : HAS_AUTUMN_LAND ? 3140 : 2040, MH = 640; // the size of the map in pixels
+const HAS_SEA_REALM = LEVELS.length >= 19;
+const MW = HAS_SWEET_LAND ? 4240 : HAS_AUTUMN_LAND ? 3140 : 2040, MH = HAS_SEA_REALM ? 1040 : 640; // the size of the map in pixels
+const LAND_H = 640; // the lands lie in the top 640 px; below them, with the Underwater Realm, the open sea
 function lighthouseRestored() { return [0, 1, 2, 3, 4, 5, 6].every((i) => save.best[i]); }
 function sugarBellRings() { return HAS_SWEET_LAND && [11, 12, 13, 14].every((i) => save.best[i]); }
+function seaMonsterGone() { return HAS_SEA_REALM && [15, 16, 17, 18].every((i) => save.best[i]); }
+const hasDivingGear = () => Array.isArray(save.tools) && save.tools.includes("dive");
 // the places on the path: Timmy's home, then one entrance per level (lv: index in LEVELS)
 const MAP_NODES = [
   { x: 150, y: 452, lv: null },
@@ -36,6 +40,13 @@ const MAP_NODES = [
     { x: 3570, y: 240, lv: 12 },
     { x: 3810, y: 460, lv: 13 },
     { x: 4050, y: 270, lv: 14 }
+  ] : []),
+  ...(HAS_SEA_REALM ? [ // the Underwater Realm, under the sea by the lighthouse: a diving dock that opens with the diving gear
+    { x: 1764, y: 662, lv: null, gate: [], tool: "dive", from: 1, to: 4 },
+    { x: 1930, y: 790, lv: 15 },
+    { x: 2200, y: 900, lv: 16 },
+    { x: 2500, y: 830, lv: 17 },
+    { x: 2790, y: 940, lv: 18 }
   ] : [])
 ];
 // the path between node i and node i + 1: control points, smoothed into a dense line
@@ -62,9 +73,17 @@ const MAP_LEGS = [
     [[3390, 480], [3470, 470], [3500, 360], [3530, 280], [3570, 240]],
     [[3570, 240], [3650, 250], [3700, 360], [3740, 440], [3810, 460]],
     [[3810, 460], [3890, 470], [3950, 380], [3990, 300], [4050, 270]]
+  ] : []),
+  ...(HAS_SEA_REALM ? [
+    [[1800, 470], [1784, 530], [1770, 600], [1764, 662]],
+    [[1764, 662], [1790, 730], [1860, 776], [1930, 790]],
+    [[1930, 790], [2010, 810], [2100, 890], [2200, 900]],
+    [[2200, 900], [2300, 910], [2400, 820], [2500, 830]],
+    [[2500, 830], [2600, 840], [2680, 930], [2790, 940]]
   ] : [])
 ];
-const MAP_EDGES = MAP_LEGS.map((_, i) => i < 9 ? [i, i + 1] : [[9, 13], [13, 10], [13, 11], [13, 12], [11, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19]][i - 9]);
+const SEA_LEG0 = 20; // the legs from here on (past the beach path down to the dock) run under the sea: drawn as a trail of bubbles, not a sandy path
+const MAP_EDGES = MAP_LEGS.map((_, i) => i < 9 ? [i, i + 1] : [[9, 13], [13, 10], [13, 11], [13, 12], [11, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [7, 20], [20, 21], [21, 22], [22, 23], [23, 24]][i - 9]);
 const MAP_BRANCHES = {
   9: { left: 8, right: 13 },
   13: { left: 9, down: 10, right: 11, up: 12 },
@@ -72,7 +91,9 @@ const MAP_BRANCHES = {
   11: { left: 13, ...(HAS_AMBER_MARSH ? { right: 14 } : {}) },
   12: { down: 13 },
   ...(HAS_AMBER_MARSH ? { 14: { left: 11, ...(HAS_SWEET_LAND ? { right: 15 } : {}) } } : {}),
-  ...(HAS_SWEET_LAND ? { 15: { left: 14, right: 16 }, 16: { left: 15, right: 17 }, 17: { left: 16, right: 18 }, 18: { left: 17, right: 19 }, 19: { left: 18 } } : {})
+  ...(HAS_SWEET_LAND ? { 15: { left: 14, right: 16 }, 16: { left: 15, right: 17 }, 17: { left: 16, right: 18 }, 18: { left: 17, right: 19 }, 19: { left: 18 } } : {}),
+  // at the lighthouse a path turns south to the diving dock; under the sea the stops follow one another
+  ...(HAS_SEA_REALM ? { 7: { left: 6, right: 8, up: 8, down: 20 }, 20: { up: 7, left: 7, right: 21, down: 21 }, 21: { left: 20, up: 20, right: 22 }, 22: { left: 21, right: 23 }, 23: { left: 22, right: 24 }, 24: { left: 23 } } : {})
 };
 const MAP_GORGE = [[1302, -10], [1288, 150], [1306, 300], [1294, 470], [1304, 660]];
 const MAP_RIVER = [[566, -10], [596, 120], [548, 260], [590, 420], [552, 560], [584, 660]];
@@ -100,13 +121,14 @@ const HIGHLANDS = 1310; // east of the gorge: the windy highlands
 const COAST = 1880; // the sea on the east side of the highlands, past the sunny bay
 const AUTUMN_LAND = 2150;
 const SWEET_LAND = 3230; // east of the chocolate river: the sweet lands
-const CHOC_RIVER = [[3215, -10], [3236, 140], [3200, 300], [3222, 420], [3196, 540], [3214, 660]];
+const CHOC_RIVER = [[3215, -10], [3236, 140], [3200, 300], [3222, 420], [3196, 540], [3214, 660], ...(MH > 660 ? [[3230, 800], [3204, 940], [3220, MH + 20]] : [])];
 const CHOC_PTS = smoothLine(CHOC_RIVER);
 const MAP_REGIONS = [
   { name: T("The Old Lands", "De Oude Landen"), first: 0, last: 3, x: 700, y: 170, color: "#78d46a" },
   { name: T("Windy Highlands", "Winderige Hooglanden"), first: 4, last: 6, x: 1580, y: 170, color: "#f0d36a" },
   ...(HAS_AUTUMN_LAND ? [{ name: T("The Amber Lands", "De Amberlanden"), first: 7, last: HAS_AMBER_MARSH ? 10 : 9, x: 2580, y: 125, color: "#ffc46b" }] : []),
-  ...(HAS_SWEET_LAND ? [{ name: T("The Sweet Lands", "De Zoete Landen"), first: 11, last: 14, x: 3720, y: 110, color: "#ff9ac8" }] : [])
+  ...(HAS_SWEET_LAND ? [{ name: T("The Sweet Lands", "De Zoete Landen"), first: 11, last: 14, x: 3720, y: 110, color: "#ff9ac8" }] : []),
+  ...(HAS_SEA_REALM ? [{ name: T("The Underwater Realm", "Het Onderwaterrijk"), first: 15, last: 18, x: 2350, y: 730, color: "#7fe0ff" }] : [])
 ];
 function mapRegionForLevel(li) { return MAP_REGIONS.find((r) => li >= r.first && li <= r.last); }
 function mapRegionTransition(n) { return `${MAP_REGIONS[n.from || 0].name} → ${MAP_REGIONS[n.to || 1].name}`; }
@@ -123,6 +145,7 @@ function mapFree(x, y) {
   if (Math.hypot(x - 1560, y - 230) < 120) return false; // the cloud isle above the highlands
   if (x > COAST - 70 && x < AUTUMN_LAND + 25) return false; // the beach and the sea
   if (HAS_SWEET_LAND && nearLine(CHOC_PTS, x, y, 36)) return false; // the chocolate river
+  if (HAS_SEA_REALM && y > seaCoast(x) - 40) return false; // the open sea in the south
   return true;
 }
 
@@ -135,12 +158,12 @@ function mapCache() {
   const x = c.getContext("2d");
   // grass with lighter and darker patches
   x.fillStyle = "#5cb848"; x.fillRect(0, 0, MW, MH);
-  for (let i = 0; i < 260; i++) {
-    const px = hash(i, 1, 7) * MW, py = hash(i, 2, 7) * MH, r = 12 + hash(i, 3, 7) * 40;
+  for (let i = 0; i < 260 * MH / LAND_H; i++) {
+    const px = hash(i, 1, 7) * MW, py = hash(i, 2, 7) * LAND_H + Math.floor(i / 260) * LAND_H, r = 12 + hash(i, 3, 7) * 40;
     x.fillStyle = hash(i, 4, 7) < 0.5 ? "#53ab40" : "#68c452"; x.beginPath(); x.ellipse(px, py, r, r * 0.6, 0, 0, Math.PI * 2); x.fill();
   }
-  for (let i = 0; i < 900; i++) { // tufts
-    const px = Math.round(hash(i, 5, 7) * MW), py = Math.round(hash(i, 6, 7) * MH);
+  for (let i = 0; i < 900 * MH / LAND_H; i++) { // tufts
+    const px = Math.round(hash(i, 5, 7) * MW), py = Math.round(hash(i, 6, 7) * LAND_H + Math.floor(i / 900) * LAND_H);
     x.fillStyle = "#3f8f32"; x.fillRect(px, py, 1, 3); x.fillRect(px + 2, py + 1, 1, 2);
   }
   // the mountains behind the mine
@@ -182,6 +205,7 @@ function mapCache() {
     const cline = (w, col) => { x.beginPath(); CHOC_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
     cline(46, "#c99668"); cline(36, "#6b3a22"); cline(18, "#8a5232");
   }
+  if (HAS_SEA_REALM) mapOcean(x);
   // the gorge: a deep crack with rocky sides
   const gline = (w, col) => { x.beginPath(); GORGE_PTS.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
   gline(48, "#7a6a5a"); gline(40, "#5a4a42"); gline(28, "#2a2030"); gline(10, "#140f1c");
@@ -196,9 +220,12 @@ function mapCache() {
   const line = (pts, w, col) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.stroke(); };
   line(RIVER_PTS, 34, "#e7d39a"); line(RIVER_PTS, 26, "#3b8fd0"); line(RIVER_PTS, 14, "#57aee6");
   // the path: an outline, sand, then little pebbles
-  for (const pts of LEG_PTS) line(pts, 22, "#9a7444");
-  for (const pts of LEG_PTS) line(pts, 18, "#e4c68c");
-  for (const pts of LEG_PTS) for (let i = 4; i < pts.length; i += 9) { const [a, b] = pts[i]; x.fillStyle = "#c9a468"; x.fillRect(Math.round(a + (hash(i, 1) - 0.5) * 10), Math.round(b + (hash(i, 2) - 0.5) * 8), 2, 2); }
+  const land = LEG_PTS.filter((_, i) => !HAS_SEA_REALM || i < SEA_LEG0);
+  if (HAS_SEA_REALM) mapSeaRealm(x, line);
+  for (const pts of land) line(pts, 22, "#9a7444");
+  for (const pts of land) line(pts, 18, "#e4c68c");
+  for (const pts of land) for (let i = 4; i < pts.length; i += 9) { const [a, b] = pts[i]; x.fillStyle = "#c9a468"; x.fillRect(Math.round(a + (hash(i, 1) - 0.5) * 10), Math.round(b + (hash(i, 2) - 0.5) * 8), 2, 2); }
+  if (HAS_SEA_REALM) mapSeaDock(x);
   if (HAS_AUTUMN_LAND) {
     const crossing = LEG_PTS[8].concat(LEG_PTS[9]).filter(([a]) => a >= 1880 && a <= AUTUMN_LAND + 5);
     line(crossing, 26, "#593b2e"); line(crossing, 19, "#a87548");
@@ -226,13 +253,14 @@ function mapCache() {
   x.restore();
   // trees and flowers wherever there is room
   const trees = [];
-  for (let i = 0; i < 520; i++) {
-    const px = 20 + hash(i, 11) * (MW - 40), py = 30 + hash(i, 12) * (MH - 50);
+  for (let i = 0; i < 520 * MH / LAND_H; i++) {
+    const px = 20 + hash(i, 11) * (MW - 40), py = 30 + hash(i, 12) * (LAND_H - 50) + Math.floor(i / 520) * LAND_H;
+    if (py > MH - 20) continue;
     if (mapFree(px, py) && !trees.some(([a, b]) => Math.hypot(a - px, b - py) < 26)) trees.push([px, py, hash(i, 13)]);
   }
   trees.sort((a, b) => a[1] - b[1]).forEach(([px, py, k]) => (HAS_SWEET_LAND && px >= SWEET_LAND ? mapLolly : mapTree)(x, px, py, k, px >= AUTUMN_LAND));
-  for (let i = 0; i < 160; i++) {
-    const px = hash(i, 21) * MW, py = hash(i, 22) * MH;
+  for (let i = 0; i < 160 * MH / LAND_H; i++) {
+    const px = hash(i, 21) * MW, py = hash(i, 22) * LAND_H + Math.floor(i / 160) * LAND_H;
     if (!mapFree(px, py)) continue;
     x.fillStyle = ["#ffe066", "#ffffff", "#ff8ab0", "#b79cff"][i % 4]; x.fillRect(Math.round(px), Math.round(py), 3, 3);
     x.fillStyle = "#f2a33a"; x.fillRect(Math.round(px) + 1, Math.round(py) + 1, 1, 1);
@@ -565,13 +593,115 @@ function mapSea(x) {
     for (let y = 0; y <= MH; y += 8) x.lineTo(shore(y) + off, y);
     x.lineTo(AUTUMN_LAND, MH); x.closePath(); x.fillStyle = col; x.fill();
   };
-  band(-46, "#e7d39a"); band(-30, "#f2e2b0"); band(0, "#3b8fd0"); band(22, "#2f7fc0");
+  band(-46, "#e7d39a"); band(-30, "#f2e2b0"); band(0, "#3b8fd0"); if (!HAS_SEA_REALM) band(22, "#2f7fc0"); // with the open sea the strait keeps one colour, so it flows into it
   x.strokeStyle = "#ffffff"; x.lineWidth = 2;
   x.beginPath(); for (let y = 0; y <= MH; y += 8) (y ? x.lineTo : x.moveTo).call(x, shore(y) + 3, y); x.stroke();
   for (let i = 0; i < 60; i++) { // little waves
     const py = Math.round(hash(i, 31) * MH), px = Math.round(shore(py) + 20 + hash(i, 32) * (AUTUMN_LAND - COAST - 40));
     x.fillStyle = "#8fc8f0"; x.fillRect(px, py, 8, 2); x.fillRect(px + 2, py - 1, 4, 1);
   }
+}
+// the open sea in the south of the map, from the highlands to the chocolate river: the strait by the lighthouse opens
+// into it. seaCoast(x) is the y of its shore (Infinity where there is only land)
+const SEA_WEST = [[1330, MH + 20], [1370, 900], [1430, 790], [1520, 720], [1640, 672], [1730, 642], [1800, 628], [1846, 600]];
+const SEA_EAST = [[2150, 598], [2240, 628], [2380, 642], [2520, 624], [2660, 650], [2800, 642], [2930, 668], [3040, 704], [3110, 772], [3140, 880], [3152, MH + 20]];
+function seaCoast(x) {
+  if (!HAS_SEA_REALM || x < SEA_WEST[0][0] || x > SEA_EAST[SEA_EAST.length - 1][0]) return Infinity;
+  if (x > SEA_WEST[SEA_WEST.length - 1][0] && x < SEA_EAST[0][0]) return 560; // the strait
+  const pts = x <= SEA_WEST[SEA_WEST.length - 1][0] ? SEA_WEST : SEA_EAST;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = pts[i - 1], [c, d] = pts[i];
+    if (x <= c) return b + (d - b) * (x - a) / (c - a || 1);
+  }
+  return Infinity;
+}
+function mapOcean(x) {
+  const west = smoothLine(SEA_WEST), east = smoothLine(SEA_EAST);
+  const shape = () => { x.beginPath(); west.concat(east).forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
+  const shore = (pts, w, col) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.lineWidth = w; x.strokeStyle = col; x.lineCap = "round"; x.lineJoin = "round"; x.stroke(); };
+  for (const pts of [west, east]) { shore(pts, 52, "#e7d39a"); shore(pts, 34, "#f2e2b0"); }
+  // the water gets deeper and darker further from the shore
+  const deep = x.createLinearGradient(0, 600, 0, MH);
+  deep.addColorStop(0, "#3b8fd0"); deep.addColorStop(0.35, "#2a70b4"); deep.addColorStop(1, "#163a72");
+  shape(); x.fillStyle = deep; x.fill();
+  x.save(); shape(); x.clip();
+  for (const pts of [west, east]) { shore(pts, 70, "rgba(87,174,230,.55)"); shore(pts, 30, "rgba(120,200,240,.6)"); } // shallows along the beach
+  for (let i = 0; i < 18; i++) { // dark patches where the sea is deepest
+    const px = 1500 + hash(i, 41) * 1600, py = 760 + hash(i, 42) * (MH - 760);
+    x.fillStyle = "rgba(14,40,90,.28)"; x.beginPath(); x.ellipse(px, py, 50 + hash(i, 43) * 80, 18 + hash(i, 44) * 20, 0, 0, Math.PI * 2); x.fill();
+  }
+  for (let i = 0; i < 220; i++) { // little waves, paler near the shore
+    const px = Math.round(1340 + hash(i, 45) * 1820), py = Math.round(600 + hash(i, 46) * (MH - 600));
+    if (py < seaCoast(px) + 14) continue;
+    x.fillStyle = py < 760 ? "#8fc8f0" : "rgba(143,200,240,.6)"; x.fillRect(px, py, 8, 2); x.fillRect(px + 2, py - 1, 4, 1);
+  }
+  x.restore();
+  for (const pts of [west, east]) { x.save(); x.translate(0, 4); shore(pts, 2, "#ffffff"); x.restore(); } // the surf
+  // rocky islets with a palm, out at sea
+  for (const [ix, iy, r] of [[1560, 930, 26], [2900, 790, 30], [3060, 980, 22]]) {
+    x.fillStyle = "#f2e2b0"; x.beginPath(); x.ellipse(ix, iy, r + 8, (r + 8) * 0.5, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#8a8f9e"; x.beginPath(); x.ellipse(ix - 4, iy - 4, r * 0.6, r * 0.42, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = "#ffffff"; x.lineWidth = 2; x.beginPath(); x.ellipse(ix, iy + 2, r + 11, (r + 8) * 0.55, 0, 0.2, Math.PI - 0.2); x.stroke();
+    x.strokeStyle = "#8a5a30"; x.lineWidth = 3; x.beginPath(); x.moveTo(ix + 6, iy - 2); x.quadraticCurveTo(ix + 2, iy - 18, ix + 9, iy - 30); x.stroke();
+    x.fillStyle = "#3c9a3c";
+    for (const a of [-2.7, -2.1, -1.2, -0.5, 0.2]) { x.beginPath(); x.ellipse(ix + 9 + Math.cos(a) * 9, iy - 30 + Math.sin(a) * 5, 10, 3, a, 0, Math.PI * 2); x.fill(); }
+  }
+}
+// the diving dock: a wooden jetty from the beach out over the water, drawn over the path that leads down to it
+function mapSeaDock(x) {
+  const dock = MAP_NODES[20];
+  x.save(); x.translate(dock.x, dock.y);
+  x.fillStyle = "#5a361c"; for (const k of [-38, -20, -2]) { x.fillRect(-16, k, 4, 12); x.fillRect(12, k, 4, 12); } // piles
+  x.fillStyle = OL; x.fillRect(-16, -46, 32, 46);
+  x.fillStyle = "#b07a44"; x.fillRect(-14, -44, 28, 42);
+  x.fillStyle = "#7a4a28"; for (let k = -44; k < -2; k += 7) x.fillRect(-14, k, 28, 2);
+  x.fillStyle = "#e7d0a0"; x.fillRect(-14, -44, 2, 42);
+  x.fillStyle = "#d8403a"; x.beginPath(); x.arc(24, -14, 7, 0, Math.PI * 2); x.fill(); // a life ring on a post
+  x.fillStyle = "#ffffff"; for (const a of [0.4, 2, 3.6, 5.2]) x.fillRect(Math.round(24 + Math.cos(a) * 6) - 1, Math.round(-14 + Math.sin(a) * 6) - 1, 3, 3);
+  x.fillStyle = "#2a70b4"; x.beginPath(); x.arc(24, -14, 3, 0, Math.PI * 2); x.fill();
+  x.restore();
+}
+// the Underwater Realm, under the open sea south of the lighthouse: a trail of bubbles from stop to stop, corals by the reef, broken columns by the sunken city, a diving bell over the trench and a
+// dark cave for the sea monster's lair
+function mapSeaRealm(x, line) {
+  const [reef, city, trench, lair] = [21, 22, 23, 24].map((i) => MAP_NODES[i]);
+  // the trench: a dark crack in the sea floor under its stop
+  x.fillStyle = "rgba(8,20,50,.55)"; x.beginPath(); x.ellipse(trench.x - 10, trench.y + 34, 120, 22, -0.08, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "rgba(4,10,30,.6)"; x.beginPath(); x.ellipse(trench.x - 10, trench.y + 36, 84, 10, -0.08, 0, Math.PI * 2); x.fill();
+  for (const n of [reef, city, trench, lair]) for (let i = 0; i < 10; i++) { // light flickering through the water
+    const a = hash(i, n.x, 61) * Math.PI * 2, r = 30 + hash(i, n.y, 62) * 70;
+    x.fillStyle = "rgba(160,220,255,.35)"; x.fillRect(Math.round(n.x + Math.cos(a) * r), Math.round(n.y + Math.sin(a) * r * 0.6), 6, 1);
+  }
+  // the trail: a pale line of bubbles from stop to stop
+  for (let k = SEA_LEG0; k < LEG_PTS.length; k++) {
+    line(LEG_PTS[k], 10, "rgba(170,225,255,.35)");
+    LEG_PTS[k].forEach(([a, b], i) => { if (i % 7) return; x.fillStyle = "#e4f6ff"; x.beginPath(); x.arc(a, b, 2 + (i % 3), 0, Math.PI * 2); x.fill(); x.fillStyle = "#7fc4ee"; x.fillRect(Math.round(a) - 1, Math.round(b) + 1, 2, 1); });
+  }
+  // corals on the reef
+  for (const [dx, dy, col] of [[-46, -20, "#ff7a8a"], [-34, 18, "#ffb050"], [40, -14, "#c06aff"], [34, 22, "#ff8ac8"], [-52, 4, "#ffd060"]]) {
+    const cx = reef.x + dx, cy = reef.y + dy;
+    x.strokeStyle = OL; x.lineWidth = 4; x.lineCap = "round";
+    for (const a of [-0.6, 0, 0.6]) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(a) * 10, cy - Math.cos(a) * 12); x.stroke(); }
+    x.strokeStyle = col; x.lineWidth = 2;
+    for (const a of [-0.6, 0, 0.6]) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(a) * 10, cy - Math.cos(a) * 12); x.stroke(); }
+  }
+  // broken columns of the sunken city
+  for (const [dx, h] of [[-48, 30], [-34, 18], [38, 26], [52, 12]]) {
+    const cx = city.x + dx, cy = city.y + 2;
+    x.fillStyle = OL; x.fillRect(cx - 6, cy - h - 2, 12, h + 4);
+    x.fillStyle = "#8ab8a0"; x.fillRect(cx - 4, cy - h, 8, h);
+    x.fillStyle = "#b8dcc8"; x.fillRect(cx - 4, cy - h, 2, h);
+    x.fillStyle = "#6a9a84"; x.fillRect(cx - 6, cy - 4, 12, 4);
+  }
+  // a diving bell over the trench, hanging from its chain
+  const bx = trench.x + 46, by = trench.y - 30;
+  x.strokeStyle = "#9aa4b0"; x.lineWidth = 2; x.beginPath(); x.moveTo(bx, by - 40); x.lineTo(bx, by - 14); x.stroke();
+  x.fillStyle = OL; x.beginPath(); x.arc(bx, by, 16, Math.PI, 0); x.lineTo(bx + 16, by + 12); x.lineTo(bx - 16, by + 12); x.closePath(); x.fill();
+  x.fillStyle = "#c8a048"; x.beginPath(); x.arc(bx, by, 14, Math.PI, 0); x.lineTo(bx + 14, by + 10); x.lineTo(bx - 14, by + 10); x.closePath(); x.fill();
+  x.fillStyle = "#9ad8ff"; x.beginPath(); x.arc(bx, by - 1, 5, 0, Math.PI * 2); x.fill();
+  // the dark mouth of the monster's lair
+  x.fillStyle = "#4a5866"; x.beginPath(); x.ellipse(lair.x + 86, lair.y - 6, 30, 22, 0, Math.PI, 0); x.lineTo(lair.x + 116, lair.y + 6); x.lineTo(lair.x + 56, lair.y + 6); x.closePath(); x.fill();
+  x.fillStyle = "#10141e"; x.beginPath(); x.ellipse(lair.x + 86, lair.y, 16, 13, 0, Math.PI, 0); x.closePath(); x.fill();
 }
 // level 6: a red-and-white lighthouse on the beach, with a palm and a little shipwreck in the water
 function mapBay(x, n) {
@@ -605,7 +735,7 @@ function mapBay(x, n) {
 let MAPP = null; // Timmy on the map: the stop he is at, or the leg he walks on
 let mapFlagNew = -1, mapFlagT = 0; // the level whose flag goes up now
 function mapNodeOf(li) { return MAP_NODES.findIndex((n) => n.lv === li); }
-const mapGateOpen = (n) => !n.gate || n.gate.every((li) => save.best[li]);
+const mapGateOpen = (n) => !n.gate || (n.gate.every((li) => save.best[li]) && (!n.tool || hasDivingGear())); // the diving dock opens with the diving gear
 let mapNews = ""; // a line for the panel, e.g. that a gate just opened
 let mapIntro = "";
 
@@ -676,7 +806,8 @@ function stepMap() {
         const n = MAP_NODES[m.node]; m.x = n.x; m.y = n.y;
         const from = MAP_NODES[m.from];
         if (from?.gate && mapGateOpen(from)) {
-          if (from.to === 3 && n.lv === 11) mapIntro = T("🍭 The air smells of sugar. Somewhere far off, a little bell tinkles.", "🍭 De lucht ruikt naar suiker. Ergens in de verte tinkelt een klokje.");
+          if (from.to === 4 && n.lv === 15) mapIntro = T("🫧 Bubbles rise all around. Under the waves lies a whole realm, and somewhere deep down something big is snoring.", "🫧 Overal stijgen belletjes op. Onder de golven ligt een heel rijk, en ergens diep beneden snurkt iets groots.");
+          else if (from.to === 3 && n.lv === 11) mapIntro = T("🍭 The air smells of sugar. Somewhere far off, a little bell tinkles.", "🍭 De lucht ruikt naar suiker. Ergens in de verte tinkelt een klokje.");
           else if (from.to === 2 && n.junction) mapIntro = T("🍂 Star marks emerge through the mist. Paths lead into the Amber Lands.", "🍂 Stertekens verschijnen in de mist. Paden leiden de Amberlanden in.");
           else if (!from.to && n.lv === 4) mapIntro = T("🌬️ Windmills turn above the hills. Somewhere beyond them stands the lighthouse.", "🌬️ Windmolens draaien boven de heuvels. Ergens daarachter staat de vuurtoren.");
         }
@@ -745,6 +876,21 @@ function drawMap(alpha) {
 }
 
 function drawMapLandmarks(t) {
+  if (HAS_SEA_REALM) { // the sea monster peeks out of its lair, bobbing, until the Underwater Realm is done
+    const lair = MAP_NODES[24], mx = lair.x + 86, my = lair.y - 4 + Math.sin(t / 20) * 2;
+    if (!seaMonsterGone()) {
+      g.fillStyle = OL; g.beginPath(); g.ellipse(mx, my, 14, 10, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "#3aa08a"; g.beginPath(); g.ellipse(mx, my, 12, 8, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "#fff"; g.fillRect(Math.round(mx - 6), Math.round(my - 6), 4, 4); g.fillRect(Math.round(mx + 2), Math.round(my - 6), 4, 4);
+      g.fillStyle = OL; g.fillRect(Math.round(mx - 4), Math.round(my - 5), 2, 2); g.fillRect(Math.round(mx + 4), Math.round(my - 5), 2, 2);
+      g.fillStyle = "#fffbb0"; g.beginPath(); g.arc(mx + 10, my - 16 + Math.sin(t / 9), 2.5, 0, Math.PI * 2); g.fill(); // its lure
+      g.strokeStyle = "#3aa08a"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx + 4, my - 7); g.quadraticCurveTo(mx + 8, my - 18, mx + 10, my - 16); g.stroke();
+    } else if (t % 120 < 60) star(mx, my - 8, 3, "#9af0e0");
+    for (let i = 0; i < 4; i++) { // bubbles rising over the realm
+      const k = (t * 0.4 + i * 37) % 60;
+      g.fillStyle = "rgba(228,246,255,.8)"; g.beginPath(); g.arc(2280 + i * 90 + Math.sin((t + i * 20) / 15) * 3, 1000 - (i % 2) * 90 - k, 1.5, 0, Math.PI * 2); g.fill();
+    }
+  }
   const mine = MAP_NODES[3], mill = MAP_NODES[6], factory = MAP_NODES[8], bay = MAP_NODES[7];
   // A lantern outside the mine.
   const lx = mine.x - 29, ly = mine.y - 62;
@@ -844,7 +990,7 @@ function mapSign(x, y, num) {
 
 // ---------- the panel at the bottom: where you are, your best score, and buttons ----------
 function mapGateName(n) {
-  return n.to === 3 ? T("The candy-cane gate", "De zuurstokpoort") : n.to === 2 ? T("The sea crossing", "De zeeoversteek") : T("The old bridge", "De oude brug");
+  return n.to === 4 ? T("The diving dock", "De duiksteiger") : n.to === 3 ? T("The candy-cane gate", "De zuurstokpoort") : n.to === 2 ? T("The sea crossing", "De zeeoversteek") : T("The old bridge", "De oude brug");
 }
 function buildMapPanel() {
   const m = MAPP, n = MAP_NODES[m.node];
@@ -855,7 +1001,7 @@ function buildMapPanel() {
     info = T("On the way…", "Onderweg…");
     regionText = to.lv == null ? to.gate ? mapRegionTransition(to) : to.junction ? MAP_REGIONS[2].name : MAP_REGIONS[0].name : mapRegionForLevel(to.lv).name;
     storyText = to.lv == null && to.gate
-      ? to.to === 3 ? T("Beyond the chocolate river lie the sweet lands.", "Voorbij de chocoladerivier liggen de zoete landen.") : to.to === 2 ? T("Beyond the sea crossing lie the amber lands.", "Voorbij de zeeoversteek liggen de amberlanden.") : T("The old bridge is the way east to the windy highlands.", "De oude brug is de weg naar het oosten, naar de winderige hooglanden.")
+      ? to.to === 4 ? T("From the dock by the lighthouse you dive into the Underwater Realm.", "Vanaf de steiger bij de vuurtoren duik je het Onderwaterrijk in.") : to.to === 3 ? T("Beyond the chocolate river lie the sweet lands.", "Voorbij de chocoladerivier liggen de zoete landen.") : to.to === 2 ? T("Beyond the sea crossing lie the amber lands.", "Voorbij de zeeoversteek liggen de amberlanden.") : T("The old bridge is the way east to the windy highlands.", "De oude brug is de weg naar het oosten, naar de winderige hooglanden.")
       : to.junction ? T("Paths lead into the amber lands.", "Paden leiden de amberlanden in.")
       : to.lv == null
         ? T("A storm has put out the Sunny Bay lighthouse. The keeper needs a new lens, somewhere beyond the old lands.", "Een storm heeft de vuurtoren in de Zonnige Baai gedoofd. De wachter heeft een nieuwe lens nodig, ergens voorbij de oude landen.")
@@ -864,8 +1010,12 @@ function buildMapPanel() {
     const done = n.gate.filter((li) => save.best[li]).length;
     name = mapGateName(n);
     regionText = mapRegionTransition(n);
-    storyText = T("Raise every flag on this side to open the road east.", "Haal alle levels aan deze kant om de weg naar het oosten te openen.");
-    info = mapGateOpen(n)
+    storyText = n.tool ? T("Below the lighthouse lies the Underwater Realm: a coral reef, a sunken city, a deep trench and the lair of a grumpy sea monster.", "Onder de vuurtoren ligt het Onderwaterrijk: een koraalrif, een verzonken stad, een diepe trog en het hol van een chagrijnig zeemonster.")
+      : T("Raise every flag on this side to open the road east.", "Haal alle levels aan deze kant om de weg naar het oosten te openen.");
+    info = n.tool ? mapGateOpen(n)
+      ? T("🤿 Diving gear on: dive in! Walk on to the Underwater Realm.", "🤿 Duikspullen aan: duik erin! Loop verder naar het Onderwaterrijk.")
+      : T("🤿 You need diving gear to go under the sea. Look for it in the Reedwater Marsh, near the big bog toad.", "🤿 Je hebt duikspullen nodig om onder zee te gaan. Zoek ze in het Rietwatermoeras, bij de grote moeraspad.")
+      : mapGateOpen(n)
       ? n.to === 3 ? T("The gate is open! Over the chocolate river lie the sweet lands.", "De poort is open! Over de chocoladerivier liggen de zoete landen.") : n.to === 2 ? T("The gate is open! Across the sea lie the amber lands.", "De poort is open! Over zee liggen de amberlanden.") : T("The gate is open! Over the bridge lie the windy highlands.", "De poort is open! Over de brug liggen de winderige hooglanden.")
       : T(`The gate opens when every level on this side has its flag: 🚩 ${done}/${n.gate.length}`, `De poort gaat open als elk level aan deze kant een vlag heeft: 🚩 ${done}/${n.gate.length}`);
   } else if (n.junction) {
@@ -887,7 +1037,7 @@ function buildMapPanel() {
     storyText = LEVELS[li].story;
     info = best ? `🚩 ${T("Done", "Gehaald")} · 💎 ${Math.min(best.gems, tot.gems)}/${tot.gems}` + (tot.secrets ? ` · ✨ ${Math.min(best.secrets || 0, tot.secrets)}/${tot.secrets}` : "")
       : `${T("Not played yet", "Nog niet gespeeld")} · 💎 ${tot.gems}` + (tot.secrets ? ` · ✨ ${tot.secrets}` : "");
-    if (tl) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl].icon}`;
+    if (tl && !(tl === "dive" && hasDivingGear())) info += ` · ${T("to find:", "te vinden:")} ${TOOLS[tl]?.icon || "🧰"}`; // a cached game.js one version older may not know the tool
   }
   const place = m.leg >= 0 ? MAP_NODES[m.target] : n;
   if (lighthouseRestored()) {
@@ -896,7 +1046,8 @@ function buildMapPanel() {
     else if (place.lv === 5) storyText = T("With its new lens, the lighthouse shines over the land again.", "Met zijn nieuwe lens schijnt de vuurtoren weer over het land.");
     else if (place.lv === 6) storyText = T("The toy makers' spare lens lights the lighthouse once more.", "De reservelens van de speelgoedmakers laat de vuurtoren weer schijnen.");
   }
-  if (sugarBellRings() && place.lv != null && place.lv >= 11) storyText = T("The sugar bell rings over the sweet lands, and every lost toy finds its way home.", "De suikerklok luidt over de zoete landen, en elk verdwaald speelgoed vindt de weg naar huis.");
+  if (seaMonsterGone() && place.lv != null && place.lv >= 15) storyText = T("The sea monster has swum off to the far ocean, and the reef glows in peace again.", "Het zeemonster is naar de verre oceaan gezwommen, en het rif gloeit weer in alle rust.");
+  else if (sugarBellRings() && place.lv != null && place.lv >= 11 && place.lv <= 14) storyText = T("The sugar bell rings over the sweet lands, and every lost toy finds its way home.", "De suikerklok luidt over de zoete landen, en elk verdwaald speelgoed vindt de weg naar huis.");
   if (mapNews && m.leg < 0) info = `${mapNews} ${info}`;
   if (mapIntro && m.leg < 0) info = `${mapIntro} ${info}`;
   $("mapName").textContent = name;
@@ -928,7 +1079,7 @@ function buildMapPanel() {
 }
 // the tool found in a level (u, h or l in one of its maps)
 function mapLevelTool(li) {
-  const letters = { u: "umbrella", h: "hook", l: "lamp" };
+  const letters = { u: "umbrella", h: "hook", l: "lamp", d: "dive" };
   for (const room of Object.values(LEVELS[li].rooms)) for (const row of room.map) for (const c of row) if (letters[c]) return letters[c];
   return null;
 }
@@ -941,6 +1092,7 @@ function mapAfterLevel(li, first) {
     : gate.to === 2
     ? T("🔓 Clunk! The gate at the sea crossing is open.", "🔓 Klonk! De poort bij de zeeoversteek is open.")
     : T("🔓 Clunk! The gate at the old bridge is open.", "🔓 Klonk! De poort bij de oude brug is open.") : "";
+  if (!mapNews && HAS_SEA_REALM && first && li === 10 && hasDivingGear()) mapNews = T("🤿 With the diving gear, the dock by the lighthouse is open: dive into the Underwater Realm!", "🤿 Met de duikspullen is de steiger bij de vuurtoren open: duik het Onderwaterrijk in!");
   openMap(mapNodeOf(li));
   if (mapNews) setTimeout(() => { if (mode === "map") { burst(gate.x + 38, gate.y - 20, "#ffe066", 22); SFX.unlock(); } }, 1700);
   if (first) {

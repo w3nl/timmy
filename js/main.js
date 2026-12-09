@@ -51,8 +51,8 @@ function cleanProgress(data) {
   }
   const toolsSource = data.tools === undefined ? [] : data.tools;
   if (!Array.isArray(toolsSource)) return null;
-  const tools = [...new Set(toolsSource.filter((t) => TOOL_ORDER.includes(t) && t !== "hands"))];
-  const selectedTool = tools.includes(data.tool) ? data.tool : "hands";
+  const tools = [...new Set(toolsSource.filter((t) => (TOOL_ORDER.includes(t) || t === "dive") && t !== "hands"))]; // the diving gear is worn, not held
+  const selectedTool = tools.includes(data.tool) && TOOL_ORDER.includes(data.tool) ? data.tool : "hands";
   const journal = data.journal === undefined ? [] : data.journal;
   if (!Array.isArray(journal) || journal.some((id) => typeof id !== "string" || !/^[a-z0-9-]{1,32}$/.test(id) || (journalPages && !Object.hasOwn(journalPages, id)))) return null;
   const clean = { unlocked, best, tools, tool: selectedTool, journal: [...new Set(journal)] };
@@ -224,7 +224,7 @@ function journalScroll(d) { $("journalPages").scrollBy({ top: d * 90, behavior: 
 // tools Timmy has found stay his (also in levels he plays again)
 if (!Array.isArray(save.tools)) save.tools = [];
 owned = new Set(save.tools.filter((t) => TOOLS[t] && t !== "hands"));
-tool = owned.has(save.tool) ? save.tool : "hands";
+tool = owned.has(save.tool) && TOOL_ORDER.includes(save.tool) ? save.tool : "hands";
 
 onToolFound = (t) => {
   save.tools = [...owned]; save.tool = tool; persist(); onHud();
@@ -509,11 +509,12 @@ onHud = () => {
   $("hudKeys").innerHTML = "rgby".split("").map((k) => `<span class="slot${G.keys.has(k) ? " has" : ""}" style="--k:${KEY_COLOUR[k]}">${KEY_SVG}</span>`).join("");
   $("hudRoom").textContent = `${G.lv.name} · ${R.name}`;
   const tb = $("hudTool");
-  tb.hidden = owned.size === 0;
+  const inHand = [...owned].some((t) => TOOL_ORDER.includes(t)); // gear you wear (diving gear) is not in the wheel
+  tb.hidden = !inHand;
   tb.textContent = TOOLS[tool].icon;
   tb.title = TOOLS[tool].name + " · " + T("Tab / Q: tool wheel", "Tab / Q: gereedschapswiel");
   const tt = document.querySelector('#touch [data-k="act"]');
-  if (tt) { tt.hidden = owned.size === 0; tt.textContent = TOOLS[tool].icon; }
+  if (tt) { tt.hidden = !inHand; tt.textContent = TOOLS[tool].icon; }
 };
 onDeath = () => { $("touch").hidden = true; };
 onRespawn = () => { $("touch").hidden = !touchOn; syncHeld(); };
@@ -522,7 +523,7 @@ onRespawn = () => { $("touch").hidden = !touchOn; syncHeld(); };
 let wheelPick = 0;
 function wheelList() { return TOOL_ORDER.filter((t) => t === "hands" || owned.has(t)); }
 function openWheel() {
-  if (mode !== "play" || owned.size === 0) return;
+  if (mode !== "play" || ![...owned].some((t) => TOOL_ORDER.includes(t))) return;
   setScreen("wheel");
   const list = wheelList();
   wheelPick = Math.max(0, list.indexOf(tool));

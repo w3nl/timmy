@@ -19,8 +19,9 @@ These are possible future improvements, not promises or requirements. Keep the s
 Each would be a land of four levels behind a new gate on the world map, open in any order, like the Amber Lands and the Sweet Lands.
 
 - **The Volcano Isles:** lava rivers, a jungle at the foot of the volcano, crystal caves with geysers and a temple with a new big boss. New things such as geysers that throw Timmy up and lava that flows.
-- **The Underwater Realm:** a coral reef, a sunken city and a diving bell: a lot of water and swimming, with fish and jellyfish.
 - **The Cloud Castle:** a castle in the clouds, an ice palace, an airship yard and a star bridge: height, wind and ice.
+
+Done: **the Underwater Realm** (levels 16–19, behind the diving dock in the open sea south of the lighthouse).
 
 ## The keeper's journal
 
