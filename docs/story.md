@@ -8,7 +8,7 @@ A new game starts with a short animation (`js/intro.js`, skippable, and replayab
 
 ## The end
 
-When the lava giant is beaten for the first time, an end scene plays (`js/ending.js`, about 42 seconds, skippable, and replayable from Timmy's home once the volcano sleeps): the giant cools to stone in the crater; the smoke thins to a little white cloud and a rainbow rises over the isles; the sea monster, happy in the cool water, carries Timmy home; the lands at peace (the star map over the observatory, the sugar bell with the toys coming home, the mill turning); evening in Sunny Bay, with the lighthouse shining, the keeper waving and fireworks; and Timmy on the bench in front of his house, falling asleep. "The End", then a card with what he found of everything there is.
+Every time the lava giant is beaten, an end scene plays (`js/ending.js`, about 42 seconds, skippable, and replayable from Timmy's home once the volcano sleeps): the giant cools to stone in the crater; the smoke thins to a little white cloud and a rainbow rises over the isles; the sea monster, happy in the cool water, carries Timmy home; the lands at peace (the star map over the observatory, the sugar bell with the toys coming home, the mill turning); evening in Sunny Bay, with the lighthouse shining, the keeper waving and fireworks; and Timmy on the bench in front of his house, falling asleep. "The End", then a card with what he found of everything there is.
 
 ## What Timmy wants
 

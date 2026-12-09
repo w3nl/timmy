@@ -5,7 +5,7 @@
 //   4. the lands at peace: the star map over the observatory, the sugar bell, the mill;
 //   5. evening in Sunny Bay: the lighthouse shines, the keeper waves, fireworks;
 //   6. home: Timmy sits on the bench in front of his house, watches the beam and falls asleep. "The End".
-// Then the score card (`showEndScore()`): what he found of everything there is. It plays the first time level 24 is
+// Then the score card (`showEndScore()`): what he found of everything there is. It plays every time level 24 is
 // finished (`finishLevel` in main.js) and again with *🎬 The end* at Timmy's home on the map once the volcano sleeps.
 
 const ENDING_LEN = 2520;
@@ -18,7 +18,8 @@ const ENDING_LINES = [
   [2080, 2270, T("Timmy was home. He watched the beam sweep over the sea… and fell asleep.", "Timmy was thuis. Hij keek naar de lichtbundel boven de zee… en viel in slaap.")],
   [2290, 2500, T("The End", "Einde"), true]
 ];
-if (typeof FILMS !== "undefined") FILMS.ending = { len: ENDING_LEN, lines: ENDING_LINES, draw: (t, vw, vh) => endingScenes(t, vw, vh), sound: (t) => endingSounds(t) };
+if (typeof FILMS !== "undefined") FILMS.ending = { len: ENDING_LEN, lines: ENDING_LINES, draw: (t, vw, vh) => endingScenes(t, vw, vh), sound: (t) => endingSounds(t),
+  music: (t) => t < 760 ? "filmCalm" : t < 1700 ? "filmDawn" : t < 2070 ? "filmHome" : "filmNight" }; // MUSIC_THEMES in js/music.js
 
 function openEnding(then) { openFilm("ending", then); }
 

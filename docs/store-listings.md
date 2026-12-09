@@ -123,10 +123,10 @@ npm run video
 ```
 
 This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
-the flashlight where a scene shows them) and records every frame at the game's fixed time step, so the video is smooth
+the flashlight where a scene shows them; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
 whatever the computer's speed. ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
-and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 56 seconds, with the game's own music, sound effects and ambience (no voices).
-It opens with a title card, shows scenes from the levels with a caption (from the forest to the Amber Lands), walks along the world map, and
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 74 seconds, with the game's own music, sound effects and ambience (no voices).
+It opens with a title card, shows scenes from the levels with a caption (from the forest through the Sweet Lands and the reef to the lava giant), a moment of the end scene, walks along the world map of the Volcano Isles, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
 It needs ffmpeg, and Playwright as for `npm run icons` (`PW_CHROMIUM=/path/to/chromium` uses a Chromium that is
