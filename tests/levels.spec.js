@@ -36,6 +36,28 @@ test("every room of every level is drawn without errors, in every theme", async 
   for (const t of ["forest", "castle", "snow", "sky", "wood", "cave", "tower", "dungeon", "hall", "ice", "mill", "beach", "hull"]) expect(themes).toContain(t);
 });
 
+test("no ring floats: it hangs from rock or a plank, sits on a plate in the back wall, or hangs from an iron post", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const out = [];
+    LEVELS.forEach((lv, li) => {
+      play(li);
+      for (const id of Object.keys(lv.rooms)) {
+        const room = G.rooms[id];
+        enterRoom(id, room.start ? room.start.x : 2, room.start ? room.start.y : 2);
+        render(1);
+        for (const m of room.ringMounts || []) out.push({ where: `${li + 1}:${id} (${m.x},${m.y})`, how: m.how });
+      }
+    });
+    return out;
+  });
+  expect(r.length).toBeGreaterThan(10);
+  for (const m of r) expect(m.how, m.where).not.toBe("float");
+  const how = (where) => r.filter((m) => m.where.startsWith(where)).map((m) => m.how);
+  expect(new Set(how("9:kelder "))).toEqual(new Set(["wall"]));
+  expect(new Set(how("2:kantelen "))).toEqual(new Set(["post"]));
+  expect(new Set(how("13:achtbaan "))).toEqual(new Set(["hang"]));
+});
+
 test("the forest mist leaves Timmy's surroundings clear and hides the distance", async ({ page }) => {
   const result = await page.evaluate(() => {
     play(7);

@@ -90,6 +90,7 @@ function roomCache(room) {
   for (const d of room.doors) for (let i = th.sky ? -2 : 0; i <= (th.sky ? 2 : 0); i++) { busy.add(`${d.x + i},${d.y}`); busy.add(`${d.x + i},${d.y - 1}`); } // outdoors the door sits in a little hill: no flowers or mushrooms under it
   for (const e of room.exits) for (let i = -1; i <= 1; i++) { busy.add(`${e.x + i},${e.y}`); busy.add(`${e.x + i},${e.y - 1}`); }
   room.busy = busy; // for the tests
+  room.ringMounts = [];
   room.anim = [];
   room.gearBelts = [];
 
@@ -145,7 +146,11 @@ function roomCache(room) {
     else if (t === "q") climbingRope(x, px, py, at(cx, cy - 1) !== "q");
     else if (t === "^") spikes(x, th, px, py, cx);
     else if (t === ":") { if (th.water === "sea") seaWaterTile(x, room, px, py, cx, cy, at); else waterTile(x, px, py, cx, cy, at(cx, cy - 1) !== ":", th.water === "choc"); }
-    else if (t === "+") ringTile(x, px, py, hard(cx, cy - 1));
+    else if (t === "+") { // a ring hangs from the rock above it, on a plate in the back wall indoors, or from an iron post outdoors
+      const how = hard(cx, cy - 1) || at(cx, cy - 1) === "=" ? "hang" : th.back ? "wall" : ringPost(x, at, hard, cx, cy);
+      room.ringMounts.push({ x: cx, y: cy, how }); // for the tests: no ring floats
+      ringTile(x, px, py, how === "wall" ? "wall" : true);
+    }
     else if ("RGBY".includes(t)) lockTile(x, px, py, KEY_COLOUR[t.toLowerCase()], at(cx, cy - 1) !== t, at(cx, cy + 1) !== t, at(cx - 1, cy) !== t, at(cx + 1, cy) !== t);
   }
   // the rails of a toy train (a raft in a room with train: true), on little trestles down to the ground
@@ -838,13 +843,63 @@ function gateTile(x, px, py, top, bottom) {
 }
 
 // a ring for the grappling hook: on a bracket in the ceiling or on a plate on the wall
-function ringTile(x, px, py, fromCeiling) {
+function ringTile(x, px, py, mount) {
   const mx = px + 16, my = py + 18;
-  if (fromCeiling) { x.fillStyle = OL; x.fillRect(mx - 3, py - 1, 6, 10); x.fillStyle = "#8a8ca0"; x.fillRect(mx - 2, py, 4, 8); }
-  else { rr(x, mx - 7, py + 3, 14, 9, 2); outlined(x, "#8a8ca0"); x.fillStyle = "#c8cad8"; x.fillRect(mx - 5, py + 4, 10, 2); x.fillStyle = OL; x.fillRect(mx - 1, py + 10, 2, 2); }
+  if (mount === "wall") { // an iron plate bolted to the back wall, with a staple the ring hangs from
+    x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(mx - 7, py + 1, 16, 15);
+    rr(x, mx - 8, py - 1, 16, 14, 2); outlined(x, "#6a6e80");
+    x.fillStyle = "#9a9eb0"; x.fillRect(mx - 6, py + 1, 12, 2);
+    x.fillStyle = OL; for (const [bx, by] of [[-5, 2], [3, 2], [-5, 8], [3, 8]]) x.fillRect(mx + bx, py + by, 2, 2);
+    x.fillRect(mx - 3, py + 8, 6, 4); x.fillStyle = "#8a8ca0"; x.fillRect(mx - 2, py + 8, 4, 2);
+  } else { x.fillStyle = OL; x.fillRect(mx - 3, py - 1, 6, 10); x.fillStyle = "#8a8ca0"; x.fillRect(mx - 2, py, 4, 8); } // a staple in the rock, plank or post chain above
   x.strokeStyle = OL; x.lineWidth = 5; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.stroke();
   x.strokeStyle = "#e0b040"; x.lineWidth = 3; x.stroke();
   x.strokeStyle = "#fff0b0"; x.lineWidth = 1; x.beginPath(); x.arc(mx, my, 7, Math.PI * 1.1, Math.PI * 1.6); x.stroke();
+}
+
+// outdoors a free ring (+) hangs on a short chain from the arm of an iron post that stands on the nearest ground beside
+// it; the arm is 2 rows up, so it is on screen while Timmy hangs (it is scenery behind him, a jump passes it). With no ground
+// near, the chain hangs from the rock above.
+function ringPost(x, at, hard, cx, cy) {
+  const air = (gx, gy) => !hard(gx, gy) && at(gx, gy) !== "=";
+  const armY = cy - 2;
+  let best = null;
+  for (let dx = 1; dx <= 7 && !best; dx++) for (const side of [-1, 1]) {
+    const gx = cx + side * dx;
+    let gy = cy + 1;
+    while (gy <= cy + 8 && air(gx, gy)) gy++;
+    if (gy > cy + 8 || !hard(gx, gy)) continue;
+    let clear = true;
+    for (let y = armY; y < gy && clear; y++) if (!air(gx, y)) clear = false;
+    for (let i = 1; i < dx && clear; i++) if (!air(cx + side * i, armY)) clear = false;
+    if (clear && armY >= 0) { best = { gx, gy, side }; break; }
+  }
+  const mx = cx * TS + 16;
+  const chain = (y0, y1) => {
+    x.fillStyle = OL; x.fillRect(mx - 2, y0, 4, y1 - y0);
+    for (let y = y0; y < y1 - 2; y += 6) { x.fillStyle = "#8a8ca0"; x.fillRect(mx - 1, y, 2, 4); }
+  };
+  if (!best) { // up to the rock above
+    let top = cy - 1;
+    while (top >= 0 && !hard(cx, top)) top--;
+    chain((top + 1) * TS, cy * TS + 4);
+    return top >= 0 ? "chain" : "float";
+  }
+  const px = best.gx * TS + 16, foot = best.gy * TS - 7, ay = armY * TS + 14, iron = "#4a4e60", hi = "#7a7e94";
+  const ends = [Math.min(px, mx) - 3, Math.max(px, mx) + 3];
+  // the post, standing in the middle of the top face, with a foot plate
+  x.fillStyle = OL; x.fillRect(px - 3, ay - 3, 6, foot - ay + 3); x.fillRect(px - 6, foot - 3, 12, 5);
+  x.fillStyle = iron; x.fillRect(px - 2, ay - 2, 4, foot - ay + 1); x.fillRect(px - 5, foot - 2, 10, 3);
+  x.fillStyle = hi; x.fillRect(px - 2, ay - 2, 1, foot - ay);
+  // the arm out over the ring, with a brace and a knob on the post
+  x.fillStyle = OL; x.fillRect(ends[0], ay - 3, ends[1] - ends[0], 6);
+  x.fillStyle = iron; x.fillRect(ends[0] + 1, ay - 2, ends[1] - ends[0] - 2, 4);
+  x.fillStyle = hi; x.fillRect(ends[0] + 1, ay - 2, ends[1] - ends[0] - 2, 1);
+  x.strokeStyle = OL; x.lineWidth = 4; x.beginPath(); x.moveTo(px, ay + 26); x.lineTo(px - best.side * 26, ay); x.stroke();
+  x.strokeStyle = iron; x.lineWidth = 2; x.stroke();
+  x.fillStyle = OL; x.fillRect(px - 4, ay - 8, 8, 6); x.fillStyle = hi; x.fillRect(px - 3, ay - 7, 6, 4);
+  chain(ay + 3, cy * TS + 4);
+  return "post";
 }
 
 // an iron eye screwed into the underside of a wooden plank: the grappling hook catches it like a ring
