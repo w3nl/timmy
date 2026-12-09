@@ -284,9 +284,14 @@ function buildSvg(level, levelIndex) {
 // PRINT_COLS × PRINT_ROWS tiles, all at one scale that fits landscape A4, as many on a page as fit (a piece is never cut),
 // on white paper; then the lists and the legend. The drawing is in the page once and every piece shows part of it.
 const PRINT_COLS = 90, PRINT_ROWS = 52, PRINT_OVERLAP = 2, PRINT_MARGIN = 34, PRINT_SIDE = 70; // room round a piece for its labels
-function pieces(count, max) { // split count tiles into equal pieces of at most max, overlapping a little
-  const n = Math.ceil(count / max), size = Math.ceil(count / n), out = [];
-  for (let i = 0; i < n; i++) out.push([Math.max(0, i * size - (i ? PRINT_OVERLAP : 0)), Math.min(count, (i + 1) * size)]);
+function pieces(count, max) { // split count tiles into equal pieces of at most max, overlap included, overlapping a little
+  if (count <= max) return [[0, count]];
+  const n = Math.ceil((count - PRINT_OVERLAP) / (max - PRINT_OVERLAP)); // n pieces of max cover n·max − (n−1)·overlap tiles
+  const size = Math.ceil((count + (n - 1) * PRINT_OVERLAP) / n), out = [];
+  for (let i = 0; i < n; i++) {
+    const start = i * (size - PRINT_OVERLAP);
+    out.push([start, Math.min(count, start + size)]);
+  }
   return out;
 }
 function buildPrint(level, levelIndex, map) {
