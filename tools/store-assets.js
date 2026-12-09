@@ -37,7 +37,7 @@ function bannerHtml(width, height, background, badge) {
 }
 
 async function main() {
-  for (const dir of ["play", "chrome", "snap"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
+  for (const dir of ["play", "chrome", "snap", "edge"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
   const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -51,6 +51,13 @@ async function main() {
       `<body style="margin:0;width:128px;height:128px;background:transparent;display:grid;place-items:center">
         <img src="${icon}" style="width:96px;height:96px"></body>`,
       128, 128, path.join(out, "chrome", "store-icon.png"), { omitBackground: true }
+    );
+
+    // the Edge Add-ons store logo: 300×300, the icon on its own colour
+    await render(
+      `<body style="margin:0;width:300px;height:300px;background:#1b1530;display:grid;place-items:center">
+        <img src="${icon}" style="width:240px;height:240px;border-radius:40px"></body>`,
+      300, 300, path.join(out, "edge", "store-logo.png")
     );
 
     // the Chrome Web Store takes at most five screenshots: remove ones from an earlier set

@@ -393,10 +393,16 @@ async function artwork(browser, covers, videos) {
       d.className = "cover";
       d.innerHTML = `<div class="logo"><img src="${icon}" alt=""><h1>Timmy</h1></div>`;
     }, [c.scene, c.steps, sceneStep.toString(), icon]);
-    const file = path.join(out, `${c.name}.jpg`);
-    await page.screenshot({ path: file, type: "jpeg", quality: 92 });
+    // taken next to it first, so a run with errors in the page never replaces the cover that is there
+    const file = path.join(out, `${c.name}.jpg`), part = path.join(os.tmpdir(), `timmy-${PROFILE}-${c.name}.jpg`);
+    await page.screenshot({ path: part, type: "jpeg", quality: 92 });
     await page.close();
-    if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+    try {
+      if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+      fs.copyFileSync(part, file);
+    } finally {
+      fs.rmSync(part, { force: true });
+    }
     console.log("Cover:", path.relative(root, file));
   }
   if (only !== "covers") for (const v of videos) {

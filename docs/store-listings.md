@@ -1,6 +1,6 @@
 # Store listings and artwork
 
-This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store and Snap Store pages, the browser-game sites itch.io and CrazyGames, and the promo video on YouTube. The game and
+This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store, Edge Add-ons, Firefox Add-ons, Microsoft Store and Snap Store pages, the browser-game sites itch.io and CrazyGames, and the promo video on YouTube. The game and
 store artwork are original Timmy material. Use English (United Kingdom) as the primary language and Dutch
 (Netherlands) as a translation where the store supports it.
 
@@ -95,6 +95,21 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
 - **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
 
+## Microsoft Edge Add-ons
+
+The Chrome extension's own zip, with a 300×300 store logo
+([`docs/store-assets/edge/store-logo.png`](store-assets/edge/store-logo.png)). The steps and fields are in
+[`edge-add-ons.md`](edge-add-ons.md).
+
+## Firefox Add-ons (AMO)
+
+`npm run build:firefox` makes `dist/timmy-firefox.zip`; category **Games & Entertainment**, licence GPL-3.0, the Chrome
+screenshots. The steps and fields are in [`firefox-add-ons.md`](firefox-add-ons.md).
+
+## Microsoft Store (Windows)
+
+The web app, packaged by PWABuilder. The steps and fields are in [`microsoft-store.md`](microsoft-store.md).
+
 ## Snap Store (Linux)
 
 - **Title:** `Timmy`; **category:** **Games** (the Electron package category is `Game`).
@@ -121,8 +136,10 @@ apart from the website.
 - **Cover image:** [`docs/store-assets/itch/cover.jpg`](store-assets/itch/cover.jpg), 630×500 (itch.io's recommended size).
 - **Gameplay video:** `https://www.youtube.com/watch?v=yF36LKbzvcc`.
 - **Screenshots:** the five 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/).
-- **Description:** the full description above, with links to the website, Google Play, the Chrome Web Store, the Snap Store
-  and the source code (`https://github.com/w3nl/timmy`, GPL-3.0).
+- **Description:** the full description above, **without "offline"** in its fourth paragraph ("Play with crisp, code-drawn
+  pixel art…" / "Speel met scherpe, in code getekende pixelkunst…"): the game on itch.io has no service worker, so it
+  needs a connection. Add that it also plays offline on the website and in the apps, with links to the website, Google Play,
+  Firefox Add-ons, the Chrome Web Store, the Snap Store and the source code (`https://github.com/w3nl/timmy`, GPL-3.0).
 - **Genre:** *Platformer*. **Tags** (at most 10): `2d`, `pixel-art`, `platformer`, `exploration`, `family-friendly`, `cute`,
   `singleplayer`, `open-source`, `keys`, `controller`. **Languages:** English, Dutch. **Inputs:** keyboard, gamepad, touchscreen.
 - Save it as a **draft** first, play it on the page (also on a phone), then make it public.

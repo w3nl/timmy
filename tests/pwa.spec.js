@@ -65,6 +65,23 @@ test("the zips for itch.io and CrazyGames hold the game without a service worker
   }
 });
 
+test("the Firefox extension has the gecko settings AMO asks for and Firefox's own background", () => {
+  const { execFileSync } = require("child_process");
+  execFileSync(process.execPath, [path.join(root, "tools", "build-firefox.js")], { stdio: "ignore" });
+  const dir = path.join(root, "dist", "firefox");
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+  expect(m.manifest_version).toBe(3);
+  expect(m.background).toEqual({ scripts: ["background.js"] }); // Firefox has no service_worker background
+  expect(m.browser_specific_settings.gecko.id).toBe("timmy-game@w3nl.github.io");
+  expect(m.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ["none"] });
+  expect(m.permissions).toBeUndefined();
+  for (const icon of Object.values(m.icons)) expect(fs.existsSync(path.join(dir, icon)), icon).toBe(true);
+  for (const f of ["index.html", "background.js", "js/main.js"]) expect(fs.existsSync(path.join(dir, f)), f).toBe(true);
+  expect(fs.existsSync(path.join(dir, "sw.js"))).toBe(false);
+  expect(fs.readFileSync(path.join(dir, "background.js"), "utf8")).toMatch(/browser\.action\.onClicked/);
+  expect(read("js/settings.js")).toMatch(/moz-extension/); // in the add-on Timmy is an app: no install screen
+});
+
 test("the service worker installs and the game opens offline", async ({ page, context }) => {
   await page.goto("/?lang=en");
   await page.evaluate(() => navigator.serviceWorker.ready);

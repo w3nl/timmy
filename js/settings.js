@@ -11,7 +11,7 @@ try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
 // ---------- installing as an app ----------
 let installEvt = null;
 // In the Android app (a WebView), the Linux app (Electron, app://) or the Chrome extension, Timmy already is an app.
-const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension):$/.test(location.protocol);
+const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension|moz-extension):$/.test(location.protocol);
 const ANDROID_APP = location.hostname === "appassets.androidplatform.net";
 // In a frame on someone else's page (itch.io, CrazyGames): no installing there, so no install screen with its store
 // links, and no service worker (the site around it has its own way of serving the game).

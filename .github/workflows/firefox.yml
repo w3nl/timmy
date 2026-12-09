@@ -1,0 +1,38 @@
+# Builds the Firefox extension (dist/timmy-firefox.zip, to upload to the Firefox Add-ons (AMO)) on every change to the game.
+# The zip is kept as the artifact "timmy-firefox". See docs/firefox-add-ons.md.
+name: Build the Firefox extension
+
+on:
+  push:
+    branches: [main]
+    paths: ["firefox/**", "chrome/chrome-icons/**", "tools/build-firefox.js", "tools/build-chrome.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/firefox.yml"]
+  pull_request:
+    paths: ["firefox/**", "chrome/chrome-icons/**", "tools/build-firefox.js", "tools/build-chrome.js", "index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css/**", "js/**", "icons/**", "tools/build-site.js", ".github/workflows/firefox.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Firefox extension
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check the levels
+        run: node tools/check.js
+
+      - name: Build the extension
+        run: node tools/build-firefox.js
+
+      - name: Keep the extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: timmy-firefox
+          path: dist/timmy-firefox.zip
+          retention-days: 30
