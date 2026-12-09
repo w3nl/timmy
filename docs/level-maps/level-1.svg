@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 1: Het mossige bos</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">Het bos <tspan fill="#adb7c7" font-weight="400">(bos) · forest · 218 × 24</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het bos <tspan fill="#adb7c7" font-weight="400">(bos) · forest · 218 × 24</tspan></text>
 <rect x="28" y="138" width="2180" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="2180" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2272,7 +2272,7 @@
 <rect x="56" y="336" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="336" x2="63" y2="335" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="323" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="329.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="316" y="336" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="323" y1="336" x2="323" y2="335" stroke="#7cc4ff" stroke-width="1"/><rect x="257" y="323" width="132.2" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="323.1" y="329.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → In de oude eik</text>
 <rect x="646" y="336" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="653" y1="336" x2="653" y2="335" stroke="#7cc4ff" stroke-width="1"/><rect x="592" y="323" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="652.7" y="329.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De gloeigrot</text>
-<text x="28" y="429" font-size="16" font-weight="700">In de oude eik <tspan fill="#adb7c7" font-weight="400">(boom) · wood · 18 × 36</tspan></text>
+<text class="room-title" x="28" y="429" font-size="16" font-weight="700">In de oude eik <tspan fill="#adb7c7" font-weight="400">(boom) · wood · 18 × 36</tspan></text>
 <rect x="28" y="452" width="180" height="360" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="452" width="180" height="360" fill="url(#room-grid)"/>
 <rect x="28" y="452" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2497,7 +2497,7 @@
 <rect x="96" y="510" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="103" y1="510" x2="103" y2="495" stroke="#ffd84d" stroke-width="1"/><rect x="80" y="483" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="102.9" y="489.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">PARAPLU</text>
 <rect x="176" y="540" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="183" y1="540" x2="183" y2="539" stroke="#7cc4ff" stroke-width="1"/><rect x="136" y="527" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="183.2" y="533.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het bos</text>
 <rect x="56" y="780" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="780" x2="63" y2="779" stroke="#7cc4ff" stroke-width="1"/><rect x="16" y="767" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63.2" y="773.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het bos</text>
-<text x="28" y="863" font-size="16" font-weight="700">De boomtoppen <tspan fill="#adb7c7" font-weight="400">(tops) · forest · 115 × 28</tspan></text>
+<text class="room-title" x="28" y="863" font-size="16" font-weight="700">De boomtoppen <tspan fill="#adb7c7" font-weight="400">(tops) · forest · 115 × 28</tspan></text>
 <rect x="28" y="886" width="1150" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="886" width="1150" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="886" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3791,7 +3791,7 @@
 <rect x="1168" y="1156" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1106" y="964" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1113" y1="964" x2="1113" y2="963" stroke="#7cc4ff" stroke-width="1"/><rect x="1066" y="951" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1113.2" y="957.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 6 → Het bos</text>
 <rect x="56" y="1144" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1144" x2="63" y2="1143" stroke="#7cc4ff" stroke-width="1"/><rect x="16" y="1131" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63.2" y="1137.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 5 → Het bos</text>
-<text x="28" y="1217" font-size="16" font-weight="700">De gloeigrot <tspan fill="#adb7c7" font-weight="400">(grot) · cave · 60 × 30</tspan></text>
+<text class="room-title" x="28" y="1217" font-size="16" font-weight="700">De gloeigrot <tspan fill="#adb7c7" font-weight="400">(grot) · cave · 60 × 30</tspan></text>
 <rect x="28" y="1240" width="600" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1240" width="600" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1240" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

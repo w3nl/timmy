@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 14: Het poppenhuis</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De voorkamer <tspan fill="#adb7c7" font-weight="400">(hal) · toys · 120 × 30</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De voorkamer <tspan fill="#adb7c7" font-weight="400">(hal) · toys · 120 × 30</tspan></text>
 <rect x="28" y="138" width="1200" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1200" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1245,7 +1245,7 @@
 <rect x="56" y="396" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="396" x2="63" y2="395" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="383" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="389.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="146" y="396" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="153" y1="396" x2="153" y2="395" stroke="#ffd84d" stroke-width="1"/><rect x="130" y="383" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="152.9" y="389.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">ZAKLAMP</text>
 <rect x="1126" y="396" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1133" y1="396" x2="1133" y2="395" stroke="#7cc4ff" stroke-width="1"/><rect x="1059" y="383" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1133.2" y="389.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De donkere kelder</text>
-<text x="28" y="489" font-size="16" font-weight="700">De donkere zolder <tspan fill="#adb7c7" font-weight="400">(zolder) · toys · 104 × 22 · donker</tspan></text>
+<text class="room-title" x="28" y="489" font-size="16" font-weight="700">De donkere zolder <tspan fill="#adb7c7" font-weight="400">(zolder) · toys · 104 × 22 · donker</tspan></text>
 <rect x="28" y="512" width="1040" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="512" width="1040" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="512" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2521,7 +2521,7 @@
 <rect x="945" y="637" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="970.6" y="643.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="916" y="570" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="923" y1="570" x2="923" y2="569" stroke="#639fe8" stroke-width="1"/><rect x="881" y="557" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="922.8" y="563.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
 <rect x="56" y="680" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="680" x2="63" y2="679" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="667" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="64.7" y="673.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De voorkamer</text>
-<text x="28" y="783" font-size="16" font-weight="700">De donkere kelder <tspan fill="#adb7c7" font-weight="400">(kelder) · toys · 110 × 24 · donker · verborgen deur: 3</tspan></text>
+<text class="room-title" x="28" y="783" font-size="16" font-weight="700">De donkere kelder <tspan fill="#adb7c7" font-weight="400">(kelder) · toys · 110 × 24 · donker · verborgen deur: 3</tspan></text>
 <rect x="28" y="806" width="1100" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="806" width="1100" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="806" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3584,7 +3584,7 @@
 <rect x="1025" y="951" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="1050.6" y="957.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="526" y="874" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="533" y1="874" x2="533" y2="873" stroke="#d38bff" stroke-width="1"/><rect x="440" y="861" width="186.20000000000002" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="533.1" y="867.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">verborgen deur 3 → De kinderkamer</text>
 <rect x="56" y="994" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="994" x2="63" y2="993" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="981" width="121.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="64.7" y="987.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De voorkamer</text>
-<text x="28" y="1097" font-size="16" font-weight="700">De kinderkamer <tspan fill="#adb7c7" font-weight="400">(kamer) · toys · 90 × 36</tspan></text>
+<text class="room-title" x="28" y="1097" font-size="16" font-weight="700">De kinderkamer <tspan fill="#adb7c7" font-weight="400">(kamer) · toys · 90 × 36</tspan></text>
 <rect x="28" y="1120" width="900" height="360" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1120" width="900" height="360" fill="url(#room-grid)"/>
 <rect x="28" y="1120" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

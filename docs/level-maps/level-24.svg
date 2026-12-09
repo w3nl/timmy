@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 24: Het hart van de vulkaan</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De kraterrand <tspan fill="#adb7c7" font-weight="400">(rand) · volcano · 112 × 26</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De kraterrand <tspan fill="#adb7c7" font-weight="400">(rand) · volcano · 112 × 26</tspan></text>
 <rect x="28" y="138" width="1120" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1120" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -979,7 +979,7 @@
 <rect x="56" y="356" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="356" x2="63" y2="355" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="343" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="349.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="486" y="356" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="493" y1="356" x2="493" y2="355" stroke="#7cc4ff" stroke-width="1"/><rect x="411" y="343" width="164.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="493.3" y="349.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De gloeiende tunnels</text>
 <rect x="1016" y="356" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1023" y1="356" x2="1023" y2="355" stroke="#7cc4ff" stroke-width="1"/><rect x="960" y="343" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1023.4" y="349.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De kraterklim</text>
-<text x="28" y="449" font-size="16" font-weight="700">De gloeiende tunnels <tspan fill="#adb7c7" font-weight="400">(gloed) · temple · 70 × 20</tspan></text>
+<text class="room-title" x="28" y="449" font-size="16" font-weight="700">De gloeiende tunnels <tspan fill="#adb7c7" font-weight="400">(gloed) · temple · 70 × 20</tspan></text>
 <rect x="28" y="472" width="700" height="200" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="472" width="700" height="200" fill="url(#room-grid)"/>
 <rect x="28" y="472" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1623,7 +1623,7 @@
 <rect x="645" y="607" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="670.6" y="613.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="606" y="540" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="613" y1="540" x2="613" y2="539" stroke="#e35d65" stroke-width="1"/><rect x="577" y="527" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="613.4" y="533.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="630" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="630" x2="63" y2="629" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="617" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="623.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De kraterrand</text>
-<text x="28" y="723" font-size="16" font-weight="700">De kraterklim <tspan fill="#adb7c7" font-weight="400">(krater) · volcano · 269 × 34</tspan></text>
+<text class="room-title" x="28" y="723" font-size="16" font-weight="700">De kraterklim <tspan fill="#adb7c7" font-weight="400">(krater) · volcano · 269 × 34</tspan></text>
 <rect x="28" y="746" width="2690" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="746" width="2690" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="746" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -7224,7 +7224,7 @@
 <rect x="2708" y="1076" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="2666" y="874" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="2673" y1="874" x2="2673" y2="873" stroke="#7cc4ff" stroke-width="1"/><rect x="2582.8" y="861" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="2662.4" y="867.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De zaal van de reus</text>
 <rect x="56" y="1014" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1014" x2="63" y2="1013" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1001" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="1007.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De kraterrand</text>
-<text x="28" y="1137" font-size="16" font-weight="700">De zaal van de reus <tspan fill="#adb7c7" font-weight="400">(hart) · volcano · 64 × 22</tspan></text>
+<text class="room-title" x="28" y="1137" font-size="16" font-weight="700">De zaal van de reus <tspan fill="#adb7c7" font-weight="400">(hart) · volcano · 64 × 22</tspan></text>
 <rect x="28" y="1160" width="640" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1160" width="640" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1160" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

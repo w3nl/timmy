@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 3: De donkere mijn</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De mijningang <tspan fill="#adb7c7" font-weight="400">(mijningang) · cave · 36 × 16</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De mijningang <tspan fill="#adb7c7" font-weight="400">(mijningang) · cave · 36 × 16</tspan></text>
 <rect x="28" y="138" width="360" height="160" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="360" height="160" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -304,7 +304,7 @@
 <rect x="335" y="273" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="360.6" y="279.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 1</text>
 <rect x="56" y="256" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="256" x2="63" y2="255" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="243" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="249.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="316" y="256" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="323" y1="256" x2="323" y2="255" stroke="#7cc4ff" stroke-width="1"/><rect x="260" y="243" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="323.4" y="249.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De mijngangen</text>
-<text x="28" y="349" font-size="16" font-weight="700">De mijngangen <tspan fill="#adb7c7" font-weight="400">(mijngangen) · cave · 70 × 30 · donker · verborgen deur: 2</tspan></text>
+<text class="room-title" x="28" y="349" font-size="16" font-weight="700">De mijngangen <tspan fill="#adb7c7" font-weight="400">(mijngangen) · cave · 70 × 30 · donker · verborgen deur: 2</tspan></text>
 <rect x="28" y="372" width="700" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="372" width="700" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="372" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1149,7 +1149,7 @@
 <rect x="56" y="630" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="630" x2="63" y2="629" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="617" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="623.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De mijningang</text>
 <rect x="116" y="630" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="123" y1="630" x2="123" y2="615" stroke="#ffd84d" stroke-width="1"/><rect x="100" y="603" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="122.9" y="609.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">ZAKLAMP</text>
 <rect x="676" y="630" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="683" y1="630" x2="683" y2="629" stroke="#7cc4ff" stroke-width="1"/><rect x="614" y="617" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="682.8" y="623.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 8 → De kristalzalen</text>
-<text x="28" y="723" font-size="16" font-weight="700">De diepe schacht <tspan fill="#adb7c7" font-weight="400">(schacht) · cave · 46 × 44 · donker</tspan></text>
+<text class="room-title" x="28" y="723" font-size="16" font-weight="700">De diepe schacht <tspan fill="#adb7c7" font-weight="400">(schacht) · cave · 46 × 44 · donker</tspan></text>
 <rect x="28" y="746" width="460" height="440" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="746" width="460" height="440" fill="url(#room-grid)"/>
 <rect x="28" y="746" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1827,7 +1827,7 @@
 <rect x="56" y="784" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="784" x2="63" y2="783" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="771" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.80000000000001" y="777.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 9 → De machinekamer</text>
 <rect x="126" y="794" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="133" y1="794" x2="133" y2="765" stroke="#c9d2df" stroke-width="1"/><rect x="118" y="753" width="29.6" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="132.8" y="759.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LUIK</text>
 <rect x="56" y="1144" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1144" x2="63" y2="1143" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1131" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="1137.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De mijngangen</text>
-<text x="28" y="1237" font-size="16" font-weight="700">De kristalzalen <tspan fill="#adb7c7" font-weight="400">(kristal) · cave · 162 × 24 · donker</tspan></text>
+<text class="room-title" x="28" y="1237" font-size="16" font-weight="700">De kristalzalen <tspan fill="#adb7c7" font-weight="400">(kristal) · cave · 162 × 24 · donker</tspan></text>
 <rect x="28" y="1260" width="1620" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1260" width="1620" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="1260" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3868,7 +3868,7 @@
 <rect x="1628" y="1490" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="56" y="1428" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1428" x2="63" y2="1427" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1415" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="1421.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 8 → De mijngangen</text>
 <rect x="1586" y="1438" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="1593" y1="1438" x2="1593" y2="1437" stroke="#52bd77" stroke-width="1"/><rect x="1570" y="1425" width="45.800000000000004" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="1592.9" y="1431.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">UITGANG</text>
-<text x="28" y="1551" font-size="16" font-weight="700">De machinekamer <tspan fill="#adb7c7" font-weight="400">(machinekamer) · dungeon · 40 × 18 · donker</tspan></text>
+<text class="room-title" x="28" y="1551" font-size="16" font-weight="700">De machinekamer <tspan fill="#adb7c7" font-weight="400">(machinekamer) · dungeon · 40 × 18 · donker</tspan></text>
 <rect x="28" y="1574" width="400" height="180" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1574" width="400" height="180" fill="url(#room-grid)"/>
 <rect x="28" y="1574" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

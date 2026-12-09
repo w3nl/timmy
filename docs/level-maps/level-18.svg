@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 18: De diepzeetrog</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De rand van de trog <tspan fill="#adb7c7" font-weight="400">(rand) · reef · 124 × 34</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De rand van de trog <tspan fill="#adb7c7" font-weight="400">(rand) · reef · 124 × 34</tspan></text>
 <rect x="28" y="138" width="1240" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1240" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3182,7 +3182,7 @@
 <rect x="86" y="216" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="93" y1="216" x2="93" y2="201" stroke="#ffd84d" stroke-width="1"/><rect x="70" y="189" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="92.9" y="195.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">DUIKPAK</text>
 <rect x="1026" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1033" y1="346" x2="1033" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="975" y="333" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1033" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De duikklok</text>
 <rect x="456" y="446" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="463" y1="446" x2="463" y2="445" stroke="#7cc4ff" stroke-width="1"/><rect x="416" y="433" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="463.2" y="439.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De trog</text>
-<text x="28" y="529" font-size="16" font-weight="700">De trog <tspan fill="#adb7c7" font-weight="400">(trog) · deep · 50 × 56 · donker</tspan></text>
+<text class="room-title" x="28" y="529" font-size="16" font-weight="700">De trog <tspan fill="#adb7c7" font-weight="400">(trog) · deep · 50 × 56 · donker</tspan></text>
 <rect x="28" y="552" width="500" height="560" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="552" width="500" height="560" fill="url(#room-grid)"/>
 <rect x="28" y="552" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -5990,7 +5990,7 @@
 <rect x="66" y="610" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="73" y1="610" x2="73" y2="609" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="597" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="83.60000000000001" y="603.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De rand van de trog</text>
 <rect x="486" y="860" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="493" y1="860" x2="493" y2="859" stroke="#ead15b" stroke-width="1"/><rect x="457" y="847" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="493.4" y="853.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
 <rect x="466" y="1080" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="473" y1="1080" x2="473" y2="1079" stroke="#7cc4ff" stroke-width="1"/><rect x="404" y="1067" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="472.8" y="1073.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De gloeigrotten</text>
-<text x="28" y="1163" font-size="16" font-weight="700">De gloeigrotten <tspan fill="#adb7c7" font-weight="400">(grotten) · deep · 92 × 24 · donker</tspan></text>
+<text class="room-title" x="28" y="1163" font-size="16" font-weight="700">De gloeigrotten <tspan fill="#adb7c7" font-weight="400">(grotten) · deep · 92 × 24 · donker</tspan></text>
 <rect x="28" y="1186" width="920" height="240" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1186" width="920" height="240" fill="url(#room-grid)"/>
 <rect x="28" y="1186" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -8205,7 +8205,7 @@
 <rect x="825" y="1291" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="850.6" y="1297.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
 <rect x="56" y="1394" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1394" x2="63" y2="1393" stroke="#7cc4ff" stroke-width="1"/><rect x="16" y="1381" width="94.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="63.2" y="1387.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De trog</text>
 <rect x="896" y="1394" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="903" y1="1394" x2="903" y2="1393" stroke="#639fe8" stroke-width="1"/><rect x="861" y="1381" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="902.8" y="1387.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
-<text x="28" y="1477" font-size="16" font-weight="700">De duikklok <tspan fill="#adb7c7" font-weight="400">(bel) · deep · 52 × 30</tspan></text>
+<text class="room-title" x="28" y="1477" font-size="16" font-weight="700">De duikklok <tspan fill="#adb7c7" font-weight="400">(bel) · deep · 52 × 30</tspan></text>
 <rect x="28" y="1500" width="520" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1500" width="520" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1500" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>

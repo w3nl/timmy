@@ -7,7 +7,7 @@
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
 <text x="28" y="38" font-size="26" font-weight="750">Level 22: De kristalgrotten</text>
 <text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text x="28" y="115" font-size="16" font-weight="700">De hete bronnen <tspan fill="#adb7c7" font-weight="400">(bron) · jungle · 100 × 26</tspan></text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">De hete bronnen <tspan fill="#adb7c7" font-weight="400">(bron) · jungle · 100 × 26</tspan></text>
 <rect x="28" y="138" width="1000" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1000" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1318,7 +1318,7 @@
 <rect x="56" y="346" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="346" x2="63" y2="345" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="333" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="339.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
 <rect x="286" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="293" y1="346" x2="293" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="219" y="333" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="293.2" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De glittergrotten</text>
 <rect x="486" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="493" y1="346" x2="493" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="422" y="333" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="493.5" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De geiserschacht</text>
-<text x="28" y="449" font-size="16" font-weight="700">De glittergrotten <tspan fill="#adb7c7" font-weight="400">(grotten) · crystal · 80 × 22 · donker</tspan></text>
+<text class="room-title" x="28" y="449" font-size="16" font-weight="700">De glittergrotten <tspan fill="#adb7c7" font-weight="400">(grotten) · crystal · 80 × 22 · donker</tspan></text>
 <rect x="28" y="472" width="800" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="472" width="800" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="472" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2097,7 +2097,7 @@
 <rect x="576" y="530" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="583" y1="530" x2="583" y2="529" stroke="#639fe8" stroke-width="1"/><rect x="541" y="517" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="582.8" y="523.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
 <rect x="56" y="650" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="650" x2="63" y2="649" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="637" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.80000000000001" y="643.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De hete bronnen</text>
 <rect x="686" y="650" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="693" y1="650" x2="693" y2="649" stroke="#7cc4ff" stroke-width="1"/><rect x="622" y="637" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="693.5" y="643.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De diepe grotten</text>
-<text x="28" y="743" font-size="16" font-weight="700">De geiserschacht <tspan fill="#adb7c7" font-weight="400">(schacht) · crystal · 40 × 40</tspan></text>
+<text class="room-title" x="28" y="743" font-size="16" font-weight="700">De geiserschacht <tspan fill="#adb7c7" font-weight="400">(schacht) · crystal · 40 × 40</tspan></text>
 <rect x="28" y="766" width="400" height="400" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="766" width="400" height="400" fill="url(#room-grid)"/>
 <rect x="28" y="766" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2606,7 +2606,7 @@
 <rect x="45" y="841" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="70.6" y="847.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
 <rect x="106" y="824" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="113" y1="824" x2="113" y2="823" stroke="#e35d65" stroke-width="1"/><rect x="77" y="811" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="113.4" y="817.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
 <rect x="56" y="1124" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1124" x2="63" y2="1123" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1111" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="72.80000000000001" y="1117.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → De hete bronnen</text>
-<text x="28" y="1217" font-size="16" font-weight="700">De diepe grotten <tspan fill="#adb7c7" font-weight="400">(diep) · crystal · 92 × 22 · donker · verborgen deur: 4</tspan></text>
+<text class="room-title" x="28" y="1217" font-size="16" font-weight="700">De diepe grotten <tspan fill="#adb7c7" font-weight="400">(diep) · crystal · 92 × 22 · donker · verborgen deur: 4</tspan></text>
 <rect x="28" y="1240" width="920" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1240" width="920" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1240" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3338,7 +3338,7 @@
 <rect x="938" y="1450" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="906" y="1358" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="913" y1="1358" x2="913" y2="1357" stroke="#d38bff" stroke-width="1"/><rect x="817" y="1345" width="191.60000000000002" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="912.8" y="1351.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">verborgen deur 4 → De hete bronnen</text>
 <rect x="56" y="1418" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1418" x2="63" y2="1417" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1405" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="1411.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De glittergrotten</text>
-<text x="28" y="1511" font-size="16" font-weight="700">Het kristalmeer <tspan fill="#adb7c7" font-weight="400">(meer) · crystal · 222 × 32</tspan></text>
+<text class="room-title" x="28" y="1511" font-size="16" font-weight="700">Het kristalmeer <tspan fill="#adb7c7" font-weight="400">(meer) · crystal · 222 × 32</tspan></text>
 <rect x="28" y="1534" width="2220" height="320" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1534" width="2220" height="320" fill="url(#room-grid)"/>
 <rect x="28" y="1534" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
