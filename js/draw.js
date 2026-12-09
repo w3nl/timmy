@@ -4368,13 +4368,13 @@ function drawSeaAmbient(room, cx, cy, t, vw, vh) {
 }
 
 // the sea level of a room: the row where most open water meets the air (its ripples lie 8 px down), kept on the room;
-// a room with no open water at all lies wholly under the sea
+// a room with no open water meeting the air lies wholly under the sea
 function seaLevel(room) {
   if (room.seaY === undefined) {
     const count = {};
     room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === ":" && y > 0 && room.grid[y - 1][x] === " ") count[y] = (count[y] || 0) + 1; }));
     const best = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-    room.seaY = best ? +best[0] * TS + 8 : -Infinity;
+    room.seaY = best ? +best[0] * TS + 8 : 0; // no open water: the sea starts at the top of the room
   }
   return room.seaY;
 }

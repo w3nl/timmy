@@ -621,3 +621,13 @@ test("the reef's background follows the sea level: sky and islands above the wat
   expect(r.deep).toBe(0);
   expect(r.surface).toBeGreaterThan(100);
 });
+
+test("a reef room that is all water, with no surface, draws its sea without errors", async ({ page }) => {
+  await page.evaluate(() => {
+    owned.add("dive");
+    arena(["##########", "#::::::::#", "#::@:::::#", "##########"], "reef");
+    for (const cy of [0, 40, -40]) drawSky(R, 0, cy, 0);
+    render(1);
+  });
+  expect(await page.evaluate(() => seaLevel(R))).toBe(0);
+});
