@@ -40,6 +40,7 @@ android {
         getByName("release") {
             signingConfigs.findByName("upload")?.let { signingConfig = it }
             // R8 (recommended by Google Play): the app is one WebView without a JavaScript bridge, so nothing is lost.
+            // Full mode is the default in AGP 8 and newer.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -52,6 +53,5 @@ android {
     }
 }
 
-dependencies {
-    implementation("androidx.webkit:webkit:1.18.0")
-}
+// No libraries: the app serves the game's files itself (MainActivity.asset()), so R8 can shrink, optimise and rename
+// all of its code. androidx.webkit kept a large part of the DEX untouched through its own keep rules.
