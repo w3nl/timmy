@@ -82,6 +82,22 @@ test("the Firefox extension has the gecko settings AMO asks for and Firefox's ow
   expect(read("js/settings.js")).toMatch(/moz-extension/); // in the add-on Timmy is an app: no install screen
 });
 
+test("GNU LibreJS sees every script as free: GPL-3.0 @license tags around the whole file", () => {
+  // https://www.gnu.org/software/librejs/free-your-javascript.html: the whole file between the two lines, nothing outside
+  const open = "// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0";
+  const html = read("index.html") + read("privacy.html");
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  expect(scripts.length).toBeGreaterThan(10);
+  expect(html).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/); // no inline scripts, which would need tags of their own
+  expect(html).not.toMatch(/\son[a-z]+="/); // nor event handlers in the HTML
+  for (const f of [...scripts, "sw.js", "chrome/background.js", "firefox/background.js"]) {
+    const lines = read(f).trimEnd().split("\n");
+    expect(lines[0], f).toBe(open);
+    expect(lines[lines.length - 1], f).toBe("// @license-end");
+    expect(lines.filter((l) => l.includes("@license")).length, f).toBe(2);
+  }
+});
+
 test("the service worker installs and the game opens offline", async ({ page, context }) => {
   await page.goto("/?lang=en");
   await page.evaluate(() => navigator.serviceWorker.ready);

@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: input (keyboard, touch, controller), screens, saving and the game loop.
 
 const $ = (id) => document.getElementById(id);
@@ -947,3 +948,4 @@ toTitle();
 
 // for tests and debugging
 window.__game = { get G() { return G; }, get R() { return R; }, get P() { return P; }, get mode() { return mode; }, startLevel: play, held, edges };
+// @license-end

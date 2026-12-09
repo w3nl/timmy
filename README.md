@@ -186,4 +186,4 @@ Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscou
 
 ## Licentie
 
-GPL-3.0, zie [LICENSE](LICENSE).
+GPL-3.0, zie [LICENSE](LICENSE). Elk script heeft de licentielabels van [GNU LibreJS](https://www.gnu.org/software/librejs/free-your-javascript.html), dus wie LibreJS gebruikt kan het spel gewoon spelen.

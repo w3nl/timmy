@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Two languages: English (en-GB) and Dutch. Every text the player sees is T("English", "Nederlands").
 const LANG = (() => {
   try {
@@ -16,3 +17,4 @@ function setLang(l) {
   try { localStorage.setItem("timmy-lang", l); } catch (e) {}
   location.reload();
 }
+// @license-end

@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: drawing. Everything is drawn in code.
 //
 // The game is drawn 1:1 into a small buffer (about 360 pixels high) and scaled up
@@ -5480,3 +5481,4 @@ function drawShot(s, t) {
   g.fillStyle = "#ff7a26"; g.beginPath(); g.arc(s.x, s.y, 5, s.t / 4, s.t / 4 + 4); g.fill();
   g.fillStyle = "#ffd84a"; g.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 2, 3, 2);
 }
+// @license-end

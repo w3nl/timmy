@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the settings (#settings, mode "settings"), opened from the title screen and from the pause card.
 // Sound: effects, music, ambience and voices, each with a switch and a volume (audio.js). Language. Picture: the
 // zoom (how many rows you see), an FPS counter, and install options.
@@ -234,3 +235,4 @@ function countFps(now) {
     FPS.since = now; FPS.n = 0;
   }
 }
+// @license-end

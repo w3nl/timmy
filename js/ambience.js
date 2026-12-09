@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: background sounds that fit the room. A steady bed (filtered noise: a breeze, wind, a cave or a stone room)
 // and little events now and then (birds, owls, crickets, drips, creaks, crackling torches, a far bell).
 // All Web Audio, no files. It follows the room on screen and stops when the page is hidden;
@@ -110,3 +111,4 @@ function ambEvent(k) {
   else if (k === "hissing") hiss(1.2, 3000 + r() * 1000, 0.05, "ambience", 0, 0.9); // steam from a vent
   else if (k === "bell") { ambTone(392, 2.2, "sine", 0.04); ambTone(784, 1.5, "sine", 0.015); ambTone(1176, 1, "sine", 0.008); }
 }
+// @license-end

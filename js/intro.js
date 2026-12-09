@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the intro. A short animated story before the world map, drawn in code like everything else:
 //   1. night in Sunny Bay, the lighthouse keeps the ships safe;
 //   2. a strange storm full of ash blows in from the south, and the light goes out;
@@ -660,3 +661,4 @@ function introJourney(t, vw, vh) {
   }
   introTimmy(Math.round(vw * 0.36), gy, 1, true, t);
 }
+// @license-end

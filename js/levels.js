@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the levels.
 //
 // Every level is a set of rooms; every room is a map of characters.
@@ -4282,3 +4283,4 @@ function soakCells(grid) {
 }
 
 if (typeof module !== "undefined") module.exports = { LEVELS, JOURNAL_PAGES, plankAnchors, ceilingAnchors, soakCells };
+// @license-end
