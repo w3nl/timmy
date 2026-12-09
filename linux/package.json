@@ -21,7 +21,7 @@
     "snap": "electron-builder --linux snap --publish never"
   },
   "devDependencies": {
-    "electron": "45.6.1",
+    "electron": "45.6.2",
     "electron-builder": "26.18.0"
   },
   "build": {
