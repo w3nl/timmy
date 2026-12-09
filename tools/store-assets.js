@@ -37,7 +37,7 @@ function bannerHtml(width, height, background, badge) {
 }
 
 async function main() {
-  for (const dir of ["play", "chrome", "snap"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
+  for (const dir of ["play", "chrome", "snap", "edge"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
   const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -53,6 +53,13 @@ async function main() {
       128, 128, path.join(out, "chrome", "store-icon.png"), { omitBackground: true }
     );
 
+    // the Edge Add-ons store logo: 300×300, the icon on its own colour
+    await render(
+      `<body style="margin:0;width:300px;height:300px;background:#1b1530;display:grid;place-items:center">
+        <img src="${icon}" style="width:240px;height:240px;border-radius:40px"></body>`,
+      300, 300, path.join(out, "edge", "store-logo.png")
+    );
+
     // the Chrome Web Store takes at most five screenshots: remove ones from an earlier set
     for (const f of fs.readdirSync(path.join(out, "chrome"))) if (f.startsWith("screenshot-")) fs.rmSync(path.join(out, "chrome", f));
     for (const shot of shots) {
@@ -61,6 +68,12 @@ async function main() {
       await render(html, 1280, 800, path.join(out, "chrome", `screenshot-${shot.name}.jpg`), {
         type: "jpeg", quality: 92
       });
+    }
+
+    // the web app's manifest shows four of them too (an install dialog with pictures, and the Microsoft Store via PWABuilder)
+    fs.mkdirSync(path.join(root, "icons", "screenshots"), { recursive: true });
+    for (const name of ["title", "misty-forest", "observatory", "map"]) {
+      fs.copyFileSync(path.join(out, "chrome", `screenshot-${name}.jpg`), path.join(root, "icons", "screenshots", `${name}.jpg`));
     }
 
     const promo = [

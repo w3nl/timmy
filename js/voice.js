@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: voices. When voices are on, Timmy says what he finds out loud with the browser's own speech (Web Speech
 // API): a key, a locked door, ouch, and the level he starts and finishes. In the game's language (en-GB or nl-NL),
 // with a matching device voice, a little higher, like a kid. Off by default; the switch and volume are in the
@@ -35,3 +36,4 @@ function speak(text, narrate) {
 }
 
 function stopSpeaking() { if (CAN_SPEAK) try { speechSynthesis.cancel(); } catch (e) {} }
+// @license-end

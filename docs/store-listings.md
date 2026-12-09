@@ -1,6 +1,6 @@
 # Store listings and artwork
 
-This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store and Snap Store pages, and for the promo video on YouTube. The game and
+This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store, Edge Add-ons, Firefox Add-ons, Microsoft Store and Snap Store pages, the browser-game sites itch.io and CrazyGames, and the promo video on YouTube. The game and
 store artwork are original Timmy material. Use English (United Kingdom) as the primary language and Dutch
 (Netherlands) as a translation where the store supports it.
 
@@ -95,6 +95,21 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
 - **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
 
+## Microsoft Edge Add-ons
+
+The Chrome extension's own zip, with a 300×300 store logo
+([`docs/store-assets/edge/store-logo.png`](store-assets/edge/store-logo.png)). The steps and fields are in
+[`edge-add-ons.md`](edge-add-ons.md).
+
+## Firefox Add-ons (AMO)
+
+`npm run build:firefox` makes `dist/timmy-firefox.zip`; category **Games & Entertainment**, licence GPL-3.0, the Chrome
+screenshots. The steps and fields are in [`firefox-add-ons.md`](firefox-add-ons.md).
+
+## Microsoft Store (Windows)
+
+The web app, packaged by PWABuilder. The steps and fields are in [`microsoft-store.md`](microsoft-store.md).
+
 ## Snap Store (Linux)
 
 - **Title:** `Timmy`; **category:** **Games** (the Electron package category is `Game`).
@@ -106,6 +121,48 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
+
+## itch.io
+
+The game is played in the browser on its itch.io page (in a frame on itch.io's own servers). Progress there is saved
+apart from the website.
+
+- **Title:** `Timmy`; **short description or tagline:** the short description above.
+- **Kind of project:** **HTML** (not *Downloadable*). **Release status:** *Released*. **Pricing:** *$0 or donate*, or *No payments*.
+- **Upload:** run `npm run build:itch` and upload `dist/timmy-itch.zip`; tick **This file will be played in the browser**.
+  The zip has `index.html` at its root and no service worker.
+- **Embed options:** viewport **960 × 540**, **Mobile friendly** (landscape), **Fullscreen button** on, *Click to launch in
+  fullscreen* off (the game fits its frame and has touch buttons). Leave *SharedArrayBuffer support* off.
+- **Cover image:** [`docs/store-assets/itch/cover.jpg`](store-assets/itch/cover.jpg), 630×500 (itch.io's recommended size).
+- **Gameplay video:** `https://www.youtube.com/watch?v=yF36LKbzvcc`.
+- **Screenshots:** the five 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/).
+- **Description:** the full description above, **without "offline"** in its fourth paragraph ("Play with crisp, code-drawn
+  pixel art…" / "Speel met scherpe, in code getekende pixelkunst…"): the game on itch.io has no service worker, so it
+  needs a connection. Add that it also plays offline on the website and in the apps, with links to the website, Google Play,
+  Firefox Add-ons, the Chrome Web Store, the Snap Store and the source code (`https://github.com/w3nl/timmy`, GPL-3.0).
+- **Genre:** *Platformer*. **Tags** (at most 10): `2d`, `pixel-art`, `platformer`, `exploration`, `family-friendly`, `cute`,
+  `singleplayer`, `open-source`, `keys`, `controller`. **Languages:** English, Dutch. **Inputs:** keyboard, gamepad, touchscreen.
+- Save it as a **draft** first, play it on the page (also on a phone), then make it public.
+
+## CrazyGames
+
+The game is played in a frame on CrazyGames. They review every game and are strict about links to other stores and sites,
+so expect a question about the install screen (Google Play, Snap Store, Chrome Web Store) and the source and privacy
+links on the title screen.
+
+- **Game name:** `Timmy`; **engine:** *HTML5*.
+- **Upload:** run `npm run build:crazygames` and choose the folder `dist/crazygames/` with *Select folder*
+  (or upload the files of `dist/timmy-crazygames.zip`). No service worker, `index.html` at the root.
+- **Save progress:** *Yes, using LocalStorage*. **Mobile:** yes (touch buttons). **Multiplayer:** no.
+  **Muting audio through SDK:** no (the CrazyGames SDK is not in the game).
+- **Covers** (keep *Show label zone* on: the logo stays out of the top left corner where CrazyGames puts its label):
+  [`cover-landscape.jpg`](store-assets/crazygames/cover-landscape.jpg) 1920×1080,
+  [`cover-portrait.jpg`](store-assets/crazygames/cover-portrait.jpg) 800×1200 and
+  [`cover-square.jpg`](store-assets/crazygames/cover-square.jpg) 800×800.
+- **Preview videos** (shown when a player hovers over the cover; at most 20 s and 50 MB, 16:9 and 2:3):
+  [`preview-landscape.mp4`](store-assets/crazygames/preview-landscape.mp4) 1920×1080 and
+  [`preview-portrait.mp4`](store-assets/crazygames/preview-portrait.mp4) 1080×1620, both 18 s of play from the first
+  frame, without text, cards or fades.
 
 ## YouTube (promo video)
 
@@ -237,6 +294,19 @@ ends on a card with where to play. The scenes and captions are the `SCENES` list
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
 It needs ffmpeg, and Playwright as for `npm run icons` (`PW_CHROMIUM=/path/to/chromium` uses a Chromium that is
 already installed). Run it again after a visible change to the levels.
+
+### The artwork for CrazyGames and itch.io
+
+```bash
+npm run crazygames
+npm run itch
+```
+
+The same script as the promo video (`tools/promo-video.js`), with the HUD hidden. `npm run crazygames` makes the three
+covers (a moment in the treetops with the logo at the bottom) and the two preview videos (`CRAZY_SCENES`: the treetops,
+the battlements, the toy train, the reef and the volcano, 3.6 s each, at a whole-number pixel scale) in
+`docs/store-assets/crazygames/`; `ONLY=covers` or `ONLY=videos` makes only those. `npm run itch` makes the itch.io cover
+in `docs/store-assets/itch/`. Run them again after a visible change to those rooms.
 
 Store listing fields are entered in each vendor's dashboard; building the app package does not submit or update the
 store page. Before a public release, verify current console dimensions, privacy disclosures, contact details, and

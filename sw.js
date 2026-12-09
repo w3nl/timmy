@@ -1,9 +1,10 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the service worker, so the game installs as an app and plays offline.
 // Network first (you always get the newest version when online), the cache when offline.
 // Raise CACHE together with GAME_VERSION in js/settings.js on every change to the game, and put new files in CORE.
 // Every file is fetched past the browser's own HTTP cache (GitHub Pages lets it keep files for 10 minutes): otherwise,
 // right after an update, a stale index.html or script from that cache can meet newer ones and the game cannot start.
-const CACHE = "timmy-v65";
+const CACHE = "timmy-v66";
 const CORE = [
   "./", "index.html", "privacy.html", "manifest.webmanifest", "css/game.css",
   "js/i18n.js", "js/levels.js", "js/audio.js", "js/music.js", "js/ambience.js", "js/voice.js",
@@ -33,3 +34,4 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined)))
   );
 });
+// @license-end

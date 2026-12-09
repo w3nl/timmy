@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: sound. Four channels, each with its own switch and volume, saved on this device in
 // localStorage['timmy-sound']: effects (on by default), music, ambience and voices (off by default).
 // Effects, music and ambience each go through their own gain node (BUS), so a volume change is heard at once.
@@ -128,3 +129,4 @@ const SFX = {
   roar: () => { tone(80, 0.8, "sawtooth", 0.07, -30); tone(120, 0.6, "square", 0.04, -50, 0.1); hiss(0.7, 500, 0.08, "effects", 0.05, 0.5); },
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.09, 0, i * 0.11))
 };
+// @license-end

@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: background music. A short, original looping tune for every kind of room (MUSIC_THEMES), played with
 // Web Audio oscillators: a lead, a soft bass and, in some rooms, an echo. No files.
 // It follows the room on screen (also the forest behind the title menu) or, during the intro and the end scene, the
@@ -145,3 +146,4 @@ function musicFollow() {
   musicTick();
   MUSIC.timer = setInterval(musicTick, 100);
 }
+// @license-end

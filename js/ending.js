@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the end scene, after the lava giant. Played by the film player of js/intro.js (mode "intro"), about 42 seconds:
 //   1. the crater: the giant cools to stone, its cracks stop glowing, steam rises;
 //   2. the volcano from outside: the smoke thins to a little white cloud, the sky clears, a rainbow;
@@ -555,3 +556,4 @@ function endHome(t, vw, vh) {
     filmGlow(x, y, 6, "#d8ff6a", 0.6 * on); g.fillStyle = `rgba(230,255,140,${on})`; g.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
 }
+// @license-end

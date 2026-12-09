@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the world map (mode "map"). Timmy walks along a path between the level entrances and chooses which level
 // to play, in any order within a land (every level only needs the tools found in it). A finished level gets a flag.
 // Lands are split by a gate (a node with `gate`: the levels to finish first), like in the classic platformers:
@@ -1370,3 +1371,4 @@ function mapAfterLevel(li, first) {
     setTimeout(() => { if (mode === "map") { burst(n.x + 34, n.y - 40, "#ffd24a", 16); SFX.secret(); } }, 900);
   }
 }
+// @license-end

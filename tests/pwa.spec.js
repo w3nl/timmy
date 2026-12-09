@@ -35,6 +35,69 @@ test("the manifest and its icons are served", async ({ request }) => {
   for (const icon of m.icons) expect((await request.get("/" + icon.src.replace(/^\.?\//, ""))).ok(), icon.src).toBe(true);
 });
 
+test("the manifest is ready for the Microsoft Store (PWABuilder): an id, categories and screenshots that are served", async ({ request }) => {
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.id).toBe("./"); // the same app for good, whatever start_url becomes
+  expect(m.categories).toContain("games");
+  expect(m.lang).toBe("en-GB");
+  expect(m.screenshots.length).toBeGreaterThanOrEqual(3);
+  for (const shot of m.screenshots) {
+    const res = await request.get("/" + shot.src);
+    expect(res.ok(), shot.src).toBe(true);
+    expect(res.headers()["content-type"]).toContain("image/jpeg");
+    expect(shot.form_factor).toBe("wide");
+    expect(shot.label).toBeTruthy();
+  }
+});
+
+test("the zips for itch.io and CrazyGames hold the game without a service worker", () => {
+  const { execFileSync } = require("child_process");
+  for (const site of ["itch", "crazygames"]) {
+    execFileSync(process.execPath, [path.join(root, "tools", "build-web-zip.js"), site], { stdio: "ignore" });
+    const dir = path.join(root, "dist", site);
+    expect(fs.existsSync(path.join(dir, "index.html")), site).toBe(true);
+    expect(fs.existsSync(path.join(dir, "js", "main.js")), site).toBe(true);
+    expect(fs.existsSync(path.join(dir, "sw.js")), site).toBe(false);
+    const zip = fs.readFileSync(path.join(root, "dist", `timmy-${site}.zip`));
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+    expect(zip.includes(Buffer.from("index.html"))).toBe(true);
+    expect(zip.includes(Buffer.from("sw.js"))).toBe(false);
+  }
+});
+
+test("the Firefox extension has the gecko settings AMO asks for and Firefox's own background", () => {
+  const { execFileSync } = require("child_process");
+  execFileSync(process.execPath, [path.join(root, "tools", "build-firefox.js")], { stdio: "ignore" });
+  const dir = path.join(root, "dist", "firefox");
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+  expect(m.manifest_version).toBe(3);
+  expect(m.background).toEqual({ scripts: ["background.js"] }); // Firefox has no service_worker background
+  expect(m.browser_specific_settings.gecko.id).toBe("timmy-game@w3nl.github.io");
+  expect(m.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ["none"] });
+  expect(m.permissions).toBeUndefined();
+  for (const icon of Object.values(m.icons)) expect(fs.existsSync(path.join(dir, icon)), icon).toBe(true);
+  for (const f of ["index.html", "background.js", "js/main.js"]) expect(fs.existsSync(path.join(dir, f)), f).toBe(true);
+  expect(fs.existsSync(path.join(dir, "sw.js"))).toBe(false);
+  expect(fs.readFileSync(path.join(dir, "background.js"), "utf8")).toMatch(/browser\.action\.onClicked/);
+  expect(read("js/settings.js")).toMatch(/moz-extension/); // in the add-on Timmy is an app: no install screen
+});
+
+test("GNU LibreJS sees every script as free: GPL-3.0 @license tags around the whole file", () => {
+  // https://www.gnu.org/software/librejs/free-your-javascript.html: the whole file between the two lines, nothing outside
+  const open = "// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0";
+  const html = read("index.html") + read("privacy.html");
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  expect(scripts.length).toBeGreaterThan(10);
+  expect(html).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/); // no inline scripts, which would need tags of their own
+  expect(html).not.toMatch(/\son[a-z]+="/); // nor event handlers in the HTML
+  for (const f of [...scripts, "sw.js", "chrome/background.js", "firefox/background.js"]) {
+    const lines = read(f).trimEnd().split("\n");
+    expect(lines[0], f).toBe(open);
+    expect(lines[lines.length - 1], f).toBe("// @license-end");
+    expect(lines.filter((l) => l.includes("@license")).length, f).toBe(2);
+  }
+});
+
 test("the service worker installs and the game opens offline", async ({ page, context }) => {
   await page.goto("/?lang=en");
   await page.evaluate(() => navigator.serviceWorker.ready);

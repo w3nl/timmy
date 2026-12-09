@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the controls screen (#help, mode "help"), opened from the title screen and from the pause card.
 // Every button for the keyboard, a controller and a touch screen, what the tools do, and how to deal with creatures.
 // The section for the device you are using comes first.
@@ -82,3 +83,4 @@ function buildHelp() {
   const order = { keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch];
   $("helpBody").innerHTML = order.join("") + tools;
 }
+// @license-end

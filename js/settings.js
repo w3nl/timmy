@@ -1,9 +1,10 @@
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the settings (#settings, mode "settings"), opened from the title screen and from the pause card.
 // Sound: effects, music, ambience and voices, each with a switch and a volume (audio.js). Language. Picture: the
 // zoom (how many rows you see), an FPS counter, and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 65; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 66; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
@@ -11,8 +12,11 @@ try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
 // ---------- installing as an app ----------
 let installEvt = null;
 // In the Android app (a WebView), the Linux app (Electron, app://) or the Chrome extension, Timmy already is an app.
-const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension):$/.test(location.protocol);
+const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension|moz-extension):$/.test(location.protocol);
 const ANDROID_APP = location.hostname === "appassets.androidplatform.net";
+// In a frame on someone else's page (itch.io, CrazyGames): no installing there, so no install screen with its store
+// links, and no service worker (the site around it has its own way of serving the game).
+const EMBEDDED = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
 const STANDALONE = () => IN_APP || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const INSTALL_UA = navigator.userAgent;
@@ -49,7 +53,7 @@ addEventListener("appinstalled", () => {
   if (mode === "install") buildInstall();
   if (mode === "title") buildTitle();
 });
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !IN_APP) {
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !IN_APP && !EMBEDDED) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 
@@ -93,7 +97,7 @@ function buildSettings() {
   h += `<section><h3>${T("Picture", "Beeld")}</h3><div class="row"><span class="lbl">${T("Zoom", "Zoom")}</span>
     ${z.map(([id, name]) => `<button type="button" data-zoom="${id}" data-focus="zoom-${id}" aria-pressed="${viewZoom === id}">${name}</button>`).join("")}</div>
     <div class="row"><span class="lbl">FPS</span><button type="button" id="fpsTog" data-focus="fps" aria-pressed="${showFps}">${showFps ? on : off}</button></div></section>`;
-  h += `<section><h3>${T("Install", "Installeren")}</h3>${STANDALONE()
+  if (!EMBEDDED) h += `<section><h3>${T("Install", "Installeren")}</h3>${STANDALONE()
     ? `<p class="note">${T("Timmy is running as an app. ✓", "Timmy draait als app. ✓")}</p>`
     : `<button type="button" id="settingsInstall" data-focus="install">${T("📲 Play as an app", "📲 Speel als app")}</button>`}</section>`;
   box.innerHTML = h;
@@ -231,3 +235,4 @@ function countFps(now) {
     FPS.since = now; FPS.n = 0;
   }
 }
+// @license-end
