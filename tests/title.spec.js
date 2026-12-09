@@ -51,6 +51,21 @@ test("after a while of quiet on the title screen a demo plays itself, saves noth
   await page.mouse.click(480, 270);
   expect(await page.evaluate(() => [mode, !!demo])).toEqual(["title", false]);
   await expect(page.locator("#demo")).toBeHidden();
+  // a held Enter ends the demo but does not press ▶ Play as its key repeats; letting go frees it again
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  await page.keyboard.down("Enter");
+  for (let i = 0; i < 5; i++) await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", repeat: true, bubbles: true, cancelable: true })));
+  await page.keyboard.up("Enter");
+  expect(await page.evaluate(() => [mode, !!demo, demoKey])).toEqual(["title", false, null]);
+  // a controller button the game does not use (Select) ends it too
+  await page.evaluate((q) => new Function("return " + q)()(DEMO_WAIT + 2), quiet.toString());
+  expect(await page.evaluate(() => {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === 8, value: i === 8 ? 1 : 0 }));
+    navigator.getGamepads = () => [{ buttons, axes: [0, 0] }];
+    pollPad();
+    navigator.getGamepads = () => [];
+    return [mode, !!demo];
+  })).toEqual(["title", false]);
   // anything done on the title screen starts the wait again
   expect(await page.evaluate((q) => { const go = new Function("return " + q)(); go(DEMO_WAIT - 5); document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true })); go(10); return [!!demo, titleQuiet]; }, quiet.toString())).toEqual([false, 10]);
 });

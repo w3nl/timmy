@@ -300,7 +300,8 @@ function mapWalk(direction) {
 
 addEventListener("keydown", (e) => {
   titleQuiet = 0;
-  if (demo) { e.preventDefault(); if (!e.repeat) endDemo(); return; } // any key ends the demo
+  if (demo) { e.preventDefault(); demoKey = e.code; endDemo(); return; } // any key ends the demo
+  if (e.code === demoKey) { e.preventDefault(); return; } // and is swallowed until it is let go (a held Enter must not press Play)
   unlockAudio();
   keysDown.add(e.code);
   if (mode === "death") { e.preventDefault(); return; }
@@ -338,6 +339,7 @@ const PAD_ALSO = { jump: "hop", act: "tool" };
 const padHeld = (k) => !!padPrev[k] || (k in PAD_ALSO && !!padPrev[PAD_ALSO[k]]);
 addEventListener("keyup", (e) => {
   keysDown.delete(e.code);
+  if (e.code === demoKey) { demoKey = null; e.preventDefault(); }
   const k = KEYMAP[e.code];
   if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k); // another key or the controller may still hold it
 });
@@ -436,9 +438,12 @@ function pollPad() {
   const f = (i) => !!(p.fresh && p.fresh[i]); // pressed again since the last look (the Android app only)
   const tap = { left: f(14), right: f(15), up: f(12), down: f(13), jump: f(0), run: f(2) || f(1), act: f(3), wheel: f(4), next: f(5), pause: f(9), back: f(1), hop: f(6), tool: f(7) };
   const went = (k) => now[k] && (!padPrev[k] || tap[k]);
-  if (Object.keys(now).some(went)) {
+  // any button at all (also Select or a stick click, which the game does not use) ends the demo and restarts its wait
+  const anyBtn = [...p.buttons].some((x) => x && x.pressed), anyNew = anyBtn && !padAnyPrev;
+  padAnyPrev = anyBtn;
+  if (anyNew || Object.keys(now).some(went)) {
     lastDevice = "pad"; titleQuiet = 0;
-    if (demo) { Object.assign(padPrev, now); endDemo(); return; } // any button ends the demo
+    if (demo) { Object.assign(padPrev, now); endDemo(); return; }
   }
   if (mode === "death") { Object.assign(padPrev, now); return; }
   const gameButtons = (keys) => {
@@ -765,7 +770,7 @@ const DEMO_SCENES = [
   { lv: 15, room: "lagune", x: 18, y: 12, tool: "dive", swim: true },
   { lv: 20, room: "velden", x: 3, y: 19, tool: "umbrella" }
 ];
-let titleQuiet = 0, demoNext = 0;
+let titleQuiet = 0, demoNext = 0, demoKey = null, padAnyPrev = false;
 addEventListener("pointerdown", (e) => { // a tap or click ends the demo (and does nothing else)
   titleQuiet = 0;
   if (demo) { e.preventDefault(); e.stopPropagation(); endDemo(); }

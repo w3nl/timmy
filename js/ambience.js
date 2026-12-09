@@ -39,8 +39,8 @@ let AMBI = null;
 function ambStop() {
   if (!AMBI) return;
   clearTimeout(AMBI.timer);
-  const { src, out } = AMBI;
-  try { out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.2); setTimeout(() => { try { src.stop(); } catch (e) {} out.disconnect(); }, 900); } catch (e) {}
+  const { src, out, lfo } = AMBI;
+  try { out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.2); setTimeout(() => { try { src.stop(); } catch (e) {} try { lfo && lfo.stop(); } catch (e) {} out.disconnect(); }, 900); } catch (e) {}
   AMBI = null;
 }
 
@@ -59,7 +59,7 @@ function ambFollow() {
   lfo.connect(lg).connect(f.frequency); lfo.start();
   src.connect(f).connect(out).connect(BUS.ambience);
   src.start();
-  AMBI = { id, src, out, timer: null };
+  AMBI = { id, src, out, lfo, timer: null }; // the swell (lfo) is stopped with the bed in ambStop()
   const next = () => {
     if (!AMBI || AMBI.id !== id) return;
     ambEvent(a.events[Math.floor(Math.random() * a.events.length)]);
