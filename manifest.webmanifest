@@ -1,7 +1,15 @@
 {
+  "id": "./",
   "name": "Timmy",
   "short_name": "Timmy",
   "description": "Find coloured keys, open matching locks and explore Timmy's world.",
+  "lang": "en-GB",
+  "dir": "ltr",
+  "categories": [
+    "games",
+    "entertainment",
+    "kids"
+  ],
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -9,8 +17,51 @@
   "background_color": "#1b1530",
   "theme_color": "#1b1530",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screenshots/title.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "The title screen with Timmy"
+    },
+    {
+      "src": "icons/screenshots/misty-forest.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Timmy in the Misty Forest"
+    },
+    {
+      "src": "icons/screenshots/observatory.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "The Starlit Observatory at night"
+    },
+    {
+      "src": "icons/screenshots/map.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "The world map with six lands"
+    }
   ]
 }

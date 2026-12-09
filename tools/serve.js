@@ -8,7 +8,7 @@ const root = path.join(__dirname, "..");
 const args = process.argv.slice(2);
 const watch = args.includes("--watch");
 const port = Number(args.find((arg) => !arg.startsWith("--")) || process.env.PORT || 4190);
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 
 let revision = 0;
 if (watch) {

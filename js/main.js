@@ -728,7 +728,7 @@ function buildTitle() {
   // a page or settings.js from before the install screen (a stale copy right after an update) has no button or screen
   const ib = $("titleInstall");
   if (ib) {
-    ib.hidden = typeof openInstall !== "function" || STANDALONE();
+    ib.hidden = typeof openInstall !== "function" || STANDALONE() || (typeof EMBEDDED !== "undefined" && EMBEDDED);
     ib.textContent = T("📲 Play as an app", "📲 Speel als app");
     ib.onclick = () => openInstall("title");
   }

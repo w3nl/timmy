@@ -35,6 +35,36 @@ test("the manifest and its icons are served", async ({ request }) => {
   for (const icon of m.icons) expect((await request.get("/" + icon.src.replace(/^\.?\//, ""))).ok(), icon.src).toBe(true);
 });
 
+test("the manifest is ready for the Microsoft Store (PWABuilder): an id, categories and screenshots that are served", async ({ request }) => {
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.id).toBe("./"); // the same app for good, whatever start_url becomes
+  expect(m.categories).toContain("games");
+  expect(m.lang).toBe("en-GB");
+  expect(m.screenshots.length).toBeGreaterThanOrEqual(3);
+  for (const shot of m.screenshots) {
+    const res = await request.get("/" + shot.src);
+    expect(res.ok(), shot.src).toBe(true);
+    expect(res.headers()["content-type"]).toContain("image/jpeg");
+    expect(shot.form_factor).toBe("wide");
+    expect(shot.label).toBeTruthy();
+  }
+});
+
+test("the zips for itch.io and CrazyGames hold the game without a service worker", () => {
+  const { execFileSync } = require("child_process");
+  for (const site of ["itch", "crazygames"]) {
+    execFileSync(process.execPath, [path.join(root, "tools", "build-web-zip.js"), site], { stdio: "ignore" });
+    const dir = path.join(root, "dist", site);
+    expect(fs.existsSync(path.join(dir, "index.html")), site).toBe(true);
+    expect(fs.existsSync(path.join(dir, "js", "main.js")), site).toBe(true);
+    expect(fs.existsSync(path.join(dir, "sw.js")), site).toBe(false);
+    const zip = fs.readFileSync(path.join(root, "dist", `timmy-${site}.zip`));
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+    expect(zip.includes(Buffer.from("index.html"))).toBe(true);
+    expect(zip.includes(Buffer.from("sw.js"))).toBe(false);
+  }
+});
+
 test("the service worker installs and the game opens offline", async ({ page, context }) => {
   await page.goto("/?lang=en");
   await page.evaluate(() => navigator.serviceWorker.ready);

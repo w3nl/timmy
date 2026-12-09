@@ -7,6 +7,11 @@
 // Run with: npm run video (needs Playwright, like tools/icons.js, and ffmpeg).
 //   LANGS=en        only one language
 //   SCENE=factory   only one scene, as a contact sheet (docs/store-assets/video/sheet-<scene>.jpg), to tune a scene
+// With "crazygames" (npm run crazygames) it makes the artwork CrazyGames asks for instead, in docs/store-assets/crazygames/:
+// two preview videos of 18 s of play without text, cards or fades (landscape 1920×1080 and portrait 1080×1620, the 2:3
+// CrazyGames wants), and three covers (1920×1080, 800×1200, 800×800) of a moment in a level with the logo at the bottom,
+// away from the label zone CrazyGames puts in the top left corner.
+// With "itch" (npm run itch) only the cover for itch.io (630×500), in docs/store-assets/itch/.
 // The game has no fixed seed for its little random things (sparkles, birds), so two runs are alike but not identical.
 const fs = require("fs");
 const os = require("os");
@@ -15,8 +20,10 @@ const { spawn, execFileSync } = require("child_process");
 const { chromium } = require("playwright");
 
 const root = path.join(__dirname, "..");
-const out = path.join(root, "docs", "store-assets", "video");
-const PORT = 4196, W = 1280, H = 720, FPS = 30;
+const PROFILE = ["crazygames", "itch"].includes(process.argv[2]) ? process.argv[2] : "video";
+const out = path.join(root, "docs", "store-assets", PROFILE);
+const PORT = 4196, FPS = 30;
+const CRAZY_HIDE = ["title", "touch", "fps", "hud"]; // no HUD: CrazyGames puts its own label in the top left corner
 const STEPS_PER_FRAME = 2; // the game runs at 60 steps per second, the video at 30 frames
 const icon = `data:image/png;base64,${fs.readFileSync(path.join(root, "icons", "icon-512.png")).toString("base64")}`;
 
@@ -57,6 +64,29 @@ const SCENES = [
   { id: "end", card: "end", secs: 4 }
 ];
 
+// CrazyGames shows its preview video when a player hovers over the cover: play from the first frame, no text, no fades
+const CRAZY_SCENES = [
+  { id: "treetops", lv: 0, room: "tops", x: 24, y: 9, secs: 3.6, dir: 1, tool: "umbrella" },
+  { id: "castle", lv: 1, room: "kantelen", x: 3, y: 17, secs: 3.6, dir: 1, tool: "hook" },
+  { id: "train", lv: 14, room: "station", x: 3, y: 21, secs: 3.6, dir: 1, ride: 0 },
+  { id: "reef", lv: 15, room: "lagune", x: 18, y: 12, secs: 3.6, dir: 1, tool: "dive", swim: true },
+  { id: "volcano", lv: 20, room: "velden", x: 3, y: 19, secs: 3.6, dir: 1, tool: "umbrella" }
+];
+const CRAZY_VIDEOS = [
+  { name: "preview-landscape", w: 1920, h: 1080, scale: 3 },
+  { name: "preview-portrait", w: 1080, h: 1620, scale: 3 }
+];
+// a cover: a scene played for `steps` steps, then the picture at `scale`, with the logo at the bottom
+const CRAZY_COVERS = [
+  { name: "cover-landscape", w: 1920, h: 1080, scale: 4, scene: CRAZY_SCENES[0], steps: 70 },
+  { name: "cover-portrait", w: 800, h: 1200, scale: 3, scene: CRAZY_SCENES[0], steps: 70 },
+  { name: "cover-square", w: 800, h: 800, scale: 3, scene: CRAZY_SCENES[0], steps: 70 }
+];
+
+const ITCH_COVERS = [
+  { name: "cover", w: 630, h: 500, scale: 2, scene: CRAZY_SCENES[0], steps: 70 }
+];
+
 const TEXT = {
   tagline: ["Find the keys. Open the locks. Explore!", "Vind de sleutels. Open de sloten. Ga op ontdekking!"],
   free: ["Free · no ads · English and Dutch", "Gratis · geen reclame · Nederlands en Engels"],
@@ -86,7 +116,11 @@ function pageSetup() {
       #promoCard p{margin:0;font-size:34px;font-weight:800;color:#ffe47c}
       #promoCard small{font-size:26px;font-weight:700;color:#d8d0ff}
       #promoCard .url{margin-top:8px;padding:10px 26px;border-radius:14px;background:#ffd84a;color:#2a1d4a;font-size:34px;font-weight:900}
-      #promoFade{position:absolute;inset:0;background:#120e1e;opacity:0}`;
+      #promoFade{position:absolute;inset:0;background:#120e1e;opacity:0}
+      #promoCard.cover{justify-content:flex-end;padding-bottom:6%;background:linear-gradient(transparent 55%,rgba(20,15,37,.75))}
+      #promoCard.cover .logo{display:flex;align-items:center;gap:3vmin}
+      #promoCard.cover img{width:15vmin;height:15vmin;border-radius:3vmin}
+      #promoCard.cover h1{font-size:14vmin;letter-spacing:.3vmin;text-shadow:0 1vmin 0 #6b3fa0,0 0 3vmin rgba(0,0,0,.5)}`;
     document.head.appendChild(st);
     const d = document.createElement("div");
     d.id = "promo";
@@ -161,6 +195,13 @@ function pageSetup() {
       return { wav: btoa(bin), peak, gain };
     };
   };
+  // a fixed pixel scale for the artwork, whatever size the page is
+  window.setScale = (s) => {
+    scale = s;
+    buf.width = Math.ceil(cv.width / s);
+    buf.height = Math.ceil(cv.height / s);
+    if (G && R) snapCam();
+  };
   let jumpT = 0, hangT = 0;
   // walk one way; jump at a wall, an edge, spikes or water, and hold jump in the air (the umbrella floats then)
   window.autopilot = (dir) => {
@@ -186,134 +227,205 @@ function pageSetup() {
   };
 }
 
-async function main() {
+// a page with the game, a game well on its way, the title hidden, sound set up for `total` seconds of video
+async function openGame(browser, lang, W, H, total, errors, hide = ["title", "touch", "fps"]) {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.addInitScript(pageSetup);
+  for (let i = 0; ; i++) { // wait for the server
+    try { await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}`); break; } catch (e) { if (i > 50) throw e; await new Promise((r) => setTimeout(r, 100)); }
+  }
+  await page.evaluate((lang) => {
+    localStorage.clear();
+    localStorage.setItem("timmy-lang", lang);
+    // a game well on its way: the first 23 levels done, so the world map shows flags all the way to the volcano
+    const best = {};
+    for (let i = 0; i < 23; i++) best[i] = { gems: 60 + (i * 37) % 90, total: 200, secrets: i % 4, secretsTotal: 3 };
+    localStorage.setItem("timmy", JSON.stringify({ unlocked: 24, best, tools: ["umbrella", "hook", "lamp", "dive"], tool: "hands", at: 0 }));
+    localStorage.setItem("timmy-intro", "1");
+  }, lang);
+  await page.reload();
+  await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
+  await page.evaluate((hide) => {
+    // the game shows them again when it changes screens, so a style keeps them away
+    const st = document.createElement("style");
+    st.textContent = hide.map((id) => `#${id}`).join(",") + "{visibility:hidden!important}";
+    document.head.appendChild(st);
+    render(1);
+  }, hide);
+  // music, effects and ambience on (the voices stay off: speech cannot be recorded)
+  await page.evaluate((total) => {
+    for (const k of ["effects", "music", "ambience"]) SOUND[k].on = true;
+    SOUND.voices.on = false;
+    window.audioSetup(total);
+    soundFollow();
+  }, total);
+  return page;
+}
+
+// in the page: start a scene (a level, the world map, a film or a card over the title screen)
+function startScene([sc, card, cap, t0, t1]) {
+  window.audioScene(t0, t1);
+  for (const k in held) held[k] = false;
+  for (const k in edges) edges[k] = false;
+  const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
+  c.hidden = !card; c.innerHTML = card || "";
+  p.hidden = !cap; p.textContent = cap || "";
+  for (const id of ["introSkip", "introText"]) { const e = document.getElementById(id); if (e) e.style.visibility = sc.film ? "hidden" : ""; }
+  if (sc.film) { // a moment from the intro or the end scene, with the video's own caption
+    openFilm(sc.film, () => {});
+    INTRO.t = sc.from;
+  } else if (sc.card) { // the cards play over the title screen's slow tour of the first room
+    setScreen("title");
+    document.getElementById("title").hidden = true;
+  } else if (sc.map !== undefined) {
+    openMap(sc.map);
+  } else {
+    play(sc.lv);
+    enterRoom(sc.room, sc.x, sc.y);
+    if (sc.tool) owned.add(sc.tool);
+    tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // empty hands unless the scene shows a tool (the diving gear is worn)
+    P.inv = 0;
+    for (let i = 0; i < 20; i++) step(); // settle on the ground
+    if (sc.ride !== undefined) { // stand on a raft or train and let it carry Timmy
+      const m = R.movers[sc.ride];
+      P.x = P.px = m.x + 6; P.y = P.py = m.y - P.h - 1; P.vx = P.vy = 0;
+      for (let i = 0; i < 10; i++) step();
+    }
+    snapCam();
+  }
+}
+
+// in the page: one game step of a scene (s = the step in the scene)
+function sceneStep([sc, s]) {
+  if (sc.swim) { // dive down, then swim along the reef, up and down a little
+    for (const k in held) held[k] = false;
+    held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140;
+  } else if (sc.ride !== undefined) {
+    for (const k in held) held[k] = false; // just ride along
+  } else if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
+  if (sc.map !== undefined) held[sc.walk || "right"] = s > 16; // walk along the path, from stop to stop
+  step();
+  if (sc.lv !== undefined) P.hearts = 3; // never a game-over in the video
+}
+
+// plays the scenes into frames in `tmp`; returns the sound track (or null for a contact sheet)
+async function record(page, scenes, L, { fades = true, captions = true, sound = true } = {}, tmp) {
+  let n = 0;
+  for (const sc of scenes) {
+    const frames = Math.round(sc.secs * FPS);
+    const card = !captions ? "" : sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "";
+    await page.evaluate(`(${startScene})(${JSON.stringify([sc, card, captions && sc.cap ? sc.cap[L] : "", n / FPS, (n + frames) / FPS])})`);
+    for (let f = 0; f < frames; f++) {
+      await page.evaluate(([sc, f, frames, t, fades, stepFn]) => {
+        window.audioClock(t); // the sound of this frame's steps starts at its own time in the video
+        const one = new Function("return " + stepFn)();
+        for (let i = 0; i < 2; i++) one([sc, f * 2 + i]);
+        render(1);
+        // fade in and out over 6 frames
+        const k = Math.min(f, frames - 1 - f);
+        document.getElementById("promoFade").style.opacity = fades ? String(Math.max(0, 1 - k / 6)) : "0";
+      }, [sc, f, frames, n / FPS, fades, sceneStep.toString()]);
+      await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 });
+    }
+  }
+  if (!sound) return null;
+  const audio = await page.evaluate(() => window.audioRender());
+  if (!(audio.peak > 0.01)) throw new Error("the sound track is silent");
+  fs.writeFileSync(path.join(tmp, "sound.wav"), Buffer.from(audio.wav, "base64"));
+  console.log(`Sound: peak ${audio.peak.toFixed(3)}, raised ${(20 * Math.log10(audio.gain)).toFixed(1)} dB`);
+  return audio;
+}
+
+// the frames and the sound in `tmp` become an MP4; encoded next to it first, so a failed run never spoils the video there
+function encode(tmp, file, crf = 22) {
+  const part = path.join(tmp, "out.mp4");
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+    "-i", path.join(tmp, "sound.wav"), "-map", "0:v", "-map", "1:a",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", String(crf), "-preset", "slow",
+    "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", part]);
+  fs.copyFileSync(part, file);
+  const frames = fs.readdirSync(tmp).filter((f) => f.endsWith(".jpg")).length;
+  console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(frames / FPS).toFixed(1)} s)`);
+}
+
+const secsOf = (scenes) => scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
+
+async function promo(browser) {
   const langs = (process.env.LANGS || "en,nl").split(",");
   const only = process.env.SCENE;
+  for (const lang of only ? [langs[0]] : langs) {
+    const L = lang === "nl" ? 1 : 0;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
+    try { // the frames are removed afterwards, also when something fails
+      const scenes = SCENES.filter((s) => !only || s.id === only);
+      const errors = [];
+      const page = await openGame(browser, lang, 1280, 720, secsOf(scenes), errors);
+      await record(page, scenes, L, { sound: !only }, tmp);
+      await page.close();
+      if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+      if (only) {
+        const sheet = path.join(out, `sheet-${only}.jpg`);
+        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+          "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
+        console.log("Contact sheet:", path.relative(root, sheet));
+      } else encode(tmp, path.join(out, `timmy-promo-${lang}.mp4`));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+}
+
+async function artwork(browser, covers, videos) {
+  const only = process.env.ONLY; // "covers" or "videos"
+  if (only !== "videos") for (const c of covers) {
+    const errors = [];
+    const page = await openGame(browser, "en", c.w, c.h, 30, errors, CRAZY_HIDE);
+    await page.evaluate((s) => window.setScale(s), c.scale);
+    await page.evaluate(`(${startScene})(${JSON.stringify([c.scene, "", "", 0, 30])})`);
+    await page.evaluate(([sc, steps, stepFn, icon]) => {
+      const one = new Function("return " + stepFn)();
+      for (let s = 0; s < steps; s++) one([sc, s]);
+      render(1);
+      const d = document.getElementById("promoCard");
+      d.hidden = false;
+      d.className = "cover";
+      d.innerHTML = `<div class="logo"><img src="${icon}" alt=""><h1>Timmy</h1></div>`;
+    }, [c.scene, c.steps, sceneStep.toString(), icon]);
+    const file = path.join(out, `${c.name}.jpg`);
+    await page.screenshot({ path: file, type: "jpeg", quality: 92 });
+    await page.close();
+    if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+    console.log("Cover:", path.relative(root, file));
+  }
+  if (only !== "covers") for (const v of videos) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
+    try {
+      const errors = [];
+      const page = await openGame(browser, "en", v.w, v.h, secsOf(CRAZY_SCENES), errors, CRAZY_HIDE);
+      await page.evaluate((s) => window.setScale(s), v.scale);
+      await record(page, CRAZY_SCENES, 0, { fades: false, captions: false }, tmp);
+      await page.close();
+      if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
+      const file = path.join(out, `${v.name}.mp4`);
+      encode(tmp, file, 20);
+      if (fs.statSync(file).size > 50e6) throw new Error(`${v.name}.mp4 is over the 50 MB CrazyGames takes`);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+}
+
+async function main() {
   fs.mkdirSync(out, { recursive: true });
   const server = serve();
   let browser = null;
   try {
     browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-    for (const lang of only ? [langs[0]] : langs) {
-      const L = lang === "nl" ? 1 : 0;
-      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
-      try { // the frames are removed afterwards, also when something fails
-        const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
-        page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-        await page.addInitScript(pageSetup);
-        for (let i = 0; ; i++) { // wait for the server
-          try { await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}`); break; } catch (e) { if (i > 50) throw e; await new Promise((r) => setTimeout(r, 100)); }
-        }
-        await page.evaluate((lang) => {
-          localStorage.clear();
-          localStorage.setItem("timmy-lang", lang);
-          // a game well on its way: the first 23 levels done, so the world map shows flags all the way to the volcano
-          const best = {};
-          for (let i = 0; i < 23; i++) best[i] = { gems: 60 + (i * 37) % 90, total: 200, secrets: i % 4, secretsTotal: 3 };
-          localStorage.setItem("timmy", JSON.stringify({ unlocked: 24, best, tools: ["umbrella", "hook", "lamp", "dive"], tool: "hands", at: 0 }));
-          localStorage.setItem("timmy-intro", "1");
-        }, lang);
-        await page.reload();
-        await page.waitForFunction(() => typeof mode !== "undefined" && mode === "title");
-        await page.evaluate(() => { for (const id of ["title", "touch", "fps"]) { const e = document.getElementById(id); if (e) e.hidden = true; } render(1); });
-
-        const scenes = SCENES.filter((s) => !only || s.id === only);
-        const total = scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
-        // music, effects and ambience on (the voices stay off: speech cannot be recorded)
-        await page.evaluate((total) => {
-          for (const k of ["effects", "music", "ambience"]) SOUND[k].on = true;
-          SOUND.voices.on = false;
-          window.audioSetup(total);
-          soundFollow();
-        }, total);
-
-        let n = 0;
-        const shoot = async () => { await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 }); };
-        for (const sc of scenes) {
-          const frames = Math.round(sc.secs * FPS);
-          await page.evaluate(([sc, card, cap, t0, t1]) => {
-            window.audioScene(t0, t1);
-            for (const k in held) held[k] = false;
-            for (const k in edges) edges[k] = false;
-            const c = document.getElementById("promoCard"), p = document.getElementById("promoCap");
-            c.hidden = !card; c.innerHTML = card || "";
-            p.hidden = !cap; p.textContent = cap || "";
-            for (const id of ["introSkip", "introText"]) { const e = document.getElementById(id); if (e) e.style.visibility = sc.film ? "hidden" : ""; }
-            if (sc.film) { // a moment from the intro or the end scene, with the video's own caption
-              openFilm(sc.film, () => {});
-              INTRO.t = sc.from;
-            } else if (sc.card) { // the cards play over the title screen's slow tour of the first room
-              setScreen("title");
-              document.getElementById("title").hidden = true;
-            } else if (sc.map !== undefined) {
-              openMap(sc.map);
-            } else {
-              play(sc.lv);
-              enterRoom(sc.room, sc.x, sc.y);
-              if (sc.tool) owned.add(sc.tool);
-              tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // empty hands unless the scene shows a tool (the diving gear is worn)
-              P.inv = 0;
-              for (let i = 0; i < 20; i++) step(); // settle on the ground
-              if (sc.ride !== undefined) { // stand on a raft or train and let it carry Timmy
-                const m = R.movers[sc.ride];
-                P.x = P.px = m.x + 6; P.y = P.py = m.y - P.h - 1; P.vx = P.vy = 0;
-                for (let i = 0; i < 10; i++) step();
-                snapCam();
-              }
-            }
-          }, [sc, sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "", sc.cap ? sc.cap[L] : "", n / FPS, (n + frames) / FPS]);
-          for (let f = 0; f < frames; f++) {
-            await page.evaluate(([sc, f, frames, t]) => {
-              window.audioClock(t); // the sound of this frame's steps starts at its own time in the video
-              for (let i = 0; i < 2; i++) {
-                const s = f * 2 + i;
-                if (sc.swim) { // dive down, then swim along the reef, up and down a little
-                  for (const k in held) held[k] = false;
-                  held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140;
-                } else if (sc.ride !== undefined) {
-                  for (const k in held) held[k] = false; // just ride along
-                } else if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
-                if (sc.map !== undefined) held[sc.walk || "right"] = f > 8; // walk along the path, from stop to stop
-                step();
-                if (sc.lv !== undefined) P.hearts = 3; // never a game-over in the video
-              }
-              render(1);
-              // fade in and out over 6 frames
-              const k = Math.min(f, frames - 1 - f);
-              document.getElementById("promoFade").style.opacity = String(Math.max(0, 1 - k / 6));
-            }, [sc, f, frames, n / FPS]);
-            await shoot();
-          }
-        }
-        const audio = only ? null : await page.evaluate(() => window.audioRender());
-        await page.close();
-        if (audio) {
-          if (!(audio.peak > 0.01)) throw new Error("the sound track is silent");
-          fs.writeFileSync(path.join(tmp, "sound.wav"), Buffer.from(audio.wav, "base64"));
-          console.log(`Sound: peak ${audio.peak.toFixed(3)}, raised ${(20 * Math.log10(audio.gain)).toFixed(1)} dB`);
-        }
-        if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
-        if (only) {
-          const sheet = path.join(out, `sheet-${only}.jpg`);
-          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-            "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
-          console.log("Contact sheet:", path.relative(root, sheet));
-        } else {
-          // encode next to it first, so a failed run never spoils the video that is there
-          const file = path.join(out, `timmy-promo-${lang}.mp4`), part = path.join(tmp, "promo.mp4");
-          execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-            "-i", path.join(tmp, "sound.wav"), "-map", "0:v", "-map", "1:a",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-preset", "slow",
-            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", part]);
-          fs.copyFileSync(part, file);
-          console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(n / FPS).toFixed(1)} s)`);
-        }
-      } finally {
-        fs.rmSync(tmp, { recursive: true, force: true });
-      }
-    }
+    if (PROFILE === "crazygames") await artwork(browser, CRAZY_COVERS, CRAZY_VIDEOS);
+    else if (PROFILE === "itch") await artwork(browser, ITCH_COVERS, []);
+    else await promo(browser);
   } finally {
     // the server always stops, also when the browser did not start or does not close cleanly
     try { if (browser) await browser.close(); } finally { server.kill(); }

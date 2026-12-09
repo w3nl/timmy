@@ -125,6 +125,24 @@ test("the install screen opens from title and settings and returns to its origin
   await expect(page.locator("#settingsInstall")).toBeFocused();
 });
 
+test("in a frame on another site (itch.io, CrazyGames) there is no install screen and no service worker", async ({ page, baseURL }) => {
+  const errors = page.errors = []; // checked after every test (noErrors)
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // a page of another origin around the game, as on itch.io
+  await page.setContent(`<iframe src="${baseURL}/?lang=en" style="width:960px;height:540px;border:0"></iframe>`);
+  const frame = page.frameLocator("iframe");
+  await expect(frame.locator("#playBtn")).toContainText("Play");
+  await expect(frame.locator("#titleInstall")).toBeHidden();
+  await frame.locator("#settingsBtn").click();
+  await expect(frame.locator("#settingsTitle")).toHaveText("Settings");
+  await expect(frame.locator("#settingsInstall")).toHaveCount(0);
+  const f = page.frames().find((x) => x !== page.mainFrame());
+  expect(await f.evaluate(() => EMBEDDED)).toBe(true);
+  await page.waitForTimeout(300); // the service worker would register on load
+  expect(await f.evaluate(async () => navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations()).length : 0)).toBe(0);
+});
+
 test("newer scripts still start with an older cached page without the install screen", async ({ page }) => {
   // the service worker can serve an index.html from before the install screen together with the newer scripts
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {

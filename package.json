@@ -13,10 +13,14 @@
     "stats": "node tools/stats.js",
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",
+    "build:itch": "node tools/build-web-zip.js itch",
+    "build:crazygames": "node tools/build-web-zip.js crazygames",
     "build:aab": "node tools/build-aab.js",
     "icons": "node tools/icons.js",
     "video": "node tools/promo-video.js",
-    "store": "node tools/store-assets.js"
+    "crazygames": "node tools/promo-video.js crazygames",
+    "store": "node tools/store-assets.js",
+    "itch": "node tools/promo-video.js itch"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

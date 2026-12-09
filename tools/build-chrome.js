@@ -11,33 +11,36 @@ const gameVersion = +fs.readFileSync(path.join(root, "js", "settings.js"), "utf8
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
 const version = `1.${gameVersion}.0`;
 
-fs.rmSync(out, { recursive: true, force: true });
-// The same files as the site (tools/build-site.js), like the Android and Linux apps. Without sw.js: a service worker
-// only runs on http(s), and the extension has the game inside it already (offline).
-execFileSync(process.execPath, [path.join(__dirname, "build-site.js")], { stdio: "ignore" });
-fs.cpSync(path.join(root, "_site"), out, { recursive: true, filter: (f) => !["sw.js", ".nojekyll"].includes(path.basename(f)) });
-fs.cpSync(path.join(root, "chrome"), out, { recursive: true });
+if (require.main === module) {
+  fs.rmSync(out, { recursive: true, force: true });
+  // The same files as the site (tools/build-site.js), like the Android and Linux apps. Without sw.js: a service worker
+  // only runs on http(s), and the extension has the game inside it already (offline).
+  execFileSync(process.execPath, [path.join(__dirname, "build-site.js")], { stdio: "ignore" });
+  fs.cpSync(path.join(root, "_site"), out, { recursive: true, filter: (f) => !["sw.js", ".nojekyll"].includes(path.basename(f)) });
+  fs.cpSync(path.join(root, "chrome"), out, { recursive: true });
 
-const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `chrome-icons/icon-${s}.png`]));
-fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify({
-  manifest_version: 3,
-  name: "Timmy",
-  short_name: "Timmy",
-  // the same version as the Linux app: GAME_VERSION 5 becomes 1.5.0, so every new game version is a newer upload
-  version,
-  description: manifest.description.slice(0, 132),
-  homepage_url: "https://github.com/w3nl/timmy",
-  // chrome.runtime.getContexts() in background.js
-  minimum_chrome_version: "116",
-  icons,
-  action: { default_title: "Play Timmy", default_icon: icons },
-  background: { service_worker: "background.js" }
-}, null, 2) + "\n");
+  const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `chrome-icons/icon-${s}.png`]));
+  fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify({
+    manifest_version: 3,
+    name: "Timmy",
+    short_name: "Timmy",
+    // the same version as the Linux app: GAME_VERSION 5 becomes 1.5.0, so every new game version is a newer upload
+    version,
+    description: manifest.description.slice(0, 132),
+    homepage_url: "https://github.com/w3nl/timmy",
+    // chrome.runtime.getContexts() in background.js
+    minimum_chrome_version: "116",
+    icons,
+    action: { default_title: "Play Timmy", default_icon: icons },
+    background: { service_worker: "background.js" }
+  }, null, 2) + "\n");
 
-fs.mkdirSync(dist, { recursive: true });
-const zip = path.join(dist, "timmy-chrome.zip");
-fs.writeFileSync(zip, makeZip(out));
-console.log(`Chrome extension ${version}: ${path.relative(root, zip)} (unpacked in ${path.relative(root, out)}/)`);
+  fs.mkdirSync(dist, { recursive: true });
+  const zip = path.join(dist, "timmy-chrome.zip");
+  fs.writeFileSync(zip, makeZip(out));
+  console.log(`Chrome extension ${version}: ${path.relative(root, zip)} (unpacked in ${path.relative(root, out)}/)`);
+}
+module.exports = { makeZip }; // also for tools/build-web-zip.js
 
 /** A plain ZIP (deflate) of every file in dir, with the files at the root of the archive, as the Web Store wants. */
 function makeZip(dir) {

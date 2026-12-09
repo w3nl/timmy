@@ -63,6 +63,12 @@ async function main() {
       });
     }
 
+    // the web app's manifest shows four of them too (an install dialog with pictures, and the Microsoft Store via PWABuilder)
+    fs.mkdirSync(path.join(root, "icons", "screenshots"), { recursive: true });
+    for (const name of ["title", "misty-forest", "observatory", "map"]) {
+      fs.copyFileSync(path.join(out, "chrome", `screenshot-${name}.jpg`), path.join(root, "icons", "screenshots", `${name}.jpg`));
+    }
+
     const promo = [
       ["play", "feature-graphic.png", 1024, 500, shots[3].src, "Find keys. Open locks. Explore!"],
       ["chrome", "small-promo-tile.jpg", 440, 280, shots[1].src, "Find keys. Open locks. Explore!"],
