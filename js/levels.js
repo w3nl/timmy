@@ -14,7 +14,8 @@
 //   u  the umbrella       h  the grappling hook (tools: Timmy keeps them for good)
 //   +  a ring for the grappling hook (you hang below it)
 //   *  a spring mushroom (bounce up high)   j  a bouncy jelly (it hops; land on it to go up high)
-//   c  a caterpillar (a friend: harmless)  n  a little robot that rolls up to you with a tip (the room's talk, in order)
+//   c  a caterpillar (a friend: harmless)  n  a little robot that rolls up to you with a tip (the room's talk, in order;
+//      a tip can be { say, then, key | tool | gates }: once that key is held, that tool owned or a lever pulled, it says `then`)
 //   (little birds find their own places on the forest grass)
 //   l  the flashlight (a tool)   %  a hidden gem: you only see it (and can pick it up) once your flashlight finds it
 //   i  a lamp, off (I: already on)   s  a light switch: ↑ turns on every lamp in the room
@@ -59,7 +60,7 @@ const LEVELS = [
         name: T("The Forest", "Het bos"),
         theme: "forest",
         journal: { id: "forest", x: 81, y: 19 },
-        talk: [T("The keeper's map is in the old oak. Find the door and press ↑.", "De vuurtorenwachter liet een kaart achter in de oude eik. Zoek de deur en druk op ↑.")],
+        talk: [{ say: T("The keeper's map is in the old oak. Find the door and press ↑.", "De vuurtorenwachter liet een kaart achter in de oude eik. Zoek de deur en druk op ↑."), tool: "umbrella", then: T("You found the umbrella in the old oak! Hold jump while you fall to float far.", "Je hebt de paraplu uit de oude eik! Houd springen vast als je valt en zweef ver weg.") }],
         map: [
         "##########################################################################################################################################################################################################################",
         "#                                                               ####                                                                                    #                                                                #",
@@ -212,7 +213,7 @@ const LEVELS = [
       plein: {
         name: T("The Courtyard", "De binnenplaats"),
         theme: "castle",
-        talk: [T("Rings in the great hall? With a grappling hook you can reach them. Try the battlements!", "Ringen in de grote zaal? Met een grijphaak kun je erbij. Kijk eens op de kasteelmuur!")],
+        talk: [{ say: T("Rings in the great hall? With a grappling hook you can reach them. Try the battlements!", "Ringen in de grote zaal? Met een grijphaak kun je erbij. Kijk eens op de kasteelmuur!"), tool: "hook", then: T("You have the grappling hook! The rings in the great hall take you up.", "Je hebt de grijphaak! Via de ringen in de grote zaal kom je boven.") }],
         map: [
         "##########################################################################################",
         "#                                                                         ################",
@@ -400,7 +401,7 @@ const LEVELS = [
         name: T("The Mine Entrance", "De mijningang"),
         theme: "cave",
         journal: { id: "mine", x: 33, y: 11 },
-        talk: [T("It is pitch dark in the mine! There is a flashlight just inside. Shine it everywhere: some things only show up in the light.", "Het is pikdonker in de mijn! Vlak achter de ingang ligt een zaklamp. Schijn overal: sommige dingen zie je alleen in het licht.")],
+        talk: [{ say: T("It is pitch dark in the mine! There is a flashlight just inside. Shine it everywhere: some things only show up in the light.", "Het is pikdonker in de mijn! Vlak achter de ingang ligt een zaklamp. Schijn overal: sommige dingen zie je alleen in het licht."), tool: "lamp", then: T("You have a flashlight! Shine it everywhere: some things only show up in the light.", "Je hebt een zaklamp! Schijn overal: sommige dingen zie je alleen in het licht.") }],
         map: [
         "####################################",
         "####################################",
@@ -462,7 +463,7 @@ const LEVELS = [
         name: T("The Deep Shaft", "De diepe schacht"),
         theme: "cave",
         dark: true,
-        talk: [T("Climb the ropes and ride the cage to the top. A lever up there opens a quicker way down.", "Klim langs de touwen en neem de kooi naar boven. Een hendel daarboven opent een snellere weg naar beneden.")],
+        talk: [{ say: T("Climb the ropes and ride the cage to the top. A lever up there opens a quicker way down.", "Klim langs de touwen en neem de kooi naar boven. Een hendel daarboven opent een snellere weg naar beneden."), gates: true, then: T("The lever is pulled: the hatch in the top floor is a quick way back down.", "De hendel is overgehaald: door het luik in de bovenste vloer ben je snel weer beneden.") }],
         map: [
         "##############################################",
         "##############################################",
@@ -655,7 +656,7 @@ const LEVELS = [
       grot: {
         name: T("The Ice Cave", "De ijsgrot"),
         theme: "ice",
-        talk: [T("The yellow key lies at the very bottom, past the spikes. The ladder on the far side takes you back up.", "De gele sleutel ligt helemaal beneden, voorbij de stekels. Met de ladder aan de overkant kom je weer boven.")],
+        talk: [{ say: T("The yellow key lies at the very bottom, past the spikes. The ladder on the far side takes you back up.", "De gele sleutel ligt helemaal beneden, voorbij de stekels. Met de ladder aan de overkant kom je weer boven."), key: "y", then: T("You have the yellow key! The ladder on the far side takes you back up.", "Je hebt de gele sleutel! Met de ladder aan de overkant kom je weer boven.") }],
         map: [
         "############################################################################################",
         "#                              ##########################                       Y          #",
@@ -748,7 +749,7 @@ const LEVELS = [
       kam: {
         name: T("The Ridge", "De bergkam"),
         theme: "snow",
-        talk: [T("The summit is at the end of the ridge! The green gate needs the key from the frozen waterfall.", "De top is aan het eind van de bergkam! Voor het groene hek heb je de sleutel uit de bevroren waterval nodig.")],
+        talk: [{ say: T("The summit is at the end of the ridge! The green gate needs the key from the frozen waterfall.", "De top is aan het eind van de bergkam! Voor het groene hek heb je de sleutel uit de bevroren waterval nodig."), key: "g", then: T("You have the green key: on to the green gate and the summit!", "Je hebt de groene sleutel: op naar het groene hek en de top!") }],
         map: [
         "################################################################################################################################################################################",
         "#                                                                                                                                                      ####                    #",
@@ -786,7 +787,7 @@ const LEVELS = [
       eilanden: {
         name: T("The Floating Isles", "De zwevende eilanden"),
         theme: "sky",
-        talk: [T("Look, an umbrella on that rock! Hold jump in the air and you float. Where the air shimmers and rises, it even carries you up.", "Kijk, een paraplu op die rots! Houd springen vast in de lucht en je zweeft. Waar de lucht glinstert en opstijgt, draagt hij je zelfs omhoog.")],
+        talk: [{ say: T("Look, an umbrella on that rock! Hold jump in the air and you float. Where the air shimmers and rises, it even carries you up.", "Kijk, een paraplu op die rots! Houd springen vast in de lucht en je zweeft. Waar de lucht glinstert en opstijgt, draagt hij je zelfs omhoog."), tool: "umbrella", then: T("Hold jump in the air and your umbrella floats. Where the air shimmers and rises, it even carries you up.", "Houd springen vast in de lucht en je zweeft met je paraplu. Waar de lucht glinstert en opstijgt, draagt hij je zelfs omhoog.") }],
         map: [
         "######################################################################################################################################################################################",
         "#                                                                                                                                                ###                                 #",
@@ -824,7 +825,7 @@ const LEVELS = [
         name: T("The Windmill", "De windmolen"),
         theme: "mill",
         power: true, // the mill stands still until the lever (k) is pulled: then the cogs turn and the sack hoist (the lift) works
-        talk: [T("The mill has stopped. Somewhere there is a lever that sets the cogs going again!", "De molen staat stil. Ergens is een hendel die de tandwielen weer laat draaien!")],
+        talk: [{ say: T("The mill has stopped. Somewhere there is a lever that sets the cogs going again!", "De molen staat stil. Ergens is een hendel die de tandwielen weer laat draaien!"), gates: true, then: T("The cogs are turning again! Ride the sack hoist up to the top.", "De tandwielen draaien weer! Neem de zakkenlift naar boven.") }],
         map: [
         "##########################",
         "#                        #",
@@ -1184,7 +1185,7 @@ const LEVELS = [
       erf: {
         name: T("The Factory Yard", "Het fabrieksterrein"),
         theme: "forest",
-        talk: [T("The toy makers left a spare lens. The warehouse is behind a yellow lock.", "De speelgoedmakers lieten een reservelens achter. Het magazijn zit achter een geel slot.")],
+        talk: [{ say: T("The toy makers left a spare lens. The warehouse is behind a yellow lock.", "De speelgoedmakers lieten een reservelens achter. Het magazijn zit achter een geel slot."), key: "y", then: T("The yellow key opens the warehouse: the toy makers' spare lens must be in there!", "De gele sleutel opent het magazijn: daar ligt vast de reservelens van de speelgoedmakers!") }],
         map: [
         "##########################################################################",
         "#                                                                        #",
@@ -1284,7 +1285,7 @@ const LEVELS = [
         name: T("The Long Belt Line", "De lange lopende band"),
         theme: "factory",
         notes: [{ x: 55, y: 18, kind: "sign", text: T("A sign: “Tunnel dug by Pieter, chief toymaker. Shh, it's a secret!”", "Een bordje: “Tunnel gegraven door Pieter, hoofd-speelgoedmaker. Sst, het is geheim!”") }],
-        talk: [T("The last belt line! Let the belts carry you over the spikes, and jump at the end. Those hatches in the floor? Somewhere in the warehouse a lever works them.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind. Die luiken in de vloer? Ergens in het magazijn zit een hendel voor.")],
+        talk: [{ say: T("The last belt line! Let the belts carry you over the spikes, and jump at the end. Those hatches in the floor? Somewhere in the warehouse a lever works them.", "De laatste lopende band! Laat je over de stekels dragen, en spring aan het eind. Die luiken in de vloer? Ergens in het magazijn zit een hendel voor."), gates: true, then: T("The hatches in the floor are open! Climb down and see what lies under the belts.", "De luiken in de vloer zijn open! Klim omlaag en kijk wat er onder de banden ligt.") }],
         map: [
         "################################################################################################################",
         "############################################################################                             #######",
@@ -1363,7 +1364,7 @@ const LEVELS = [
         theme: "autumn",
         mist: true,
         scene: "forest",
-        talk: [T("An umbrella lies on the old stump. Hold jump in the wind and it lifts you up!", "Op de oude stronk ligt een paraplu. Hou springen ingedrukt in de wind, dan til je op!")],
+        talk: [{ say: T("An umbrella lies on the old stump. Hold jump in the wind and it lifts you up!", "Op de oude stronk ligt een paraplu. Hou springen ingedrukt in de wind, dan til je op!"), tool: "umbrella", then: T("Hold jump in the wind and your umbrella lifts you up!", "Hou springen ingedrukt in de wind, dan tilt je paraplu je op!") }],
         map: [
         "######################################################################################################################################################",
         "#                                                                                                       ###########                                  #",
@@ -1395,7 +1396,7 @@ const LEVELS = [
       red: {
         name: T("The Hollow Oak", "De holle eik"),
         theme: "wood",
-        talk: [T("The yellow key opens the way up the old oak. Climb to the very top!", "De gele sleutel opent de weg door de oude eik. Klim helemaal naar boven!")],
+        talk: [{ say: T("The yellow key opens the way up the old oak. Climb to the very top!", "De gele sleutel opent de weg door de oude eik. Klim helemaal naar boven!"), key: "y", then: T("You have the yellow key: the way up the old oak is open. Climb to the very top!", "Je hebt de gele sleutel: de weg door de oude eik is open. Klim helemaal naar boven!") }],
         map: [
         "############################################",
         "############################################",
@@ -1567,7 +1568,7 @@ const LEVELS = [
         name: T("The Broken Courtyard", "De vervallen binnenplaats"),
         theme: "ruins",
         scene: "ruins",
-        talk: [T("A hook on the pillar! Aim at an iron ring and press the tool button to swing over.", "Een haak op de zuil! Mik op een ijzeren ring en druk op de gereedschapsknop om eroverheen te gaan.")],
+        talk: [{ say: T("A hook on the pillar! Aim at an iron ring and press the tool button to swing over.", "Een haak op de zuil! Mik op een ijzeren ring en druk op de gereedschapsknop om eroverheen te gaan."), tool: "hook", then: T("Aim your hook at an iron ring and press the tool button to swing over.", "Mik je haak op een ijzeren ring en druk op de gereedschapsknop om eroverheen te gaan.") }],
         map: [
         "######################################################################################################################################################",
         "#                                                                                                                                                    #",
@@ -1719,7 +1720,7 @@ const LEVELS = [
         name: T("The Ancient Ramparts", "De oude vestingmuur"),
         theme: "ruins",
         scene: "ruins",
-        talk: [T("The lever in the overgrown passage opens the gate. Hook the rings over the gaps.", "De hendel in de overwoekerde gang opent de poort. Haak de ringen boven de gaten.")],
+        talk: [{ say: T("The lever in the overgrown passage opens the gate. Hook the rings over the gaps.", "De hendel in de overwoekerde gang opent de poort. Haak de ringen boven de gaten."), gates: true, then: T("The gate is open! Hook the rings over the gaps.", "De poort is open! Haak de ringen boven de gaten.") }],
         map: [
         "################################################################################################################################################################",
         "#                                                                                                                                                              #",
@@ -1763,7 +1764,7 @@ const LEVELS = [
         theme: "castle",
         scene: "observatory",
         landmarks: [{k: "dome", x: 6, y: 21}, {k: "dish", x: 20, y: 21}, {k: "dish", x: 85, y: 21, dir: -1}, {k: "scope", x: 102, y: 21}, {k: "dome", x: 124, y: 21, s: 0.8}],
-        talk: [T("A flashlight! Its light shows what hides in the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Zijn licht laat zien wat zich in het donker verstopt. Hou ↑ of ↓ ingedrukt om te richten.")],
+        talk: [{ say: T("A flashlight! Its light shows what hides in the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp! Zijn licht laat zien wat zich in het donker verstopt. Hou ↑ of ↓ ingedrukt om te richten."), tool: "lamp", then: T("Your flashlight shows what hides in the dark. Hold ↑ or ↓ to aim it.", "Je zaklamp laat zien wat zich in het donker verstopt. Hou ↑ of ↓ ingedrukt om te richten.") }],
         map: [
         "##################################################################################################################################",
         "#                                                                                                                                #",
@@ -2014,7 +2015,7 @@ const LEVELS = [
       boothuis: {
         name: T("The Old Boathouse", "Het oude boothuis"),
         theme: "hull",
-        talk: [T("Bounce up to the rafters. The blue key is up high.", "Spring omhoog naar de balken. De blauwe sleutel ligt hoog.")],
+        talk: [{ say: T("Bounce up to the rafters. The blue key is up high.", "Spring omhoog naar de balken. De blauwe sleutel ligt hoog."), key: "b", then: T("You have the blue key! Its lock is in the ladder up the cliff on the shore.", "Je hebt de blauwe sleutel! Het slot zit in de ladder tegen de rots aan de oever.") }],
         map: [
         "##########################################################################################",
         "##########################################################################################",
@@ -2045,7 +2046,7 @@ const LEVELS = [
       grot: {
         name: T("The Flooded Grotto", "De overstroomde grot"),
         theme: "cave",
-        talk: [T("Ride the lift up to the lever. It opens the old gate on the causeway.", "Neem de lift omhoog naar de hendel. Die opent de oude poort op de dam.")],
+        talk: [{ say: T("Ride the lift up to the lever. It opens the old gate on the causeway.", "Neem de lift omhoog naar de hendel. Die opent de oude poort op de dam."), gates: true, then: T("The old gate on the causeway is open! Ride the rafts on to the yellow key.", "De oude poort op de dam is open! Vaar met de vlotten verder naar de gele sleutel.") }],
         map: [
         "####################################################################################################",
         "####################################################################################################",
@@ -2085,7 +2086,7 @@ const LEVELS = [
         reeds: true,
         scene: "marsh",
         landmarks: [{k: "willow", x: 19, y: 19}, {k: "willow", x: 69, y: 19, s: 1.2}],
-        talk: [T("A big bog toad lives here! Stomp on its back three times, and mind its tongue.", "Hier woont een grote moeraspad! Spring drie keer op zijn rug, en pas op voor zijn tong.")],
+        talk: [{ say: T("A big bog toad lives here! Stomp on its back three times, and mind its tongue.", "Hier woont een grote moeraspad! Spring drie keer op zijn rug, en pas op voor zijn tong."), key: "r", then: T("You have the red key! Mind the toad's tongue on your way back.", "Je hebt de rode sleutel! Pas op voor de tong van de pad op de terugweg.") }],
         map: [
         "############################################################################################",
         "#                                                                                          #",
@@ -2121,7 +2122,7 @@ const LEVELS = [
         reeds: true,
         scene: "marsh",
         landmarks: [{k: "willow", x: 15, y: 19}, {k: "willow", x: 65, y: 19, s: 0.9}, {k: "willow", x: 112, y: 19}],
-        talk: [T("The lever in the grotto opened the old gate. The lift takes you up the hill.", "De hendel in de grot opende de oude poort. De lift brengt je de heuvel op.")],
+        talk: [{ say: T("The lever in the grotto opens the old gate. The lift takes you up the hill.", "De hendel in de grot opent de oude poort. De lift brengt je de heuvel op."), gates: true, then: T("The lever in the grotto opened the old gate. The lift takes you up the hill.", "De hendel in de grot opende de oude poort. De lift brengt je de heuvel op.") }],
         map: [
         "##########################################################################################################################################################################",
         "#                                                                                                                                                                        #",
@@ -2164,7 +2165,7 @@ const LEVELS = [
         name: T("Lollipop Lane", "De lollylaan"),
         theme: "candy",
         scene: "candy",
-        talk: [T("An umbrella on the cupcake! Hold jump while you fall to float over the spikes.", "Een paraplu op de cupcake! Houd springen vast als je valt en zweef over de stekels.")],
+        talk: [{ say: T("An umbrella on the cupcake! Hold jump while you fall to float over the spikes.", "Een paraplu op de cupcake! Houd springen vast als je valt en zweef over de stekels."), tool: "umbrella", then: T("Hold jump while you fall to float over the spikes.", "Houd springen vast als je valt en zweef over de stekels.") }],
         map: [
         "################################################################################################################################################################################",
         "#                                                                                                                                                                              #",
@@ -2201,7 +2202,7 @@ const LEVELS = [
       bakkerij: {
         name: T("The Gingerbread Bakery", "De peperkoekbakkerij"),
         theme: "sweets",
-        talk: [T("Jump on the jelly to reach the shelves. The blue key is upstairs by the ovens.", "Spring op de gelei om bij de planken te komen. De blauwe sleutel ligt boven bij de ovens.")],
+        talk: [{ say: T("Jump on the jelly to reach the shelves. The blue key is upstairs by the ovens.", "Spring op de gelei om bij de planken te komen. De blauwe sleutel ligt boven bij de ovens."), key: "b", then: T("You have the blue key! Its wall is back on Lollipop Lane.", "Je hebt de blauwe sleutel! Zijn muur staat terug in de lollylaan.") }],
         map: [
         "################################################################################################",
         "################################################################################################",
@@ -2328,7 +2329,7 @@ const LEVELS = [
         name: T("The Fairground", "Het kermisterrein"),
         theme: "fair",
         landmarks: [{k: "ferris", x: 34, y: 21}, {k: "carousel", x: 86, y: 21}, {k: "bigtop", x: 152, y: 21}],
-        talk: [T("A grappling hook on the crates! Aim at a ring and press the tool button to swing over the spikes.", "Een enterhaak op de kisten! Mik op een ring en druk op de gereedschapsknop om over de stekels te gaan.")],
+        talk: [{ say: T("A grappling hook on the crates! Aim at a ring and press the tool button to swing over the spikes.", "Een enterhaak op de kisten! Mik op een ring en druk op de gereedschapsknop om over de stekels te gaan."), tool: "hook", then: T("Aim your hook at a ring and press the tool button to swing over the spikes.", "Mik je haak op een ring en druk op de gereedschapsknop om over de stekels te gaan.") }],
         map: [
         "################################################################################################################################################################################",
         "#                                                                                                                                                                              #",
@@ -2365,7 +2366,7 @@ const LEVELS = [
       lachpaleis: {
         name: T("The Funhouse", "Het lachpaleis"),
         theme: "toys",
-        talk: [T("The floors here run by themselves! The yellow key is in the attic, right at the top.", "De vloeren lopen hier vanzelf! De gele sleutel ligt op de zolder, helemaal bovenin.")],
+        talk: [{ say: T("The floors here run by themselves! The yellow key is in the attic, right at the top.", "De vloeren lopen hier vanzelf! De gele sleutel ligt op de zolder, helemaal bovenin."), key: "y", then: T("You have the yellow key! Its wall is back on the fairground.", "Je hebt de gele sleutel! Zijn muur staat terug op de kermis.") }],
         map: [
         "####################################################################################################",
         "####################################################################################################",
@@ -2487,7 +2488,7 @@ const LEVELS = [
       hal: {
         name: T("The Front Hall", "De voorkamer"),
         theme: "toys",
-        talk: [T("A flashlight under the lamp! It shows things hidden in the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp onder de lamp! Die laat zien wat verstopt zit in het donker. Houd ↑ of ↓ ingedrukt om te richten.")],
+        talk: [{ say: T("A flashlight under the lamp! It shows things hidden in the dark. Hold ↑ or ↓ to aim it.", "Een zaklamp onder de lamp! Die laat zien wat verstopt zit in het donker. Houd ↑ of ↓ ingedrukt om te richten."), tool: "lamp", then: T("Your flashlight shows things hidden in the dark. Hold ↑ or ↓ to aim it.", "Je zaklamp laat zien wat verstopt zit in het donker. Houd ↑ of ↓ ingedrukt om te richten.") }],
         map: [
         "########################################################################################################################",
         "########################################################################################################################",
@@ -2588,7 +2589,7 @@ const LEVELS = [
       kamer: {
         name: T("The Nursery", "De kinderkamer"),
         theme: "toys",
-        talk: [T("Climb the tower of blocks! The yellow key lies on a shelf up high.", "Klim op de toren van blokken! De gele sleutel ligt hoog op een plank.")],
+        talk: [{ say: T("Climb the tower of blocks! The yellow key lies on a shelf up high.", "Klim op de toren van blokken! De gele sleutel ligt hoog op een plank."), key: "y", then: T("You have the yellow key: its lock is in the ladder up the tower of blocks. Climb on!", "Je hebt de gele sleutel: het slot zit in de ladder op de toren van blokken. Klim maar door!") }],
         map: [
         "##########################################################################################",
         "##########################################################################################",
@@ -2678,7 +2679,7 @@ const LEVELS = [
         name: T("The Engine Shed", "De locomotievenloods"),
         theme: "toys",
         train: true,
-        talk: [T("The trains sleep here. The yellow key is in the signal box, up the ladder.", "Hier slapen de treinen. De gele sleutel ligt in het seinhuisje, de ladder op.")],
+        talk: [{ say: T("The trains sleep here. The yellow key is in the signal box, up the ladder.", "Hier slapen de treinen. De gele sleutel ligt in het seinhuisje, de ladder op."), key: "y", then: T("You have the yellow key! Its wall is back at Sugar Station.", "Je hebt de gele sleutel! Zijn muur staat terug bij het suikerstation.") }],
         map: [
         "##############################################################################################################",
         "##############################################################################################################",
@@ -2715,7 +2716,7 @@ const LEVELS = [
         theme: "candy",
         train: true,
         scene: "candy",
-        talk: [T("The trains run high over the chocolate. The red key is on the very top.", "De treinen rijden hoog boven de chocolade. De rode sleutel ligt helemaal bovenaan.")],
+        talk: [{ say: T("The trains run high over the chocolate. The red key is on the very top.", "De treinen rijden hoog boven de chocolade. De rode sleutel ligt helemaal bovenaan."), key: "r", then: T("You have the red key! Its wall is back at Sugar Station.", "Je hebt de rode sleutel! Zijn muur staat terug bij het suikerstation.") }],
         map: [
         "######################################################################################################################################################",
         "#                                                                                                                                                    #",
@@ -2947,7 +2948,7 @@ const LEVELS = [
       haven: {
         name: T("The Old Harbour", "De oude haven"),
         theme: "reef",
-        talk: [T("Down there lies a whole city! A lever somewhere opens the gate.", "Daar beneden ligt een hele stad! Ergens opent een hendel het hek.")],
+        talk: [{ say: T("Down there lies a whole city! A lever somewhere opens the gate.", "Daar beneden ligt een hele stad! Ergens opent een hendel het hek."), gates: true, then: T("The gate is open! Swim on into the city.", "Het hek is open! Zwem verder de stad in.") }],
         map: [
         "############################################################################################################################################",
         "#                                                                                                                                          #",
@@ -3274,7 +3275,7 @@ const LEVELS = [
       zee: {
         name: T("The Dark Water", "Het donkere water"),
         theme: "reef",
-        talk: [T("Something big lives down there. It's grumpy, but you can beat it!", "Daar beneden woont iets groots. Het is chagrijnig, maar je kunt het verslaan!")],
+        talk: [{ say: T("Something big lives down there. It's grumpy, but you can beat it!", "Daar beneden woont iets groots. Het is chagrijnig, maar je kunt het verslaan!"), gates: true, then: T("The sea monster swam off, and its gate is open. Well done!", "Het zeemonster is weggezwommen en zijn hek is open. Goed gedaan!") }],
         map: [
         "####################################################################################################",
         "#                                                                                                  #",
@@ -3415,7 +3416,7 @@ const LEVELS = [
       kust: {
         name: T("The Palm Beach", "Het palmenstrand"),
         theme: "jungle",
-        talk: [T("A hook on the driftwood! Aim at an eye under a branch and press the tool button.", "Een haak op het wrakhout! Mik op een oog onder een tak en druk op de gereedschapsknop.")],
+        talk: [{ say: T("A hook on the driftwood! Aim at an eye under a branch and press the tool button.", "Een haak op het wrakhout! Mik op een oog onder een tak en druk op de gereedschapsknop."), tool: "hook", then: T("Aim your hook at an eye under a branch and press the tool button.", "Mik je haak op een oog onder een tak en druk op de gereedschapsknop.") }],
         map: [
         "########################################################################################################",
         "#                                                              ####                        ####        #",
@@ -3576,7 +3577,7 @@ const LEVELS = [
         name: T("The Lava Fields", "De lavavelden"),
         theme: "volcano",
         flow: 1,
-        talk: [T("An umbrella! Hold jump while you fall and you float over the lava.", "Een paraplu! Houd springen vast terwijl je valt, dan zweef je over de lava.")],
+        talk: [{ say: T("An umbrella! Hold jump while you fall and you float over the lava.", "Een paraplu! Houd springen vast terwijl je valt, dan zweef je over de lava."), tool: "umbrella", then: T("Hold jump while you fall and your umbrella floats you over the lava.", "Houd springen vast terwijl je valt, dan zweef je met je paraplu over de lava.") }],
         map: [
         "################################################################################################",
         "#                                                             ####         ####                #",
@@ -3742,7 +3743,7 @@ const LEVELS = [
       bron: {
         name: T("The Hot Springs", "De hete bronnen"),
         theme: "jungle",
-        talk: [T("A flashlight! The caves are dark. A geyser throws you up: stand on it and wait.", "Een zaklamp! De grotten zijn donker. Een geiser gooit je omhoog: ga erop staan en wacht.")],
+        talk: [{ say: T("A flashlight! The caves are dark. A geyser throws you up: stand on it and wait.", "Een zaklamp! De grotten zijn donker. Een geiser gooit je omhoog: ga erop staan en wacht."), tool: "lamp", then: T("The caves are dark: keep your flashlight handy. A geyser throws you up: stand on it and wait.", "De grotten zijn donker: houd je zaklamp bij de hand. Een geiser gooit je omhoog: ga erop staan en wacht.") }],
         map: [
         "####################################################################################################",
         "#                                       ####                                                       #",
@@ -4079,7 +4080,7 @@ const LEVELS = [
         name: T("The Crater Rim", "De kraterrand"),
         theme: "volcano",
         flow: 1,
-        talk: [T("The lava giant lives in the heart of the volcano. When it slams the ground, jump over the fire, then onto its head!", "De lavareus woont in het hart van de vulkaan. Als hij op de grond slaat, spring over het vuur, en dan op zijn hoofd!")],
+        talk: [{ say: T("The lava giant lives in the heart of the volcano. When it slams the ground, jump over the fire, then onto its head!", "De lavareus woont in het hart van de vulkaan. Als hij op de grond slaat, spring over het vuur, en dan op zijn hoofd!"), gates: true, then: T("The lava giant has turned to stone! The way out is open.", "De lavareus is versteend! De weg naar buiten is open.") }],
         map: [
         "################################################################################################################",
         "#                         ###############                   #######                         ####               #",

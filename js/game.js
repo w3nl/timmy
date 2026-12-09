@@ -150,8 +150,8 @@ function buildRoom(id, def) {
     else if (c === "+") { room.rings.push({ x, y, cx: (x + 0.5) * TS, cy: (y + 0.5) * TS }); keep = true; }
     else if (c === "*") { room.springs.push({ x, y, squash: 0 }); keep = true; }
     else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
-    else if (c === "n") room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1,
-      say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
+    else if (c === "n") { const tip = (def.talk || [])[room.friends.filter((f) => f.kind === "n").length];
+      room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1, tip, say: robotTip(tip) }); }
     else if (c === "c" && SEA_THEMES.includes(def.theme) && soaked.some(([sx, sy]) => sx === x && sy === y) && (grid[y + 1] || [])[x] === ":" &&
       typeof drawTurtle === "function") // in the sea a caterpillar would drown: there it is a sea turtle (a cached draw.js one version older cannot draw one)
       room.friends.push({ kind: "t", x: x * TS, w: 30, h: 16, y: y * TS + 10, y0: y * TS + 10, vx: x % 2 ? 0.45 : -0.45, face: x % 2 ? 1 : -1, t: x * 13, heart: 60 });
@@ -240,10 +240,19 @@ const isClimbable = (x, y) => isLadder(x, y) || cell(x, y) === "q";
 // you can stand on a plank and on the top of a ladder
 const isLedge = (x, y) => cell(x, y) === "=" || cell(x, y) === "-" || (isLadder(x, y) && !isLadder(x, y - 1));
 
+// A robot's tip (room.talk): a text, or { say, then, key | tool | gates } that says `then` once that is done,
+// so it never sends Timmy back for a key he holds, a tool he owns or a lever already pulled
+function robotTip(tip) {
+  if (!tip) return T("Hello, Timmy!", "Hoi Timmy!");
+  if (typeof tip === "string") return tip;
+  const done = tip.key ? G.keys.has(tip.key) : tip.tool ? owned.has(tip.tool) : tip.gates ? !!G.gatesOpen : false;
+  return done && tip.then ? tip.then : tip.say;
+}
+
 // ---------- levels ----------
 function startLevel(li) {
   const lv = LEVELS[li];
-  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0, powered: false, powerT: 0, stillMsg: -999 };
+  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0, powered: false, powerT: 0, stillMsg: -999, gatesOpen: false };
   for (const [id, def] of Object.entries(lv.rooms)) {
     const room = buildRoom(id, def);
     G.rooms[id] = room;
@@ -374,6 +383,7 @@ function useSwitch(sw) {
 // a lever opens every gate (Z) and hatch (D) in the level; a hatch over a ladder opens onto the ladder
 function openGates() {
   let opened = 0, hatches = 0;
+  G.gatesOpen = true;
   for (const room of Object.values(G.rooms)) {
     const cells = [];
     room.grid.forEach((row, y) => row.forEach((c, x) => { if (c === "Z" || c === "D") { row[x] = c === "D" && (room.grid[y + 1] || [])[x] === "|" ? "|" : " "; room.dirty = true; opened++; cells.push([x, y]); if (c === "D") hatches++; } }));
@@ -761,6 +771,8 @@ function stepFriends(box) {
         if (blocksCreature(cell(front, row)) || cell(front, row) === "^" || cell(front, row) === ":" || cell(front, row) === "L" || !(isSolid(cell(front, row + 1)) || isLedge(front, row + 1))) { f.x -= f.vx; f.vx = 0; } // waits at an edge or the water
         f.walk = (f.walk || 0) + Math.abs(f.vx);
       }
+      const say = robotTip(f.tip);
+      if (say !== f.say) { f.say = say; f.said = false; } // the tip moves on with what Timmy has done
       if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
       if (!seen && Math.abs(dx) > 9 * TS) f.said = false;
     } else if (f.kind === "c") {

@@ -479,6 +479,25 @@ test("a few robot tips reveal the lighthouse story in English and Dutch", async 
   expect(nl[2]).toContain("reservelens");
 });
 
+test("a robot's tip moves on once its key, tool or lever is done", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    play(0);
+    const talk = [{ say: "find key", key: "y", then: "got key" }, { say: "find hook", tool: "hook", then: "got hook" }, { say: "pull lever", gates: true, then: "lever pulled" }];
+    const room = buildRoom("arena", { name: "Arena", theme: "forest", map: ["#            #", "# @ n  n  n  #", "##############"], talk });
+    G.rooms.arena = room; enterRoom("arena", room.start.x, room.start.y);
+    const says = () => { run(1); return R.friends.filter((f) => f.kind === "n").map((f) => f.say); };
+    const before = says();
+    G.keys.add("y"); owned.add("hook"); openGates();
+    const after = says();
+    owned.add("umbrella"); play(4); // replayed with the umbrella already owned: it no longer lies on the rock
+    const rock = G.rooms.eilanden.friends.find((f) => f.kind === "n").say;
+    return { before, after, rock };
+  });
+  expect(r.before).toEqual(["find key", "find hook", "pull lever"]);
+  expect(r.after).toEqual(["got key", "got hook", "lever pulled"]);
+  expect(r.rock).not.toContain("on that rock");
+});
+
 test("a door outdoors sits in a little hill behind the path, wide where there is room, with no flowers or mushrooms under it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                    #", "#                    #", "#                    #", "#   @      1         #", "######################"], "forest");
