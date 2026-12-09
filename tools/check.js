@@ -110,9 +110,10 @@ function checkLevel(lv, li) {
     // land animals stay out of the water: a creature in the water (soakCells(), as the game builds it) must be a sea
     // creature in a sea room: a crab (w), a pufferfish (v), a jellyfish (J), the sea monster (M), or a sea turtle (a
     // caterpillar c with water under it). A caterpillar, robot, frog, spider, toad, beetle or bat never lies in it.
-    const sea = SEA_THEMES.includes(r.theme), grid = r.map.map((row) => [...row]);
+    // (the water as the game builds it: a raft's track over the water is water too, wetMap(), and soaks what lies beside it)
+    const sea = SEA_THEMES.includes(r.theme), grid = wetMap(r.map);
     const soaked = new Set(soakCells(grid).map(([x, y]) => `${x},${y}`));
-    grid.forEach((row, y) => row.forEach((c, x) => {
+    r.map.forEach((row, y) => [...row].forEach((c, x) => {
       if (!soaked.has(`${x},${y}`) || !"cnfamwvJM".includes(c)) return;
       const turtle = c === "c" && sea && (grid[y + 1] || [])[x] === ":";
       if (!turtle && !(sea && "wvJM".includes(c))) err(`land creature "${c}" in the water in "${id}" (${x},${y})`);

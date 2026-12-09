@@ -142,7 +142,8 @@ function buildRoom(id, def) {
     else if (c === "j") room.friends.push({ kind: "j", x: x * TS + 2, w: 28, h: 26, base: (y + 1) * TS, y: (y + 1) * TS - 26, vy: 0, t: (x * 37) % FRIENDS.hop, squash: 0 });
     else if (c === "n") room.friends.push({ kind: "n", x: x * TS + 6, w: 20, h: 30, y: (y + 1) * TS - 30, vx: 0, t: x * 5, face: 1,
       say: (def.talk || [])[room.friends.filter((f) => f.kind === "n").length] || T("Hello, Timmy!", "Hoi Timmy!") });
-    else if (c === "c" && SEA_THEMES.includes(def.theme) && soaked.some(([sx, sy]) => sx === x && sy === y) && (grid[y + 1] || [])[x] === ":") // in the sea a caterpillar would drown: there it is a sea turtle
+    else if (c === "c" && SEA_THEMES.includes(def.theme) && soaked.some(([sx, sy]) => sx === x && sy === y) && (grid[y + 1] || [])[x] === ":" &&
+      typeof drawTurtle === "function") // in the sea a caterpillar would drown: there it is a sea turtle (a cached draw.js one version older cannot draw one)
       room.friends.push({ kind: "t", x: x * TS, w: 30, h: 16, y: y * TS + 10, y0: y * TS + 10, vx: x % 2 ? 0.45 : -0.45, face: x % 2 ? 1 : -1, t: x * 13, heart: 60 });
     else if (c === "c") room.friends.push({ kind: "c", x: x * TS + 4, w: 26, h: 11, y: (y + 1) * TS - 11, vx: x % 2 ? 0.35 : -0.35, t: x * 13, col: (x * 7 + y) % 3, heart: 60 });
     else if (c === "@") room.start = { x, y };
