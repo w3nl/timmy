@@ -9,6 +9,9 @@ test("the title screen in English and in Dutch", async ({ page }) => {
   await expect(page.locator("#playBtn")).toContainText("▶ Play");
   await expect(page.locator("#srcLink")).toHaveText("Source code");
   await expect(page.locator("#licLink")).toHaveText("Licence (GPL-3.0)");
+  const ver = await page.evaluate(() => `v${GAME_VERSION}`);
+  await expect(page.locator("#titleVer")).toHaveText(ver); // the version beside the links, on every screen size
+  await expect(page.locator("#titleVer")).toBeVisible();
   await seed(page, { lang: "nl" });
   await expect(page.locator("#playBtn")).toContainText("▶ Spelen");
   await expect(page.locator("#srcLink")).toHaveText("Broncode");

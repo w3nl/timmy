@@ -713,6 +713,8 @@ function buildTitle() {
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const privacyLink = $("privacyLink");
   if (privacyLink) privacyLink.textContent = T("Privacy policy", "Privacybeleid");
+  const titleVer = $("titleVer"); // the version, also on a phone, where the settings leave it out
+  if (titleVer) titleVer.textContent = `v${GAME_VERSION}`;
   const hb = $("helpBtn");
   hb.textContent = T("🎮 Controls", "🎮 Besturing");
   hb.onclick = () => { unlockAudio(); openHelp("title"); };

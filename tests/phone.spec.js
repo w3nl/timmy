@@ -58,6 +58,7 @@ test("nothing sticks out sideways: title, settings, controls and the map fit the
 
 test("the phone sideways (740×360) plays and pauses", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
+  await expect(page.locator("#titleVer")).toBeInViewport(); // the version shows on the title screen, where the settings leave it out
   await page.evaluate(() => play(2));
   await page.touchscreen.tap(300, 200);
   await page.click("#pauseBtn");
