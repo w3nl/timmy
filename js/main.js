@@ -34,8 +34,10 @@ function scoreDom() {
   if (!$("scoreBtn")) {
     const button = document.createElement("button");
     button.type = "button"; button.id = "scoreBtn"; button.className = "small";
+    const install = $("titleInstall"); // beside Play as an app, as in index.html
     const row = $("journalBtn")?.parentElement;
-    if (row) row.appendChild(button);
+    if (install) install.before(button);
+    else if (row) row.appendChild(button);
     else document.querySelector("#title .panel")?.appendChild(button);
   }
 }
@@ -713,6 +715,8 @@ function buildTitle() {
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const privacyLink = $("privacyLink");
   if (privacyLink) privacyLink.textContent = T("Privacy policy", "Privacybeleid");
+  const titleVer = $("titleVer"); // the version, also on a phone, where the settings leave it out
+  if (titleVer) titleVer.textContent = `v${GAME_VERSION}`;
   const hb = $("helpBtn");
   hb.textContent = T("🎮 Controls", "🎮 Besturing");
   hb.onclick = () => { unlockAudio(); openHelp("title"); };

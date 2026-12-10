@@ -9,6 +9,9 @@ test("the title screen in English and in Dutch", async ({ page }) => {
   await expect(page.locator("#playBtn")).toContainText("▶ Play");
   await expect(page.locator("#srcLink")).toHaveText("Source code");
   await expect(page.locator("#licLink")).toHaveText("Licence (GPL-3.0)");
+  const ver = await page.evaluate(() => `v${GAME_VERSION}`);
+  await expect(page.locator("#titleVer")).toHaveText(ver); // the version beside the links, on every screen size
+  await expect(page.locator("#titleVer")).toBeVisible();
   await seed(page, { lang: "nl" });
   await expect(page.locator("#playBtn")).toContainText("▶ Spelen");
   await expect(page.locator("#srcLink")).toHaveText("Broncode");
@@ -148,7 +151,7 @@ test("newer scripts still start with an older cached page without the install sc
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
     const res = await route.fetch();
     const html = (await res.text())
-      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/\s*<button[^>]*id="titleInstall"[^>]*><\/button>/, "")
       .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
     await route.fulfill({ response: res, body: html });
   });
@@ -268,7 +271,7 @@ test("the game still starts when both the page and settings.js are from before t
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
     const res = await route.fetch();
     const html = (await res.text())
-      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/\s*<button[^>]*id="titleInstall"[^>]*><\/button>/, "")
       .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
     await route.fulfill({ response: res, body: html });
   });
