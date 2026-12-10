@@ -498,6 +498,30 @@ test("a robot's tip moves on once its key, tool or lever is done", async ({ page
   expect(r.rock).not.toContain("on that rock");
 });
 
+test("a robot says its tip aloud once a level, and again only when asked: ↑ by it, or a click or tap on it", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    window.said = []; speak = (text) => window.said.push(text); // listen instead of talking
+    const room = buildRoom("arena", { name: "Arena", theme: "forest", talk: ["hello there"],
+      map: ["#                              #", "# @  n                         #", "################################"] });
+    G.rooms.arena = room; enterRoom("arena", room.start.x, room.start.y);
+    const bot = R.friends.find((f) => f.kind === "n");
+    run(60);
+    const first = window.said.length;
+    // walk far away and come back, as after a fall back to the checkpoint: no word, only the bubble
+    P.x = 28 * TS; run(60); P.x = 2 * TS; run(60);
+    const back = window.said.length, near = bot.near;
+    edges.up = true; step(); // ↑ by the robot asks again, and does not look up
+    const asked = window.said.length;
+    render(1);
+    const [x, y] = [bot.x + bot.w / 2 - viewAt.x, bot.y + bot.h / 2 - viewAt.y];
+    const dpr = cv.width / cv.clientWidth;
+    return { first, back, near, asked, click: { x: x * scale / dpr, y: y * scale / dpr } };
+  });
+  expect(r).toMatchObject({ first: 1, back: 1, near: true, asked: 2 });
+  await page.mouse.click(r.click.x, r.click.y); // a click on the robot: it says it once more
+  expect(await page.evaluate(() => window.said)).toEqual(["hello there", "hello there", "hello there"]);
+});
+
 test("a door outdoors sits in a little hill behind the path, wide where there is room, with no flowers or mushrooms under it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                    #", "#                    #", "#                    #", "#   @      1         #", "######################"], "forest");
