@@ -6,8 +6,8 @@
 // sw.js (there the game is part of someone else's site: no offline cache) and without the GitHub Pages marker.
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
 const { makeZip } = require("./build-chrome.js");
+const { copyGame } = require("./build-site.js");
 
 const SITES = ["itch", "crazygames"];
 const site = process.argv[2];
@@ -17,9 +17,8 @@ if (!SITES.includes(site)) {
 }
 const root = path.join(__dirname, ".."), dist = path.join(root, "dist"), out = path.join(dist, site);
 
-execFileSync(process.execPath, [path.join(__dirname, "build-site.js")], { stdio: "ignore" });
 fs.rmSync(out, { recursive: true, force: true });
-fs.cpSync(path.join(root, "_site"), out, { recursive: true, filter: (f) => !["sw.js", ".nojekyll"].includes(path.basename(f)) });
+copyGame(out, ["sw.js"]); // the same files as the site, without sw.js
 const zip = path.join(dist, `timmy-${site}.zip`);
 fs.writeFileSync(zip, makeZip(out));
 console.log(`${path.relative(root, zip)} (${(fs.statSync(zip).size / 1e6).toFixed(1)} MB, unpacked in ${path.relative(root, out)}/)`);
