@@ -65,7 +65,7 @@ Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offlin
 - **Firefox-extensie:** in Firefox Add-ons (in voorbereiding), ook offline te spelen. `npm run build:firefox` maakt `dist/timmy-firefox.zip`. Zie [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
 - **Linux:** installeer Timmy via de [Snap Store](https://snapcraft.io/timmy-game) of met `sudo snap install timmy-game`. De workflow *Build the Linux app* maakt ook `timmy.snap`. Zie [docs/linux.md](docs/linux.md).
 - **Windows:** de web-app in de Microsoft Store, verpakt met PWABuilder (in voorbereiding). Zie [docs/microsoft-store.md](docs/microsoft-store.md).
-- **itch.io en CrazyGames:** speel in de browser op hun site (in voorbereiding). `npm run build:itch` en `npm run build:crazygames` maken de zip; `npm run itch` en `npm run crazygames` maken de covers en preview-video's. Zie [docs/store-listings.md](docs/store-listings.md).
+- **itch.io en CrazyGames:** speel in de browser op [itch.io](https://w3news.itch.io/timmy) of op CrazyGames (in voorbereiding). `npm run build:itch` en `npm run build:crazygames` maken de zip; `npm run itch` en `npm run crazygames` maken de covers en preview-video's. Zie [docs/store-listings.md](docs/store-listings.md).
 
 Voortgang kan per browser of app apart zijn; zet die zo nodig over via **💾 Savegames**.
 
