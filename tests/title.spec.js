@@ -151,7 +151,7 @@ test("newer scripts still start with an older cached page without the install sc
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
     const res = await route.fetch();
     const html = (await res.text())
-      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/\s*<button[^>]*id="titleInstall"[^>]*><\/button>/, "")
       .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
     await route.fulfill({ response: res, body: html });
   });
@@ -271,7 +271,7 @@ test("the game still starts when both the page and settings.js are from before t
   await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
     const res = await route.fetch();
     const html = (await res.text())
-      .replace(/<div class="row"><button[^>]*id="titleInstall"[^>]*><\/button><\/div>/, "")
+      .replace(/\s*<button[^>]*id="titleInstall"[^>]*><\/button>/, "")
       .replace(/<div id="install" class="screen" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/, "");
     await route.fulfill({ response: res, body: html });
   });

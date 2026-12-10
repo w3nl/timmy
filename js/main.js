@@ -34,8 +34,10 @@ function scoreDom() {
   if (!$("scoreBtn")) {
     const button = document.createElement("button");
     button.type = "button"; button.id = "scoreBtn"; button.className = "small";
+    const install = $("titleInstall"); // beside Play as an app, as in index.html
     const row = $("journalBtn")?.parentElement;
-    if (row) row.appendChild(button);
+    if (install) install.before(button);
+    else if (row) row.appendChild(button);
     else document.querySelector("#title .panel")?.appendChild(button);
   }
 }
