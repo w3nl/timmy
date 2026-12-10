@@ -77,7 +77,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
   - [`store-assembly-tower-en.png`](screenshots/store-assembly-tower-en.png)
   - [`store-deep-shaft-en.png`](screenshots/store-deep-shaft-en.png)
   - [`store-battlements-en.png`](screenshots/store-battlements-en.png)
-- **Promo video:** Play takes a YouTube link: `https://www.youtube.com/watch?v=yF36LKbzvcc` (the English [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) on YouTube). A Dutch upload of [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) can go with the Dutch listing.
+- **Promo video:** Play takes a YouTube link: `https://www.youtube.com/watch?v=A3Ps9a6_drY` (the English [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4) on YouTube). A Dutch upload of [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) can go with the Dutch listing.
 - **App content:** answer the age-rating questionnaire truthfully for cartoon platform-game hazards and creatures. Progress stays local; there are no accounts, ads, analytics or in-app purchases. Recheck these answers if the app gains any network or tracking feature.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. Add it in Play Console and review the data-safety answers against the policy before release.
 - **Audience and policy:** choose the intended age groups deliberately. If targeting children, the Play Families requirements apply. The game keeps progress on the device; GitHub Pages may process technical visit data under GitHub's privacy statement.
@@ -90,7 +90,7 @@ Geen advertenties, aankopen in de app of account nodig. Je voortgang blijft op j
 - **Single purpose:** `Play Timmy, an offline platform game, in a Chrome tab.`
 - **Store icon:** [`docs/store-assets/chrome/store-icon.png`](store-assets/chrome/store-icon.png), exactly 128×128. It has 96×96 artwork with a 16 px transparent border. This is the listing image; the extension package separately uses `chrome/chrome-icons/icon-128.png`.
 - **Screenshots:** upload the five 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/) (the most the store takes): `screenshot-title.jpg`, `screenshot-map.jpg`, `screenshot-misty-forest.jpg`, `screenshot-observatory.jpg` and `screenshot-assembly-tower.jpg`.
-- **Promo video:** the YouTube field takes `https://www.youtube.com/watch?v=yF36LKbzvcc`.
+- **Promo video:** the YouTube field takes `https://www.youtube.com/watch?v=A3Ps9a6_drY`.
 - **Promotional tiles:** `small-promo-tile.jpg` is 440×280; `marquee-promo-tile.jpg` is 1400×560 if the dashboard offers the optional large tile.
 - **Privacy policy URL:** `https://w3nl.github.io/timmy/privacy.html`. The extension requests no permissions, embeds the game and its code, and does not collect player data. Distribution can be public and all regions after review.
 - **Upload:** run `npm run build:chrome` and upload `dist/timmy-chrome.zip`. Raise `GAME_VERSION` before uploading a new package. The extension's generated `manifest.json` description comes from `manifest.webmanifest`; its Web Store category and full listing are set separately in the dashboard.
@@ -117,7 +117,7 @@ The web app, packaged by PWABuilder. The steps and fields are in [`microsoft-sto
 - **Icon:** [`icons/icon-512.png`](../icons/icon-512.png), 512×512.
 - **Featured banner:** [`docs/store-assets/snap/featured-banner.png`](store-assets/snap/featured-banner.png), 720×240.
 - **Screenshots:** use the same English gameplay captures listed for Google Play; they are 1280×720.
-- **Video:** the listing takes a YouTube, Vimeo or asciinema link: `https://www.youtube.com/watch?v=yF36LKbzvcc`, the same YouTube upload of [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4).
+- **Video:** the listing takes a YouTube, Vimeo or asciinema link: `https://www.youtube.com/watch?v=A3Ps9a6_drY`, the same YouTube upload of [`timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4).
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
@@ -134,7 +134,7 @@ apart from the website.
 - **Embed options:** viewport **960 × 540**, **Mobile friendly** (landscape), **Fullscreen button** on, *Click to launch in
   fullscreen* off (the game fits its frame and has touch buttons). Leave *SharedArrayBuffer support* off.
 - **Cover image:** [`docs/store-assets/itch/cover.jpg`](store-assets/itch/cover.jpg), 630×500 (itch.io's recommended size).
-- **Gameplay video:** `https://www.youtube.com/watch?v=yF36LKbzvcc`.
+- **Gameplay video:** `https://www.youtube.com/watch?v=A3Ps9a6_drY`.
 - **Screenshots:** the five 1280×800 JPEGs in [`docs/store-assets/chrome/`](store-assets/chrome/).
 - **Description:** the full description above, **without "offline"** in its fourth paragraph ("Play with crisp, code-drawn
   pixel art…" / "Speel met scherpe, in code getekende pixelkunst…"): the game on itch.io has no service worker, so it
@@ -167,7 +167,7 @@ links on the title screen.
 ## YouTube (promo video)
 
 The promo video goes on YouTube as two uploads, one per language: the captions and cards are in the picture, so each
-language needs its own video. The English one is `https://www.youtube.com/watch?v=yF36LKbzvcc` (used by the stores
+language needs its own video. The English one is `https://www.youtube.com/watch?v=A3Ps9a6_drY` (used by the stores
 above); upload [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) as the Dutch one and link the two to each
 other in their descriptions.
 
@@ -249,7 +249,7 @@ Zoek gekleurde sleutels, open sloten met dezelfde kleur en verken 24 grote level
 ✔ Speelt offline · aanraken, toetsenbord of controller
 ✔ Nederlands en Engels · open source (GPL-3.0): https://github.com/w3nl/timmy
 
-🇬🇧 English version: https://www.youtube.com/watch?v=yF36LKbzvcc
+🇬🇧 English version: https://www.youtube.com/watch?v=A3Ps9a6_drY
 
 0:00 Het bos
 0:12 Kasteel, mijn en ijzige toppen

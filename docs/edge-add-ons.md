@@ -19,7 +19,7 @@ inside it, offline).
    [`store-assets/edge/store-logo.png`](store-assets/edge/store-logo.png) (300×300, made by `npm run store`); small promotional
    tile [`small-promo-tile.jpg`](store-assets/chrome/small-promo-tile.jpg) (440×280); large promotional tile
    [`marquee-promo-tile.jpg`](store-assets/chrome/marquee-promo-tile.jpg) (1400×560); screenshots: the 1280×800 JPEGs in
-   [`store-assets/chrome/`](store-assets/chrome/); YouTube video `https://www.youtube.com/watch?v=yF36LKbzvcc`.
+   [`store-assets/chrome/`](store-assets/chrome/); YouTube video `https://www.youtube.com/watch?v=A3Ps9a6_drY`.
 6. **Submission notes for certification:** "A platform game for children. Click the toolbar button to open the game in a
    tab. No permissions, no network access, no data collected." Then publish; the review takes up to a week.
 
