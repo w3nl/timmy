@@ -124,7 +124,7 @@ The web app, packaged by PWABuilder. The steps and fields are in [`microsoft-sto
 
 ## itch.io
 
-The game is played in the browser on its itch.io page (in a frame on itch.io's own servers). Progress there is saved
+The game is played in the browser on its itch.io page, `https://w3news.itch.io/timmy` (in a frame on itch.io's own servers). Progress there is saved
 apart from the website.
 
 - **Title:** `Timmy`; **short description or tagline:** the short description above.
@@ -201,6 +201,7 @@ An ash storm has put out the lighthouse in Sunny Bay. Help Timmy light it again 
 📱 Android: https://play.google.com/store/apps/details?id=nl.w3nl.timmy
 💻 Chrome: https://chromewebstore.google.com/detail/timmy/geiodhfefnpakphpbbllpiiplmffkfpp
 🐧 Linux: https://snapcraft.io/timmy-game
+🕹️ itch.io: https://w3news.itch.io/timmy
 
 Find coloured keys, open matching locks and explore 24 big levels in six lands: mossy forests, a castle, a dark mine, frosty peaks, a toy factory, the Sweet Lands with a funfair and a toy train, the Underwater Realm with a grumpy sea monster, and the Volcano Isles with a lava giant. Find an umbrella, a grappling hook, a flashlight and diving gear, and look for secret places.
 
@@ -242,6 +243,7 @@ Een asstorm heeft de vuurtoren in de Zonnige Baai gedoofd. Help Timmy hem weer a
 📱 Android: https://play.google.com/store/apps/details?id=nl.w3nl.timmy
 💻 Chrome: https://chromewebstore.google.com/detail/timmy/geiodhfefnpakphpbbllpiiplmffkfpp
 🐧 Linux: https://snapcraft.io/timmy-game
+🕹️ itch.io: https://w3news.itch.io/timmy
 
 Zoek gekleurde sleutels, open sloten met dezelfde kleur en verken 24 grote levels in zes landen: mossige bossen, een kasteel, een donkere mijn, ijzige toppen, een speelgoedfabriek, de Zoete Landen met een kermis en een speelgoedtrein, het Onderwaterrijk met een chagrijnig zeemonster en de Vulkaaneilanden met een lavareus. Vind een paraplu, grijphaak, zaklamp en duikpak, en zoek de geheime plekken.
 

@@ -67,7 +67,7 @@ As with TripScouts, there are apps with the whole game inside, so it also works 
 - **Firefox extension:** in Firefox Add-ons (in preparation), also playable offline. `npm run build:firefox` makes `dist/timmy-firefox.zip`. See [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
 - **Linux:** install Timmy from the [Snap Store](https://snapcraft.io/timmy-game) or with `sudo snap install timmy-game`. The workflow *Build the Linux app* also makes `timmy.snap`. See [docs/linux.md](docs/linux.md).
 - **Windows:** the web app in the Microsoft Store, packaged with PWABuilder (in preparation). See [docs/microsoft-store.md](docs/microsoft-store.md).
-- **itch.io and CrazyGames:** play in the browser on their sites (in preparation). `npm run build:itch` and `npm run build:crazygames` make the zip; `npm run itch` and `npm run crazygames` make the covers and preview videos. See [docs/store-listings.md](docs/store-listings.md).
+- **itch.io and CrazyGames:** play in the browser on [itch.io](https://w3news.itch.io/timmy) or on CrazyGames (in preparation). `npm run build:itch` and `npm run build:crazygames` make the zip; `npm run itch` and `npm run crazygames` make the covers and preview videos. See [docs/store-listings.md](docs/store-listings.md).
 
 Progress can be separate per browser or app; move it across with **💾 Save games** when you need to. Ready-made save codes with all levels of a land done are in [`docs/saves/`](docs/saves/).
 
