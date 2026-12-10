@@ -165,6 +165,15 @@ npm test
 npm run maps
 ```
 
+## De muziek als mp3
+
+De achtergrondmuziek zit niet in bestanden: het spel speelt elk deuntje zelf af. `npm run music` neemt ze allemaal op met de code van het spel (33 deuntjes: één per soort kamer, en die van de intro en de eindscène), elk ongeveer een minuut, en maakt er mp3's van (met ffmpeg; zonder ffmpeg wav). Ze komen in `dist/music/en/` en `dist/music/nl/` (de namen in het Engels en het Nederlands) en in `dist/timmy-music-en.zip` en `dist/timmy-music-nl.zip`. Een nieuw deuntje gaat vanzelf mee; geef het een naam in `tools/music.js`.
+
+```bash
+npm run music
+LANGS=nl SECS=90 npm run music   # alleen Nederlandse namen, langere nummers
+```
+
 ## Lessen uit TripScouts
 
 Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscouts). Het deelt geen code, maar wel deze lessen:

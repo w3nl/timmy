@@ -253,7 +253,7 @@ function robotTip(tip) {
 // ---------- levels ----------
 function startLevel(li) {
   const lv = LEVELS[li];
-  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0, powered: false, powerT: 0, stillMsg: -999, gatesOpen: false };
+  G = { li, lv, rooms: {}, keys: new Set(), gems: 0, total: 0, time: 0, check: null, lockMsg: 0, secrets: 0, secretsTotal: 0, powered: false, powerT: 0, stillMsg: -999, gatesOpen: false, spoken: new Set() };
   for (const [id, def] of Object.entries(lv.rooms)) {
     const room = buildRoom(id, def);
     G.rooms[id] = room;
@@ -352,6 +352,19 @@ function doorHere() {
     ? (d) => Math.abs(mx - (d.x + 0.5) * TS) < 16 && P.y < (d.y + 1) * TS && feet > d.y * TS - 4
     : (d) => Math.abs(mx - (d.x + 0.5) * TS) < 14 && Math.abs(feet - (d.y + 1) * TS) < 3;
   return R.doors.find((d) => near(d) && (!d.hidden || d.seen)) || (R.exits.find(near) ? "exit" : null);
+}
+
+// a little robot close enough to talk to (its speech bubble shows)
+function robotHere() { return R.friends.find((f) => f.kind === "n" && f.near) || null; }
+// the robot says its tip aloud (again), with its bubble for a while even when Timmy stands further off
+function robotAsk(f) {
+  G.spoken.add(f.say); f.ask = 150;
+  if (typeof speak === "function") speak(f.say);
+  SFX.coo();
+}
+// a click or tap on the picture: on a robot it asks for its tip again (x, y in the room's pixels)
+function robotAt(x, y) {
+  return R.friends.find((f) => f.kind === "n" && x > f.x - 10 && x < f.x + f.w + 10 && y > f.y - 16 && y < f.y + f.h + 6) || null;
 }
 
 // a light switch or a lever in front of you
@@ -546,6 +559,7 @@ function step() {
     if (d) { clearEdges(); return useDoor(d); }
     const sw = switchHere();
     if (sw && (P.onGround || (P.swim && P.swim.dive))) { edges.up = false; useSwitch(sw); }
+    else { const bot = robotHere(); if (bot) { edges.up = false; robotAsk(bot); } } // ↑ at a robot: say it again
   }
   // aim the flashlight: ↑ / ↓ tilt it up or down (slowly back to straight ahead when you let go)
   const tiltTo = tool === "lamp" ? (held.up ? -0.6 : held.down ? 0.55 : 0) : 0;
@@ -600,7 +614,7 @@ function step() {
 function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
 function updateViewPose(ax) {
-  const canLook = !P.climb && !P.hook && !P.slide && tool !== "lamp" && !doorHere() && !switchHere();
+  const canLook = !P.climb && !P.hook && !P.slide && tool !== "lamp" && !doorHere() && !switchHere() && !robotHere();
   const lookTo = canLook ? held.up ? -LOOK_DISTANCE : held.down ? LOOK_DISTANCE : 0 : 0;
   P.look += (lookTo - P.look) * 0.18;
   if (Math.abs(lookTo - P.look) < 0.5) P.look = lookTo;
@@ -773,9 +787,11 @@ function stepFriends(box) {
         f.walk = (f.walk || 0) + Math.abs(f.vx);
       }
       const say = robotTip(f.tip);
-      if (say !== f.say) { f.say = say; f.said = false; } // the tip moves on with what Timmy has done
-      if (f.near && !f.said) { f.said = true; if (typeof speak === "function") speak(f.say); SFX.coo(); }
-      if (!seen && Math.abs(dx) > 9 * TS) f.said = false;
+      f.say = say; // the tip moves on with what Timmy has done
+      if (f.ask > 0) f.ask--;
+      // each tip is said aloud once a level (also after a fall back to the checkpoint); after that the bubble shows it
+      // without a word, until Timmy asks again: ↑ at the robot, or a click or tap on it (robotAsk())
+      if (f.near && !G.spoken.has(say)) robotAsk(f);
     } else if (f.kind === "c") {
       const dx = P.x + P.w / 2 - (f.x + f.w / 2), dy = P.y + P.h - (f.y + f.h);
       f.happy = Math.abs(dx) < 2.5 * TS && Math.abs(dy) < 1.5 * TS;

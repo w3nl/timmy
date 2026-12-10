@@ -3617,7 +3617,7 @@ function drawRobot(f, t) {
   // the antenna with a blinking light
   g.fillStyle = OL; g.fillRect(x - 0.5, gy - 39 + bob, 1.5, 5);
   g.beginPath(); g.arc(x, gy - 40 + bob, 2.2, 0, Math.PI * 2); outlined(g, t % 40 < 20 ? "#ff5a5a" : "#ffb0a0", 1.2);
-  if (f.near) speechBubble(x, gy - 46 + bob, f.say);
+  if (f.near || f.ask > 0) speechBubble(x, gy - 46 + bob, f.say);
 }
 
 // a speech bubble above someone's head: queued and drawn after the picture is scaled up (drawOverlay()), so the
@@ -4265,6 +4265,7 @@ function render(alpha) {
   const shake = mode === "death" && !death.water ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
   const quake = typeof rumble !== "undefined" && rumble > 0 ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
   const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix) + quake;
+  viewAt.x = cx; viewAt.y = cy + 6; // where this frame looks, for a click on the picture (the world is drawn 6 px higher)
   drawSky(R, cx, cy, t);
 
   // the room, copied 1:1
@@ -4373,6 +4374,13 @@ function render(alpha) {
   present();
   drawOverlay(cx, cy + 6, 1 - dim); // the world was drawn 6 px higher (see above)
   OVERLAY.length = 0;
+}
+
+// the room's pixel under a point on the screen (client px), from the last frame drawn
+const viewAt = { x: 0, y: 0 };
+function screenToRoom(clientX, clientY) {
+  const dpr = cv.width / (cv.clientWidth || innerWidth);
+  return [clientX * dpr / scale + viewAt.x, clientY * dpr / scale + viewAt.y];
 }
 
 function present() {
