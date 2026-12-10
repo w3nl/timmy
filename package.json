@@ -21,7 +21,8 @@
     "video": "node tools/promo-video.js",
     "crazygames": "node tools/promo-video.js crazygames",
     "store": "node tools/store-assets.js",
-    "itch": "node tools/promo-video.js itch"
+    "itch": "node tools/promo-video.js itch",
+    "music": "node tools/music.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

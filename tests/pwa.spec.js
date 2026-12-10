@@ -115,3 +115,19 @@ test("the service worker never takes a stale file from the browser's HTTP cache"
   expect(sw).toMatch(/addAll\(CORE\.map\(\(u\) => new Request\(u, \{ cache: "reload" \}\)\)\)/);
   expect(sw).toMatch(/fetch\(req, \{ cache: "no-cache" \}\)/);
 });
+
+test("npm run music knows every tune of the game by name, and records one with sound in it", async ({ page }) => {
+  const { TRACKS, renderTune, trackList } = require("../tools/music.js");
+  await page.goto("/?lang=en");
+  const ids = await page.evaluate(() => Object.keys(MUSIC_THEMES));
+  expect(trackList(ids)).toHaveLength(ids.length);
+  for (const id of ids) {
+    expect(TRACKS[id], `a name for the tune ${id} in tools/music.js`).toHaveLength(2);
+    expect(TRACKS[id].every((name) => name.length > 2)).toBe(true);
+  }
+  const r = await page.evaluate(renderTune, { id: "forest", secs: 1 });
+  expect(r.loops).toBe(3); // at least three times round
+  expect(r.peak).toBeGreaterThan(0.01); // not silent
+  expect(Buffer.from(r.b64, "base64").length).toBe(Math.ceil(r.secs * r.rate) * 4);
+  expect(await page.evaluate(() => AC)).toBeNull(); // the game's own audio is left as it was
+});
