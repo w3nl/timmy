@@ -5,8 +5,8 @@
 // the gecko settings AMO asks for: a fixed add-on id and the data the add-on collects (none).
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
 const { makeZip } = require("./build-chrome.js");
+const { copyGame } = require("./build-site.js");
 
 const root = path.join(__dirname, ".."), dist = path.join(root, "dist"), out = path.join(dist, "firefox");
 const gameVersion = +fs.readFileSync(path.join(root, "js", "settings.js"), "utf8").match(/const GAME_VERSION = (\d+);/)[1];
@@ -15,8 +15,7 @@ const version = `1.${gameVersion}.0`;
 const ID = "timmy-game@w3nl.github.io"; // never change it: AMO knows the add-on by it
 
 fs.rmSync(out, { recursive: true, force: true });
-execFileSync(process.execPath, [path.join(__dirname, "build-site.js")], { stdio: "ignore" });
-fs.cpSync(path.join(root, "_site"), out, { recursive: true, filter: (f) => !["sw.js", ".nojekyll"].includes(path.basename(f)) });
+copyGame(out, ["sw.js"]); // the same files as the site, without sw.js
 fs.cpSync(path.join(root, "chrome", "chrome-icons"), path.join(out, "chrome-icons"), { recursive: true });
 fs.cpSync(path.join(root, "firefox"), out, { recursive: true });
 
