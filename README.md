@@ -1,132 +1,134 @@
 # Timmy
 
-Een platformspel in de browser. Je helpt **Timmy**, een ontdekkingsreiziger met een oranje muts, een groene jas en een gele rugzak. Je zoekt **sleutels**, opent **sloten** van dezelfde kleur en gaat door **deuren** naar andere ruimtes. Codes hoef je niet te onthouden.
+A platform game in the browser. You help **Timmy**, an explorer with an orange beanie, a green coat and a yellow backpack. You look for **keys**, open **locks** of the same colour and go through **doors** to other rooms. There are no codes to remember.
 
-**Het verhaal:** een vreemde storm vol as heeft de vuurtoren in de Zonnige Baai gedoofd. Timmy gaat op pad om hem weer aan te steken en om uit te zoeken waar die asstorm vandaan kwam. Het spoor loopt via de lens uit de speelgoedfabriek, een sterrenkaart, de suikerklok en het zeemonster naar een vulkaan ver in het zuiden, waar een lavareus wakker is geworden. Een nieuw spel begint met een korte **intro**: de storm, de vuurtoren die uitgaat en Timmy die op pad gaat (overslaan kan altijd; bij Timmy's huis op de wereldkaart zie je hem nog eens). Wie de lavareus verslaat, krijgt een **eindscène**: de vulkaan valt stil, het zeemonster brengt Timmy naar huis en de vuurtoren schijnt weer, met daarna wat je van alles hebt gevonden. Zie [`docs/story.md`](docs/story.md) voor de hele verhaallijn en [`docs/statistics.md`](docs/statistics.md) voor het spel in cijfers (24 levels, 110 kamers, 4000 edelstenen, 72 geheime plekken; bijwerken met `npm run stats`).
+The game itself is in English and Dutch; this README and the other notes in the repository are in English (en-GB).
 
-▶ [Bekijk de promovideo op YouTube](https://www.youtube.com/watch?v=A3Ps9a6_drY) (Engels).
+**The story:** a strange storm full of ash has put out the lighthouse in Sunny Bay. Timmy sets out to light it again and to find out where the ash storm came from. The trail leads by the lens from the toy factory, a star map, the sugar bell and the sea monster to a volcano far in the south, where a lava giant has woken up. A new game starts with a short **intro**: the storm, the lighthouse going out and Timmy setting off (you can always skip it; at Timmy's home on the world map you can watch it again). Whoever beats the lava giant gets an **end scene**: the volcano falls quiet, the sea monster carries Timmy home and the lighthouse shines again, followed by how much of everything you found. See [`docs/story.md`](docs/story.md) for the whole storyline and [`docs/statistics.md`](docs/statistics.md) for the game in numbers (24 levels, 110 rooms, 4000 gems, 72 secret places; update it with `npm run stats`).
 
-- **Een wereldkaart:** Timmy loopt langs zijn huis, de eik, het kasteel, de mijn en de berghut. De oude brug gaat open als alle vier levels in de Oude Landen een vlag hebben. Daarachter liggen de winderige hooglanden met de windmolen, de zonnige baai en de speelgoedfabriek. Na die drie levels opent de zeeoversteek naar de **Amberlanden**: kies zelf de route naar het mistige bos, de ruïnes, de sterrenwacht of het rietwatermoeras. Zijn die vier gehaald, dan gaat over de chocoladerivier de zuurstokpoort open naar de **Zoete Landen**: het snoepbos, de kermis, het poppenhuis en de speelgoedtrein. Met de duikspullen uit het rietwatermoeras gaat bij de vuurtoren de duiksteiger open: over een brede open zee in het zuiden van de kaart ligt het **Onderwaterrijk**. Voorbij het hol van het zeemonster liggen de **Vulkaaneilanden**: vier levels rond het eiland, en achter de vuurpoort het hart van de vulkaan. Volg de paden met de vier richtingen en start een level met Enter of springen. Haal je een level, dan gaat er een vlag omhoog en toont het paneel je beste score.
-- **Grote levels met hoogte:** de camera volgt je horizontaal én verticaal. Kamers mogen zo breed en hoog zijn als je wilt (een toren van 50 rijen, een bos van meer dan 200 kolommen). Elk level is lang, met aan het eind nog een grote ruimte: de boomtoppen, de kantelen, de kristalzalen, de bergkam, de wolkenbrug of de lange steiger.
-- **Deuren naar andere ruimtes:** twee deuren met hetzelfde cijfer horen bij elkaar. Ga voor een deur staan en druk ↑. Zo krijgt een level extra ruimtes: binnen in een boom, een grot onder het bos, een kelder onder het kasteel.
-- **Sleutels en sloten:** de sleutels zijn rood, groen, blauw en geel. Een slot is een muur van blokken in die kleur. Loop er met de juiste sleutel tegenaan en hij verdwijnt. Je houdt je sleutels het hele level, dus je kunt jezelf nooit vastzetten.
-- Edelstenen om te verzamelen, en stekels, ladders en planken (stil staan en ↓ om erdoor te zakken).
-- **Glijden:** loop en druk ↓, dan glijdt Timmy op zijn buik vooruit, met zijn hoofd omhoog en de blik naar voren, en gooit hij kevers en vleermuizen omver.
-- **Vijanden komen op je af:** kevers en vleermuizen die je zien, komen naar je toe (spring erop of glij erin).
-- **Het donker:** in de donkere mijn (level 3) zie je alleen wat verlicht is. Met de **zaklamp** schijn je vooruit (↑ ↓ om te richten): in het licht verschijnen verborgen edelstenen en een verborgen deur, en vliegen vleermuizen weg. Lichtschakelaars zetten de lampen in een kamer aan, en een hendel opent een hek in een andere kamer. In de diepe schacht klim je langs touwen en met een liftkooi omhoog; de hendel opent daar een luik voor een snelle weg terug.
-- **Sneeuw en ijs:** in de ijzige toppen (level 4) sneeuwt het. Op blauw **ijs** is het glad: Timmy glijdt nog even door als je loslaat, en omdraaien gaat langzaam. En net als in TripScouts kunnen **ijspegels** vallen: sta je eronder, dan trillen ze even en vallen dan (een hartje minder als je blijft staan). Valt een ijspegel op een kever of vleermuis, dan is dat dier verslagen. Met een berghut, een ijsgrot, een bevroren waterval en een lange bergkam naar de top. In het dal en op de bergkam val je in **gletsjerspleten** en klim je er via ijsrichels weer uit.
-- **Wolken en wind:** in de wolkeneilanden (level 5) spring je bij zonsondergang van eiland naar eiland. **Slaperige wolkjes** dragen je, maar sta je er te lang op, dan wiebelen ze en puffen ze weg (later komen ze terug). In **opstijgende lucht** voert je paraplu je omhoog, ook in de windkolk, een toren van luchtstromen. Binnen in de windmolen staan de grote houten tandwielen stil: zoek de **hendel**, haal hem over en de tandwielen grijpen in elkaar, de molen draait weer en de zakkenlift brengt je naar boven, naar de rode sleutel.
-- **Zee en strand:** in de zonnige baai (level 6) loop je over een zonnig strand met palmbomen, schelpen en zandkastelen, door een scheepswrak met patrijspoorten (hoog in het schip zie je de horizon met een zeilbootje, laag klotsen de golven tegen het glas) en een kapiteinshut, een zeegrot en over een lange steiger naar de vuurtoren, hoog op de rotsen. **Vlotten** varen heen en weer over het water (soms zelfs onder een hoge steiger door; steigers staan op palen in het water) en **liften** gaan op en neer: stap erop en je rijdt mee. Maar ga niet onder een lift staan die naar beneden komt: dan word je platgedrukt (een hartje minder, terug naar de laatste deur). Val je in het **diepe water**, dan zwemt Timmy even: peddel naar de kant, een plank of een vlot en spring eruit. Lig je te lang stil, dan raakt hij buiten adem en zinkt hij (een hartje minder), en begin je weer bij de laatste deur.
-- **De speelgoedfabriek:** in level 7 nemen **lopende banden** je mee in de richting van hun gele pijlen: loop je mee, dan ga je sneller, loop je ertegenin, dan ga je langzamer. Ze dragen je soms naar stekels, dus spring op tijd. Een **duveltje-uit-een-doosje** gooit je hoog op. Binnen zie je stalen tandwielen, buizen en planken vol teddyberen, blokken, ballen en speelgoedautootjes. Aan het eind klim je in de montagetoren vijf verdiepingen omhoog, met lopende banden, duveltjes, een lift en een touw.
-- **De Amberlanden:** elk level draait om één idee. In het mistige herfstbos zie je vlak om Timmy het pad, maar verderop is het zicht beperkt; met de paraplu laat je je door de wind de takken in tillen en klim je in een holle eik. In de vergeten ruïnes slinger je met de grijphaak van ring naar ring over greppels en tussen zuilen, en kom je uit een verzonken kelder alleen met de haak weer omhoog. Bij de sterrenwacht vind je met de zaklamp verborgen edelstenen en een verborgen deur in de donkere koepel, onder de grote telescoop. In het rietwatermoeras, met hoog riet, lisdodde en waterlelies, vaar je op vlotten, springen kikkertjes op je af en woont in zijn eigen poel een grote moeraspad: hij duikt in elkaar en springt naar je toe zodat de grond trilt, en schiet zijn tong schuin omhoog naar je uit. Spring drie keer op zijn rug. Achter het pad staat elk thema duidelijk: hoge herfstbomen in de mist, gebroken zuilen, bogen en een oud aquaduct, koepels met telescopen en radioschotels, en treurwilgen bij de vijver met riet en waterlelies. De pad springt met zijn poten wijd, knippert, kwaakt met een dikke keel en rolt zijn plakkerige tong uit zijn bek. Elk level heeft drie goed verstopte geheime plekken. Een spoor van stertekens verbindt de vier plekken.
-- **De Zoete Landen:** achter de zuurstokpoort ligt een land van snoep en speelgoed. In het **snoepbos** (level 12) staan reuzenlolly's en zuurstokken, stroomt een chocoladerivier en zweef je met de paraplu over velden van snoepstekels en op de wind naar de suikerspinhoogte; binnen bak je mee in de peperkoekbakkerij vol snoeppotten. Op de **kermis** (level 13) slinger je 's avonds met de grijphaak langs dwarsbalken over greppels, tussen het reuzenrad, de draaimolen en de grote tent, door een lachpaleis met lopende vloeren en langs een houten achtbaan, onder het vuurwerk. In het **poppenhuis** (level 14) klim je van verdieping naar verdieping, met de zaklamp door een donkere zolder en een donkere kelder waar een deur verstopt zit, naar een toren van speelgoedblokken in de kinderkamer. In de **speelgoedtrein** (level 15) rijd je mee op treintjes over kloven vol snoepstekels en over een hoog wafelviaduct boven de chocolade, naar het eindstation. Elk level heeft drie geheime plekken; als alle vier gehaald zijn, luidt de suikerklok.
-- **Het Onderwaterrijk:** in het rietwatermoeras, bij de grote pad, liggen de **duikspullen**. Daarmee duikt Timmy in diep water en zwemt hij alle kanten op, zonder dat zijn adem opraakt (in chocolade kan dat niet). Onder water opent hij deuren en trekt hij hendels over. Bij het **koraalrif** (level 16) zwem je tussen koralen, krabben en kogelvissen; in de **verzonken stad** (level 17) door straten, een tempel en een toren; in de **diepe trog** (level 18) door donkere grotten naar een duikklok; en in het **hol van het zeemonster** (level 19) wacht het grote zeemonster. Ontwijk zijn aanval tot het tegen de rotsen knalt, en tik het dan op zijn kop terwijl het duizelig is. Dat moet drie keer: na elke tik zwemt het weg en valt het opnieuw aan. Kwallen prikken altijd, dus zwem eromheen.
-- **De Vulkaaneilanden:** op de **junglekust** (level 20) slinger je met de grijphaak door het bladerdak en langs een overwoekerd heiligdom; over de **lavarivieren** (level 21) zweef je met de paraplu op de hete lucht; in de **kristalgrotten** (level 22) schijnt je zaklamp in het donker en gooien **geisers** je hoog op (ze rommelen eerst even); en in de **vuurtempel** (level 23) vaar je op stenen platen over de stromende **lava**, onder **lavavallen** door die af en toe naar beneden stromen. Lava is heet: raak je het aan, dan ga je terug naar de laatste deur. In het **hart van de vulkaan** (level 24) wacht de laatste baas: de grote **lavareus**. Hij slaat met zijn vuisten op de grond, zodat er een golf van vuur over de vloer rolt (spring eroverheen), en gooit gloeiende stenen. Zitten zijn vuisten vast in de grond, spring dan op zijn hoofd. Drie keer, en hij koelt af tot steen: dan slaapt de vulkaan en staat er een regenboog boven het eiland.
-- **Geheime plekken:** elk level heeft hooguit drie plekken achter een nepmuur, met extra edelstenen of een hartje. Let op een klein scheurtje! De wereldkaart toont per level je beste score, zoals `🚩 Gehaald · 💎 29/36 · ✨ 1/3`.
-- **Even niks doen:** sta je stil, dan gaat Timmy na een paar tellen zitten en pakt hij daarna zijn telefoon, in een level en op de wereldkaart. Laat je het titelscherm een halve minuut met rust, dan speelt het spel zichzelf in een korte **demo**; met een toets of een tik ben je terug.
-- **Briefjes van de maker:** net als de makers van oude platformspellen heeft Pieter Wigboldus hier en daar iets van zichzelf achtergelaten, in zeven geheime plekken: een kerving in de oude eik, een koperen plaatje, een bordje, een ster in de sterrencatalogus, een doos oude spelletjes, een kwijtgeraakte koffiemok en een bedankje. Ga er even bij staan en je leest wat er staat. En wie op het titelscherm `pieter` typt (of vijf keer op de titel tikt), vindt nog een geheim.
-- **Dagboek van de vuurtorenwachter:** op enkele geheime plekken liggen optionele pagina’s. Lees gevonden pagina’s terug via **📜 Dagboek** op het titelscherm of in het pauzemenu; ze gaan mee met je savegame.
-- **Deuren:** buiten zit een deur in een rond heuveltje dat uit de grond groeit, met stenen rond de deur en een verlicht rond raampje: in het bos en de lucht een grasheuvel, bij het kasteel een rots met mos, in de sneeuw een sneeuwhoop, aan zee een duin. Het heuveltje staat achter het pad, met een stenen stoepje ervoor, en er groeien geen bloemen of paddenstoelen onder of tegenaan. Binnen en tegen een muur heeft een deur een stenen boog. Onder elke opstijgende luchtstroom staat een ventilator die de lucht omhoog blaast.
-- **Vrienden:** springpaddenstoelen en stuiterdrilletjes die je hoog opgooien, rupsjes die hartjes laten zien, vogeltjes die tjilpend wegvliegen, en robotjes die je nakijken, naar je toe rollen en een tip geven (in een tekstwolk met scherpe tekst).
-- **Diepte:** je ziet de bovenkant van de grond en de planken en de zijkant van blokken, een beetje van boven, met een zandpad door het gras. Achtergrond met huisjes en kastelen die ook een zijkant en een dak hebben.
-- **Gereedschap:** in de levels vind je gereedschap dat Timmy daarna houdt. De **paraplu** (houd springen vast in de lucht om te zweven; in de luchtstroom in de boomtoppen voert hij je omhoog) en de **grijphaak** (richt op een ring, op een ring aan een hoog plafond of op het ijzeren oogje onder een houten plank en druk op C: Timmy wordt omhoog getrokken en hangt eraan, en met een sprong sta je zo op de plank; op de grond vangt hij ook een dier, dat duizelig wegwandelt). Met het **gereedschapswiel** (Tab of Q, LB op een controller, of 🧰 vasthouden) kies je wat Timmy in zijn hand heeft.
-- **Instellingen:** geluid (effecten, muziek, achtergrondgeluid en stemmen, elk apart aan of uit en met een eigen volume; de intro en de eindscène hebben hun eigen muziek, en met de stemmen aan leest een verteller ze voor), taal, beeld (zoom en FPS) en installeren als app.
-- Engels en Nederlands, toetsenbord, aanraakknoppen en controller. Je voortgang wordt bewaard in `localStorage['timmy']`; via **💾 Savegames** kun je die kopiëren of downloaden en op een ander apparaat importeren. Op Android gebruik je de code.
-- Gewone HTML, CSS en JavaScript met canvas. Geen build, geen afhankelijkheden, alles wordt in code getekend: in een kleine buffer van ongeveer 360 pixels hoog die met een heel getal wordt vergroot, voor scherpe, blokkige pixels.
+▶ [Watch the promo video on YouTube](https://www.youtube.com/watch?v=A3Ps9a6_drY).
 
-## Spelen
+- **A world map:** Timmy walks past his home, the oak, the castle, the mine and the mountain hut. The old bridge opens once all four levels of the Old Lands have a flag. Beyond it lie the windy highlands with the windmill, the sunny bay and the toy factory. After those three levels the sea crossing opens to the **Amber Lands**: choose your own route to the misty forest, the ruins, the observatory or the reedwater marsh. Once those four are done, the candy-cane gate over the chocolate river opens to the **Sweet Lands**: the candy woods, the funfair, the dollhouse and the toy train. With the diving gear from the reedwater marsh, the diving dock by the lighthouse opens: across a wide open sea in the south of the map lies the **Underwater Realm**. Past the sea monster's lair lie the **Volcano Isles**: four levels round the island, and behind the fire gate the heart of the volcano. Follow the paths in the four directions and start a level with Enter or jump. Finish a level and a flag goes up, and the panel shows your best score.
+- **Big levels with height:** the camera follows you sideways and up and down. Rooms can be as wide and tall as you like (a tower of 50 rows, a forest of more than 200 columns). Every level is long, with one more big space at the end: the treetops, the battlements, the crystal halls, the ridge, the cloud bridge or the long pier.
+- **Doors to other rooms:** two doors with the same digit belong together. Stand in front of a door and press ↑. That gives a level extra rooms: inside a tree, a cave under the forest, a cellar under the castle.
+- **Keys and locks:** the keys are red, green, blue and yellow. A lock is a wall of blocks in that colour. Walk into it with the right key and it disappears. You keep your keys for the whole level, so you can never get yourself stuck.
+- Gems to collect, and spikes, ladders and planks (stand still and press ↓ to drop through).
+- **Sliding:** walk and press ↓, and Timmy slides forward on his belly, chin up and looking ahead, and knocks beetles and bats over.
+- **Creatures come for you:** beetles and bats that see you come your way (jump on them or slide into them).
+- **The dark:** in the dark mine (level 3) you only see what is lit. With the **flashlight** you shine ahead (↑ ↓ to aim): in its light hidden gems and a hidden door appear, and bats fly off. Light switches turn on the lamps in a room, and a lever opens a gate in another room. In the deep shaft you climb up by ropes and a lift cage; the lever there opens a hatch for a quick way back.
+- **Snow and ice:** in the frosty peaks (level 4) it snows. Blue **ice** is slippery: Timmy slides on a little when you let go, and turning round is slow. And just as in TripScouts, **icicles** can fall: stand under one and it shakes for a moment, then falls (a heart less if you stay put). If an icicle falls on a beetle or bat, that creature is beaten. With a mountain hut, an ice cave, a frozen waterfall and a long ridge to the summit. In the valley and on the ridge you fall into **glacier crevasses** and climb out by ice ledges.
+- **Clouds and wind:** in the cloud isles (level 5) you jump from isle to isle at sunset. **Sleepy clouds** carry you, but stand on one too long and it wobbles and puffs away (it comes back later). In **rising air** your umbrella carries you up, also in the whirlwind, a tower of air currents. Inside the windmill the big wooden cogs stand still: find the **lever**, pull it and the cogs mesh, the mill turns again and the sack hoist takes you up to the red key.
+- **Sea and beach:** in the sunny bay (level 6) you walk along a sunny beach with palm trees, shells and sandcastles, through a shipwreck with portholes (high in the ship you see the horizon with a little sailboat, low down the waves slap against the glass) and a captain's cabin, a sea cave and along a long pier to the lighthouse, high on the rocks. **Rafts** sail to and fro over the water (sometimes even under a high jetty; jetties stand on piles in the water) and **lifts** go up and down: step on and you ride along. But do not stand under a lift that is coming down: you get squashed (a heart less, back to the last door). Fall into **deep water** and Timmy swims for a while: paddle to the bank, a plank or a raft and jump out. Lie still too long and he runs out of breath and sinks (a heart less), and you start again at the last door.
+- **The toy factory:** in level 7 **conveyor belts** carry you the way their yellow arrows point: walk with one and you go faster, walk against it and you go slower. Sometimes they carry you towards spikes, so jump in time. A **jack-in-the-box** throws you up high. Inside you see steel cogs, pipes and shelves full of teddy bears, blocks, balls and toy cars. At the end you climb five floors up the assembly tower, with belts, jack-in-the-boxes, a lift and a rope.
+- **The Amber Lands:** each level turns on one idea. In the misty autumn forest you see the path close to Timmy, but further off the view is hazy; with the umbrella you let the wind lift you into the branches and you climb inside a hollow oak. In the forgotten ruins you swing with the grappling hook from ring to ring over ditches and between pillars, and only the hook gets you back up out of a sunken vault. At the observatory the flashlight finds hidden gems and a hidden door in the dark dome, under the great telescope. In the reedwater marsh, with tall reeds, bulrushes and water lilies, you sail on rafts, little frogs hop at you, and a big bog toad lives in its own pool: it crouches and leaps at you so the ground shakes, and shoots its tongue out at you, slanting upwards. Jump on its back three times. Behind the path each theme is clear to see: tall autumn trees in the mist, broken columns, arches and an old aqueduct, domes with telescopes and radio dishes, and weeping willows by the pond with reeds and water lilies. The toad leaps with its legs spread wide, blinks, croaks with a puffed-out throat and unrolls its sticky tongue from its mouth. Each level has three well-hidden secret places. A trail of star signs links the four places.
+- **The Sweet Lands:** behind the candy-cane gate lies a land of sweets and toys. In the **candy woods** (level 12) giant lollipops and candy canes stand tall, a chocolate river flows and you float with the umbrella over fields of candy spikes and on the wind up to the candy-floss heights; inside you bake along in the gingerbread bakery full of sweet jars. At the **funfair** (level 13) you swing in the evening with the grappling hook along crossbeams over ditches, between the Ferris wheel, the carousel and the big top, through a funhouse with moving floors and past a wooden roller coaster, under the fireworks. In the **dollhouse** (level 14) you climb from floor to floor, with the flashlight through a dark attic and a dark cellar where a door is hidden, to a tower of toy blocks in the nursery. On the **toy train** (level 15) you ride little trains over canyons full of candy spikes and over a high wafer viaduct above the chocolate, to the last stop. Each level has three secret places; once all four are done, the sugar bell rings.
+- **The Underwater Realm:** in the reedwater marsh, by the big toad, lies the **diving gear**. With it Timmy dives in deep water and swims in every direction without running out of breath (not in chocolate). Under water he opens doors and pulls levers. At the **coral reef** (level 16) you swim among corals, crabs and pufferfish; in the **sunken city** (level 17) through streets, a temple and a tower; in the **deep trench** (level 18) through dark caves to a diving bell; and in the **sea monster's lair** (level 19) the great sea monster waits. Dodge its charge until it crashes into the rocks, then bop it on the head while it is dizzy. That takes three bops: after each one it swims off and charges again. Jellyfish always sting, so swim round them.
+- **The Volcano Isles:** on the **jungle shore** (level 20) you swing with the grappling hook through the canopy and past an overgrown shrine; over the **lava rivers** (level 21) you float with the umbrella on the hot air; in the **crystal caverns** (level 22) your flashlight shines in the dark and **geysers** throw you up high (they rumble for a moment first); and in the **fire temple** (level 23) you ride stone slabs over the flowing **lava**, under **lavafalls** that pour down now and then. Lava is hot: touch it and you go back to the last door. In the **heart of the volcano** (level 24) the last boss waits: the great **lava giant**. It slams its fists on the ground, so a wave of fire rolls along the floor (jump over it), and throws glowing rocks. When its fists are stuck in the ground, jump on its head. Three times, and it cools to stone: then the volcano sleeps and a rainbow stands over the island.
+- **Secret places:** each level has at most three places behind a fake wall, with extra gems or a heart. Look out for a tiny crack! The world map shows your best score for each level, such as `🚩 Done · 💎 29/36 · ✨ 1/3`.
+- **Doing nothing for a while:** stand still and after a few seconds Timmy sits down, and then takes out his phone, in a level and on the world map. Leave the title screen alone for half a minute and the game plays itself in a short **demo**; a key or a tap brings you back.
+- **Notes from the maker:** just like the makers of old platform games, Pieter Wigboldus left something of himself here and there, in seven secret places: a carving in the old oak, a brass plate, a sign, a star in the star catalogue, a box of old games, a lost coffee mug and a thank-you. Stand by it for a moment and you read what it says. And whoever types `pieter` on the title screen (or taps the title five times) finds one more secret.
+- **The lighthouse keeper's journal:** a few secret places hold optional pages. Read the pages you found with **📜 Journal** on the title screen or in the pause menu; they travel with your save game.
+- **Doors:** outdoors a door sits in a little round hill growing out of the ground, with stones round the door and a lit round window: a grassy hill in the forest and the sky, a mossy rock by the castle, a snowdrift in the snow, a dune by the sea. The hill stands behind the path, with a stone doorstep in front of it, and no flowers or mushrooms grow under or against it. Indoors and against a wall a door has a stone arch. Under every column of rising air stands a fan that blows the air up.
+- **Friends:** spring mushrooms and bouncy jellies that throw you up high, caterpillars that show little hearts, birds that fly off chirping, and little robots that watch you, roll up to you and give you a tip (in a speech bubble with sharp text).
+- **Depth:** you see the top of the ground and the planks and the side of blocks, a little from above, with a sandy path through the grass. A background with cottages and castles that also have a side and a roof.
+- **Tools:** in the levels you find tools that Timmy keeps from then on. The **umbrella** (hold jump in the air to float; in the updraft in the treetops it carries you up) and the **grappling hook** (aim at a ring, a ring on a high ceiling or the iron eye under a wooden plank and press C: Timmy is pulled up and hangs from it, and one jump puts you on the plank; on the ground it also catches a creature, which wanders off dizzy). With the **tool wheel** (Tab or Q, LB on a controller, or hold 🧰) you choose what Timmy holds.
+- **Settings:** sound (effects, music, ambience and voices, each on or off with its own volume; the intro and the end scene have their own music, and with the voices on a storyteller reads them out), language, picture (zoom and FPS) and installing as an app.
+- English and Dutch, keyboard, touch buttons and controller. Your progress is kept in `localStorage['timmy']`; with **💾 Save games** you can copy or download it and import it on another device. On Android you use the code.
+- Plain HTML, CSS and JavaScript with canvas. No build, no dependencies, everything drawn in code: into a small buffer about 360 pixels high that is scaled up by a whole number, for crisp, chunky pixels.
+
+## Playing
 
 ```bash
 npm start
 ```
 
-Open daarna http://127.0.0.1:4190/. Het spel werkt ook als los bestand (`index.html` openen).
+Then open http://127.0.0.1:4190/. The game also works as a plain file (open `index.html`).
 
-Voor automatisch verversen na wijzigingen in `index.html`, `js/` of `css/`:
+To reload automatically after changes to `index.html`, `js/` or `css/`:
 
 ```bash
 npm run watch
 ```
 
-Open daarna http://127.0.0.1:4190/.
+Then open http://127.0.0.1:4190/.
 
-**Online:** na elke push naar `main` zet de workflow *Publish the game* het spel op GitHub Pages (`npm run build` maakt de site in `_site/`). Zet daarvoor eenmalig *Settings → Pages → Source* op *GitHub Actions*.
+**Online:** after every push to `main` the workflow *Publish the game* puts the game on GitHub Pages (`npm run build` makes the site in `_site/`). For that, set *Settings → Pages → Source* to *GitHub Actions* once.
 
-**Besturing** (in het spel onder *🎮 Besturing*, op het titelscherm en in het pauzemenu): ← → lopen (blijf lopen voor een aanloop: Timmy gaat harder en springt verder; Shift of twee keer tikken en vasthouden: meteen rennen), Spatie/Z springen (langer vasthouden = hoger), ↑ deur gebruiken of ladder/touw op, ↓ tijdens het lopen glijden, stil op een plank erdoor zakken, of een ladder/touw af, C gereedschap gebruiken, Tab gereedschapswiel, Esc pauze. Spring tussen touwen en houd ↑ vast om het volgende te grijpen. Ook met een controller (A en LT springen, RT en Y gebruiken het gereedschap, LB gereedschapswiel, RB volgend gereedschap) en met aanraakknoppen.
+**Controls** (in the game under *🎮 Controls*, on the title screen and in the pause menu): ← → walk (keep walking for a run-up: Timmy goes faster and jumps further; Shift, or tap twice and hold: run at once), Space/Z jump (hold longer = higher), ↑ use a door or climb a ladder or rope, ↓ slide while walking, drop through a plank while standing still, or climb down a ladder or rope, C use the tool, Tab tool wheel, Esc pause. Jump between ropes and hold ↑ to grab the next one. Also with a controller (A and LT jump, RT and Y use the tool, LB tool wheel, RB next tool) and with touch buttons.
 
 ## Apps
 
-Net als bij TripScouts zijn er apps met het hele spel erin, zodat het ook offline werkt. Ze worden door GitHub Actions gebouwd bij elke wijziging aan het spel:
+As with TripScouts, there are apps with the whole game inside, so it also works offline. GitHub Actions builds them on every change to the game:
 
-- **Web-app:** kies **📲 Speel als app** op het titelscherm of bij de instellingen. Chrome en Edge kunnen de website op computers en Android installeren; op iPhone/iPad gebruik je Delen → Zet op beginscherm. Firefox op Android biedt een beginschermoptie, Firefox op Windows een taakbalkapp; op Linux kun je Firefox gebruiken om in de browser te spelen. Na een online bezoek kan het spel ook offline werken.
-- **Android** (telefoon, tablet, Chromebook): installeer Timmy via [Google Play](https://play.google.com/store/apps/details?id=nl.w3nl.timmy). De workflow *Build the Android app* maakt ook `timmy.apk` en met een vaste sleutel een `.aab`. Zie [docs/android.md](docs/android.md).
-- **Chrome-extensie** (voor Chrome op een computer of Chromebook): in de [Chrome Web Store](https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp), ook offline te spelen. `npm run build:chrome` maakt `dist/timmy-chrome.zip`. Zie [docs/chrome-web-store.md](docs/chrome-web-store.md).
-- **Edge-extensie:** dezelfde zip als voor Chrome, in Microsoft Edge Add-ons (in voorbereiding). Zie [docs/edge-add-ons.md](docs/edge-add-ons.md).
-- **Firefox-extensie:** in Firefox Add-ons (in voorbereiding), ook offline te spelen. `npm run build:firefox` maakt `dist/timmy-firefox.zip`. Zie [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
-- **Linux:** installeer Timmy via de [Snap Store](https://snapcraft.io/timmy-game) of met `sudo snap install timmy-game`. De workflow *Build the Linux app* maakt ook `timmy.snap`. Zie [docs/linux.md](docs/linux.md).
-- **Windows:** de web-app in de Microsoft Store, verpakt met PWABuilder (in voorbereiding). Zie [docs/microsoft-store.md](docs/microsoft-store.md).
-- **itch.io en CrazyGames:** speel in de browser op [itch.io](https://w3news.itch.io/timmy) of op CrazyGames (in voorbereiding). `npm run build:itch` en `npm run build:crazygames` maken de zip; `npm run itch` en `npm run crazygames` maken de covers en preview-video's. Zie [docs/store-listings.md](docs/store-listings.md).
+- **Web app:** choose **📲 Play as an app** on the title screen or in the settings. Chrome and Edge can install the website on computers and Android; on iPhone/iPad use Share → Add to Home Screen. Firefox on Android offers a home screen option, Firefox on Windows a taskbar app; on Linux you can play in Firefox in the browser. After one visit online the game also works offline.
+- **Android** (phone, tablet, Chromebook): install Timmy from [Google Play](https://play.google.com/store/apps/details?id=nl.w3nl.timmy). The workflow *Build the Android app* also makes `timmy.apk` and, with a fixed key, an `.aab`. See [docs/android.md](docs/android.md).
+- **Chrome extension** (for Chrome on a computer or Chromebook): in the [Chrome Web Store](https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp), also playable offline. `npm run build:chrome` makes `dist/timmy-chrome.zip`. See [docs/chrome-web-store.md](docs/chrome-web-store.md).
+- **Edge extension:** the same zip as for Chrome, in Microsoft Edge Add-ons (in preparation). See [docs/edge-add-ons.md](docs/edge-add-ons.md).
+- **Firefox extension:** in Firefox Add-ons (in preparation), also playable offline. `npm run build:firefox` makes `dist/timmy-firefox.zip`. See [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
+- **Linux:** install Timmy from the [Snap Store](https://snapcraft.io/timmy-game) or with `sudo snap install timmy-game`. The workflow *Build the Linux app* also makes `timmy.snap`. See [docs/linux.md](docs/linux.md).
+- **Windows:** the web app in the Microsoft Store, packaged with PWABuilder (in preparation). See [docs/microsoft-store.md](docs/microsoft-store.md).
+- **itch.io and CrazyGames:** play in the browser on [itch.io](https://w3news.itch.io/timmy) or on CrazyGames (in preparation). `npm run build:itch` and `npm run build:crazygames` make the zip; `npm run itch` and `npm run crazygames` make the covers and preview videos. See [docs/store-listings.md](docs/store-listings.md).
 
-Voortgang kan per browser of app apart zijn; zet die zo nodig over via **💾 Savegames**.
+Progress can be separate per browser or app; move it across with **💾 Save games** when you need to. Ready-made save codes with all levels of a land done are in [`docs/saves/`](docs/saves/).
 
-De speluitgangspunten en afspraken voor pull requests staan in de [spelblauwdruk](docs/blueprint.md).
-Kopieerklare winkelteksten, categorieën en uploadbare afbeeldingen staan in [docs/store-listings.md](docs/store-listings.md).
-Het privacybeleid voor de website en apps staat op [w3nl.github.io/timmy/privacy.html](https://w3nl.github.io/timmy/privacy.html).
+The game's design foundations and the agreements for pull requests are in the [blueprint](docs/blueprint.md).
+Copy-ready store texts, categories and uploadable images are in [docs/store-listings.md](docs/store-listings.md).
+The privacy policy for the website and apps is at [w3nl.github.io/timmy/privacy.html](https://w3nl.github.io/timmy/privacy.html).
 
-## Een level maken
+## Making a level
 
-Levels staan in `js/levels.js`. Elk level bestaat uit kamers en elke kamer is een tekening van tekens:
+Levels are in `js/levels.js`. Every level is made of rooms and every room is a drawing in characters:
 
-| Teken | Betekenis |
+| Character | Meaning |
 |---|---|
-| `#` | grond/muur (het thema bepaalt hoe het eruitziet) |
-| `T` | boomstam (vast hout) |
-| `=` | plank: je staat er alleen van bovenaf op, ↓ zakt erdoor |
-| `\|` | ladder (de bovenkant is ook een plank) |
-| `q` | klimtouw: omhoog en omlaag klimmen, springen naar een ander touw |
-| `^` | stekels: direct een hartje kwijt, daarna elke halve seconde dat je erop blijft; bij nul hartjes terug naar de laatste deur |
-| `o` | edelsteen |
-| `r g b y` | sleutel (rood, groen, blauw, geel) |
-| `R G B Y` | slot in die kleur |
-| `1`–`9` | deur. Precies twee per cijfer per level, en die twee zijn met elkaar verbonden |
-| `X` | uitgang (↑) |
-| `@` | start (één per level, in de kamer van `start`) |
-| `w` / `v` | kever (loopt heen en weer) / vleermuis (fladdert heen en weer) |
-| `f` / `m` | kikkertje (springt naar je toe) / grote moeraspad (drie keer op springen; schiet zijn tong uit als je dichtbij komt) |
-| `u` / `h` | de paraplu / de grijphaak (gereedschap, Timmy houdt het) |
-| `+` | een ring voor de grijphaak |
-| `*` / `j` | een springpaddenstoel / een stuiterdrilletje (gooit je hoog op) |
-| `l` | de zaklamp (gereedschap) |
-| `%` | een verborgen edelsteen: onzichtbaar tot de zaklamp er een keer op schijnt, daarna blijft hij zichtbaar en kun je hem pakken |
-| `i` / `I` / `s` | een lamp (uit / altijd aan) / een lichtschakelaar |
-| `k` / `Z` / `D` | een hendel / een hek / een luik dat de hendel opent (ook in een andere kamer); in een kamer met `power: true` (de windmolen) zet de hendel ook de tandwielen en liften in gang |
-| `?` / `_` / `H` | een geheime plek (een nepmuur waar je in loopt, nooit een nepvloer) / de holte erachter / een hartje |
-| `c` / `n` | een rupsje / een robotje met een tip (de `talk` van de kamer) |
-| `~` | ijs: vast, maar glad (je glijdt door en draait langzaam om) |
-| `!` | een vallende ijspegel: hangt onder het blok erboven, trilt als je eronder komt en valt dan |
-| `-` | een slaperig wolkje: je staat erop als op een plank, maar het puft weg en komt later terug |
-| `W` | opstijgende lucht (onderaan de kolom): met de paraplu ga je omhoog |
-| `:` | diep water: val je erin, dan zwemt Timmy even; peddel naar de kant en spring eruit, anders raakt hij buiten adem, zinkt hij en begin je bij de laatste deur (een hartje minder) |
-| `>` | een vlot of lift (een rij `>` is één vlot) |
-| `,` | de vaarbaan van een vlot, links of rechts ervan in dezelfde rij (`>` en `,` boven `:` worden water) |
-| `;` | de schacht van een lift, boven of onder de linkerkolom van de `>` |
-| `{` / `}` | een lopende band naar links / naar rechts (je kunt erop staan; hij neemt je mee) |
-| `L` | lava: raak je het aan, dan ga je terug naar de laatste deur (een hartje minder); een vlot in de lava is een stenen plaat |
-| `e` | een geiser: hij rommelt en gooit je dan zo'n zes tegels omhoog |
-| `V` | een lavaval: hangt onder de rots en stroomt af en toe naar beneden |
-| `K` | de lavareus, de laatste baas: spring drie keer op zijn hoofd als zijn vuisten vastzitten |
+| `#` | ground/wall (the theme decides how it looks) |
+| `T` | tree trunk (solid wood) |
+| `=` | plank: you only stand on it from above, ↓ drops through |
+| `\|` | ladder (its top is a plank too) |
+| `q` | climbing rope: climb up and down, jump to another rope |
+| `^` | spikes: a heart at once, then one every half-second you stay on them; at no hearts back to the last door |
+| `o` | gem |
+| `r g b y` | key (red, green, blue, yellow) |
+| `R G B Y` | lock in that colour |
+| `1`–`9` | door. Exactly two per digit per level, and those two are linked |
+| `X` | exit (↑) |
+| `@` | start (one per level, in the room of `start`) |
+| `w` / `v` | beetle (walks to and fro) / bat (flutters to and fro) |
+| `f` / `m` | little frog (hops at you) / big bog toad (jump on it three times; shoots its tongue out when you come close) |
+| `u` / `h` | the umbrella / the grappling hook (tools, Timmy keeps them) |
+| `+` | a ring for the grappling hook |
+| `*` / `j` | a spring mushroom / a bouncy jelly (throws you up high) |
+| `l` | the flashlight (a tool) |
+| `%` | a hidden gem: invisible until the flashlight has shone on it once, then it stays visible and you can pick it up |
+| `i` / `I` / `s` | a lamp (off / always on) / a light switch |
+| `k` / `Z` / `D` | a lever / a gate / a hatch the lever opens (also in another room); in a room with `power: true` (the windmill) the lever also starts the cogs and lifts |
+| `?` / `_` / `H` | a secret place (a fake wall you walk into, never a fake floor) / the hollow behind it / a heart |
+| `c` / `n` | a caterpillar / a little robot with a tip (the room's `talk`) |
+| `~` | ice: solid, but slippery (you slide on and turn slowly) |
+| `!` | a falling icicle: hangs under the block above it, shakes when you come under it and then falls |
+| `-` | a sleepy cloud: you stand on it like a plank, but it puffs away and comes back later |
+| `W` | rising air (at the bottom of the column): with the umbrella you go up |
+| `:` | deep water: fall in and Timmy swims for a while; paddle to the bank and jump out, or he runs out of breath, sinks and you start at the last door (a heart less) |
+| `>` | a raft or lift (a run of `>` is one raft) |
+| `,` | a raft's track, left or right of it in the same row (`>` and `,` over `:` become water) |
+| `;` | a lift's shaft, above or below the left column of the `>` |
+| `{` / `}` | a conveyor belt running left / right (you can stand on it; it carries you along) |
+| `L` | lava: touch it and you go back to the last door (a heart less); a raft in the lava is a stone slab |
+| `e` | a geyser: it rumbles and then throws you about six tiles up |
+| `V` | a lavafall: hangs under the rock and pours down now and then |
+| `K` | the lava giant, the last boss: jump on its head three times while its fists are stuck |
 
-Thema's: `forest`, `castle`, `snow`, `sky`, `autumn`, `ruins`, `candy` en `fair` (buiten, met lucht en landschap), `wood`, `cave`, `tower`, `dungeon`, `hall`, `ice`, `mill`, `factory`, `observatory`, `sweets` en `toys` (binnen, met een achterwand; in `factory` is `*` een duveltje-uit-een-doosje), en voor de zee `beach` en `hull`, en onder water `reef` (buiten, een lagune) en `sunken` en `deep` (binnen). Met `train: true` rijden de vlotten in een kamer als speelgoedtreintjes over rails. Versieringen komen er vanzelf bij, steeds op dezelfde plek.
+Themes: `forest`, `castle`, `snow`, `sky`, `autumn`, `ruins`, `candy` and `fair` (outdoors, with a sky and landscape), `wood`, `cave`, `tower`, `dungeon`, `hall`, `ice`, `mill`, `factory`, `observatory`, `sweets` and `toys` (indoors, with a back wall; in `factory` a `*` is a jack-in-the-box), and by the sea `beach` and `hull`, and under water `reef` (outdoors, a lagoon) and `sunken` and `deep` (indoors). With `train: true` the rafts in a room run as toy trains on rails. Decorations are added by themselves, always in the same place.
 
-**Controleer een level altijd** met:
+**Always check a level** with:
 
 ```bash
 npm run check
 ```
 
-Dit zoekt met de echte sprongen (3 tegels omhoog; 4 opzij, minder bij een hoge sprong) en met het gereedschap dat Timmy dan heeft of je vanaf de start, door deuren en sloten heen, alle sleutels en de uitgang kunt halen. Het controleert ook of elke deur een partner heeft, en meldt edelstenen die je nooit kunt pakken.
+It searches with the real jumps (3 tiles up; 4 across, fewer on a high jump) and with the tools Timmy has by then whether you can reach every key and the exit from the start, through doors and locks. It also checks that every door has a partner, and reports gems you can never pick up.
 
-**Automatische tests** spelen het spel in Chromium met Playwright, net als bij TripScouts: lopen, springen, glijden, sleutels en sloten, deuren, gereedschap, wolkjes, ijspegels, vlotten, liften en diep water, geheime plekken, elke kamer van elk level, de wereldkaart met de poort, opslaan en savecodes, de menu's in beide talen, offline spelen en een telefoon met touchknoppen. Ze draaien bij elke pull request (*Play the game*). Zelf draaien:
+**Automatic tests** play the game in Chromium with Playwright, as in TripScouts: walking, jumping, sliding, keys and locks, doors, tools, clouds, icicles, rafts, lifts and deep water, secret places, every room of every level, the world map with its gates, saving and save codes, the menus in both languages, playing offline and a phone with touch buttons. They run on every pull request (*Play the game*). To run them yourself:
 
 ```bash
 npm install
@@ -134,65 +136,65 @@ npx playwright install chromium
 npm test
 ```
 
-**Plattegronden** van alle kamers per level staan in [`docs/level-maps/`](docs/level-maps/). Ze zijn schaalbare SVG-afbeeldingen; geheime plekken en verborgen inhoud zijn er bewust op te zien. Geheime plekken hebben een roze stippelkader met een nummer, en labels wijzen gereedschap (paraplu, enterhaak, zaklamp, duikpak), hendels, hekken en luiken, sleutels, deuren (met de kamer erachter), start, uitgang en eindbazen aan; onder elke kaart staat per level waar het gereedschap ligt, wat een hendel opent en waar de geheime plekken zitten. **Printen?** Open dan de printversie `level-N-print.html` vanaf je eigen computer in de browser (download het bestand of clone de repository; op GitHub zie je via de links hieronder alleen de HTML-broncode) en druk op Ctrl+P: liggend A4, eerst een overzicht, dan elke kamer in stukken op dezelfde leesbare schaal op wit papier, zonder dat er iets wordt afgesneden. Maak ze opnieuw na wijzigingen aan de levels met:
+**Floorplans** of all rooms per level are in [`docs/level-maps/`](docs/level-maps/). They are scalable SVG images; secret places and hidden content are shown on purpose. Secret places have a dashed pink frame with a number, and labels point out tools (umbrella, grappling hook, flashlight, diving gear), levers, gates and hatches, keys, doors (with the room behind them), start, exit and bosses; below each map, per level, it says where the tools lie, what a lever opens and where the secret places are. **Printing?** Open the print version `level-N-print.html` from your own computer in the browser (download the file or clone the repository; through the links below GitHub only shows the HTML source) and press Ctrl+P: landscape A4, an overview first, then every room in pieces at the same readable scale on white paper, with nothing cut off. Make them again after changing the levels with `npm run maps`.
 
-- [Level 1](docs/level-maps/level-1.svg) · [printversie](docs/level-maps/level-1-print.html)
-- [Level 2](docs/level-maps/level-2.svg) · [printversie](docs/level-maps/level-2-print.html)
-- [Level 3](docs/level-maps/level-3.svg) · [printversie](docs/level-maps/level-3-print.html)
-- [Level 4](docs/level-maps/level-4.svg) · [printversie](docs/level-maps/level-4-print.html)
-- [Level 5](docs/level-maps/level-5.svg) · [printversie](docs/level-maps/level-5-print.html)
-- [Level 6](docs/level-maps/level-6.svg) · [printversie](docs/level-maps/level-6-print.html)
-- [Level 7](docs/level-maps/level-7.svg) · [printversie](docs/level-maps/level-7-print.html)
-- [Level 8](docs/level-maps/level-8.svg) · [printversie](docs/level-maps/level-8-print.html)
-- [Level 9](docs/level-maps/level-9.svg) · [printversie](docs/level-maps/level-9-print.html)
-- [Level 10](docs/level-maps/level-10.svg) · [printversie](docs/level-maps/level-10-print.html)
-- [Level 11](docs/level-maps/level-11.svg) · [printversie](docs/level-maps/level-11-print.html)
-- [Level 12](docs/level-maps/level-12.svg) · [printversie](docs/level-maps/level-12-print.html)
-- [Level 13](docs/level-maps/level-13.svg) · [printversie](docs/level-maps/level-13-print.html)
-- [Level 14](docs/level-maps/level-14.svg) · [printversie](docs/level-maps/level-14-print.html)
-- [Level 15](docs/level-maps/level-15.svg) · [printversie](docs/level-maps/level-15-print.html)
-- [Level 16](docs/level-maps/level-16.svg) · [printversie](docs/level-maps/level-16-print.html)
-- [Level 17](docs/level-maps/level-17.svg) · [printversie](docs/level-maps/level-17-print.html)
-- [Level 18](docs/level-maps/level-18.svg) · [printversie](docs/level-maps/level-18-print.html)
-- [Level 19](docs/level-maps/level-19.svg) · [printversie](docs/level-maps/level-19-print.html)
-- [Level 20](docs/level-maps/level-20.svg) · [printversie](docs/level-maps/level-20-print.html)
-- [Level 21](docs/level-maps/level-21.svg) · [printversie](docs/level-maps/level-21-print.html)
-- [Level 22](docs/level-maps/level-22.svg) · [printversie](docs/level-maps/level-22-print.html)
-- [Level 23](docs/level-maps/level-23.svg) · [printversie](docs/level-maps/level-23-print.html)
-- [Level 24](docs/level-maps/level-24.svg) · [printversie](docs/level-maps/level-24-print.html)
+- [Level 1](docs/level-maps/level-1.svg) · [print version](docs/level-maps/level-1-print.html)
+- [Level 2](docs/level-maps/level-2.svg) · [print version](docs/level-maps/level-2-print.html)
+- [Level 3](docs/level-maps/level-3.svg) · [print version](docs/level-maps/level-3-print.html)
+- [Level 4](docs/level-maps/level-4.svg) · [print version](docs/level-maps/level-4-print.html)
+- [Level 5](docs/level-maps/level-5.svg) · [print version](docs/level-maps/level-5-print.html)
+- [Level 6](docs/level-maps/level-6.svg) · [print version](docs/level-maps/level-6-print.html)
+- [Level 7](docs/level-maps/level-7.svg) · [print version](docs/level-maps/level-7-print.html)
+- [Level 8](docs/level-maps/level-8.svg) · [print version](docs/level-maps/level-8-print.html)
+- [Level 9](docs/level-maps/level-9.svg) · [print version](docs/level-maps/level-9-print.html)
+- [Level 10](docs/level-maps/level-10.svg) · [print version](docs/level-maps/level-10-print.html)
+- [Level 11](docs/level-maps/level-11.svg) · [print version](docs/level-maps/level-11-print.html)
+- [Level 12](docs/level-maps/level-12.svg) · [print version](docs/level-maps/level-12-print.html)
+- [Level 13](docs/level-maps/level-13.svg) · [print version](docs/level-maps/level-13-print.html)
+- [Level 14](docs/level-maps/level-14.svg) · [print version](docs/level-maps/level-14-print.html)
+- [Level 15](docs/level-maps/level-15.svg) · [print version](docs/level-maps/level-15-print.html)
+- [Level 16](docs/level-maps/level-16.svg) · [print version](docs/level-maps/level-16-print.html)
+- [Level 17](docs/level-maps/level-17.svg) · [print version](docs/level-maps/level-17-print.html)
+- [Level 18](docs/level-maps/level-18.svg) · [print version](docs/level-maps/level-18-print.html)
+- [Level 19](docs/level-maps/level-19.svg) · [print version](docs/level-maps/level-19-print.html)
+- [Level 20](docs/level-maps/level-20.svg) · [print version](docs/level-maps/level-20-print.html)
+- [Level 21](docs/level-maps/level-21.svg) · [print version](docs/level-maps/level-21-print.html)
+- [Level 22](docs/level-maps/level-22.svg) · [print version](docs/level-maps/level-22-print.html)
+- [Level 23](docs/level-maps/level-23.svg) · [print version](docs/level-maps/level-23-print.html)
+- [Level 24](docs/level-maps/level-24.svg) · [print version](docs/level-maps/level-24-print.html)
 
 ```bash
 npm run maps
 ```
 
-## De muziek als mp3
+## The music as MP3
 
-De achtergrondmuziek zit niet in bestanden: het spel speelt elk deuntje zelf af. `npm run music` neemt ze allemaal op met de code van het spel (33 deuntjes: één per soort kamer, en die van de intro en de eindscène), elk ongeveer een minuut, en maakt er mp3's van (met ffmpeg; zonder ffmpeg wav). Ze komen in `dist/music/en/` en `dist/music/nl/` (de namen in het Engels en het Nederlands) en in `dist/timmy-music-en.zip` en `dist/timmy-music-nl.zip`. Een nieuw deuntje gaat vanzelf mee; geef het een naam in `tools/music.js`.
+The background music is not in files: the game plays every tune itself. `npm run music` records them all with the game's own code (33 tunes: one per kind of room, and those of the intro and the end scene), each about a minute long, and turns them into MP3s (with ffmpeg; without ffmpeg WAV). They go in `dist/music/en/` and `dist/music/nl/` (with the names in English and in Dutch) and in `dist/timmy-music-en.zip` and `dist/timmy-music-nl.zip`. A new tune comes along by itself; give it a name in `tools/music.js`.
 
 ```bash
 npm run music
-LANGS=nl SECS=90 npm run music   # alleen Nederlandse namen, langere nummers
+LANGS=nl SECS=90 npm run music   # Dutch names only, longer tracks
 ```
 
-## Lessen uit TripScouts
+## Lessons from TripScouts
 
-Timmy is begonnen als zijspoor van [TripScouts](https://github.com/w3nl/tripscouts). Het deelt geen code, maar wel deze lessen:
+Timmy started as a side track of [TripScouts](https://github.com/w3nl/tripscouts). It shares no code, but it does share these lessons:
 
-- Hetzelfde springgevoel: zwaartekracht 0,55 (1,1 als je springen loslaat), sprong −11,6, coyote time en een sprongbuffer.
-- Een vaste tijdstap van 1/60 s, getekend met interpolatie.
-- Losse tikken (`edges`) los van ingedrukte toetsen (`held`).
-- De tegels van een kamer worden één keer in een cache-canvas getekend en daarna gekopieerd, dus ook een grote kamer blijft snel.
-- Bereikbaarheid wordt gecontroleerd door een script en niet op het oog.
-- Elke `localStorage`-toegang staat in een try/catch, alle teksten staan in `T("English", "Nederlands")`, en `[hidden]` krijgt `display: none !important`.
+- The same jump feel: gravity 0.55 (1.1 when you let go of jump), jump −11.6, coyote time and a jump buffer.
+- A fixed time step of 1/60 s, drawn with interpolation.
+- One-shot presses (`edges`) kept apart from held keys (`held`).
+- A room's tiles are drawn once into a cache canvas and copied from then on, so even a big room stays fast.
+- Reachability is checked by a script, not by eye.
+- Every `localStorage` access is in a try/catch, every text is in `T("English", "Nederlands")`, and `[hidden]` gets `display: none !important`.
 
-## Ideeën voor daarna
+## Ideas for later
 
-- Bewegende platforms en liften in hoge kamers.
-- Schakelaars die een deur ver weg openen.
-- Een kaart van het level die laat zien welke kamers je al hebt bezocht.
-- Meer vijanden: een springer, of een vijand die aan het plafond hangt.
-- Een glijbaan.
+- Moving platforms and lifts in tall rooms.
+- Switches that open a door far away.
+- A map of the level that shows which rooms you have visited.
+- More creatures: a jumper, or a creature hanging from the ceiling.
+- A slide.
 
-## Licentie
+## Licence
 
-GPL-3.0, zie [LICENSE](LICENSE). Elk script heeft de licentielabels van [GNU LibreJS](https://www.gnu.org/software/librejs/free-your-javascript.html), dus wie LibreJS gebruikt kan het spel gewoon spelen.
+GPL-3.0, see [LICENSE](LICENSE). Every script carries the licence tags of [GNU LibreJS](https://www.gnu.org/software/librejs/free-your-javascript.html), so people who use LibreJS can simply play the game.

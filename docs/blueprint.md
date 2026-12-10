@@ -1,85 +1,85 @@
-# Timmy: spelblauwdruk en PR-afspraken
+# Timmy: blueprint and pull-request agreements
 
-## Waar Timmy voor staat
+## What Timmy stands for
 
-Timmy is een oorspronkelijk 2D-platformspel over ontdekken en routes vinden. De speler verzamelt gekleurde sleutels, opent sloten, verkent verbonden kamers en gebruikt gevonden gereedschap om verder te komen. Deuren hebben geen zichtbare nummers: de speler ontdekt zelf welke ruimtes bij elkaar horen.
+Timmy is an original 2D platform game about exploring and finding routes. The player collects coloured keys, opens locks, explores linked rooms and uses the tools they find to get further. Doors have no visible numbers: the player finds out which rooms belong together.
 
-De uitgangspunten:
+The foundations:
 
-- Verkennen en uitproberen zijn leuker dan codes onthouden.
-- Uitdagingen zijn eerlijk: een nodig gereedschap ligt eerder in hetzelfde level; geheime plekken zijn optioneel.
-- De besturing en spelregels zijn helder op computer, telefoon en met een controller.
-- Timmy, de muziek, geluiden en levels zijn eigen werk. Gebruik geen namen, personages, afbeeldingen, muziek of levels uit andere spellen.
+- Exploring and trying things out are more fun than remembering codes.
+- Challenges are fair: a tool you need lies earlier in the same level; secret places are optional.
+- The controls and rules are clear on a computer, on a phone and with a controller.
+- Timmy, the music, the sounds and the levels are our own work. Use no names, characters, images, music or levels from other games.
 
-## De basis van het spel
+## The game's basics
 
-- De wereldkaart laat je zelf kiezen welk level je speelt; alle levels zijn vanaf het begin open.
-- De kaart vertelt een doorlopende, tweetalige zoektocht naar de vuurtorenlens en benoemt de oude landen en winderige hooglanden. Verhaalhints per level zijn los te begrijpen, zodat levels binnen een regio in elke volgorde speelbaar blijven.
-- De wereldkaart laat voortgang ook zonder tekst zien: bij behaalde levels brandt de mijnlamp en draaien de molen en fabrieksmachine; na alle levels schijnt de vuurtoren weer.
-- Verhaalaanwijzingen in levels zijn kort en schaars: gebruik waar mogelijk bestaande robot-hints en vermijd verplichte gesprekken of lange dialogen.
-- Drie optionele dagboekpagina’s liggen in geheime plekken; gevonden pagina’s zijn later terug te lezen en gaan mee met savegames.
-- Elk level bestaat uit verbonden kamers. Je kunt erin springen, klimmen, glijden of kruipen, vallen, vijanden ontwijken of verslaan en edelstenen verzamelen. Op open plekken draait Timmy zijn hoofd en ogen om omhoog of omlaag te kijken; de camera beweegt daarbij maximaal vier tegels en blijft binnen de kamer. Bij lang stilstaan gaat Timmy zitten.
-- Sleutels blijven bij je tijdens het level. Deurverbindingen blijven in de leveldata genummerd, maar cijfers zijn niet zichtbaar op de deuren.
-- Timmy heeft drie hartjes. Vijanden en vallende ijspegels kosten een hartje. Stekels kosten er direct één en daarna één per halve seconde van onafgebroken contact. Een val in een put kost een hartje; na een korte shake en melding keer je terug naar het checkpoint. Na verlies van alle hartjes keer je ook terug; sleutels en edelstenen blijven behouden.
-- De paraplu, grijphaak en zaklamp openen verschillende routes. Elk level is speelbaar met alleen het gereedschap dat je daarin kunt vinden.
-- Geheime plekken en verborgen inhoud zijn extra's. Een level heeft hooguit drie geheime plekken.
-- Voortgang wordt lokaal bewaard. Savegames kunnen apart worden gekopieerd, gedownload en geïmporteerd.
+- The world map lets you choose which level to play; the levels of a land are open from the start.
+- The map tells one continuous, bilingual quest for the lighthouse lens and names the Old Lands and the windy highlands. The story hints per level make sense on their own, so the levels within a region stay playable in any order.
+- The world map also shows progress without text: for finished levels the mine lamp burns and the mill and the factory machine turn; after all the levels the lighthouse shines again.
+- Story hints in levels are short and sparse: use the existing robot tips where you can, and avoid compulsory conversations or long dialogues.
+- Three optional journal pages lie in secret places; pages you found can be read again later and travel with save games.
+- Every level is made of linked rooms. You can jump, climb, slide or crawl, fall, dodge or beat creatures and collect gems. In open places Timmy turns his head and eyes to look up or down; the camera then moves at most four tiles and stays inside the room. After standing still for a while Timmy sits down.
+- Keys stay with you during the level. Door links stay numbered in the level data, but no digits show on the doors.
+- Timmy has three hearts. Creatures and falling icicles cost a heart. Spikes cost one at once and one more every half-second of unbroken contact. A fall into a pit costs a heart; after a short shake and a message you go back to the checkpoint. After losing all your hearts you go back too; keys and gems are kept.
+- The umbrella, the grappling hook and the flashlight open different routes. Every level can be played with only the tools you can find in it.
+- Secret places and hidden content are extras. A level has at most three secret places.
+- Progress is kept locally. Save games can be copied, downloaded and imported on their own.
 
-## Levelontwerp: knus, met hoogte die je gebruikt
+## Level design: snug, with height you use
 
-- Ieder level heeft een eigen opbouw en charme. Herhaal geen vast patroon tussen levels, zoals drie sloten achter elkaar aan het eind; verdeel sloten, sleutels en hendels over verschillende routes.
-- Hoogte is welkom, maar alleen als je die kunt gebruiken: plateaus, trappen van richels, ladders, touwen, liften en gangen boven elkaar, soms bijna een doolhof. Vermijd hoge, kale, lege binnenruimtes.
-- Binnenruimtes zijn knus, zoals de gangen in klassieke platformspellen: het plafond ligt een paar tegels boven het hoogste punt dat je kunt bereiken. Is een kamer lager dan het beeld, dan vult de wand van rots of hout de rest van het scherm; de camera blijft binnen de kamer.
-- Vul onbereikbare lucht alleen van het plafond omlaag op: zo ontstaat nooit een nieuwe vloer waarmee je een uitdaging overslaat. `npm run check` moet daarna evenveel cellen bereikbaar vinden als ervoor.
-- Buiten mag de lucht open blijven, maar ook daar horen hoogteverschillen bij de route: heuvels, bomen, eilanden en plateaus.
+- Every level has its own layout and charm. Do not repeat a fixed pattern between levels, such as three locks in a row at the end; spread locks, keys and levers over different routes.
+- Height is welcome, but only when you can use it: plateaus, stairs of ledges, ladders, ropes, lifts and corridors above each other, sometimes almost a maze. Avoid tall, bare, empty indoor spaces.
+- Indoor spaces are snug, like the corridors in classic platform games: the ceiling lies a few tiles above the highest point you can reach. If a room is lower than the screen, the wall of rock or wood fills the rest of it; the camera stays inside the room.
+- Fill unreachable air only downwards from the ceiling: that way no new floor ever appears that lets you skip a challenge. `npm run check` must find as many reachable cells afterwards as before.
+- Outdoors the sky may stay open, but there too differences in height belong to the route: hills, trees, isles and plateaus.
 
-## Technische basis
+## Technical basics
 
-- De website is gewone HTML, CSS en JavaScript met canvas; er zijn geen runtime-afhankelijkheden of externe afbeeldingen. De pixelwereld wordt in code getekend.
-- De simulatie gebruikt een vaste stap van 60 keer per seconde. Rendering gebruikt interpolatie; `render()` verandert de speltoestand niet.
-- `js/levels.js` is de bron voor levels. De SVG-plattegronden in `docs/level-maps/` zijn gegenereerd: voer na wijzigingen aan levels `npm run maps` uit.
-- Spelersteksten zijn tweetalig Engels en Nederlands en lopen via `T("English", "Nederlands")` in `js/i18n.js`.
-- De website werkt offline. Android, Chrome en Linux verpakken dezelfde spelbestanden; platformcode blijft zo klein mogelijk.
-- De werkafspraken en bestandskaart staan in [`AGENTS.md`](../AGENTS.md); leveltekens en checks staan in [`README.md`](../README.md).
-- Store copy, categorieën en artwork voor Android, Chrome en Linux staan in [`store-listings.md`](store-listings.md).
+- The website is plain HTML, CSS and JavaScript with canvas; there are no runtime dependencies or external images. The pixel world is drawn in code.
+- The simulation uses a fixed step of 60 times a second. Rendering uses interpolation; `render()` does not change the game state.
+- `js/levels.js` is the source for levels. The SVG floorplans in `docs/level-maps/` are generated: run `npm run maps` after changing levels.
+- Player texts are bilingual, English and Dutch, and go through `T("English", "Nederlands")` in `js/i18n.js`. The repository's own notes (this file, the README, `AGENTS.md` and the other docs) are in English (en-GB); only texts meant for Dutch players, such as the Dutch store listings and privacy policy, are in Dutch too.
+- The website works offline. Android, Chrome and Linux package the same game files; platform code stays as small as possible.
+- The working agreements and the file map are in [`AGENTS.md`](../AGENTS.md); the level characters and checks are in [`README.md`](../README.md).
+- Store copy, categories and artwork for Android, Chrome and Linux are in [`store-listings.md`](store-listings.md).
 
-## Wat hoort bij een pull request
+## What belongs in a pull request
 
-Een PR beschrijft wat er verandert, waarom, hoe het is gecontroleerd en welke bekende beperkingen er zijn. Houd wijzigingen gericht en commit geen geheimen, lokale builds of niet-gerelateerde bestanden.
+A PR describes what changes, why, how it was checked and what known limits there are. Keep changes focused and commit no secrets, local builds or unrelated files.
 
-### Tests en handmatige controle
+### Tests and checking by hand
 
-- Levelwijzigingen: `npm run check`; voer bij wijzigingen aan levelroutes ook `ORDERED=1 npm run check` uit.
-- Controleer de passende build voor gewijzigde onderdelen, bijvoorbeeld `npm run build` of `npm run build:chrome`. De Android-, Chrome- en Linux-workflows controleren hun eigen pakket.
-- Speel zichtbare of interactieve wijzigingen in de browser na. Controleer minimaal een desktopformaat en 740×360; controleer ook een staand telefoonscherm als de lay-out dat raakt.
-- Controleer Engels en Nederlands als tekst, taalkeuze of tekstopmaak verandert. De browserconsole hoort geen fouten te tonen.
-- Verhoog bij wijzigingen aan de spelbestanden `CACHE` in `sw.js` en `GAME_VERSION` in `js/settings.js` samen. Houd ook kopieerbestanden en workflow-paden bij wanneer nieuwe spelbestanden nodig zijn.
+- Level changes: `npm run check`; when you change level routes, run `ORDERED=1 npm run check` too.
+- Check the right build for the parts you changed, for example `npm run build` or `npm run build:chrome`. The Android, Chrome and Linux workflows check their own package.
+- Play visible or interactive changes in the browser. Check at least a desktop size and 740×360; check an upright phone screen too when the layout is affected.
+- Check English and Dutch when text, the language choice or text layout changes. The browser console should show no errors.
+- When the game files change, raise `CACHE` in `sw.js` and `GAME_VERSION` in `js/settings.js` together. Keep the copy lists and workflow paths up to date too when new game files are needed.
 
 ### Screenshots
 
-- Voeg bij een PR met een zichtbare of gameplaywijziging minstens één screenshot van het resultaat toe aan `docs/screenshots/` en link die in de PR-beschrijving.
-- Bij wijzigingen aan een bestaande schermindeling: toon de relevante desktop- en telefoonweergave. Bij gewijzigde vertaalde tekst: toon de relevante talen wanneer dat nodig is om de opmaak te beoordelen.
-- Screenshots moeten de echte game tonen, met genoeg context om de verandering te begrijpen. Gebruik voor animaties of timing daarnaast een korte toelichting of opname; een screenshot alleen bewijst geen tijdsverloop.
-- Voor documentatie- of infrastructuurwijzigingen zonder zichtbaar spelresultaat zijn screenshots niet nodig.
+- For a PR with a visible or gameplay change, add at least one screenshot of the result to `docs/screenshots/` and link it in the PR description.
+- For changes to an existing screen layout: show the relevant desktop and phone views. For changed translated text: show the relevant languages when that is needed to judge the layout.
+- Screenshots must show the real game, with enough context to understand the change. For animations or timing, add a short explanation or recording as well; a screenshot alone proves nothing about time passing.
+- Documentation or infrastructure changes without a visible result in the game need no screenshots.
 
-### PR-beschrijving
+### PR description
 
-Gebruik bijvoorbeeld deze indeling:
+Use for example this layout:
 
 ```text
-## Wat verandert er?
-## Controle
+## What changes?
+## Checks
 ## Screenshots
 ```
 
-Alle wijzigingen gaan via een branch en PR; push niet rechtstreeks naar `main`. Laat de eigenaar de PR beoordelen en mergen.
+All changes go through a branch and a PR; do not push straight to `main`. Let the owner review and merge the PR.
 
-### Reviewopmerkingen (ook Tessl en andere AI-reviews)
+### Review comments (Tessl and other AI reviews too)
 
-- Behandel elke geautomatiseerde of menselijke reviewopmerking als een hypothese, niet als een opdracht om die blind te accepteren of af te wijzen.
-- Volg de claim terug naar de huidige code en reproduceer gedrag of risico waar dat praktisch kan.
-- Los geldige, passende bevindingen gericht op met de kleinste betrouwbare wijziging en een controle die het probleem aantoont.
-- Is een bevinding onjuist of niet van toepassing, reageer dan met het concrete codepad of testbewijs; negeer de opmerking niet stilzwijgend en doe geen speculatieve wijzigingen.
-- Houd review-fixes bij het probleem en het gedrag dat de PR wijzigt.
+- Treat every automated or human review comment as a hypothesis, not as an order to accept or reject blindly.
+- Trace the claim back to the current code and reproduce the behaviour or risk where that is practical.
+- Fix valid, in-scope findings with the smallest reliable change and a check that shows the problem.
+- If a finding is wrong or does not apply, reply with the concrete code path or test evidence; do not ignore the comment silently and make no speculative changes.
+- Keep review fixes to the problem and the behaviour the PR changes.
 
-Dit volgt de kritische reviewaanpak uit de [TripScouts-blauwdruk](https://github.com/w3nl/tripscouts/blob/main/docs/blueprint.md), aangepast aan Timmy's eigen werkwijze.
+This follows the critical review approach of the [TripScouts blueprint](https://github.com/w3nl/tripscouts/blob/main/docs/blueprint.md), adapted to Timmy's own way of working.
