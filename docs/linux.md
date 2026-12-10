@@ -13,7 +13,7 @@ The workflow **Build the Linux app** (`.github/workflows/linux.yml`) builds the 
 
 - The snap is kept as the artifact `timmy-linux` for 30 days.
 - On `main` every new version gets its own release, `linux-v1.<GAME_VERSION>.0`, with the snap, marked as the latest release. The newest snap is always at `https://github.com/w3nl/timmy/releases/latest/download/timmy.snap`. Building the same game version again leaves its release as it is.
-- With the secret `SNAPCRAFT_STORE_CREDENTIALS` every new version on `main` is uploaded to the Snap Store, in the channel **edge** (or the repository variable `SNAP_CHANNEL`).
+- With the secret `SNAPCRAFT_STORE_CREDENTIALS` every new version on `main` is uploaded to the Snap Store, in the channel **edge** (or the repository variable `SNAP_CHANNEL`). Players get the **stable** channel (`sudo snap install timmy-game`, the [Snap Store](https://snapcraft.io/timmy-game) and the App Center), so promote a tested version from edge to stable in *Releases*; to publish every version on `main` straight to stable, set the repository variable `SNAP_CHANNEL` to `stable`.
 
 The snap's version follows the game: `GAME_VERSION` N becomes `1.N.0`.
 
