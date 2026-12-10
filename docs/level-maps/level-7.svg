@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1176" height="2446" viewBox="0 0 1176 2446" role="img">
-<title>Plattegrond van level 7: De speelgoedfabriek</title>
-<desc>Alle kamers op schaal, met geheime plekken en verborgen inhoud zichtbaar.</desc>
+<title>Floorplan of level 7: The Toy Factory</title>
+<desc>Every room to scale, with secret places and hidden content shown.</desc>
 <defs><pattern id="room-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 H 0 V 10" fill="none" stroke="#293140" stroke-width="0.65"/></pattern></defs>
 <rect width="100%" height="100%" fill="#111620"/>
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
-<text x="28" y="38" font-size="26" font-weight="750">Level 7: De speelgoedfabriek</text>
-<text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het fabrieksterrein <tspan fill="#adb7c7" font-weight="400">(erf) · forest · 74 × 22</tspan></text>
+<text x="28" y="38" font-size="26" font-weight="750">Level 7: The Toy Factory</text>
+<text x="28" y="64" font-size="14" fill="#adb7c7">Rooms to scale · secret places (pink dashes), tools, levers and doors are marked; hidden gems and doors are shown</text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">The Factory Yard <tspan fill="#adb7c7" font-weight="400">(erf) · forest · 74 × 22</tspan></text>
 <rect x="28" y="138" width="740" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="740" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -472,9 +472,9 @@
 <rect x="748" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="758" y="348" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="56" y="326" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="63" y1="326" x2="63" y2="325" stroke="#a8d75d" stroke-width="1"/><rect x="46" y="313" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="63.5" y="319.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
-<rect x="176" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="183" y1="326" x2="183" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="120" y="313" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="183.4" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De montagehal</text>
-<rect x="616" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="623" y1="326" x2="623" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="538" y="313" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="623" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het speelgoedmagazijn</text>
-<text class="room-title" x="28" y="409" font-size="16" font-weight="700">De montagehal <tspan fill="#adb7c7" font-weight="400">(hal) · factory · 50 × 26</tspan></text>
+<rect x="176" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="183" y1="326" x2="183" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="109" y="313" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="183.2" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 1 → The Assembly Hall</text>
+<rect x="616" y="326" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="623" y1="326" x2="623" y2="325" stroke="#7cc4ff" stroke-width="1"/><rect x="549" y="313" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="623.2" y="319.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 2 → The Toy Warehouse</text>
+<text class="room-title" x="28" y="409" font-size="16" font-weight="700">The Assembly Hall <tspan fill="#adb7c7" font-weight="400">(hal) · factory · 50 × 26</tspan></text>
 <rect x="28" y="432" width="500" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="432" width="500" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="432" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -849,11 +849,11 @@
 <rect x="508" y="682" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="518" y="682" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="475" y="649" width="46" height="26" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="475" y="677" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="500.6" y="683.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 1</text>
-<rect x="76" y="470" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="83" y1="470" x2="83" y2="469" stroke="#ead15b" stroke-width="1"/><rect x="47" y="457" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="83.4" y="463.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<rect x="56" y="530" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="530" x2="63" y2="529" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="517" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="89" y="523.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De lange lopende band</text>
-<rect x="56" y="660" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="660" x2="63" y2="659" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="647" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="83.60000000000001" y="653.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het fabrieksterrein</text>
-<text class="room-title" x="28" y="743" font-size="16" font-weight="700">Het speelgoedmagazijn <tspan fill="#adb7c7" font-weight="400">(magazijn) · factory · 37 × 30</tspan></text>
+<rect x="475" y="677" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="500.6" y="683.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 1</text>
+<rect x="76" y="470" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="83" y1="470" x2="83" y2="469" stroke="#ead15b" stroke-width="1"/><rect x="52" y="457" width="62" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="83" y="463.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">yellow key</text>
+<rect x="56" y="530" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="530" x2="63" y2="529" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="517" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="80.9" y="523.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 3 → The Long Belt Line</text>
+<rect x="56" y="660" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="660" x2="63" y2="659" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="647" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="653.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 1 → The Factory Yard</text>
+<text class="room-title" x="28" y="743" font-size="16" font-weight="700">The Toy Warehouse <tspan fill="#adb7c7" font-weight="400">(magazijn) · factory · 37 × 30</tspan></text>
 <rect x="28" y="766" width="370" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="766" width="370" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="766" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1165,11 +1165,11 @@
 <rect x="368" y="1056" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="378" y="1056" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="325" y="1023" width="46" height="26" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="325" y="1051" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="350.6" y="1057.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
-<rect x="66" y="784" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="73" y1="798" x2="73" y2="799" stroke="#e35d65" stroke-width="1"/><rect x="37" y="799" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="73.4" y="805.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
-<rect x="346" y="804" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="353" y1="804" x2="353" y2="803" stroke="#ff9f43" stroke-width="1"/><rect x="333" y="791" width="40.400000000000006" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="353.2" y="797.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HENDEL</text>
-<rect x="56" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1034" x2="63" y2="1033" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1021" width="159.20000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="83.60000000000001" y="1027.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het fabrieksterrein</text>
-<text class="room-title" x="28" y="1117" font-size="16" font-weight="700">De lange lopende band <tspan fill="#adb7c7" font-weight="400">(band) · factory · 112 × 22</tspan></text>
+<rect x="325" y="1051" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="350.6" y="1057.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 2</text>
+<rect x="66" y="784" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="73" y1="798" x2="73" y2="799" stroke="#e35d65" stroke-width="1"/><rect x="50" y="799" width="45.800000000000004" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="72.9" y="805.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">red key</text>
+<rect x="346" y="804" width="14" height="14" rx="3" fill="none" stroke="#ff9f43" stroke-width="1.6"/><line x1="353" y1="804" x2="353" y2="803" stroke="#ff9f43" stroke-width="1"/><rect x="336" y="791" width="35" height="12" rx="3" fill="#ff9f43" stroke="#10141c" stroke-width="0.6"/><text x="353.5" y="797.4" fill="#2b1400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LEVER</text>
+<rect x="56" y="1034" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1034" x2="63" y2="1033" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1021" width="143" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="75.5" y="1027.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 2 → The Factory Yard</text>
+<text class="room-title" x="28" y="1117" font-size="16" font-weight="700">The Long Belt Line <tspan fill="#adb7c7" font-weight="400">(band) · factory · 112 × 22</tspan></text>
 <rect x="28" y="1140" width="1120" height="220" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1140" width="1120" height="220" fill="url(#room-grid)"/>
 <rect x="28" y="1140" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2359,12 +2359,12 @@
 <rect x="1128" y="1350" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1138" y="1350" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="115" y="1317" width="936" height="26" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="115" y="1345" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="140.6" y="1351.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
-<rect x="56" y="1288" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1288" x2="63" y2="1287" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1275" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="67.4" y="1281.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De montagehal</text>
-<rect x="1086" y="1288" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1093" y1="1288" x2="1093" y2="1287" stroke="#7cc4ff" stroke-width="1"/><rect x="1024" y="1275" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1092.8" y="1281.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De montagetoren</text>
-<rect x="96" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="103" y1="1298" x2="103" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="88" y="1257" width="29.6" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="102.8" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LUIK</text>
-<rect x="1056" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="1063" y1="1298" x2="1063" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="1048" y="1257" width="29.6" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="1062.8" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">LUIK</text>
-<text class="room-title" x="28" y="1411" font-size="16" font-weight="700">De montagetoren <tspan fill="#adb7c7" font-weight="400">(montagetoren) · factory · 40 × 34</tspan></text>
+<rect x="115" y="1345" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="140.6" y="1351.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 3</text>
+<rect x="56" y="1288" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1288" x2="63" y2="1287" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1275" width="148.4" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="78.2" y="1281.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 3 → The Assembly Hall</text>
+<rect x="1086" y="1288" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1093" y1="1288" x2="1093" y2="1287" stroke="#7cc4ff" stroke-width="1"/><rect x="1016" y="1275" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1092.9" y="1281.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 4 → The Assembly Tower</text>
+<rect x="96" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="103" y1="1298" x2="103" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="86" y="1257" width="35" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="103.5" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HATCH</text>
+<rect x="1056" y="1298" width="14" height="14" rx="3" fill="none" stroke="#c9d2df" stroke-width="1.6"/><line x1="1063" y1="1298" x2="1063" y2="1269" stroke="#c9d2df" stroke-width="1"/><rect x="1046" y="1257" width="35" height="12" rx="3" fill="#c9d2df" stroke="#10141c" stroke-width="0.6"/><text x="1063.5" y="1263.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">HATCH</text>
+<text class="room-title" x="28" y="1411" font-size="16" font-weight="700">The Assembly Tower <tspan fill="#adb7c7" font-weight="400">(montagetoren) · factory · 40 × 34</tspan></text>
 <rect x="28" y="1434" width="400" height="340" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1434" width="400" height="340" fill="url(#room-grid)"/>
 <rect x="28" y="1434" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -2942,28 +2942,28 @@
 <rect x="398" y="1764" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="408" y="1764" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="418" y="1764" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
-<rect x="376" y="1492" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="383" y1="1492" x2="383" y2="1491" stroke="#52bd77" stroke-width="1"/><rect x="360" y="1479" width="45.800000000000004" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="382.9" y="1485.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">UITGANG</text>
-<rect x="56" y="1732" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1732" x2="63" y2="1731" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1719" width="170" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="89" y="1725.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De lange lopende band</text>
-<text x="28" y="1834" font-size="18" font-weight="700">Gereedschap</text>
-<text x="28" y="1858" font-size="14">geen (dit level heeft geen gereedschap nodig)</text>
-<text x="28" y="1908" font-size="18" font-weight="700">Hendels</text>
-<text x="28" y="1932" font-size="14">Het speelgoedmagazijn, kolom 32, rij 4 → opent de hekken en luiken in De lange lopende band</text>
-<text x="28" y="1982" font-size="18" font-weight="700">Geheime plekken (in het spel zien ze eruit als gewone muur, met hooguit een klein scheurtje)</text>
-<text x="28" y="2006" font-size="14">1: De montagehal, bij kolom 45, rij 22 · 2 edelstenen · een hartje</text>
-<text x="28" y="2028" font-size="14">2: Het speelgoedmagazijn, bij kolom 30, rij 26 · 2 edelstenen · een hartje</text>
-<text x="28" y="2050" font-size="14">3: De lange lopende band, bij kolom 9, rij 18 · 12 edelstenen</text>
-<text x="28" y="2100" font-size="18" font-weight="700">Deurverbindingen (cijfers zijn alleen mapcodes; niet zichtbaar in het spel)</text>
-<text x="28" y="2124" font-size="14">1: Het fabrieksterrein ↔ De montagehal</text>
-<text x="28" y="2146" font-size="14">2: Het fabrieksterrein ↔ Het speelgoedmagazijn</text>
-<text x="28" y="2168" font-size="14">3: De montagehal ↔ De lange lopende band</text>
-<text x="28" y="2190" font-size="14">4: De lange lopende band ↔ De montagetoren</text>
-<text x="28" y="2242" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2268" font-size="13"># muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
-<text x="28" y="2288" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
-<text x="28" y="2308" font-size="13">w kever   v vleermuis   a spinnetje   f kikkertje   m moeraspad   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
-<text x="28" y="2328" font-size="13">J kwal   M zeemonster   K lavareus   c rupsje   n robotje   ! ijspegel   L lava   e geiser   V lavaval</text>
-<text x="28" y="2348" font-size="13">u paraplu   h enterhaak   l zaklamp   d duikpak   (gereedschap: Timmy houdt het voorgoed)</text>
-<text x="28" y="2368" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik</text>
-<text x="28" y="2388" font-size="13">&gt; vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts</text>
-<text x="28" y="2408" font-size="13">Labels: gele kaders = gereedschap, oranje = hendel en wat hij opent, blauw = deuren (met de kamer erachter), roze stippels = geheime plek</text>
+<rect x="376" y="1492" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="383" y1="1492" x2="383" y2="1491" stroke="#52bd77" stroke-width="1"/><rect x="368" y="1479" width="29.6" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="382.8" y="1485.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">EXIT</text>
+<rect x="56" y="1732" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1732" x2="63" y2="1731" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1719" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="80.9" y="1725.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 4 → The Long Belt Line</text>
+<text x="28" y="1834" font-size="18" font-weight="700">Tools</text>
+<text x="28" y="1858" font-size="14">none (this level needs no tool)</text>
+<text x="28" y="1908" font-size="18" font-weight="700">Levers</text>
+<text x="28" y="1932" font-size="14">The Toy Warehouse, column 32, row 4 → opens the gates and hatches in The Long Belt Line</text>
+<text x="28" y="1982" font-size="18" font-weight="700">Secret places (in the game they look like ordinary wall, with at most a tiny crack)</text>
+<text x="28" y="2006" font-size="14">1: The Assembly Hall, at column 45, row 22 · 2 gems · a heart</text>
+<text x="28" y="2028" font-size="14">2: The Toy Warehouse, at column 30, row 26 · 2 gems · a heart</text>
+<text x="28" y="2050" font-size="14">3: The Long Belt Line, at column 9, row 18 · 12 gems</text>
+<text x="28" y="2100" font-size="18" font-weight="700">Door links (the digits are only map codes; they are not shown in the game)</text>
+<text x="28" y="2124" font-size="14">1: The Factory Yard ↔ The Assembly Hall</text>
+<text x="28" y="2146" font-size="14">2: The Factory Yard ↔ The Toy Warehouse</text>
+<text x="28" y="2168" font-size="14">3: The Assembly Hall ↔ The Long Belt Line</text>
+<text x="28" y="2190" font-size="14">4: The Long Belt Line ↔ The Assembly Tower</text>
+<text x="28" y="2242" font-size="18" font-weight="700">Legend</text>
+<text x="28" y="2268" font-size="13"># wall/ground   T tree trunk   = plank   | ladder   q climbing rope   ^ spikes   W rising air   - sleepy cloud (puffs away)   ~ ice   : deep water</text>
+<text x="28" y="2288" font-size="13">o gem   r/g/b/y keys   R/G/B/Y locks   1-9 linked doors   @ start   X exit</text>
+<text x="28" y="2308" font-size="13">w beetle   v bat   a spider   f little frog   m bog toad   + hook ring   * spring mushroom   j bouncy jelly</text>
+<text x="28" y="2328" font-size="13">J jellyfish   M sea monster   K lava giant   c caterpillar   n little robot   ! icicle   L lava   e geyser   V lavafall</text>
+<text x="28" y="2348" font-size="13">u umbrella   h grappling hook   l flashlight   d diving gear   (tools: Timmy keeps them for good)</text>
+<text x="28" y="2368" font-size="13">? fake wall   _ secret hollow   % hidden gem   H heart   i/I lamp   s light switch   k lever   Z gate   D hatch</text>
+<text x="28" y="2388" font-size="13">&gt; raft or lift   , a raft&apos;s track   ; lift shaft   { conveyor belt to the left   } conveyor belt to the right</text>
+<text x="28" y="2408" font-size="13">Labels: yellow boxes = tools, orange = lever and what it opens, blue = doors (with the room behind them), pink dashes = secret place</text>
 </g></svg>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1556" height="2748" viewBox="0 0 1556 2748" role="img">
-<title>Plattegrond van level 10: De sterrenwacht</title>
-<desc>Alle kamers op schaal, met geheime plekken en verborgen inhoud zichtbaar.</desc>
+<title>Floorplan of level 10: The Starlit Observatory</title>
+<desc>Every room to scale, with secret places and hidden content shown.</desc>
 <defs><pattern id="room-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 H 0 V 10" fill="none" stroke="#293140" stroke-width="0.65"/></pattern></defs>
 <rect width="100%" height="100%" fill="#111620"/>
 <g font-family="system-ui, sans-serif" fill="#e9edf4">
-<text x="28" y="38" font-size="26" font-weight="750">Level 10: De sterrenwacht</text>
-<text x="28" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>
-<text class="room-title" x="28" y="115" font-size="16" font-weight="700">Het terrein van de sterrenwacht <tspan fill="#adb7c7" font-weight="400">(terrein) · castle · 130 × 28</tspan></text>
+<text x="28" y="38" font-size="26" font-weight="750">Level 10: The Starlit Observatory</text>
+<text x="28" y="64" font-size="14" fill="#adb7c7">Rooms to scale · secret places (pink dashes), tools, levers and doors are marked; hidden gems and doors are shown</text>
+<text class="room-title" x="28" y="115" font-size="16" font-weight="700">The Observatory Grounds <tspan fill="#adb7c7" font-weight="400">(terrein) · castle · 130 × 28</tspan></text>
 <rect x="28" y="138" width="1300" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="138" width="1300" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="138" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1218,13 +1218,13 @@
 <rect x="1298" y="408" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1308" y="408" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1318" y="408" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
-<rect x="166" y="316" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="173" y1="316" x2="173" y2="315" stroke="#ffd84d" stroke-width="1"/><rect x="150" y="303" width="45.800000000000004" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="172.9" y="309.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">ZAKLAMP</text>
+<rect x="166" y="316" width="14" height="14" rx="3" fill="none" stroke="#ffd84d" stroke-width="1.6"/><line x1="173" y1="316" x2="173" y2="315" stroke="#ffd84d" stroke-width="1"/><rect x="142" y="303" width="62" height="12" rx="3" fill="#ffd84d" stroke="#10141c" stroke-width="0.6"/><text x="173" y="309.4" fill="#2b2200" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">FLASHLIGHT</text>
 <rect x="66" y="346" width="14" height="14" rx="3" fill="none" stroke="#a8d75d" stroke-width="1.6"/><line x1="73" y1="346" x2="73" y2="345" stroke="#a8d75d" stroke-width="1"/><rect x="56" y="333" width="35" height="12" rx="3" fill="#a8d75d" stroke="#10141c" stroke-width="0.6"/><text x="73.5" y="339.4" fill="#142400" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">START</text>
-<rect x="286" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="293" y1="346" x2="293" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="224" y="333" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="292.8" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → De klokkentoren</text>
-<rect x="566" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="573" y1="346" x2="573" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="515" y="333" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="573" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het archief</text>
-<rect x="826" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="833" y1="346" x2="833" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="756" y="333" width="153.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="832.9" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → De onderste koepel</text>
-<rect x="1206" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1213" y1="346" x2="1213" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1144" y="333" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1212.8" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → De sterrenroute</text>
-<text class="room-title" x="28" y="469" font-size="16" font-weight="700">De klokkentoren <tspan fill="#adb7c7" font-weight="400">(klok) · tower · 40 × 50 · donker</tspan></text>
+<rect x="286" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="293" y1="346" x2="293" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="224" y="333" width="137.60000000000002" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="292.8" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 1 → The Clock Tower</text>
+<rect x="566" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="573" y1="346" x2="573" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="515" y="333" width="116" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="573" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 2 → The Archive</text>
+<rect x="826" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="833" y1="346" x2="833" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="767" y="333" width="132.2" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="833.1" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 3 → The Lower Dome</text>
+<rect x="1206" y="346" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="1213" y1="346" x2="1213" y2="345" stroke="#7cc4ff" stroke-width="1"/><rect x="1150" y="333" width="126.80000000000001" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="1213.4" y="339.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 4 → The Star Walk</text>
+<text class="room-title" x="28" y="469" font-size="16" font-weight="700">The Clock Tower <tspan fill="#adb7c7" font-weight="400">(klok) · tower · 40 × 50 · dark</tspan></text>
 <rect x="28" y="492" width="400" height="500" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="492" width="400" height="500" fill="url(#room-grid)"/>
 <rect x="28" y="492" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -1855,10 +1855,10 @@
 <rect x="408" y="982" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="418" y="982" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="45" y="769" width="46" height="26" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="45" y="797" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="70.6" y="803.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 1</text>
-<rect x="86" y="580" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="93" y1="580" x2="93" y2="579" stroke="#e35d65" stroke-width="1"/><rect x="57" y="567" width="72.80000000000001" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="93.4" y="573.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">rode sleutel</text>
-<rect x="106" y="960" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="113" y1="960" x2="113" y2="959" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="947" width="224" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="116" y="953.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 1 → Het terrein van de sterrenwacht</text>
-<text class="room-title" x="28" y="1043" font-size="16" font-weight="700">Het archief <tspan fill="#adb7c7" font-weight="400">(archief) · observatory · 100 × 28</tspan></text>
+<rect x="45" y="797" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="70.6" y="803.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 1</text>
+<rect x="86" y="580" width="14" height="14" rx="3" fill="none" stroke="#e35d65" stroke-width="1.6"/><line x1="93" y1="580" x2="93" y2="579" stroke="#e35d65" stroke-width="1"/><rect x="70" y="567" width="45.800000000000004" height="12" rx="3" fill="#e35d65" stroke="#10141c" stroke-width="0.6"/><text x="92.9" y="573.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">red key</text>
+<rect x="106" y="960" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="113" y1="960" x2="113" y2="959" stroke="#7cc4ff" stroke-width="1"/><rect x="23" y="947" width="180.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="113.4" y="953.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 1 → The Observatory Grounds</text>
+<text class="room-title" x="28" y="1043" font-size="16" font-weight="700">The Archive <tspan fill="#adb7c7" font-weight="400">(archief) · observatory · 100 × 28</tspan></text>
 <rect x="28" y="1066" width="1000" height="280" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1066" width="1000" height="280" fill="url(#room-grid)"/>
 <rect x="28" y="1066" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -3124,10 +3124,10 @@
 <rect x="1008" y="1336" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1018" y="1336" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="295" y="1073" width="36" height="36" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="295" y="1111" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="320.6" y="1117.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 2</text>
-<rect x="936" y="1134" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="943" y1="1134" x2="943" y2="1133" stroke="#639fe8" stroke-width="1"/><rect x="901" y="1121" width="83.60000000000001" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="942.8" y="1127.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blauwe sleutel</text>
-<rect x="56" y="1304" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1304" x2="63" y2="1303" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1291" width="224" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="116" y="1297.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 2 → Het terrein van de sterrenwacht</text>
-<text class="room-title" x="28" y="1397" font-size="16" font-weight="700">De onderste koepel <tspan fill="#adb7c7" font-weight="400">(koepel) · observatory · 90 × 26 · donker · verborgen deur: 5</tspan></text>
+<rect x="295" y="1111" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="320.6" y="1117.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 2</text>
+<rect x="936" y="1134" width="14" height="14" rx="3" fill="none" stroke="#639fe8" stroke-width="1.6"/><line x1="943" y1="1134" x2="943" y2="1133" stroke="#639fe8" stroke-width="1"/><rect x="917" y="1121" width="51.2" height="12" rx="3" fill="#639fe8" stroke="#10141c" stroke-width="0.6"/><text x="942.6" y="1127.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">blue key</text>
+<rect x="56" y="1304" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1304" x2="63" y2="1303" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1291" width="180.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="94.4" y="1297.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 2 → The Observatory Grounds</text>
+<text class="room-title" x="28" y="1397" font-size="16" font-weight="700">The Lower Dome <tspan fill="#adb7c7" font-weight="400">(koepel) · observatory · 90 × 26 · dark · hidden door: 5</tspan></text>
 <rect x="28" y="1420" width="900" height="260" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1420" width="900" height="260" fill="url(#room-grid)"/>
 <rect x="28" y="1420" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -4001,11 +4001,11 @@
 <rect x="898" y="1670" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="908" y="1670" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="918" y="1670" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
-<rect x="76" y="1508" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="83" y1="1508" x2="83" y2="1507" stroke="#d38bff" stroke-width="1"/><rect x="4" y="1495" width="207.8" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="107.9" y="1501.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">verborgen deur 5 → De onderste koepel</text>
-<rect x="876" y="1508" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="883" y1="1508" x2="883" y2="1507" stroke="#ead15b" stroke-width="1"/><rect x="847" y="1495" width="72.80000000000001" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="883.4" y="1501.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">gele sleutel</text>
-<rect x="556" y="1568" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="563" y1="1568" x2="563" y2="1567" stroke="#d38bff" stroke-width="1"/><rect x="459" y="1555" width="207.8" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="562.9" y="1561.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">verborgen deur 5 → De onderste koepel</text>
-<rect x="56" y="1628" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1628" x2="63" y2="1627" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1615" width="224" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="116" y="1621.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 3 → Het terrein van de sterrenwacht</text>
-<text class="room-title" x="28" y="1731" font-size="16" font-weight="700">De sterrenroute <tspan fill="#adb7c7" font-weight="400">(sterren) · castle · 150 × 30</tspan></text>
+<rect x="76" y="1508" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="83" y1="1508" x2="83" y2="1507" stroke="#d38bff" stroke-width="1"/><rect x="4" y="1495" width="170" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="89" y="1501.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">hidden door 5 → The Lower Dome</text>
+<rect x="876" y="1508" width="14" height="14" rx="3" fill="none" stroke="#ead15b" stroke-width="1.6"/><line x1="883" y1="1508" x2="883" y2="1507" stroke="#ead15b" stroke-width="1"/><rect x="852" y="1495" width="62" height="12" rx="3" fill="#ead15b" stroke="#10141c" stroke-width="0.6"/><text x="883" y="1501.4" fill="#10141c" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">yellow key</text>
+<rect x="556" y="1568" width="14" height="14" rx="3" fill="none" stroke="#d38bff" stroke-width="1.6"/><line x1="563" y1="1568" x2="563" y2="1567" stroke="#d38bff" stroke-width="1"/><rect x="478" y="1555" width="170" height="12" rx="3" fill="#d38bff" stroke="#10141c" stroke-width="0.6"/><text x="563" y="1561.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">hidden door 5 → The Lower Dome</text>
+<rect x="56" y="1628" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="63" y1="1628" x2="63" y2="1627" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1615" width="180.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="94.4" y="1621.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 3 → The Observatory Grounds</text>
+<text class="room-title" x="28" y="1731" font-size="16" font-weight="700">The Star Walk <tspan fill="#adb7c7" font-weight="400">(sterren) · castle · 150 × 30</tspan></text>
 <rect x="28" y="1754" width="1500" height="300" fill="#171e2a" stroke="#647084" stroke-width="1.2"/>
 <rect x="28" y="1754" width="1500" height="300" fill="url(#room-grid)"/>
 <rect x="28" y="1754" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
@@ -6219,30 +6219,30 @@
 <rect x="1508" y="2044" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="1518" y="2044" width="10" height="10" fill="#596474" stroke="#10141c" stroke-width="0.7"/>
 <rect x="485" y="1861" width="46" height="26" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>
-<rect x="485" y="1889" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="510.6" y="1895.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ GEHEIM 3</text>
-<rect x="1466" y="1782" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="1473" y1="1782" x2="1473" y2="1781" stroke="#52bd77" stroke-width="1"/><rect x="1450" y="1769" width="45.800000000000004" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="1472.9" y="1775.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">UITGANG</text>
-<rect x="66" y="1962" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="73" y1="1962" x2="73" y2="1961" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1949" width="224" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="116" y="1955.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">deur 4 → Het terrein van de sterrenwacht</text>
-<text x="28" y="2114" font-size="18" font-weight="700">Gereedschap</text>
-<text x="28" y="2138" font-size="14">zaklamp: Het terrein van de sterrenwacht, kolom 14, rij 18</text>
-<text x="28" y="2188" font-size="18" font-weight="700">Hendels</text>
-<text x="28" y="2212" font-size="14">geen</text>
-<text x="28" y="2262" font-size="18" font-weight="700">Geheime plekken (in het spel zien ze eruit als gewone muur, met hooguit een klein scheurtje)</text>
-<text x="28" y="2286" font-size="14">1: De klokkentoren, bij kolom 2, rij 28 · 2 edelstenen · een hartje</text>
-<text x="28" y="2308" font-size="14">2: Het archief, bij kolom 27, rij 1 · 2 edelstenen · een hartje</text>
-<text x="28" y="2330" font-size="14">3: De sterrenroute, bij kolom 46, rij 11 · 2 edelstenen · een hartje</text>
-<text x="28" y="2380" font-size="18" font-weight="700">Deurverbindingen (cijfers zijn alleen mapcodes; niet zichtbaar in het spel)</text>
-<text x="28" y="2404" font-size="14">1: Het terrein van de sterrenwacht ↔ De klokkentoren</text>
-<text x="28" y="2426" font-size="14">2: Het terrein van de sterrenwacht ↔ Het archief</text>
-<text x="28" y="2448" font-size="14">3: Het terrein van de sterrenwacht ↔ De onderste koepel</text>
-<text x="28" y="2470" font-size="14">4: Het terrein van de sterrenwacht ↔ De sterrenroute</text>
-<text x="28" y="2492" font-size="14">5: De onderste koepel ↔ De onderste koepel</text>
-<text x="28" y="2544" font-size="18" font-weight="700">Legenda</text>
-<text x="28" y="2570" font-size="13"># muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water</text>
-<text x="28" y="2590" font-size="13">o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang</text>
-<text x="28" y="2610" font-size="13">w kever   v vleermuis   a spinnetje   f kikkertje   m moeraspad   + haakring   * springpaddenstoel   j stuiterdrilletje</text>
-<text x="28" y="2630" font-size="13">J kwal   M zeemonster   K lavareus   c rupsje   n robotje   ! ijspegel   L lava   e geiser   V lavaval</text>
-<text x="28" y="2650" font-size="13">u paraplu   h enterhaak   l zaklamp   d duikpak   (gereedschap: Timmy houdt het voorgoed)</text>
-<text x="28" y="2670" font-size="13">? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik</text>
-<text x="28" y="2690" font-size="13">&gt; vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts</text>
-<text x="28" y="2710" font-size="13">Labels: gele kaders = gereedschap, oranje = hendel en wat hij opent, blauw = deuren (met de kamer erachter), roze stippels = geheime plek</text>
+<rect x="485" y="1889" width="51.2" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="510.6" y="1895.4" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ SECRET 3</text>
+<rect x="1466" y="1782" width="14" height="14" rx="3" fill="none" stroke="#52bd77" stroke-width="1.6"/><line x1="1473" y1="1782" x2="1473" y2="1781" stroke="#52bd77" stroke-width="1"/><rect x="1458" y="1769" width="29.6" height="12" rx="3" fill="#52bd77" stroke="#10141c" stroke-width="0.6"/><text x="1472.8" y="1775.4" fill="#05200f" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">EXIT</text>
+<rect x="66" y="1962" width="14" height="14" rx="3" fill="none" stroke="#7cc4ff" stroke-width="1.6"/><line x1="73" y1="1962" x2="73" y2="1961" stroke="#7cc4ff" stroke-width="1"/><rect x="4" y="1949" width="180.8" height="12" rx="3" fill="#7cc4ff" stroke="#10141c" stroke-width="0.6"/><text x="94.4" y="1955.4" fill="#0b1a2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">door 4 → The Observatory Grounds</text>
+<text x="28" y="2114" font-size="18" font-weight="700">Tools</text>
+<text x="28" y="2138" font-size="14">flashlight: The Observatory Grounds, column 14, row 18</text>
+<text x="28" y="2188" font-size="18" font-weight="700">Levers</text>
+<text x="28" y="2212" font-size="14">none</text>
+<text x="28" y="2262" font-size="18" font-weight="700">Secret places (in the game they look like ordinary wall, with at most a tiny crack)</text>
+<text x="28" y="2286" font-size="14">1: The Clock Tower, at column 2, row 28 · 2 gems · a heart</text>
+<text x="28" y="2308" font-size="14">2: The Archive, at column 27, row 1 · 2 gems · a heart</text>
+<text x="28" y="2330" font-size="14">3: The Star Walk, at column 46, row 11 · 2 gems · a heart</text>
+<text x="28" y="2380" font-size="18" font-weight="700">Door links (the digits are only map codes; they are not shown in the game)</text>
+<text x="28" y="2404" font-size="14">1: The Observatory Grounds ↔ The Clock Tower</text>
+<text x="28" y="2426" font-size="14">2: The Observatory Grounds ↔ The Archive</text>
+<text x="28" y="2448" font-size="14">3: The Observatory Grounds ↔ The Lower Dome</text>
+<text x="28" y="2470" font-size="14">4: The Observatory Grounds ↔ The Star Walk</text>
+<text x="28" y="2492" font-size="14">5: The Lower Dome ↔ The Lower Dome</text>
+<text x="28" y="2544" font-size="18" font-weight="700">Legend</text>
+<text x="28" y="2570" font-size="13"># wall/ground   T tree trunk   = plank   | ladder   q climbing rope   ^ spikes   W rising air   - sleepy cloud (puffs away)   ~ ice   : deep water</text>
+<text x="28" y="2590" font-size="13">o gem   r/g/b/y keys   R/G/B/Y locks   1-9 linked doors   @ start   X exit</text>
+<text x="28" y="2610" font-size="13">w beetle   v bat   a spider   f little frog   m bog toad   + hook ring   * spring mushroom   j bouncy jelly</text>
+<text x="28" y="2630" font-size="13">J jellyfish   M sea monster   K lava giant   c caterpillar   n little robot   ! icicle   L lava   e geyser   V lavafall</text>
+<text x="28" y="2650" font-size="13">u umbrella   h grappling hook   l flashlight   d diving gear   (tools: Timmy keeps them for good)</text>
+<text x="28" y="2670" font-size="13">? fake wall   _ secret hollow   % hidden gem   H heart   i/I lamp   s light switch   k lever   Z gate   D hatch</text>
+<text x="28" y="2690" font-size="13">&gt; raft or lift   , a raft&apos;s track   ; lift shaft   { conveyor belt to the left   } conveyor belt to the right</text>
+<text x="28" y="2710" font-size="13">Labels: yellow boxes = tools, orange = lever and what it opens, blue = doors (with the room behind them), pink dashes = secret place</text>
 </g></svg>

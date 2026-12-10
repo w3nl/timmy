@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 
-global.T = (english, dutch) => dutch || english;
+global.T = (english) => english; // the floorplans are in English, like the other notes in the repository
 const { LEVELS } = require("../js/levels.js");
 
 const root = path.join(__dirname, "..");
@@ -13,14 +13,14 @@ const ROOMS_TOP = 100;
 const ROOM_HEADER = 38;
 const ROOM_GAP = 36;
 const LEGEND = [
-  "# muur/grond   T boomstam   = plank   | ladder   q klimtouw   ^ stekels   W opstijgende lucht   - wolkje (puft weg)   ~ ijs   : diep water",
-  "o edelsteen   r/g/b/y sleutels   R/G/B/Y sloten   1-9 gekoppelde deuren   @ start   X uitgang",
-  "w kever   v vleermuis   a spinnetje   f kikkertje   m moeraspad   + haakring   * springpaddenstoel   j stuiterdrilletje",
-  "J kwal   M zeemonster   K lavareus   c rupsje   n robotje   ! ijspegel   L lava   e geiser   V lavaval",
-  "u paraplu   h enterhaak   l zaklamp   d duikpak   (gereedschap: Timmy houdt het voorgoed)",
-  "? nepmuur   _ geheime holte   % verborgen edelsteen   H hartje   i/I lamp   s lichtschakelaar   k hendel   Z hek   D luik",
-  "> vlot of lift   , vaarbaan van een vlot   ; liftschacht   { lopende band naar links   } lopende band naar rechts",
-  "Labels: gele kaders = gereedschap, oranje = hendel en wat hij opent, blauw = deuren (met de kamer erachter), roze stippels = geheime plek"
+  "# wall/ground   T tree trunk   = plank   | ladder   q climbing rope   ^ spikes   W rising air   - sleepy cloud (puffs away)   ~ ice   : deep water",
+  "o gem   r/g/b/y keys   R/G/B/Y locks   1-9 linked doors   @ start   X exit",
+  "w beetle   v bat   a spider   f little frog   m bog toad   + hook ring   * spring mushroom   j bouncy jelly",
+  "J jellyfish   M sea monster   K lava giant   c caterpillar   n little robot   ! icicle   L lava   e geyser   V lavafall",
+  "u umbrella   h grappling hook   l flashlight   d diving gear   (tools: Timmy keeps them for good)",
+  "? fake wall   _ secret hollow   % hidden gem   H heart   i/I lamp   s light switch   k lever   Z gate   D hatch",
+  "> raft or lift   , a raft's track   ; lift shaft   { conveyor belt to the left   } conveyor belt to the right",
+  "Labels: yellow boxes = tools, orange = lever and what it opens, blue = doors (with the room behind them), pink dashes = secret place"
 ];
 const COLORS = {
   "#": "#596474",
@@ -81,9 +81,9 @@ const COLORS = {
   M: "#3f7f74",
   J: "#e59ad8"
 };
-const TOOLS = { u: "PARAPLU", h: "ENTERHAAK", l: "ZAKLAMP", d: "DUIKPAK" };
-const KEYS = { r: "rode sleutel", g: "groene sleutel", b: "blauwe sleutel", y: "gele sleutel" };
-const BOSSES = { m: "MOERASPAD", M: "ZEEMONSTER", K: "LAVAREUS" };
+const TOOLS = { u: "UMBRELLA", h: "GRAPPLING HOOK", l: "FLASHLIGHT", d: "DIVING GEAR" };
+const KEYS = { r: "red key", g: "green key", b: "blue key", y: "yellow key" };
+const BOSSES = { m: "BOG TOAD", M: "SEA MONSTER", K: "LAVA GIANT" };
 const NO_LABEL = new Set(["#"]);
 const LIGHT_TEXT = new Set(["{", "}", "T", "|", "R", "G", "B", "Y", "w", "v", "a", "?", "_", "i", "Z", "W", ":", ">", "K", "M", "L"]);
 const GRID_ID = "room-grid";
@@ -182,13 +182,13 @@ function buildSvg(level, levelIndex) {
   const parts = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     "SVG_OPEN",
-    `<title>Plattegrond van level ${levelIndex + 1}: ${esc(level.name)}</title>`,
-    `<desc>Alle kamers op schaal, met geheime plekken en verborgen inhoud zichtbaar.</desc>`,
+    `<title>Floorplan of level ${levelIndex + 1}: ${esc(level.name)}</title>`,
+    `<desc>Every room to scale, with secret places and hidden content shown.</desc>`,
     `<defs><pattern id="${GRID_ID}" width="${CELL}" height="${CELL}" patternUnits="userSpaceOnUse"><path d="M ${CELL} 0 H 0 V ${CELL}" fill="none" stroke="#293140" stroke-width="0.65"/></pattern></defs>`,
     `<rect width="100%" height="100%" fill="#111620"/>`,
     `<g font-family="system-ui, sans-serif" fill="#e9edf4">`,
     `<text x="${PAD}" y="38" font-size="26" font-weight="750">Level ${levelIndex + 1}: ${esc(level.name)}</text>`,
-    `<text x="${PAD}" y="64" font-size="14" fill="#adb7c7">Kamers op schaal · geheime plekken (roze stippels), gereedschap, hendels en deuren zijn gemarkeerd; verborgen edelstenen en deuren zijn zichtbaar</text>`
+    `<text x="${PAD}" y="64" font-size="14" fill="#adb7c7">Rooms to scale · secret places (pink dashes), tools, levers and doors are marked; hidden gems and doors are shown</text>`
   ];
 
   const doorRoom = {};
@@ -207,8 +207,8 @@ function buildSvg(level, levelIndex) {
     const details = [
       room.theme || "room",
       `${roomWidth} × ${roomHeight}`,
-      room.dark ? "donker" : "",
-      hiddenDoors.size ? `verborgen deur: ${[...hiddenDoors].join(", ")}` : ""
+      room.dark ? "dark" : "",
+      hiddenDoors.size ? `hidden door: ${[...hiddenDoors].join(", ")}` : ""
     ].filter(Boolean).join(" · ");
 
     parts.push(`<text class="room-title" x="${PAD}" y="${roomY + 15}" font-size="16" font-weight="700">${esc(room.name || roomId)} <tspan fill="#adb7c7" font-weight="400">(${esc(roomId)}) · ${esc(details)}</tspan></text>`);
@@ -231,22 +231,22 @@ function buildSvg(level, levelIndex) {
       const xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
       const x0 = PAD + Math.min(...xs) * CELL - 3, y0 = mapY + Math.min(...ys) * CELL - 3;
       const w = (Math.max(...xs) - Math.min(...xs) + 1) * CELL + 6, h = (Math.max(...ys) - Math.min(...ys) + 1) * CELL + 6;
-      const label = `GEHEIM ${secretNo}`, lw = label.length * 5.4 + 8;
+      const label = `SECRET ${secretNo}`, lw = label.length * 5.4 + 8;
       parts.push(`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="4" fill="#f0a3ed" fill-opacity="0.12" stroke="#ff7ef2" stroke-width="1.6" stroke-dasharray="4 2"/>`);
       parts.push(`<rect x="${x0}" y="${y0 + h + 2}" width="${lw}" height="12" rx="3" fill="#ff7ef2" stroke="#10141c" stroke-width="0.6"/><text x="${x0 + lw / 2}" y="${y0 + h + 8.4}" fill="#2a0f2a" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central">✨ ${label}</text>`);
       const gems = cells.filter(([x, y]) => room.map[y][x] === "o").length, heart = cells.some(([x, y]) => room.map[y][x] === "H");
-      found.secrets.push(`${secretNo}: ${name}, bij kolom ${Math.min(...xs)}, rij ${Math.min(...ys)}${gems ? ` · ${gems} edelstenen` : ""}${heart ? " · een hartje" : ""}`);
+      found.secrets.push(`${secretNo}: ${name}, at column ${Math.min(...xs)}, row ${Math.min(...ys)}${gems ? ` · ${gems} ${gems === 1 ? "gem" : "gems"}` : ""}${heart ? " · a heart" : ""}`);
     }
     // labels for what matters: tools, levers, gates, doors, start, exit, keys and bosses
     for (let rowIndex = 0; rowIndex < roomHeight; rowIndex++) {
       [...room.map[rowIndex]].forEach((code, column) => {
         const x = PAD + column * CELL, y = mapY + rowIndex * CELL, below = rowIndex < 3;
-        if (TOOLS[code]) { parts.push(marker(x, y, TOOLS[code], "#ffd84d", "#2b2200", below)); found.tools.push(`${TOOLS[code].toLowerCase()}: ${name}, kolom ${column}, rij ${rowIndex}`); }
-        else if (code === "k") { parts.push(marker(x, y, "HENDEL", "#ff9f43", "#2b1400", below)); found.levers.push(`${name}, kolom ${column}, rij ${rowIndex} → opent de hekken en luiken in ${gates.join(", ") || "–"}`); }
-        else if (code === "Z" || code === "D") { if ((room.map[rowIndex - 1] || "")[column] !== code && (room.map[rowIndex] || "")[column - 1] !== code) parts.push(marker(x, y, code === "Z" ? "HEK" : "LUIK", "#c9d2df", "#10141c", below)); }
-        else if (/[1-9]/.test(code)) parts.push(marker(x, y, `${hiddenDoors.has(code) ? "verborgen " : ""}deur ${code} → ${partner(code, name)}`, hiddenDoors.has(code) ? "#d38bff" : "#7cc4ff", "#0b1a2a", below));
+        if (TOOLS[code]) { parts.push(marker(x, y, TOOLS[code], "#ffd84d", "#2b2200", below)); found.tools.push(`${TOOLS[code].toLowerCase()}: ${name}, column ${column}, row ${rowIndex}`); }
+        else if (code === "k") { parts.push(marker(x, y, "LEVER", "#ff9f43", "#2b1400", below)); found.levers.push(`${name}, column ${column}, row ${rowIndex} → opens the gates and hatches in ${gates.join(", ") || "–"}`); }
+        else if (code === "Z" || code === "D") { if ((room.map[rowIndex - 1] || "")[column] !== code && (room.map[rowIndex] || "")[column - 1] !== code) parts.push(marker(x, y, code === "Z" ? "GATE" : "HATCH", "#c9d2df", "#10141c", below)); }
+        else if (/[1-9]/.test(code)) parts.push(marker(x, y, `${hiddenDoors.has(code) ? "hidden " : ""}door ${code} → ${partner(code, name)}`, hiddenDoors.has(code) ? "#d38bff" : "#7cc4ff", "#0b1a2a", below));
         else if (code === "@") parts.push(marker(x, y, "START", "#a8d75d", "#142400", below));
-        else if (code === "X") parts.push(marker(x, y, "UITGANG", "#52bd77", "#05200f", below));
+        else if (code === "X") parts.push(marker(x, y, "EXIT", "#52bd77", "#05200f", below));
         else if (KEYS[code]) parts.push(marker(x, y, KEYS[code], COLORS[code], "#10141c", below));
         else if (BOSSES[code]) parts.push(marker(x, y, BOSSES[code], "#ff6a6a", "#2a0000", below));
       });
@@ -255,9 +255,9 @@ function buildSvg(level, levelIndex) {
   }
 
   const summary = [
-    ["Gereedschap", found.tools.length ? found.tools : ["geen (dit level heeft geen gereedschap nodig)"]],
-    ["Hendels", found.levers.length ? found.levers : ["geen"]],
-    ["Geheime plekken (in het spel zien ze eruit als gewone muur, met hooguit een klein scheurtje)", found.secrets]
+    ["Tools", found.tools.length ? found.tools : ["none (this level needs no tool)"]],
+    ["Levers", found.levers.length ? found.levers : ["none"]],
+    ["Secret places (in the game they look like ordinary wall, with at most a tiny crack)", found.secrets]
   ];
   let sy = linksTop;
   for (const [head, lines] of summary) {
@@ -265,14 +265,14 @@ function buildSvg(level, levelIndex) {
     lines.forEach((line, index) => parts.push(`<text x="${PAD}" y="${sy + 44 + index * 22}" font-size="14">${esc(line)}</text>`));
     sy += 40 + lines.length * 22 + 12;
   }
-  parts.push(`<text x="${PAD}" y="${sy + 20}" font-size="18" font-weight="700">Deurverbindingen (cijfers zijn alleen mapcodes; niet zichtbaar in het spel)</text>`);
+  parts.push(`<text x="${PAD}" y="${sy + 20}" font-size="18" font-weight="700">Door links (the digits are only map codes; they are not shown in the game)</text>`);
   doorLinks.forEach((link, index) => {
     parts.push(`<text x="${PAD}" y="${sy + 44 + index * 22}" font-size="14">${esc(link)}</text>`);
   });
   legendTop = sy + 40 + doorLinks.length * 22 + 16;
   height = legendTop + 34 + LEGEND.length * 20 + PAD;
   parts[1] = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`;
-  parts.push(`<text x="${PAD}" y="${legendTop + 18}" font-size="18" font-weight="700">Legenda</text>`);
+  parts.push(`<text x="${PAD}" y="${legendTop + 18}" font-size="18" font-weight="700">Legend</text>`);
   LEGEND.forEach((line, index) => {
     parts.push(`<text x="${PAD}" y="${legendTop + 44 + index * 20}" font-size="13">${esc(line)}</text>`);
   });
@@ -298,7 +298,7 @@ function buildPrint(level, levelIndex, map) {
   const title = `Level ${levelIndex + 1}: ${esc(level.name)}`, full = PRINT_COLS * CELL + PRINT_SIDE * 2;
   const html = [
     `<!doctype html>`,
-    `<html lang="nl"><head><meta charset="utf-8"><title>${title} – om te printen</title>`,
+    `<html lang="en-GB"><head><meta charset="utf-8"><title>${title} – to print</title>`,
     `<style>`,
     `@page { size: A4 landscape; margin: 10mm; }`,
     `* { box-sizing: border-box; }`,
@@ -315,8 +315,8 @@ function buildPrint(level, levelIndex, map) {
     `</style></head><body>`,
     `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="map">${map.body}</g></defs></svg>`,
     `<section class="piece overview"><h1>${title}</h1>`,
-    `<p class="hint">Druk op <kbd>Ctrl</kbd>+<kbd>P</kbd> (of <kbd>⌘</kbd>+<kbd>P</kbd>) om te printen: liggend A4, elke kamer in stukken op dezelfde schaal, niets wordt afgesneden. Het eerste blad is een overzicht van het hele level.</p>`,
-    `<svg viewBox="0 ${ROOMS_TOP - 10} ${map.width} ${map.layout.at(-1).y + map.layout.at(-1).rows * CELL + 20 - ROOMS_TOP}" width="100%" role="img" aria-label="Overzicht"><use href="#map"/></svg></section>`
+    `<p class="hint">Press <kbd>Ctrl</kbd>+<kbd>P</kbd> (or <kbd>⌘</kbd>+<kbd>P</kbd>) to print: landscape A4, every room in pieces at the same scale, nothing cut off. The first sheet is an overview of the whole level.</p>`,
+    `<svg viewBox="0 ${ROOMS_TOP - 10} ${map.width} ${map.layout.at(-1).y + map.layout.at(-1).rows * CELL + 20 - ROOMS_TOP}" width="100%" role="img" aria-label="Overview"><use href="#map"/></svg></section>`
   ];
   for (const room of map.layout) {
     const across = pieces(room.cols, PRINT_COLS), down = pieces(room.rows, PRINT_ROWS), total = across.length * down.length;
@@ -324,15 +324,15 @@ function buildPrint(level, levelIndex, map) {
     for (const [r0, r1] of down) for (const [c0, c1] of across) {
       no++;
       const x = PAD + c0 * CELL - PRINT_SIDE, y = room.y + r0 * CELL - PRINT_MARGIN, w = (c1 - c0) * CELL + PRINT_SIDE * 2, h = (r1 - r0) * CELL + PRINT_MARGIN * 2;
-      const part = total > 1 ? ` · deel ${no} van ${total} (kolom ${c0}–${c1 - 1}, rij ${r0}–${r1 - 1})` : "";
+      const part = total > 1 ? ` · part ${no} of ${total} (columns ${c0}–${c1 - 1}, rows ${r0}–${r1 - 1})` : "";
       html.push(`<section class="piece"><h2>${esc(room.name)} <small>(${esc(room.id)}) · ${esc(room.details)}${part}</small></h2>`,
         `<svg viewBox="${x} ${y} ${w} ${h}" style="width:${(w / full * 100).toFixed(2)}%" role="img" aria-label="${esc(room.name)}"><use href="#map"/></svg></section>`);
     }
   }
   html.push(`<section class="lists"><h2>${title}</h2>`);
   for (const [head, lines] of map.summary) html.push(`<h3>${esc(head)}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
-  html.push(`<h3>Deurverbindingen</h3><ul>${map.doorLinks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
-  html.push(`<h3>Legenda</h3><ul class="legend">${LEGEND.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`);
+  html.push(`<h3>Door links</h3><ul>${map.doorLinks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
+  html.push(`<h3>Legend</h3><ul class="legend">${LEGEND.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`);
   html.push(`</body></html>`, "");
   return html.join("\n");
 }
