@@ -814,7 +814,7 @@ finishLevel = () => {
 
 $("pauseBtn").addEventListener("click", pause);
 cv.addEventListener("pointerdown", (e) => { // a click or tap on a little robot: it says its tip again
-  if (mode !== "play" || !R) return;
+  if (mode !== "play" || !R || typeof robotAt !== "function" || typeof screenToRoom !== "function") return; // an older cached game.js or draw.js
   const bot = robotAt(...screenToRoom(e.clientX, e.clientY));
   if (bot) { unlockAudio(); robotAsk(bot); }
 });

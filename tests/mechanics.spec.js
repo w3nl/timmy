@@ -522,6 +522,12 @@ test("a robot says its tip aloud once a level, and again only when asked: ↑ by
   expect(await page.evaluate(() => window.said)).toEqual(["hello there", "hello there", "hello there"]);
 });
 
+test("a click on the picture does no harm with an older cached game.js or draw.js, without the robot helpers", async ({ page }) => {
+  await page.evaluate(() => { window.robotAt = undefined; window.screenToRoom = undefined; });
+  await page.mouse.click(480, 270);
+  expect(await page.evaluate(() => mode)).toBe("play"); // and noErrors() after the test finds no error
+});
+
 test("a door outdoors sits in a little hill behind the path, wide where there is room, with no flowers or mushrooms under it", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#                    #", "#                    #", "#                    #", "#   @      1         #", "######################"], "forest");
