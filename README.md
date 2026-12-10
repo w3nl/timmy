@@ -197,4 +197,10 @@ Timmy started as a side track of [TripScouts](https://github.com/w3nl/tripscouts
 
 ## Licence
 
-GPL-3.0, see [LICENSE](LICENSE). Every script carries the licence tags of [GNU LibreJS](https://www.gnu.org/software/librejs/free-your-javascript.html), so people who use LibreJS can simply play the game.
+Copyright © 2026 Pieter Wigboldus.
+
+GPL-3.0, see [LICENSE](LICENSE). The licence gives everyone the right to play, copy, change and share the game under the same terms; the copyright stays with the maker. Every script carries the licence tags of [GNU LibreJS](https://www.gnu.org/software/librejs/free-your-javascript.html), so people who use LibreJS can simply play the game.
+
+### The name
+
+The licence covers the game, not its name. "Timmy" as the name of this game, and its title screen and icon as a sign of where the game comes from, belong to Pieter Wigboldus. Forks and changed versions are welcome under the GPL, but please give them a name of their own, so nobody mistakes them for this game. Sharing this game unchanged under its own name is always fine.
