@@ -21,9 +21,9 @@ repository is needed for it: the build is set up once in Cloudflare's dashboard.
    - Build command: `node tools/build-site.js`
    - Build output directory: `_site`
    - Root directory: empty.
-   - Environment variables (*Advanced*):
-     - `NODE_VERSION` = `22`
-     - `SKIP_DEPENDENCY_INSTALL` = `1` (the build needs nothing from npm; this skips installing Playwright for nothing)
+   - Environment variables (*Advanced*): `SKIP_DEPENDENCY_INSTALL` = `1` (the build needs nothing from npm; this skips
+     installing Playwright for nothing). No `NODE_VERSION`: Cloudflare reads the Node version from `.nvmrc`, as the
+     workflows do, so the two stay in step.
 4. *Save and Deploy*. The first build deploys `main` to `https://timmy.pages.dev`.
 
 ## Only previews, only when the game changes
