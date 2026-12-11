@@ -160,6 +160,26 @@ test("doing nothing longer: a photo with a flash every minute, a wave every five
   expect(r.idleAfterMoving).toBe(0);
 });
 
+test("the idle poses cope with a cached script one version older (no idlePose, idleSound or SFX.shutter)", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    play(0); arena(map); run(10);
+    const shutter = SFX.shutter, pose = window.idlePose, sound = window.idleSound;
+    const out = [];
+    try {
+      SFX.shutter = undefined; // an older audio.js: the photo still flashes, without a click
+      P.idle = 3600; for (let i = 0; i < 60; i++) step();
+      window.idlePose = undefined; // an older game.js: the new draw.js falls back on sitting and the phone
+      P.idle = 600; render(1);
+      window.idleSound = undefined; // and the new map.js walks on without it
+      openMap(0); for (let i = 0; i < 10; i++) stepMap();
+      out.push("ok");
+    } catch (e) { out.push(e.message); }
+    finally { SFX.shutter = shutter; window.idlePose = pose; window.idleSound = sound; mode = "play"; }
+    return out;
+  }, FLAT);
+  expect(r).toEqual(["ok"]);
+});
+
 test("Timmy tilts his head towards his gaze facing either way", async ({ page }) => {
   const rotations = await page.evaluate(() => {
     arena(Array.from({ length: 20 }, (_, y) =>

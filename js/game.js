@@ -625,7 +625,7 @@ function idlePose(n) {
   return n >= IDLE.phone ? "phone" : n >= IDLE.sit ? "sit" : "stand";
 }
 // the click of the camera, at the moment of the flash
-function idleSound(n) { if (idlePose(n) === "photo" && n % IDLE.photo === IDLE.flashAt) SFX.shutter(); }
+function idleSound(n) { if (SFX.shutter && idlePose(n) === "photo" && n % IDLE.photo === IDLE.flashAt) SFX.shutter(); } // an older cached audio.js has no shutter
 
 function updateViewPose(ax) {
   const canLook = !P.climb && !P.hook && !P.slide && tool !== "lamp" && !doorHere() && !switchHere() && !robotHere();

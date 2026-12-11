@@ -4064,7 +4064,7 @@ function drawCrawlingPlayer(px, py) {
 }
 
 function drawSittingPlayer(px, py, t) {
-  const pose = idlePose(P.idle);
+  const pose = typeof idlePose === "function" ? idlePose(P.idle) : P.idle >= 480 ? "phone" : "sit"; // an older cached game.js has no idlePose()
   if (pose === "sleep") { drawSleepingPlayer(px, py, t); return; }
   const cx = Math.round(px + P.w / 2), ground = Math.round(py + P.h), skin = "#f4c9a0", bob = Math.sin(t / 18), phone = pose === "phone";
   g.save(); g.translate(cx, ground);
