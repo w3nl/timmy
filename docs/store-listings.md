@@ -295,6 +295,9 @@ whatever the computer's speed. The page is 1280×720 at device scale 2, so the g
 the 2560×1440 canvas and the captions and cards are as sharp as the game; every frame goes to ffmpeg as PNG (no frame is
 compressed twice, and none is stored on disk), which encodes it with x264 (`-tune animation`). ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
 and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 2560×1440 (2K), 60 fps, one game step per frame, about 74 seconds, with the game's own music, sound effects and ambience (no voices).
+Beside each there is the same picture without sound, [`timmy-promo-en-silent.mp4`](store-assets/video/timmy-promo-en-silent.mp4)
+and [`timmy-promo-nl-silent.mp4`](store-assets/video/timmy-promo-nl-silent.mp4), for places that play a video muted or
+put their own music under it (the picture is copied as it is, not encoded again).
 It opens with a title card, shows scenes from the levels with a caption (from the forest through the Sweet Lands and the reef to the lava giant), a moment of the end scene, walks along the world map of the Volcano Isles, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).

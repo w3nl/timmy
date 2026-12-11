@@ -363,6 +363,15 @@ function encode(tmp, file) {
   console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB)`);
 }
 
+// the silent video in `tmp` as it is, with no sound track (the picture is not encoded again)
+function silent(tmp, file) {
+  const part = path.join(tmp, "silent.mp4");
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tmp, "video.mp4"), "-map", "0:v", "-c:v", "copy",
+    "-an", "-movflags", "+faststart", part]);
+  fs.copyFileSync(part, file);
+  console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, no sound)`);
+}
+
 const secsOf = (scenes) => scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
 
 async function promo(browser) {
@@ -383,7 +392,11 @@ async function promo(browser) {
         execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tmp, "video.mp4"),
           "-vf", `select='not(mod(n\\,${FPS / 2}))',scale=426:240,tile=3x4`, "-frames:v", "1", sheet]);
         console.log("Contact sheet:", path.relative(root, sheet));
-      } else encode(tmp, path.join(out, `timmy-promo-${lang}.mp4`));
+      } else {
+        encode(tmp, path.join(out, `timmy-promo-${lang}.mp4`));
+        // the same picture without sound, for places that play it muted or put their own music under it
+        silent(tmp, path.join(out, `timmy-promo-${lang}-silent.mp4`));
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
