@@ -78,6 +78,12 @@ let death = null;
 const cam = { x: 0, y: 0, px: 0, py: 0 };
 const pops = [];   // floating texts
 const parts = [];  // particles
+const fxs = [];    // short feedback effects in the room: a gem's pop, a stomp's star, the blocks of an opened lock
+let hitStop = 0;   // steps the game holds still for a moment (a key found, a creature stomped)
+// fewer moving and flashing effects (the picture settings): no shaking screen, no flashes
+// not chosen yet (or storage unavailable): follow the system's "reduce motion"
+let calmFx = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+try { const c = localStorage.getItem("timmy-calm"); if (c !== null) calmFx = c === "1"; } catch (e) {}
 
 // ---------- rooms ----------
 function buildRoom(id, def) {
@@ -265,7 +271,7 @@ function startLevel(li) {
     dash: false, lastAx: 0, relDir: 0, relTime: -99, runup: 0, ropeRelease: 0 };
   const sr = G.rooms[lv.start];
   enterRoom(lv.start, sr.start.x, sr.start.y);
-  pops.length = parts.length = 0;
+  pops.length = parts.length = fxs.length = 0; hitStop = 0;
   death = null;
   mode = "play";
   onHud();
@@ -280,6 +286,8 @@ function enterRoom(id, cx, cy) {
   P.y = (cy + 1) * TS - P.h;
   P.vx = P.vy = 0; P.climb = false; P.drop = 0; P.slide = 0; P.crawl = false; P.idle = 0; P.look = 0;
   P.hook = null; P.glide = false; P.runup = 0; P.spikeTime = 0; P.onGround = true; P.ride = null; P.ropeRelease = 0; P.swim = null; P.swimAir = null; P.climbOut = 0;
+  P.airTop = null; P.squash = null;
+  fxs.length = 0;
   P.px = P.x; P.py = P.y;
   G.check = { room: id, x: cx, y: cy };
   snapCam();
@@ -314,6 +322,57 @@ function burst(x, y, col, n = 10) {
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
     parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, t: 30 + Math.random() * 20, col });
   }
+}
+
+// ---------- feedback on what Timmy does (game feel) ----------
+// Short (a quarter of a second or less) and the same every time: the spread of a puff comes from the step, not from
+// Math.random(), so screenshots and the promo video stay reproducible.
+const FEEL = { landMin: 2, landBig: 6, squash: 6, squashBig: 10, stretch: 8, keyStop: 6, stompStop: 3, gemRun: 60 };
+const GEM_STEPS = [0, 2, 4, 5, 7, 9, 11, 12]; // a gem run climbs the major scale
+
+// what the ground under his feet puffs up: snow on snow, sand on sand, sugar on icing, dust elsewhere
+function dustColour() {
+  const th = typeof themeOf === "function" ? themeOf(R) : null, c = cell(centreCol(), feetRow() + 1);
+  if (c === "~") return "#e8f8ff";
+  if (!th) return "#cfc8d8";
+  if (c === "=" && th.plank) return th.plank[1];
+  if (th.cap === "snow" || th.cap === "icing") return th.capC[2];
+  if (th.cap === "sand" || th.cap === "ash") return th.capC[1];
+  return th.light || "#cfc8d8";
+}
+function puff(n, spread, up) {
+  const x = P.x + P.w / 2, y = P.y + P.h - 2, col = dustColour();
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1, k = (i >> 1) / Math.max(1, (n >> 1));
+    parts.push({ x: x + side * (4 + k * 8), y, vx: side * (0.6 + k * spread), vy: -0.4 - (1 - k) * up, t: 14 + (i % 3) * 3, col });
+  }
+}
+// landing after a fall of a few tiles: a puff of dust (bigger after a long fall) and a squash, wider and lower
+function landed(tiles) {
+  const big = tiles >= FEEL.landBig, len = big ? FEEL.squashBig : FEEL.squash;
+  P.squash = { t: len, len, k: -1, a: big ? 1 : 0.6 };
+  puff(big ? 10 : 6, big ? 2.2 : 1.4, big ? 1.6 : 1);
+  if (big) SFX.land?.();
+}
+// tracks the highest point of a fall, and how far he came down when his feet touch the ground again
+function trackFall() {
+  if (P.squash && --P.squash.t <= 0) P.squash = null;
+  if (P.climb || P.swim || P.hook) { P.airTop = null; return; }
+  if (!P.onGround) { P.airTop = P.airTop == null ? P.y : Math.min(P.airTop, P.y); return; }
+  if (P.airTop != null && (P.y - P.airTop) / TS >= FEEL.landMin) landed((P.y - P.airTop) / TS);
+  P.airTop = null;
+}
+// a star where his feet hit, and the game holds still for a moment
+function stompFx(x, y, big = false) {
+  fxs.push({ k: "star", x, y, t: 12, len: 12, big });
+  hitStop = Math.max(hitStop, FEEL.stompStop);
+}
+function stepFx() {
+  for (const f of fxs) {
+    if (f.k === "block" && f.delay > 0) { if (--f.delay === 0 && f.click) SFX.chip?.(); continue; }
+    f.t--;
+  }
+  for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t <= 0) fxs.splice(i, 1);
 }
 
 // ---------- the player ----------
@@ -429,14 +488,23 @@ function touchLock(x, y) {
 }
 
 function openLock(x, y, c) {
-  const todo = [[x, y]], opened = [];
-  while (todo.length) {
-    const [cx, cy] = todo.pop();
+  // breadth first, so each block knows how far it is from where Timmy touched the lock: they fall apart in that order
+  const todo = [[x, y, 0]], opened = [], blocks = [];
+  for (let i = 0; i < todo.length; i++) {
+    const [cx, cy, d] = todo[i];
     if (cell(cx, cy) !== c) continue;
     R.grid[cy][cx] = cell(cx, cy - 1) === "|" && cell(cx, cy + 1) === "|" ? "|" : " "; // a lock in a ladder leaves the ladder whole
     opened.push([cx, cy]);
+    blocks.push({ x: cx, y: cy, d });
     burst((cx + 0.5) * TS, (cy + 0.5) * TS, KEY_COLOUR[c.toLowerCase()], 6);
-    todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    todo.push([cx + 1, cy, d + 1], [cx - 1, cy, d + 1], [cx, cy + 1, d + 1], [cx, cy - 1, d + 1]);
+  }
+  // the opening itself is at once (nothing waits for the picture); the blocks only seem to fall apart, within 14 steps
+  const far = Math.max(0, ...blocks.map((b) => b.d)), per = far ? Math.min(3, 14 / far) : 0, rung = new Set();
+  for (const b of blocks) {
+    const delay = 1 + Math.round(b.d * per);
+    fxs.push({ k: "block", x: b.x, y: b.y, col: KEY_COLOUR[c.toLowerCase()], delay, t: 14, len: 14, click: !rung.has(delay) });
+    rung.add(delay);
   }
   floodOpened(R, opened);
   R.dirty = true;
@@ -532,6 +600,11 @@ function step() {
   if (mode === "map") return stepMap();
   if (mode === "intro") { if (typeof stepIntro === "function") stepIntro(); return; }
   if (mode !== "play") return;
+  if (hitStop > 0) { // a moment of stillness; presses wait in edges until the game moves again
+    hitStop--;
+    P.px = P.x; P.py = P.y; cam.px = cam.x; cam.py = cam.y;
+    return;
+  }
   G.time++;
   P.px = P.x; P.py = P.y; cam.px = cam.x; cam.py = cam.y;
   if (P.inv > 0) P.inv--;
@@ -569,6 +642,7 @@ function step() {
   if (edges.act && tool === "hook" && !P.hook && !P.swim) fireHook();
   if (P.hook && P.hook.phase !== "miss" && P.hook.phase !== "catch") {
     stepHook(ax);
+    P.airTop = null; P.squash = null;
     stepWorld();
     if (mode === "death") return;
     clearEdges();
@@ -599,6 +673,7 @@ function step() {
   else if (P.climb) stepClimb(ax);
   else stepWalk(ax);
   if (P.onGround || P.climb) P.swimAir = null; // firm ground: his breath comes back
+  trackFall();
 
   stepWorld();
   if (mode === "death") return;
@@ -754,6 +829,8 @@ function stepWalk(ax) {
     // jumping ends a slide, at your normal speed, so a slide never makes a jump longer
     if (P.slide) { P.slide = 0; P.vx = Math.sign(P.vx) * Math.min(Math.abs(P.vx), top); }
     P.vy = PHYS.jump; P.buffer = 0; P.coyote = 0; P.onGround = false; SFX.jump();
+    P.squash = { t: FEEL.stretch, len: FEEL.stretch, k: 1, a: 1 }; // a short stretch as he leaves the ground
+    puff(4, 0.8, 0.5);
   }
   moveX(P.vx);
   if (P.vx === 0) P.runup = 0;
@@ -933,12 +1010,19 @@ function stepWorld() {
   }
 
   for (const gm of R.gems) if (!gm.taken && (!gm.hidden || gm.seen) && (!gm.secret || gm.secret.found) && overlap(box, { x: gm.x * TS + 8, y: gm.y * TS + 6, w: 16, h: 20 })) {
-    gm.taken = true; G.gems++; SFX.gem(); burst((gm.x + 0.5) * TS, (gm.y + 0.5) * TS, "#9ff3ff", 6); onHud();
+    gm.taken = true; G.gems++; burst((gm.x + 0.5) * TS, (gm.y + 0.5) * TS, "#9ff3ff", 6); onHud();
+    // several in a row: each a step higher on the scale, within about a second of the last
+    G.gemRun = G.time - (G.gemAt ?? -999) <= FEEL.gemRun ? Math.min(GEM_STEPS.length - 1, (G.gemRun || 0) + 1) : 0;
+    G.gemAt = G.time;
+    SFX.gem(GEM_STEPS[G.gemRun]);
+    fxs.push({ k: "gem", gm, t: 8, len: 8 }); // it grows for a moment before it vanishes
   }
   for (const it of R.items) if (!it.taken && overlap(box, { x: it.x * TS + 4, y: it.y * TS + 4, w: 24, h: 24 })) {
-    it.taken = true; G.keys.add(it.k); SFX.key();
+    it.taken = true; G.keys.add(it.k); (SFX.jingle || SFX.key)();
     burst((it.x + 0.5) * TS, (it.y + 0.5) * TS, KEY_COLOUR[it.k], 18);
     pop(KEY_NAME[it.k], (it.x + 0.5) * TS, it.y * TS - 6, KEY_COLOUR[it.k], true);
+    hitStop = Math.max(hitStop, FEEL.keyStop);
+    onKeyFound(it.k, (it.x + 0.5) * TS, (it.y + 0.5) * TS); // it flies to its slot in the top bar (main.js)
     onHud();
   }
 
@@ -988,7 +1072,7 @@ function stepWorld() {
     }
     if (stomp || P.slide) { // jump on it, or slide into it
       e.dead = 1; SFX.stomp();
-      if (stomp) P.vy = held.jump ? -11 : -7;
+      if (stomp) { P.vy = held.jump ? -11 : -7; stompFx(P.x + P.w / 2, P.y + P.h, held.jump); if (held.jump) SFX.boing(); }
       burst(e.x + e.w / 2, e.y + e.h / 2, e.kind === "w" ? "#c79cff" : e.kind === "a" ? "#775064" : e.kind === "f" ? "#7fcf5a" : "#a58ad8", 10);
     } else hurt(e.x + e.w / 2);
   }
@@ -1005,6 +1089,7 @@ function stepWorld() {
 
 function stepEffects() {
   if (rumble > 0) rumble--;
+  stepFx();
   for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += p.bubble ? 0 : 0.15; p.t--; } // bubbles rise steadily
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t <= 0) parts.splice(i, 1);
   for (const p of pops) { p.t--; p.y -= 0.5; }
@@ -1368,7 +1453,7 @@ function stepGiant(e) {
 }
 function giantBop(e) {
   e.hp--; e.flinch = GIANT.flinch; SFX.stomp(); SFX.roar?.();
-  P.vy = held.jump ? -12 : -9;
+  P.vy = held.jump ? -12 : -9; stompFx(P.x + P.w / 2, P.y + P.h, true);
   const hb = giantBox(e);
   burst(e.x + e.w / 2, hb.y + 6, "#ffb040", 18);
   e.state = "walk"; e.cool = GIANT.cool * 0.7; e.dir = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1; // it backs off a little
@@ -1479,7 +1564,7 @@ function stepMonster(e) {
   }
 }
 function monsterBop(e) {
-  e.hp--; e.flinch = SEA_MONSTER.flinch; SFX.stomp();
+  e.hp--; e.flinch = SEA_MONSTER.flinch; SFX.stomp(); stompFx(P.x + P.w / 2, P.y + P.h, true);
   P.vy = -7; if (P.swim) P.swim.vy = -3;
   burst(e.x + e.w / 2, e.y + 8, "#9af0e0", 14);
   e.state = "swim"; e.cool = SEA_MONSTER.cool + 40; e.dir = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1; // it swims off, away from you
@@ -1692,7 +1777,7 @@ function toadStomp(e) {
   e.tongue = null; e.cool = Math.max(e.cool, 40); e.crouch = 0; e.plan = null; e.retreat = true; e.hopT = 0; // when it gets up, it hops away first
   if (e.flinch) { P.vy = -8; return; } // still squashed: a bounce, not another hit
   e.hp--; e.flinch = TOAD.flinch; SFX.stomp();
-  P.vy = held.jump ? -12 : -9;
+  P.vy = held.jump ? -12 : -9; stompFx(P.x + P.w / 2, P.y + P.h, true);
   burst(e.x + e.w / 2, e.y + 8, "#7fb04a", 12);
   if (e.hp <= 0) {
     e.dead = 1;
@@ -1887,9 +1972,9 @@ function stepHook(ax) {
 function useDoor(d) {
   const to = partner(d);
   if (!to) return;
-  SFX.door();
+  SFX.creak?.(); SFX.door();
   mode = "fade";
-  fade = { t: 0, to };
+  fade = { t: 0, to, from: d }; // the door swings open a little as the picture fades (drawDoor())
 }
 
 function stepFade() {
@@ -1906,6 +1991,7 @@ function stepFade() {
 // hooks filled in by main.js
 let onHud = () => {};
 let onToolFound = () => {};
+let onKeyFound = () => {};
 let onJournalFound = null;
 let onDeath = () => {};
 let onRespawn = () => {};

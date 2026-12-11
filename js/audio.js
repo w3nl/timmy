@@ -83,8 +83,14 @@ function hiss(dur, freq, vol, bus = "effects", delay = 0, q = 1) {
 
 const SFX = {
   jump: () => tone(330, 0.14, "square", 0.05, 260),
-  gem: () => { tone(880, 0.08, "triangle", 0.08); tone(1320, 0.12, "triangle", 0.07, 0, 0.06); },
+  // n semitones up: a run of gems climbs the scale (GEM_STEPS in game.js)
+  gem: (n = 0) => { const k = 2 ** (n / 12); tone(880 * k, 0.08, "triangle", 0.08); tone(1320 * k, 0.12, "triangle", 0.07, 0, 0.06); },
   key: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, "triangle", 0.09, 0, i * 0.08)),
+  // a key found: brighter and happier than a gem, a run up and a little trill at the top
+  jingle: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.12, "triangle", 0.09, 0, i * 0.07)); [1568, 1319, 1568, 1976].forEach((f, i) => tone(f, 0.09, "sine", 0.05, 0, 0.3 + i * 0.06)); },
+  land: () => { tone(120, 0.12, "triangle", 0.07, -50); hiss(0.1, 500, 0.06); }, // a soft thud after a long fall
+  chip: () => tone(1500, 0.025, "square", 0.03, -500), // a block of an opened lock coming loose
+  creak: () => { tone(170, 0.3, "sawtooth", 0.025, 70); tone(240, 0.22, "square", 0.015, -60, 0.08); }, // a door's hinges
   unlock: () => { tone(200, 0.25, "sawtooth", 0.05, -80); tone(600, 0.2, "triangle", 0.07, 300, 0.1); },
   locked: () => tone(140, 0.12, "square", 0.05),
   door: () => { tone(220, 0.12, "triangle", 0.07, 110); tone(330, 0.14, "triangle", 0.06, 0, 0.12); },

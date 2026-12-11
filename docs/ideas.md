@@ -30,6 +30,8 @@ A lesson from the CrazyGames review (December 2026): Timmy keeps its 1990s charm
 
 Keep every effect short (a quarter of a second or less), cheap to draw, the same each time (from the step, not random per frame, so screenshots and the promo video stay reproducible), and add a test that nothing of the game's state changes because of it (`render()` must not change state).
 
+Built in version 72 (see *Feedback on what Timmy does* in `AGENTS.md`). Still open: gates opened by a lever could slide or fall apart the same way; they now open at once, often in another room.
+
 ## Future lands
 
 Each would be a land of four levels behind a new gate on the world map, open in any order, like the Amber Lands and the Sweet Lands.

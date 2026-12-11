@@ -3213,6 +3213,9 @@ function drawDoor(d, t, near) {
   // keystone
   g.beginPath(); g.moveTo(x + 10, y - 12); g.lineTo(x + 22, y - 12); g.lineTo(x + 20, y - 2); g.lineTo(x + 12, y - 2); g.closePath(); outlined(g, "#a9acc2");
   }
+  // going through: the door swings open a little as the picture fades, showing the dark behind it
+  const open = fade && fade.from === d ? Math.min(1, fade.t / 8) : 0;
+  if (open) { rr(g, x + 1, y - 2, TS - 2, TS * 2 + 2, 13); g.fillStyle = "#140e1c"; g.fill(); g.save(); g.translate(x + 1, 0); g.scale(1 - 0.55 * open, 1); g.translate(-(x + 1), 0); }
   // wooden door
   rr(g, x + 1, y - 2, TS - 2, TS * 2 + 2, 13); outlined(g, `hsl(${hue} 42% 38%)`);
   g.fillStyle = `hsl(${hue} 42% 30%)`; g.fillRect(x + 10, y, 1, TS * 2); g.fillRect(x + 21, y, 1, TS * 2);
@@ -3220,6 +3223,7 @@ function drawDoor(d, t, near) {
   g.fillStyle = OL; g.fillRect(x + 1, y + 22, TS - 2, 4); g.fillRect(x + 1, y + 48, TS - 2, 4);
   g.fillStyle = "#8a8ca0"; g.fillRect(x + 2, y + 23, TS - 4, 2); g.fillRect(x + 2, y + 49, TS - 4, 2);
   g.strokeStyle = "#ffd23f"; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 37, 3, 0, Math.PI * 2); g.stroke();
+  if (open) g.restore();
   if (house) { // the doorstep: a flat stone on the top face, from the door to the path
     const b = y + TS * 2, f = b - HOUSE_BACK.y; // the hill's foot and the middle of the top face
     quad(g, x + 2, b, x + TS - 2, b, x + TS - 2 - HOUSE_BACK.x, f + 1, x + 2 - HOUSE_BACK.x, f + 1); outlined(g, "#c8c0ae", 1);
@@ -4137,8 +4141,10 @@ function drawIdleFlash(x, y, a) {
     const r = (i / 8) * Math.PI * 2, l = i % 2 ? 9 : 15;
     g.beginPath(); g.moveTo(x + Math.cos(r) * 4, y + Math.sin(r) * 4); g.lineTo(Math.round(x + Math.cos(r) * l), Math.round(y + Math.sin(r) * l)); g.stroke();
   }
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = `rgba(255,255,255,${0.35 * a})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  if (typeof calmFx === "undefined" || !calmFx) { // the glow over the whole picture is a flash: not with fewer effects
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = `rgba(255,255,255,${0.35 * a})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  }
   g.restore();
 }
 
@@ -4320,6 +4326,38 @@ function drawPlayer(px, py, t) {
   g.restore();
 }
 
+// ---------- feedback on what Timmy does (game feel; fxs and P.squash in game.js) ----------
+// [x, y] scale of Timmy: wider and lower for a moment after a landing, narrower and taller as he jumps
+function playerSquash() {
+  const s = P.squash;
+  if (!s || P.swim || P.climb || P.hook || P.slide || P.crawl) return [1, 1];
+  const a = (s.t / s.len) * s.a;
+  return s.k < 0 ? [1 + 0.22 * a, 1 - 0.2 * a] : [1 - 0.12 * a, 1 + 0.14 * a];
+}
+// a gem taken: it grows for a moment and fades
+function drawGemPop(f, t) {
+  const k = 1 - f.t / f.len, x = (f.gm.x + 0.5) * TS, y = (f.gm.y + 0.5) * TS, s = 1 + k * 0.7;
+  g.save(); g.globalAlpha = f.t / f.len;
+  g.translate(x, y); g.scale(s, s); g.translate(-x, -y); drawGem(f.gm, t);
+  g.restore();
+}
+// a little star where his feet hit a creature
+function drawStompStar(f) {
+  const k = 1 - f.t / f.len, r = (f.big ? 7 : 5) + k * 4;
+  g.globalAlpha = Math.min(1, (f.t / f.len) * 2);
+  star(Math.round(f.x), Math.round(f.y), r, "#fff6c0");
+  star(Math.round(f.x), Math.round(f.y), r * 0.5, "#ffffff");
+  g.globalAlpha = 1;
+}
+// a block of an opened lock: it stays a moment (its turn comes from where Timmy touched the lock), then drops and fades
+function drawLockBlock(f) {
+  const k = f.delay > 0 ? 0 : 1 - f.t / f.len, px = f.x * TS, py = f.y * TS + k * k * 18;
+  g.save(); g.globalAlpha = 1 - k;
+  g.translate(px + TS / 2, py + TS / 2); g.rotate(k * ((f.x + f.y) % 2 ? 0.4 : -0.4)); g.scale(1 - k * 0.3, 1 - k * 0.3); g.translate(-TS / 2, -TS / 2);
+  lockTile(g, 0, 0, f.col, true, true, true, true);
+  g.restore();
+}
+
 // ---------- one frame ----------
 function render(alpha) {
   tick++;
@@ -4334,8 +4372,9 @@ function render(alpha) {
     cam.y = cam.py = Math.max(0, R.h * TS - vh);
   }
   const ix = mode === "play" ? alpha : 1;
-  const shake = mode === "death" && !death.water ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
-  const quake = typeof rumble !== "undefined" && rumble > 0 ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
+  const calm = typeof calmFx !== "undefined" && calmFx; // fewer moving and flashing effects: the screen keeps still
+  const shake = mode === "death" && !death.water && !calm ? Math.sin(death.t * 1.8) * Math.max(0, 3 - death.t / 18) : 0;
+  const quake = typeof rumble !== "undefined" && rumble > 0 && !calm ? Math.round(Math.sin(rumble * 2.1) * rumble / 5) : 0; // the bog toad's thud
   const cx = Math.round(cam.px + (cam.x - cam.px) * ix + shake), cy = Math.round(cam.py + (cam.y - cam.py) * ix) + quake;
   viewAt.x = cx; viewAt.y = cy + 6; // where this frame looks, for a click on the picture (the world is drawn 6 px higher)
   drawSky(R, cx, cy, t);
@@ -4376,6 +4415,11 @@ function render(alpha) {
     drawLava(R, t, cx, cy, vw, vh);
     for (const f of R.lavafalls || []) if ((f.x + 0.5) * TS > cx - 80 && (f.x + 0.5) * TS < cx + vw + 80 && f.y * TS < cy + vh + 80 && (f.bottom + 1) * TS > cy - 80) drawLavafall(f, t);
     for (const m of R.movers) if (m.x + m.w > cx - 60 && m.x < cx + vw + 60 && m.y > cy - 60 && (m.lift ? m.min - 20 : m.y) < cy + vh + 60) drawMover(m, ix, t); // a lift's ropes reach up to its pulley
+    g.restore();
+  }
+  if (typeof fxs !== "undefined" && fxs.some((f) => f.k === "block")) { // an opened lock falling apart, block by block (like the tiles: not lifted 6 px)
+    g.save(); g.translate(-cx, -cy);
+    for (const f of fxs) if (f.k === "block") drawLockBlock(f);
     g.restore();
   }
   g.save();
@@ -4420,7 +4464,14 @@ function render(alpha) {
     g.save(); g.translate(-cx, -cy - 6);
   }
   if (mode !== "title") { drawHookAim(t); drawRope(); }
-  if (mode !== "title") drawPlayer(P.px + (P.x - P.px) * ix, P.py + (P.y - P.py) * ix, t);
+  if (mode !== "title") {
+    const px = P.px + (P.x - P.px) * ix, py = P.py + (P.y - P.py) * ix, [sqx, sqy] = playerSquash();
+    if (sqx !== 1 || sqy !== 1) { // squashed after a landing, stretched as he jumps: scaled from his feet
+      const fx = px + P.w / 2, fy = py + P.h;
+      g.save(); g.translate(fx, fy); g.scale(sqx, sqy); g.translate(-fx, -fy); drawPlayer(px, py, t); g.restore();
+    } else drawPlayer(px, py, t);
+  }
+  if (typeof fxs !== "undefined") for (const f of fxs) if (f.k === "gem") drawGemPop(f, t); else if (f.k === "star") drawStompStar(f);
   for (const p of parts) {
     g.globalAlpha = Math.min(1, p.t / 20);
     if (p.bubble) { g.strokeStyle = p.col; g.lineWidth = 1; g.beginPath(); g.arc(Math.round(p.x), Math.round(p.y), 2.5, 0, Math.PI * 2); g.stroke(); continue; }
@@ -4435,7 +4486,7 @@ function render(alpha) {
 
   if (mode === "death") {
     if (death.water) { g.fillStyle = `rgba(20, 70, 140, ${Math.min(0.45, death.t / 60)})`; g.fillRect(0, 0, vw, vh); } // he sank: the view goes deep blue
-    else { const a = 0.1 + Math.sin(death.t / 4) ** 2 * 0.18; g.fillStyle = `rgba(120, 12, 28, ${a})`; g.fillRect(0, 0, vw, vh); }
+    else { const a = calm ? 0.18 : 0.1 + Math.sin(death.t / 4) ** 2 * 0.18; g.fillStyle = `rgba(120, 12, 28, ${a})`; g.fillRect(0, 0, vw, vh); }
     OVERLAY.push({ kind: "death", text: death.msg, x: cx + vw / 2, y: cy + vh / 2, a: Math.min(1, death.t / 8) });
   }
   let dim = 0;

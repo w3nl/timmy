@@ -1,10 +1,10 @@
 // @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&dn=gpl-3.0.txt GPL-3.0
 // Timmy: the settings (#settings, mode "settings"), opened from the title screen and from the pause card.
 // Sound: effects, music, ambience and voices, each with a switch and a volume (audio.js). Language. Picture: the
-// zoom (how many rows you see), an FPS counter, and install options.
+// zoom (how many rows you see), an FPS counter, less shaking and flashing (calmFx in game.js), and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 71; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 72; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
@@ -96,7 +96,8 @@ function buildSettings() {
   const z = [["near", T("Close", "Dichtbij")], ["normal", T("Normal", "Normaal")], ["far", T("Far", "Ver")]];
   h += `<section><h3>${T("Picture", "Beeld")}</h3><div class="row"><span class="lbl">${T("Zoom", "Zoom")}</span>
     ${z.map(([id, name]) => `<button type="button" data-zoom="${id}" data-focus="zoom-${id}" aria-pressed="${viewZoom === id}">${name}</button>`).join("")}</div>
-    <div class="row"><span class="lbl">FPS</span><button type="button" id="fpsTog" data-focus="fps" aria-pressed="${showFps}">${showFps ? on : off}</button></div></section>`;
+    <div class="row"><span class="lbl">FPS</span><button type="button" id="fpsTog" data-focus="fps" aria-pressed="${showFps}">${showFps ? on : off}</button></div>
+    ${typeof calmFx === "undefined" ? "" : `<div class="row"><span class="lbl">${T("Less shaking and flashing", "Minder schudden en flitsen")}</span><button type="button" id="calmTog" data-focus="calm" aria-pressed="${calmFx}">${calmFx ? on : off}</button></div>`}</section>`;
   if (!EMBEDDED) h += `<section><h3>${T("Install", "Installeren")}</h3>${STANDALONE()
     ? `<p class="note">${T("Timmy is running as an app. ✓", "Timmy draait als app. ✓")}</p>`
     : `<button type="button" id="settingsInstall" data-focus="install">${T("📲 Play as an app", "📲 Speel als app")}</button>`}</section>`;
@@ -129,6 +130,12 @@ function buildSettings() {
     showFps = !showFps;
     try { localStorage.setItem("timmy-fps", showFps ? "1" : "0"); } catch (e) {}
     $("fps").hidden = !showFps; buildSettings();
+  };
+  const ct = $("calmTog");
+  if (ct) ct.onclick = () => {
+    calmFx = !calmFx;
+    try { localStorage.setItem("timmy-calm", calmFx ? "1" : "0"); } catch (e) {}
+    buildSettings();
   };
   const ib = $("settingsInstall");
   if (ib) ib.onclick = () => openInstall("settings");
