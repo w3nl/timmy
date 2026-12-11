@@ -1192,6 +1192,19 @@ test("gems in a row climb the scale; after a pause the next one starts low again
   expect(r.popped).toBe(true);
 });
 
+test("with less shaking and flashing a key does not fly: its slot simply fills", async ({ page }) => {
+  const flew = await page.evaluate(() => {
+    calmFx = true;
+    arena(["#            #", "# @ r        #", "##############"]);
+    run(60, () => { held.right = true; });
+    const n = document.querySelectorAll(".flyKey").length;
+    calmFx = false;
+    return n;
+  });
+  expect(flew).toBe(0);
+  await expect(page.locator('#hudKeys [data-key="r"].has')).toHaveCount(1);
+});
+
 test("a key holds the game still for a moment and flies to its slot", async ({ page }) => {
   const r = await page.evaluate(() => {
     arena(["#            #", "# @ r        #", "##############"]);
@@ -1253,6 +1266,7 @@ test("a lost heart flashes and shakes in the top bar, but not with less shaking 
     calmFx = calm;
     arena(["#           #", "#   @       #", "#############"]);
     P.inv = 0; hurt(P.x + 40);
+    onHud(); // something else in the top bar changes (a gem): the heart keeps shaking
     return document.querySelectorAll("#hudHearts .lost").length;
   }, calm);
   expect(await lost(false)).toBe(1);

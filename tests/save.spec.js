@@ -123,3 +123,11 @@ test("the game still works when storage is broken", async ({ page }) => {
   await page.click("#playBtn");
   await expect(page.locator("#map")).toBeVisible();
 });
+
+test("with storage unavailable, less shaking and flashing still follows the system's reduce motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seed(page);
+  await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error("blocked"); }; });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof calmFx !== "undefined" && calmFx)).toBe(true);
+});

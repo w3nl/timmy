@@ -81,11 +81,9 @@ const parts = [];  // particles
 const fxs = [];    // short feedback effects in the room: a gem's pop, a stomp's star, the blocks of an opened lock
 let hitStop = 0;   // steps the game holds still for a moment (a key found, a creature stomped)
 // fewer moving and flashing effects (the picture settings): no shaking screen, no flashes
-let calmFx = false;
-try { // not chosen yet: follow the system's "reduce motion"
-  const c = localStorage.getItem("timmy-calm");
-  calmFx = c === null ? !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) : c === "1";
-} catch (e) {}
+// not chosen yet (or storage unavailable): follow the system's "reduce motion"
+let calmFx = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+try { const c = localStorage.getItem("timmy-calm"); if (c !== null) calmFx = c === "1"; } catch (e) {}
 
 // ---------- rooms ----------
 function buildRoom(id, def) {

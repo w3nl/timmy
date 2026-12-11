@@ -630,7 +630,7 @@ onHud = () => {
   if (hudFx.p === P && n < hudFx.hearts && !calmHud()) {
     const lost = hudFx.lost = { from: n, to: hudFx.hearts };
     setTimeout(() => { if (hudFx.lost === lost) { hudFx.lost = null; onHud(); } }, 450);
-  } else if (n >= hudFx.hearts || hudFx.p !== P) hudFx.lost = null;
+  } else if (n > hudFx.hearts || hudFx.p !== P) hudFx.lost = null; // a heart back, or a new game; the same count lets it run on
   hudFx.p = P; hudFx.hearts = n;
   const lost = hudFx.lost;
   setHtml($("hudHearts"), [0, 1, 2].map((i) => i < n ? "❤️" : lost && i < lost.to ? '<span class="lost">❤️</span>' : "🤍").join(""));
@@ -648,7 +648,7 @@ onHud = () => {
 // the key found flies from where it lay (room pixels) to its slot in the top bar
 onKeyFound = (k, rx, ry) => {
   const slot = document.querySelector(`#hudKeys [data-key="${k}"]`);
-  if (!slot || typeof viewAt === "undefined" || !document.body.animate) return;
+  if (!slot || typeof viewAt === "undefined" || !document.body.animate || calmHud()) return; // fewer effects: the slot just fills
   const dpr = cv.width / (cv.clientWidth || innerWidth), sx = (rx - viewAt.x) * scale / dpr, sy = (ry - viewAt.y) * scale / dpr;
   const to = slot.getBoundingClientRect(), fly = document.createElement("span");
   fly.className = "flyKey"; fly.style.setProperty("--k", KEY_COLOUR[k]); fly.innerHTML = KEY_SVG;
