@@ -14,6 +14,22 @@ These are possible future improvements, not promises or requirements. Keep the s
 - More life in the world: butterflies, falling leaves and small reactions from animals when Timmy comes near.
 - Optional routes with gems that reward combining tools such as the grappling hook and umbrella, without making those tools mandatory in a level where they cannot be found.
 
+## Feedback on what Timmy does (game feel)
+
+A lesson from the CrazyGames review (December 2026): Timmy keeps its 1990s charm, its slow start and its long levels on purpose, but every action could answer the player a little more clearly, as the classic platformers did in their own way. Small touches, drawn in code like everything else, in the pixel buffer, and never in the way of seeing the path. Already there: a burst of sparks for a gem (`burst()`), dust at the heels while running, the screen shaking when the toad or the giant lands (`rumble`), squashing springs and jellies.
+
+- **Landing:** a small puff of dust at Timmy's feet after a fall of a few tiles, bigger after a long one, and a squash of a frame or two (wider and lower) before he stands up again. On snow a puff of snow, on sand of sand, in water a splash (already there).
+- **Jumping:** a short stretch (narrower and taller) as he leaves the ground, and a little dust from where he jumped.
+- **Gems:** a small "pop" (the gem grows for a moment before it vanishes) and a rising note when several are taken in a row, the pitch going up a step with each one within about a second.
+- **Keys:** a short pause of a few frames, the key flying to its slot in the top bar, the slot flashing in its colour, and a clearer, happier jingle than for a gem.
+- **Locks and gates:** the blocks of a lock fall apart one by one from where Timmy touched it (now the whole block vanishes at once), with a click per block.
+- **Stomping a creature:** a frame of freeze ("hit stop"), a little star where his feet hit and a bounce that feels stronger when jump is held.
+- **Getting hurt:** a brief red flash of the heart that is lost in the top bar, and the heart shaking before it empties.
+- **Doors:** a creak and the door swinging open a little before the fade.
+- **A setting for less shaking and flashing** (in the picture settings), for players who are sensitive to it; on by default would be the effects, off would keep the screen still.
+
+Keep every effect short (a quarter of a second or less), cheap to draw, the same each time (from the step, not random per frame, so screenshots and the promo video stay reproducible), and add a test that nothing of the game's state changes because of it (`render()` must not change state).
+
 ## Future lands
 
 Each would be a land of four levels behind a new gate on the world map, open in any order, like the Amber Lands and the Sweet Lands.
