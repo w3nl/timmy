@@ -1143,3 +1143,126 @@ test("the lava giant slams and gets stuck; three jumps on its head turn it to st
   }, VOLC);
   expect(r).toEqual({ stuck: true, raise: true, waves: 2, hp: 0, dead: true, gate: " " });
 });
+
+// ---------- feedback on what Timmy does (game feel) ----------
+// what a frame may never touch: drawing the effects leaves the game's state as it was
+const feelState = () => JSON.stringify({ P, fxs: fxs.map((f) => ({ ...f, gm: f.gm && [f.gm.x, f.gm.y] })), parts, hitStop, rumble, time: G.time });
+
+test("a fall of a few tiles lands with a puff of dust and a squash, a jump leaves with a stretch, and drawing them changes nothing", async ({ page }) => {
+  const r = await page.evaluate((stateSrc) => {
+    const state = new Function("return " + stateSrc)();
+    arena(["#           #", "#           #", "# @         #", "####        #", "#           #", "#           #", "#           #", "#############"]);
+    let land = null, unchanged = true;
+    run(90, () => {
+      held.right = P.x < 5 * TS;
+      if (!land && P.squash && P.squash.k < 0) {
+        land = { a: P.squash.a, dust: parts.length };
+        const before = state(); render(0.5); unchanged = unchanged && state() === before;
+      }
+    });
+    const after = P.squash; // gone again after a few steps
+    run(1, () => { edges.jump = held.jump = true; });
+    const stretch = P.squash && P.squash.k;
+    const before = state(); render(0.5); unchanged = unchanged && state() === before;
+    held.jump = false; run(60);
+    // a hop down one tile: no squash
+    arena(["#        #", "# @      #", "###      #", "#        #", "##########"]);
+    let small = false;
+    run(60, () => { held.right = true; if (P.squash && P.squash.k < 0) small = true; });
+    return { land, after, stretch, unchanged, small };
+  }, feelState.toString());
+  expect(r.land).not.toBeNull();
+  expect(r.land.dust).toBeGreaterThan(0);
+  expect(r.after).toBeNull();
+  expect(r.stretch).toBe(1);
+  expect(r.unchanged).toBe(true);
+  expect(r.small).toBe(false);
+});
+
+test("gems in a row climb the scale; after a pause the next one starts low again and pops", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#                         #", "# @ o o o            o    #", "###########################"]);
+    const notes = [], gem = SFX.gem, pops = [];
+    SFX.gem = (n) => notes.push(n);
+    try { run(200, () => { held.right = true; if (fxs.some((f) => f.k === "gem")) pops.push(1); }); }
+    finally { SFX.gem = gem; }
+    return { notes, popped: pops.length > 0 };
+  });
+  expect(r.notes).toEqual([0, 2, 4, 0]);
+  expect(r.popped).toBe(true);
+});
+
+test("a key holds the game still for a moment and flies to its slot", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#            #", "# @ r        #", "##############"]);
+    let xs = null;
+    run(60, () => {
+      held.right = true;
+      if (!xs && G.keys.has("r")) xs = [];
+      else if (xs && xs.length < FEEL.keyStop) xs.push(P.x);
+    });
+    return { still: new Set(xs).size, stop: FEEL.keyStop };
+  });
+  expect(r.still).toBe(1); // the same place all through the pause
+  await expect(page.locator('#hudKeys [data-key="r"].has')).toHaveCount(1);
+});
+
+test("an opened lock falls apart block by block from where Timmy touched it, though the way is open at once", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#              #", "#      RR      #", "# @ r  RR      #", "################"]);
+    let blocks = null;
+    run(90, () => { held.right = true; if (!blocks && fxs.some((f) => f.k === "block")) blocks = fxs.filter((f) => f.k === "block").map((f) => [f.x, f.y, f.delay, f.click]); });
+    return { blocks, locks: R.grid.flat().filter((c) => c === "R").length };
+  });
+  expect(r.locks).toBe(0);
+  const delays = r.blocks.map((b) => b[2]), first = r.blocks.filter((b) => b[2] === Math.min(...delays)), last = r.blocks.filter((b) => b[2] === Math.max(...delays));
+  expect([first.length, first[0][0], last.length, last[0][0]]).toEqual([1, 7, 1, 8]); // touched from the left: the near side goes first
+  expect(Math.max(...r.blocks.map((b) => b[2]))).toBeLessThanOrEqual(15); // a quarter of a second at most
+  expect(r.blocks.filter((b) => b[3]).length).toBe(new Set(r.blocks.map((b) => b[2])).size); // one click per turn
+});
+
+test("stomping a creature: a star at his feet and a moment of stillness", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    arena(["#       #", "#   @   #", "#       #", "#       #", "#   w   #", "#########"]);
+    let hit = null;
+    run(60, () => { if (!hit && R.enemies.some((e) => e.dead)) hit = { stop: hitStop, star: fxs.some((f) => f.k === "star") }; });
+    return hit;
+  });
+  expect(r).toEqual({ stop: 3, star: true });
+});
+
+test("a door creaks and swings open as the picture fades", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const other = buildRoom("other", { name: "Other", theme: "cave", map: ["#         #", "#     9   #", "###########"] });
+    G.rooms.other = other;
+    arena(["#           #", "#   @  9    #", "#############"], "cave");
+    const door = R.doors[0], creak = SFX.creak; let creaks = 0;
+    SFX.creak = () => creaks++;
+    run(60, () => { held.right = P.x < 7 * TS; });
+    run(1, () => { held.right = false; edges.up = true; });
+    const from = fade && fade.from === door;
+    run(4); render(0.5);
+    SFX.creak = creak;
+    return { from, creaks };
+  });
+  expect(r).toEqual({ from: true, creaks: 1 });
+});
+
+test("a lost heart flashes and shakes in the top bar, but not with less shaking and flashing", async ({ page }) => {
+  const lost = (calm) => page.evaluate((calm) => {
+    calmFx = calm;
+    arena(["#           #", "#   @       #", "#############"]);
+    P.inv = 0; hurt(P.x + 40);
+    return document.querySelectorAll("#hudHearts .lost").length;
+  }, calm);
+  expect(await lost(false)).toBe(1);
+  await expect(page.locator("#hudHearts .lost")).toHaveCount(0); // and then it is empty
+  expect(await lost(true)).toBe(0);
+  const still = await page.evaluate(() => { // the screen keeps still when the ground shakes
+    rumble = 9; render(1); const y = viewAt.y;
+    rumble = 0; render(1);
+    calmFx = false;
+    return y === viewAt.y;
+  });
+  expect(still).toBe(true);
+});

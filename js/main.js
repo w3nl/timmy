@@ -619,11 +619,23 @@ function levelTotals(i) {
 
 // ---------- the top bar ----------
 const KEY_SVG = '<svg viewBox="0 0 24 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="M10 4.5h12v3h-2v3h-2.5v-3h-2v2h-2.5v-2H10z"/></svg>';
+// A heart that is lost flashes red and shakes before it empties; a key flies to its slot, which flashes in its colour.
+// Neither with fewer effects (calmFx): then the heart empties and the slot fills at once.
+const hudFx = { p: null, hearts: 3, lost: null, flying: new Set(), flash: new Set() };
+const calmHud = () => typeof calmFx !== "undefined" && calmFx;
+const setHtml = (el, h) => { if (el && el.innerHTML !== h) el.innerHTML = h; }; // unchanged: its animation runs on
 onHud = () => {
   if (!G) return;
-  $("hudHearts").textContent = "❤️".repeat(Math.max(0, P.hearts)) + "🤍".repeat(Math.max(0, 3 - P.hearts));
+  const n = Math.max(0, P.hearts);
+  if (hudFx.p === P && n < hudFx.hearts && !calmHud()) {
+    const lost = hudFx.lost = { from: n, to: hudFx.hearts };
+    setTimeout(() => { if (hudFx.lost === lost) { hudFx.lost = null; onHud(); } }, 450);
+  } else if (n >= hudFx.hearts || hudFx.p !== P) hudFx.lost = null;
+  hudFx.p = P; hudFx.hearts = n;
+  const lost = hudFx.lost;
+  setHtml($("hudHearts"), [0, 1, 2].map((i) => i < n ? "❤️" : lost && i < lost.to ? '<span class="lost">❤️</span>' : "🤍").join(""));
   $("hudGems").textContent = `💎 ${G.gems}/${G.total}`;
-  $("hudKeys").innerHTML = "rgby".split("").map((k) => `<span class="slot${G.keys.has(k) ? " has" : ""}" style="--k:${KEY_COLOUR[k]}">${KEY_SVG}</span>`).join("");
+  setHtml($("hudKeys"), "rgby".split("").map((k) => `<span class="slot${G.keys.has(k) && !hudFx.flying.has(k) ? " has" : ""}${hudFx.flash.has(k) ? " flash" : ""}" data-key="${k}" style="--k:${KEY_COLOUR[k]}">${KEY_SVG}</span>`).join(""));
   $("hudRoom").textContent = `${G.lv.name} · ${R.name}`;
   const tb = $("hudTool");
   const inHand = [...owned].some((t) => TOOL_ORDER.includes(t)); // gear you wear (diving gear) is not in the wheel
@@ -632,6 +644,27 @@ onHud = () => {
   tb.title = TOOLS[tool].name + " · " + T("Tab / Q: tool wheel", "Tab / Q: gereedschapswiel");
   const tt = document.querySelector('#touch [data-k="act"]');
   if (tt) { tt.hidden = !inHand; tt.textContent = TOOLS[tool].icon; }
+};
+// the key found flies from where it lay (room pixels) to its slot in the top bar
+onKeyFound = (k, rx, ry) => {
+  const slot = document.querySelector(`#hudKeys [data-key="${k}"]`);
+  if (!slot || typeof viewAt === "undefined" || !document.body.animate) return;
+  const dpr = cv.width / (cv.clientWidth || innerWidth), sx = (rx - viewAt.x) * scale / dpr, sy = (ry - viewAt.y) * scale / dpr;
+  const to = slot.getBoundingClientRect(), fly = document.createElement("span");
+  fly.className = "flyKey"; fly.style.setProperty("--k", KEY_COLOUR[k]); fly.innerHTML = KEY_SVG;
+  document.body.append(fly);
+  hudFx.flying.add(k); onHud();
+  const land = () => {
+    if (!fly.isConnected) return;
+    fly.remove(); hudFx.flying.delete(k);
+    if (!calmHud()) { hudFx.flash.add(k); setTimeout(() => { hudFx.flash.delete(k); onHud(); }, 400); }
+    onHud();
+  };
+  const dx = to.left + to.width / 2 - sx, dy = to.top + to.height / 2 - sy;
+  fly.style.left = `${sx}px`; fly.style.top = `${sy}px`;
+  fly.animate([{ transform: "translate(-50%, -50%) scale(1.6)" }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }],
+    { duration: 420, easing: "cubic-bezier(.5, 0, .75, .4)" }).onfinish = land;
+  setTimeout(land, 700); // in case the animation never finishes (a hidden page)
 };
 onDeath = () => { $("touch").hidden = true; };
 onRespawn = () => { $("touch").hidden = !touchOn; syncHeld(); };

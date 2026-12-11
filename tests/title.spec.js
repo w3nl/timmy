@@ -114,6 +114,17 @@ test("the settings switch the language and come back to the title", async ({ pag
   await expect(page.locator("#settingsTitle")).toHaveText("Instellingen");
 });
 
+test("the picture settings switch off shaking and flashing, and remember it", async ({ page }) => {
+  await seed(page);
+  await page.click("#settingsBtn");
+  await expect(page.locator("#calmTog")).toHaveAttribute("aria-pressed", "false");
+  await page.click("#calmTog");
+  await expect(page.locator("#calmTog")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => [calmFx, localStorage.getItem("timmy-calm")])).toEqual([true, "1"]);
+  await page.reload();
+  expect(await page.evaluate(() => calmFx)).toBe(true);
+});
+
 test("the install screen opens from title and settings and returns to its origin", async ({ page }) => {
   await seed(page);
   await page.click("#titleInstall");
