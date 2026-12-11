@@ -4064,7 +4064,9 @@ function drawCrawlingPlayer(px, py) {
 }
 
 function drawSittingPlayer(px, py, t) {
-  const cx = Math.round(px + P.w / 2), ground = Math.round(py + P.h), skin = "#f4c9a0", bob = Math.sin(t / 18), phone = P.idle >= 480;
+  const pose = idlePose(P.idle);
+  if (pose === "sleep") { drawSleepingPlayer(px, py, t); return; }
+  const cx = Math.round(px + P.w / 2), ground = Math.round(py + P.h), skin = "#f4c9a0", bob = Math.sin(t / 18), phone = pose === "phone";
   g.save(); g.translate(cx, ground);
   limb(-3, -8, -13, -5, 6, "#2f4f98");
   limb(-13, -5, 5, -2, 6, "#2f4f98");
@@ -4082,6 +4084,24 @@ function drawSittingPlayer(px, py, t) {
     g.fillStyle = "#9caec0"; g.fillRect(-2, -17, 2, 2);
     g.fillStyle = skin;
     for (const x of [-5, 5]) { g.beginPath(); g.arc(x, -11, 2, 0, Math.PI * 2); g.fill(); }
+  } else if (pose === "photo" || pose === "wave") { // one hand on his knee, the other up: holding the phone out to take your photo, or waving
+    limb(-5, -18, -12, -9, 4, "#3fa05a");
+    g.fillStyle = skin; g.beginPath(); g.arc(-12, -8, 2.5, 0, Math.PI * 2); g.fill();
+    if (pose === "wave") {
+      const hx = Math.round(15 + Math.sin(t / 5) * 4);
+      limb(5, -18, 13, -25, 4, "#3fa05a");
+      limb(13, -25, hx, -36, 4, skin);
+      g.beginPath(); g.arc(hx, -37, 3, 0, Math.PI * 2); outlined(g, skin, 1.2);
+    } else {
+      const k = P.idle % IDLE.photo, up = Math.min(1, k / 10), hy = Math.round(-10 - up * 22);
+      limb(5, -18, 15, hy + 4, 4, "#3fa05a");
+      rr(g, 12, hy - 7, 9, 12, 1.5); outlined(g, "#3c4658", 1.2); // the back of the phone, its camera towards you
+      g.fillStyle = "#1c2230"; g.beginPath(); g.arc(15, hy - 4, 1.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffe9a8"; g.fillRect(18, hy - 5, 2, 2);
+      g.fillStyle = skin; g.beginPath(); g.arc(15, hy + 5, 2.5, 0, Math.PI * 2); g.fill();
+      const f = k - IDLE.flashAt;
+      if (f >= 0 && f < IDLE.flashLen) drawIdleFlash(19, hy - 4, 1 - f / IDLE.flashLen);
+    }
   } else {
     limb(-5, -18, -12, -9, 4, "#3fa05a");
     limb(5, -18, 12, -9, 4, "#3fa05a");
@@ -4099,9 +4119,61 @@ function drawSittingPlayer(px, py, t) {
   }
   g.fillStyle = "#f08a7a"; g.fillRect(-7, -27 + bob, 3, 2); g.fillRect(4, -27 + bob, 3, 2);
   g.strokeStyle = OL; g.lineWidth = 1; g.beginPath(); g.arc(0, -27 + bob, 3, 0.2, Math.PI - 0.2); g.stroke();
+  if (pose === "wave") { g.fillStyle = "#b8342a"; g.beginPath(); g.arc(0, -27 + bob, 2.6, 0, Math.PI); g.fill(); } // a big open smile
   g.beginPath(); g.arc(0, -31 + bob, 9.5, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
   rr(g, -10, -35 + bob, 20, 5, 2); outlined(g, "#c4641e", 1.5);
   g.beginPath(); g.arc(0, -41 + bob, 3.2, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.3);
+  g.restore();
+}
+
+// the camera's flash: a burst of light at the phone (x, y in the frame it is drawn in) and a short white glow over the whole picture
+function drawIdleFlash(x, y, a) {
+  g.save();
+  const glow = g.createRadialGradient(x, y, 0, x, y, 26);
+  glow.addColorStop(0, `rgba(255,255,255,${a})`); glow.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = glow; g.beginPath(); g.arc(x, y, 26, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = `rgba(255,255,240,${a})`; g.lineWidth = 1.5;
+  for (let i = 0; i < 8; i++) {
+    const r = (i / 8) * Math.PI * 2, l = i % 2 ? 9 : 15;
+    g.beginPath(); g.moveTo(x + Math.cos(r) * 4, y + Math.sin(r) * 4); g.lineTo(Math.round(x + Math.cos(r) * l), Math.round(y + Math.sin(r) * l)); g.stroke();
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = `rgba(255,255,255,${0.35 * a})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  g.restore();
+}
+
+// after half an hour of doing nothing Timmy lies down on the ground and sleeps, breathing slowly, with z's rising
+function drawSleepingPlayer(px, py, t) {
+  const cx = Math.round(px + P.w / 2), ground = Math.round(py + P.h), skin = "#f4c9a0", breath = Math.sin(t / 40);
+  g.save(); g.translate(cx + 15, ground - 9); g.rotate(-Math.PI / 2); // drawn standing, then laid down: his head to the left
+  limb(-3, -12, -3, -2, 6, "#2f4f98");
+  limb(3, -12, 3, -2, 6, "#3a5fb0");
+  g.beginPath(); g.ellipse(-4, -1, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
+  g.beginPath(); g.ellipse(4, -1, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
+  rr(g, -9 - breath * 0.6, -24, 18 + breath * 1.2, 14, 5); outlined(g, "#3fa05a");
+  limb(-6, -21, -8, -12, 4, "#3fa05a");
+  limb(6, -21, 1, -15, 4, "#3fa05a"); // a hand on his tummy
+  g.fillStyle = skin;
+  g.beginPath(); g.arc(-8, -11, 2.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(1, -14, 2.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0, -32, 9, 0, Math.PI * 2); outlined(g, skin);
+  g.strokeStyle = OL; g.lineWidth = 1.2; // eyes shut
+  for (const x of [-4, 4]) { g.beginPath(); g.arc(x, -32, 2.2, 0.15, Math.PI - 0.15); g.stroke(); }
+  g.fillStyle = "#f08a7a"; g.fillRect(-7, -28, 3, 2); g.fillRect(4, -28, 3, 2);
+  g.fillStyle = "#7a3a2a"; g.beginPath(); g.ellipse(0, -26.5, 1.6, 1.2 + breath * 0.5, 0, 0, Math.PI * 2); g.fill(); // a little snoring mouth
+  g.beginPath(); g.arc(0, -33, 9.5, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
+  rr(g, -10, -37, 20, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(0, -43, 3.2, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.3);
+  g.restore();
+  g.save(); // z z z, rising from his head and fading
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  for (let i = 0; i < 3; i++) {
+    const k = (t / 120 + i / 3) % 1, a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
+    const x = Math.round(cx - 12 + k * 18 + Math.sin(k * 7) * 2), y = Math.round(ground - 26 - k * 32);
+    g.globalAlpha = a; g.font = `bold ${Math.round(9 + k * 7)}px sans-serif`;
+    g.strokeStyle = OL; g.lineWidth = 2.5; g.strokeText("z", x, y);
+    g.fillStyle = "#ffffff"; g.fillText("z", x, y);
+  }
   g.restore();
 }
 

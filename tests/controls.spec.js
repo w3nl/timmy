@@ -131,6 +131,35 @@ test("sitting faces the player and the phone appears after a longer wait", async
   expect(result.idleAfterMoving).toBe(0);
 });
 
+test("doing nothing longer: a photo with a flash every minute, a wave every five, and asleep after half an hour", async ({ page }) => {
+  const r = await page.evaluate((map) => {
+    play(0); arena(map); run(10);
+    const poses = [300, 480, 3600, 3624, 3700, 7224, 18000, 18100, 18200, 21624, 107999, 108000, 200000].map((n) => idlePose(n));
+    // the camera clicks once a minute, in step(), never on a five-minute wave
+    let clicks = 0; const shutter = SFX.shutter; SFX.shutter = () => clicks++;
+    P.idle = 3600; for (let i = 0; i < 60; i++) step();
+    const oneMinute = clicks;
+    P.idle = 18000; for (let i = 0; i < 60; i++) step();
+    SFX.shutter = shutter;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const previous = g; g = canvas.getContext("2d");
+    const picture = (n, t = 50) => { P.idle = n; g.clearRect(0, 0, 96, 96); drawPlayer(37, 45, t); return canvas.toDataURL(); };
+    let pics;
+    try { pics = { phone: picture(600), photo: picture(3610), flash: picture(3626), wave: picture(18030), sleep: picture(108000), later: picture(108000, 110) }; }
+    finally { g = previous; }
+    held.right = true; step();
+    return { poses, oneMinute, atFive: clicks - oneMinute, pics, idleAfterMoving: P.idle };
+  }, FLAT);
+  expect(r.poses).toEqual(["sit", "phone", "photo", "photo", "phone", "photo", "wave", "wave", "phone", "photo", "phone", "sleep", "sleep"]);
+  expect(r.oneMinute).toBe(1);
+  expect(r.atFive).toBe(0);
+  const p = r.pics;
+  expect(new Set([p.phone, p.photo, p.flash, p.wave, p.sleep]).size).toBe(5);
+  expect(p.later).not.toBe(p.sleep); // the z's rise
+  expect(r.idleAfterMoving).toBe(0);
+});
+
 test("Timmy tilts his head towards his gaze facing either way", async ({ page }) => {
   const rotations = await page.evaluate(() => {
     arena(Array.from({ length: 20 }, (_, y) =>

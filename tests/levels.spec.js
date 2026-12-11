@@ -672,7 +672,7 @@ test("sea creatures stay under the water and land animals stay out of it, also w
       for (let i = 0; i < Math.max(1, spots.length) * 120; i++) {
         const s = spots[Math.floor(i / 120)];
         if (s && i % 120 === 0) { P.x = s.x + 2.5 * TS; P.y = s.y; P.vx = P.vy = 0; }
-        if (i % 120 === 60) for (const e of R.enemies) if (e.kind === "v") e.scared = 150; // and flees from the flashlight
+        if (i % 120 === 60) for (const e of R.enemies) if (e.kind === "v") e.scared = 40; // and flees from the flashlight, then calms down and comes for him again
         P.inv = 99; P.hearts = 3; for (const k in held) held[k] = false;
         step();
         if (mode !== "play") { mode = "play"; G.dying = null; }

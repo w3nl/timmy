@@ -108,6 +108,7 @@ const SFX = {
   boing: () => { tone(180, 0.28, "sine", 0.09, 420); tone(360, 0.2, "triangle", 0.04, 500, 0.04); },
   chirp: () => [0, 0.09, 0.2].forEach((d, i) => tone(2600 + i * 300, 0.07, "sine", 0.03, 700, d)),
   coo: () => { tone(880, 0.1, "sine", 0.03, 200); tone(1175, 0.14, "sine", 0.025, 0, 0.09); },
+  shutter: () => { tone(2400, 0.02, "square", 0.04); tone(1500, 0.03, "square", 0.035, 0, 0.07); }, // a phone camera: click-clack
   click: () => { tone(1200, 0.03, "square", 0.05); tone(700, 0.04, "square", 0.04, 0, 0.03); },
   lever: () => { tone(160, 0.2, "square", 0.06, -60); hiss(0.15, 900, 0.1, "effects", 0.05, 2); },
   gate: () => { for (let i = 0; i < 6; i++) tone(220 - i * 12, 0.12, "sawtooth", 0.035, -20, i * 0.12); },

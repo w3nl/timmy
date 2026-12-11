@@ -1032,8 +1032,9 @@ function stepMap() {
   m.px = m.x; m.py = m.y; m.pcx = m.cx; m.pcy = m.cy;
   if (mapFlagT > 0) mapFlagT--;
   if (m.bump > 0) m.bump--;
-  // standing still at a stop, Timmy sits down after a while and then takes out his phone, as in the game (P.idle)
+  // standing still at a stop, Timmy sits down after a while, takes out his phone, takes photos, waves and falls asleep, as in the game (P.idle, idlePose())
   m.idle = m.leg < 0 && !Object.values(held).some(Boolean) ? (m.idle || 0) + 1 : 0;
+  idleSound(m.idle);
   if (m.leg < 0) {
     if (edges.up) mapGo("up");
     else if (edges.down) mapGo("down");

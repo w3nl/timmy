@@ -613,6 +613,20 @@ function step() {
 
 function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
+// Doing nothing for a while (P.idle counts the steps, 60 a second): Timmy sits down, takes out his phone, then every
+// minute takes a photo of you (a flash), every five minutes waves instead, and after half an hour lies down to sleep.
+const IDLE = { sit: 300, phone: 480, photo: 3600, wave: 18000, sleep: 108000, photoLen: 48, flashAt: 24, flashLen: 10, waveLen: 180 };
+function idlePose(n) {
+  if (n >= IDLE.sleep) return "sleep";
+  if (n >= IDLE.photo) {
+    if (n % IDLE.wave < IDLE.waveLen) return "wave";
+    if (n % IDLE.photo < IDLE.photoLen) return "photo";
+  }
+  return n >= IDLE.phone ? "phone" : n >= IDLE.sit ? "sit" : "stand";
+}
+// the click of the camera, at the moment of the flash
+function idleSound(n) { if (idlePose(n) === "photo" && n % IDLE.photo === IDLE.flashAt) SFX.shutter(); }
+
 function updateViewPose(ax) {
   const canLook = !P.climb && !P.hook && !P.slide && tool !== "lamp" && !doorHere() && !switchHere() && !robotHere();
   const lookTo = canLook ? held.up ? -LOOK_DISTANCE : held.down ? LOOK_DISTANCE : 0 : 0;
@@ -620,6 +634,7 @@ function updateViewPose(ax) {
   if (Math.abs(lookTo - P.look) < 0.5) P.look = lookTo;
   const still = P.onGround && !ax && !held.up && !held.down && Math.abs(P.vx) < 0.1 && !P.climb && !P.slide && !P.crawl && !P.hook;
   P.idle = still ? P.idle + 1 : 0;
+  idleSound(P.idle);
 }
 
 function stepDeath() {
