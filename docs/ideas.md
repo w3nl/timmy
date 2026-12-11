@@ -26,7 +26,7 @@ A lesson from the CrazyGames review (December 2026): Timmy keeps its 1990s charm
 - **Stomping a creature:** a frame of freeze ("hit stop"), a little star where his feet hit and a bounce that feels stronger when jump is held.
 - **Getting hurt:** a brief red flash of the heart that is lost in the top bar, and the heart shaking before it empties.
 - **Doors:** a creak and the door swinging open a little before the fade.
-- **A setting for less shaking and flashing** (in the picture settings), for players who are sensitive to it; on by default would be the effects, off would keep the screen still.
+- **A setting for less shaking and flashing** (in the picture settings), for players who are sensitive to it: the effects on by default, and switched off the screen keeps still.
 
 Keep every effect short (a quarter of a second or less), cheap to draw, the same each time (from the step, not random per frame, so screenshots and the promo video stay reproducible), and add a test that nothing of the game's state changes because of it (`render()` must not change state).
 
