@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Makes the promo video from the game itself: Playwright plays short scenes (an autopilot walks and jumps, the tools
 // are used where a scene asks), every frame is taken from the canvas at a fixed time step, and ffmpeg turns the frames
-// into an MP4 of 1280×720 at 30 frames per second, in English and in Dutch, with the game's own music, sound effects and
+// into an MP4 of 2560×1440 (2K) at 60 frames per second, one game step per frame, in English and in Dutch, with the game's own music, sound effects and
 // ambience: the game's Web Audio is played into an OfflineAudioContext whose clock follows the video (see audioSetup()),
 // rendered at the end and muxed in as AAC. The voices are left out (the browser's speech cannot be recorded).
 // Run with: npm run video (needs Playwright, like tools/icons.js, and ffmpeg).
@@ -22,9 +22,14 @@ const { chromium } = require("playwright");
 const root = path.join(__dirname, "..");
 const PROFILE = ["crazygames", "itch"].includes(process.argv[2]) ? process.argv[2] : "video";
 const out = path.join(root, "docs", "store-assets", PROFILE);
-const PORT = 4196, FPS = 30;
+const PORT = 4196;
+// the promo video: 60 frames per second, a 1280×720 page at device scale 2 (the game draws its pixels at a whole scale
+// of the 2560×1440 canvas, and the captions and cards come out twice as sharp); the CrazyGames videos stay at 30
+const FPS = PROFILE === "video" ? 60 : 30;
+const PROMO = { w: 1280, h: 720, dpr: 2 };
 const CRAZY_HIDE = ["title", "touch", "fps", "hud"]; // no HUD: CrazyGames puts its own label in the top left corner
-const STEPS_PER_FRAME = 2; // the game runs at 60 steps per second, the video at 30 frames
+const STEPS_PER_FRAME = 60 / FPS; // the game runs at 60 steps per second
+const FADE = FPS / 5; // frames of fade in and out of a scene
 const icon = `data:image/png;base64,${fs.readFileSync(path.join(root, "icons", "icon-512.png")).toString("base64")}`;
 
 // A scene: the level (0-based), the room and the cell to start in, how long (seconds), what Timmy holds, the caption,
@@ -228,8 +233,8 @@ function pageSetup() {
 }
 
 // a page with the game, a game well on its way, the title hidden, sound set up for `total` seconds of video
-async function openGame(browser, lang, W, H, total, errors, hide = ["title", "touch", "fps"]) {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+async function openGame(browser, lang, W, H, total, errors, hide = ["title", "touch", "fps"], dpr = 1) {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.addInitScript(pageSetup);
@@ -310,26 +315,36 @@ function sceneStep([sc, s]) {
   if (sc.lv !== undefined) P.hearts = 3; // never a game-over in the video
 }
 
-// plays the scenes into frames in `tmp`; returns the sound track (or null for a contact sheet)
-async function record(page, scenes, L, { fades = true, captions = true, sound = true } = {}, tmp) {
+// plays the scenes into a silent video in `tmp` (the frames go straight to ffmpeg as PNG, so no frame is stored and
+// none is compressed twice) and the sound track into sound.wav there (not for a contact sheet)
+async function record(page, scenes, L, { fades = true, captions = true, sound = true, crf = 16 } = {}, tmp) {
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-framerate", String(FPS), "-i", "-",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", String(crf), "-preset", "slow", "-tune", "animation",
+    "-g", String(FPS / 2), "-bf", "2", "-movflags", "+faststart", path.join(tmp, "video.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
+  const done = new Promise((ok, fail) => { ff.on("error", fail); ff.on("close", (c) => c === 0 ? ok() : fail(new Error(`ffmpeg stopped with ${c}`))); });
+  const put = (png) => ff.stdin.write(png) ? null : new Promise((ok) => ff.stdin.once("drain", ok));
   let n = 0;
   for (const sc of scenes) {
     const frames = Math.round(sc.secs * FPS);
     const card = !captions ? "" : sc.card === "title" ? titleCard(L) : sc.card === "end" ? endCard(L) : "";
     await page.evaluate(`(${startScene})(${JSON.stringify([sc, card, captions && sc.cap ? sc.cap[L] : "", n / FPS, (n + frames) / FPS])})`);
     for (let f = 0; f < frames; f++) {
-      await page.evaluate(([sc, f, frames, t, fades, stepFn]) => {
+      await page.evaluate(([sc, f, frames, t, fades, stepFn, steps, fade]) => {
         window.audioClock(t); // the sound of this frame's steps starts at its own time in the video
         const one = new Function("return " + stepFn)();
-        for (let i = 0; i < 2; i++) one([sc, f * 2 + i]);
+        for (let i = 0; i < steps; i++) one([sc, f * steps + i]);
         render(1);
-        // fade in and out over 6 frames
+        // fade in and out over a fifth of a second
         const k = Math.min(f, frames - 1 - f);
-        document.getElementById("promoFade").style.opacity = fades ? String(Math.max(0, 1 - k / 6)) : "0";
-      }, [sc, f, frames, n / FPS, fades, sceneStep.toString()]);
-      await page.screenshot({ path: path.join(tmp, `f${String(n++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 92 });
+        document.getElementById("promoFade").style.opacity = fades ? String(Math.max(0, 1 - k / fade)) : "0";
+      }, [sc, f, frames, n / FPS, fades, sceneStep.toString(), STEPS_PER_FRAME, FADE]);
+      await put(await page.screenshot({ type: "png" }));
+      n++;
     }
   }
+  ff.stdin.end();
+  await done;
+  console.log(`Frames: ${n} (${(n / FPS).toFixed(1)} s at ${FPS} fps)`);
   if (!sound) return null;
   const audio = await page.evaluate(() => window.audioRender());
   if (!(audio.peak > 0.01)) throw new Error("the sound track is silent");
@@ -338,16 +353,14 @@ async function record(page, scenes, L, { fades = true, captions = true, sound = 
   return audio;
 }
 
-// the frames and the sound in `tmp` become an MP4; encoded next to it first, so a failed run never spoils the video there
-function encode(tmp, file, crf = 22) {
+// the video and the sound in `tmp` become an MP4; made next to it first, so a failed run never spoils the video there
+function encode(tmp, file) {
   const part = path.join(tmp, "out.mp4");
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tmp, "video.mp4"),
     "-i", path.join(tmp, "sound.wav"), "-map", "0:v", "-map", "1:a",
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", String(crf), "-preset", "slow",
-    "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", part]);
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", part]);
   fs.copyFileSync(part, file);
-  const frames = fs.readdirSync(tmp).filter((f) => f.endsWith(".jpg")).length;
-  console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(frames / FPS).toFixed(1)} s)`);
+  console.log("Video:", path.relative(root, file), `(${(fs.statSync(file).size / 1e6).toFixed(1)} MB)`);
 }
 
 const secsOf = (scenes) => scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
@@ -361,14 +374,14 @@ async function promo(browser) {
     try { // the frames are removed afterwards, also when something fails
       const scenes = SCENES.filter((s) => !only || s.id === only);
       const errors = [];
-      const page = await openGame(browser, lang, 1280, 720, secsOf(scenes), errors);
+      const page = await openGame(browser, lang, PROMO.w, PROMO.h, secsOf(scenes), errors, undefined, PROMO.dpr);
       await record(page, scenes, L, { sound: !only }, tmp);
       await page.close();
       if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
       if (only) {
         const sheet = path.join(out, `sheet-${only}.jpg`);
-        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(tmp, "f%05d.jpg"),
-          "-vf", "select='not(mod(n\\,15))',scale=426:240,tile=3x4", "-frames:v", "1", sheet]);
+        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tmp, "video.mp4"),
+          "-vf", `select='not(mod(n\\,${FPS / 2}))',scale=426:240,tile=3x4`, "-frames:v", "1", sheet]);
         console.log("Contact sheet:", path.relative(root, sheet));
       } else encode(tmp, path.join(out, `timmy-promo-${lang}.mp4`));
     } finally {
@@ -413,11 +426,11 @@ async function artwork(browser, covers, videos) {
       const errors = [];
       const page = await openGame(browser, "en", v.w, v.h, secsOf(CRAZY_SCENES), errors, CRAZY_HIDE);
       await page.evaluate((s) => window.setScale(s), v.scale);
-      await record(page, CRAZY_SCENES, 0, { fades: false, captions: false }, tmp);
+      await record(page, CRAZY_SCENES, 0, { fades: false, captions: false, crf: 20 }, tmp);
       await page.close();
       if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
       const file = path.join(out, `${v.name}.mp4`);
-      encode(tmp, file, 20);
+      encode(tmp, file);
       if (fs.statSync(file).size > 50e6) throw new Error(`${v.name}.mp4 is over the 50 MB CrazyGames takes`);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });

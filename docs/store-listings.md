@@ -171,6 +171,8 @@ language needs its own video. The English one is `https://www.youtube.com/watch?
 above); upload [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4) as the Dutch one and link the two to each
 other in their descriptions.
 
+- **Quality:** upload the 2K files as they are. YouTube gives a 1440p upload its sharper VP9/AV1 encoding, also to
+  viewers who watch at 1080p, and keeps the 60 fps; give it a little time after the upload before the HD versions appear.
 - **Video language:** English or Dutch, matching the upload. **Category:** Gaming.
 - **Altered or synthetic content:** no; everything is recorded from the game itself.
 - **Made for kids:** decide this honestly for each upload. A video aimed mainly at children must be marked as made for
@@ -289,8 +291,10 @@ npm run video
 
 This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
 the flashlight where a scene shows them; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
-whatever the computer's speed. ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
-and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 1280×720, 30 fps, about 74 seconds, with the game's own music, sound effects and ambience (no voices).
+whatever the computer's speed. The page is 1280×720 at device scale 2, so the game draws its pixels at a whole scale of
+the 2560×1440 canvas and the captions and cards are as sharp as the game; every frame goes to ffmpeg as PNG (no frame is
+compressed twice, and none is stored on disk), which encodes it with x264 (`-tune animation`). ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 2560×1440 (2K), 60 fps, one game step per frame, about 74 seconds, with the game's own music, sound effects and ambience (no voices).
 It opens with a title card, shows scenes from the levels with a caption (from the forest through the Sweet Lands and the reef to the lava giant), a moment of the end scene, walks along the world map of the Volcano Isles, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
