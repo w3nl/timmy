@@ -613,6 +613,20 @@ function step() {
 
 function clearEdges() { edges.jump = edges.up = edges.down = edges.act = false; }
 
+// Doing nothing for a while (P.idle counts the steps, 60 a second): Timmy sits down, takes out his phone, then every
+// minute takes a photo of you (a flash), every five minutes waves instead, and after half an hour lies down to sleep.
+const IDLE = { sit: 300, phone: 480, photo: 3600, wave: 18000, sleep: 108000, photoLen: 48, flashAt: 24, flashLen: 10, waveLen: 180 };
+function idlePose(n) {
+  if (n >= IDLE.sleep) return "sleep";
+  if (n >= IDLE.photo) {
+    if (n % IDLE.wave < IDLE.waveLen) return "wave";
+    if (n % IDLE.photo < IDLE.photoLen) return "photo";
+  }
+  return n >= IDLE.phone ? "phone" : n >= IDLE.sit ? "sit" : "stand";
+}
+// the click of the camera, at the moment of the flash
+function idleSound(n) { if (SFX.shutter && idlePose(n) === "photo" && n % IDLE.photo === IDLE.flashAt) SFX.shutter(); } // an older cached audio.js has no shutter
+
 function updateViewPose(ax) {
   const canLook = !P.climb && !P.hook && !P.slide && tool !== "lamp" && !doorHere() && !switchHere() && !robotHere();
   const lookTo = canLook ? held.up ? -LOOK_DISTANCE : held.down ? LOOK_DISTANCE : 0 : 0;
@@ -620,6 +634,7 @@ function updateViewPose(ax) {
   if (Math.abs(lookTo - P.look) < 0.5) P.look = lookTo;
   const still = P.onGround && !ax && !held.up && !held.down && Math.abs(P.vx) < 0.1 && !P.climb && !P.slide && !P.crawl && !P.hook;
   P.idle = still ? P.idle + 1 : 0;
+  idleSound(P.idle);
 }
 
 function stepDeath() {
@@ -1726,24 +1741,26 @@ function stepSpider(e) {
 const PUFF_TOP = 24; // a pufferfish's bob (14 px) and its puffed-up spikes over the top of its box
 // bats flutter to and fro; close by they fly at you, and sink or rise slowly to your height
 function stepBat(e) {
-  if (e.scared > 0) { // caught in the light: it flutters away from Timmy, up and off, and calms down after a while
-    e.scared--; e.chase = false; e.t += 0.08;
-    const away = Math.sign(e.x + e.w / 2 - (P.x + P.w / 2)) || 1;
-    e.vx = away * 2.4;
-    const ny = e.y0 - 0.8, col = Math.floor((e.x + e.w / 2) / TS);
-    if (!blocksCreature(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny;
-    e.x += e.vx;
-    const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
-    if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS)))) e.x -= e.vx;
-    e.y = e.y0 + Math.sin(e.t) * 6;
-    if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
-    return;
-  }
   // a pufferfish keeps all of itself under the water, even at the top of its bob (PUFF_TOP px over y0) and puffed up
   const cx = e.x + e.w / 2, wet = (x, y0) => underWater(x, y0 - PUFF_TOP) && underWater(x, y0 + e.h + 14);
   if (R.sea && !e.settled) { // one that starts in the top row of the water sinks a little first
     e.settled = true;
     for (let i = 0; i < 2 * TS && !underWater(cx, e.y0 - PUFF_TOP) && underWater(cx, e.y0 + e.h + 15); i++) e.y0++;
+  }
+  if (e.scared > 0) { // caught in the light: it flutters away from Timmy, up and off (a pufferfish down, deeper into the water), and calms down after a while
+    e.scared--; e.chase = false; e.t += 0.08;
+    const away = Math.sign(cx - (P.x + P.w / 2)) || 1;
+    e.vx = away * 2.4;
+    const col = Math.floor(cx / TS);
+    if (R.sea) { const ny = e.y0 + 0.6; if (wet(cx, ny)) e.y0 = ny; } // it never leaves the water
+    else { const ny = e.y0 - 0.8; if (!blocksCreature(cell(col, Math.floor((ny - 14) / TS)))) e.y0 = ny; }
+    e.x += e.vx;
+    const front = e.vx > 0 ? Math.floor((e.x + e.w) / TS) : Math.floor(e.x / TS);
+    const frontX = e.vx > 0 ? e.x + e.w + 6 : e.x - 6;
+    if (blocksCreature(cell(front, Math.floor((e.y + e.h / 2) / TS))) || (R.sea && !wet(frontX, e.y0))) e.x -= e.vx;
+    e.y = e.y0 + Math.sin(e.t) * (R.sea ? 14 : 6);
+    if (!e.scared) e.vx = Math.sign(e.vx) * (e.spd || 1.3);
+    return;
   }
   const dy = chase(e, 6 * TS, 5 * TS);
   e.t += 0.05;
