@@ -95,7 +95,7 @@ const ITCH_COVERS = [
 const TEXT = {
   tagline: ["Find the keys. Open the locks. Explore!", "Vind de sleutels. Open de sloten. Ga op ontdekking!"],
   free: ["Free · no ads · English and Dutch", "Gratis · geen reclame · Nederlands en Engels"],
-  where: ["Play in your browser, on Android, in Chrome and on Linux", "Speel in je browser, op Android, in Chrome en op Linux"],
+  where: ["Play in your browser, on Android, on a Chromebook and on Linux", "Speel in je browser, op Android, op een Chromebook en op Linux"],
   url: ["w3nl.github.io/timmy", "w3nl.github.io/timmy"]
 };
 
