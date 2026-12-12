@@ -180,7 +180,7 @@ other in their descriptions.
 - **Thumbnail:** 1280×720; start from [`feature-graphic.png`](store-assets/play/feature-graphic.png) or a still of the
   lava giant or the reef with the logo.
 - **Chapters:** YouTube needs at least three, each at least 10 seconds long, the first at 0:00, so the scenes of
-  `tools/promo-video.js` are grouped by three. The times follow from its `SCENES` (73.7 s in all); work them out again
+  `tools/promo-video.js` are grouped by land. The times follow from its `SCENES` (79.9 s in all); work them out again
   after changing a scene's length.
 - **Tags** matter little; the title, the first two lines of the description and the first three hashtags (shown above
   the title) count most.
@@ -213,11 +213,12 @@ Find coloured keys, open matching locks and explore 24 big levels in six lands: 
 
 🇳🇱 Nederlandse versie: <link to the Dutch video>
 
-0:00 The forest
-0:12 Castle, mine and frosty peaks
-0:25 Sunny bay, toy factory and observatory
-0:39 Sweet Lands and the Underwater Realm
-0:52 Volcano Isles and the world map
+0:00 Forest and castle: keys, locks, umbrella and hook
+0:16 The dark mine and the frosty peaks
+0:29 The windmill, the sunny bay and the toy factory
+0:41 The marsh and the Sweet Lands
+0:54 The Underwater Realm and the Volcano Isles
+1:08 The story and the world map
 
 #Timmy #PlatformGame #IndieGame
 ```
@@ -255,11 +256,12 @@ Zoek gekleurde sleutels, open sloten met dezelfde kleur en verken 24 grote level
 
 🇬🇧 English version: https://www.youtube.com/watch?v=A3Ps9a6_drY
 
-0:00 Het bos
-0:12 Kasteel, mijn en ijzige toppen
-0:25 Zonnige baai, speelgoedfabriek en sterrenwacht
-0:39 De Zoete Landen en het Onderwaterrijk
-0:52 De Vulkaaneilanden en de wereldkaart
+0:00 Bos en kasteel: sleutels, sloten, paraplu en grijphaak
+0:16 De donkere mijn en de ijzige toppen
+0:29 De molen, de zonnige baai en de speelgoedfabriek
+0:41 Het moeras en de Zoete Landen
+0:54 Het Onderwaterrijk en de Vulkaaneilanden
+1:08 Het verhaal en de wereldkaart
 
 #Timmy #Platformspel #IndieGame
 ```
@@ -290,12 +292,14 @@ npm run video
 ```
 
 This plays the game itself in Playwright (the title screen demo's autopilot, `autoPilot()` in `js/main.js`, walks and
-jumps without walking into walls or creatures, waits for rafts, rides geysers, uses the umbrella, the grappling hook and
-the flashlight where a scene shows them, and bops the lava giant; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
+jumps without walking into walls or creatures, opens a lock with its key, waits for rafts, rides geysers, uses the
+umbrella, the grappling hook and the flashlight where a scene shows them, and bops the lava giant; a few scenes have
+moves of their own (`act` in `SCENES`, `sceneAct()`): climbing a rope in the mine, pulling the windmill's lever, and
+swimming across the marsh and climbing out; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
 whatever the computer's speed. The page is 1280×720 at device scale 2, so the game draws its pixels at a whole scale of
 the 2560×1440 canvas and the captions and cards are as sharp as the game; every frame goes to ffmpeg as PNG (no frame is
 compressed twice, and none is stored on disk), which encodes it with x264 (`-tune animation`). ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)
-and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 2560×1440 (2K), 60 fps, one game step per frame, about 74 seconds, with the game's own music, sound effects and ambience (no voices).
+and [`timmy-promo-nl.mp4`](store-assets/video/timmy-promo-nl.mp4): 2560×1440 (2K), 60 fps, one game step per frame, about 80 seconds, with the game's own music, sound effects and ambience (no voices).
 Beside each there is the same picture without sound, [`timmy-promo-en-silent.mp4`](store-assets/video/timmy-promo-en-silent.mp4)
 and [`timmy-promo-nl-silent.mp4`](store-assets/video/timmy-promo-nl-silent.mp4), for places that play a video muted or
 put their own music under it (the picture is copied as it is, not encoded again).

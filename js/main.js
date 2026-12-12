@@ -960,12 +960,13 @@ function autoPilot(st) {
     if (gap < 10 * TS) return;
     for (const k in held) held[k] = false;
   }
-  // a wall in the next tiles: how far, and how high it rises above his feet
+  // a wall in the next tiles: how far, and how high it rises above his feet (a lock he has the key of is no wall: it opens)
+  const lockOpen = (c) => "RGBY".includes(c) && G.keys.has(c.toLowerCase());
   let wallAt = Infinity, rise = 0;
   for (let px = 2; px <= 3 * TS; px += 4) {
     const cx = col(front + d * px);
     let hit = false;
-    for (let y = top; y <= feet; y++) if (isSolid(cell(cx, y))) hit = true;
+    for (let y = top; y <= feet; y++) if (isSolid(cell(cx, y)) && !lockOpen(cell(cx, y))) hit = true;
     if (hit) {
       wallAt = px;
       rise = 0;

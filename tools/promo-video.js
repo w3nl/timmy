@@ -36,29 +36,33 @@ const icon = `data:image/png;base64,${fs.readFileSync(path.join(root, "icons", "
 // and an optional script per step (s = the step in the scene) besides the autopilot.
 const SCENES = [
   { id: "title", card: "title", secs: 3.2 },
-  { id: "forest", lv: 0, room: "bos", x: 3, y: 20, secs: 4.5, dir: 1,
+  { id: "forest", lv: 0, room: "bos", x: 45, y: 20, secs: 4.2, dir: 1, keys: ["b"],
     cap: ["Find coloured keys and open matching locks", "Vind gekleurde sleutels en open sloten met dezelfde kleur"] },
-  { id: "treetops", lv: 0, room: "tops", x: 24, y: 9, secs: 4.5, dir: 1, tool: "umbrella",
+  { id: "treetops", lv: 0, room: "tops", x: 24, y: 9, secs: 4.2, dir: 1, tool: "umbrella",
     cap: ["Float across with the umbrella", "Zweef eroverheen met de paraplu"] },
-  { id: "castle", lv: 1, room: "kantelen", x: 3, y: 17, secs: 4.5, dir: 1, tool: "hook",
+  { id: "castle", lv: 1, room: "kantelen", x: 3, y: 17, secs: 4.2, dir: 1, tool: "hook",
     cap: ["Swing over chasms with the grappling hook", "Slinger over ravijnen met de grijphaak"] },
-  { id: "mine", lv: 2, room: "kristal", x: 3, y: 17, secs: 4.5, dir: 1, tool: "lamp",
+  { id: "shaft", lv: 2, room: "schacht", x: 22, y: 40, secs: 4.5, dir: 1, act: "rope", lights: true,
+    cap: ["Climb ropes deep down in the mine", "Klim in touwen diep in de mijn"] },
+  { id: "mine", lv: 2, room: "kristal", x: 3, y: 17, secs: 4.2, dir: 1, tool: "lamp",
     cap: ["Light up hidden gems in the dark", "Laat verborgen edelstenen oplichten in het donker"] },
-  { id: "snow", lv: 3, room: "kam", x: 3, y: 19, secs: 4.5, dir: 1,
+  { id: "snow", lv: 3, room: "kam", x: 3, y: 19, secs: 4, dir: 1,
     cap: ["Slide over ice on the frosty peaks", "Glijd over het ijs op de bevroren toppen"] },
-  { id: "bay", lv: 5, room: "steiger", x: 3, y: 19, secs: 4.5, dir: 1,
+  { id: "mill", lv: 4, room: "molen", x: 6, y: 10, secs: 4.2, dir: 1, act: "lever",
+    cap: ["Pull the lever and set the old mill turning", "Trek aan de hendel en laat de oude molen draaien"] },
+  { id: "bay", lv: 5, room: "steiger", x: 3, y: 19, secs: 4.2, dir: 1,
     cap: ["Explore jetties and shipwrecks by the sea", "Ontdek steigers en scheepswrakken aan zee"] },
-  { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.5, dir: 1,
+  { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.2, dir: 1,
     cap: ["Ride the conveyor belts in the toy factory", "Rijd mee op de lopende banden in de speelgoedfabriek"] },
-  { id: "observatory", lv: 9, room: "sterren", x: 60, y: 9, secs: 4.5, dir: 1,
-    cap: ["Climb to the stars in the old observatory", "Klim naar de sterren in de oude sterrenwacht"] },
-  { id: "candy", lv: 11, room: "laan", x: 49, y: 12, secs: 4.5, dir: 1, tool: "umbrella",
+  { id: "marsh", lv: 10, room: "oever", x: 37, y: 23, secs: 4.5, dir: 1, act: "swim",
+    cap: ["Swim through the marsh, past the frogs", "Zwem door het moeras, langs de kikkers"] },
+  { id: "candy", lv: 11, room: "laan", x: 49, y: 12, secs: 4.2, dir: 1, tool: "umbrella",
     cap: ["Float over the candy woods of the Sweet Lands", "Zweef over de snoepbossen van de Zoete Landen"] },
-  { id: "train", lv: 14, room: "station", x: 3, y: 21, secs: 4.5, dir: 1, ride: 0,
+  { id: "train", lv: 14, room: "station", x: 3, y: 21, secs: 4.2, dir: 1, ride: 0,
     cap: ["Ride the toy train over candy canyons", "Rijd met de speelgoedtrein over snoepkloven"] },
   { id: "reef", lv: 15, room: "lagune", x: 18, y: 12, secs: 4.5, dir: 1, tool: "dive", swim: true,
     cap: ["Dive to the coral reef in your diving gear", "Duik naar het koraalrif in je duikpak"] },
-  { id: "volcano", lv: 20, room: "velden", x: 3, y: 19, secs: 4.5, dir: 1, tool: "umbrella",
+  { id: "volcano", lv: 20, room: "velden", x: 3, y: 19, secs: 4.2, dir: 1, tool: "umbrella",
     cap: ["Jump lava and ride the geysers on the Volcano Isles", "Spring over lava en vlieg op geisers op de Vulkaaneilanden"] },
   { id: "giant", lv: 23, room: "hart", x: 16, y: 18, secs: 5.2, dir: 1,
     cap: ["Face the lava giant in the heart of the volcano", "Versla de lavareus in het hart van de vulkaan"] },
@@ -214,6 +218,34 @@ function pageSetup() {
     if (!pilot) pilot = { dir, jumpT: 0, hangT: 0 };
     autoPilot(pilot);
   };
+  // a scene's own moves (sc.act), for what the autopilot does not do by itself; else the autopilot
+  let act = {};
+  window.sceneAct = (sc, s) => {
+    if (s === 0) act = {};
+    const right = (sc.dir || 1) > 0 ? "right" : "left";
+    if (sc.act === "rope" && !act.done) { // climb the rope to its top, then jump off onto the ledge beside it
+      for (const k in held) held[k] = false;
+      if (s < 12) return;
+      if (act.top) { held[right] = true; held.jump = true; if (act.top++ === 1) edges.jump = true; if (P.onGround && act.top > 8) act.done = true; return; }
+      held.up = true;
+      if (P.climb && act.y !== undefined && Math.abs(P.y - act.y) < 0.1 && s > 30) act.top = 1;
+      act.y = P.y;
+      return;
+    }
+    if (sc.act === "lever" && !act.done) { // walk to the lever and pull it, then watch the cogs mesh
+      if (act.pulled) { for (const k in held) held[k] = false; if (++act.pulled > 150) act.done = true; return; }
+      const sw = switchHere();
+      if (sw && sw.kind === "k" && P.onGround) { for (const k in held) held[k] = false; edges.up = true; act.pulled = 1; return; }
+      return window.autopilot(sc.dir || 1);
+    }
+    if (sc.act === "swim" && P.swim) { // paddle along and climb out at the bank
+      for (const k in held) held[k] = false;
+      held[right] = true;
+      if (canClimbOut()) { edges.jump = true; held.jump = true; }
+      return;
+    }
+    window.autopilot(sc.dir || 1);
+  };
 }
 
 // a page with the game, a game well on its way, the title hidden, sound set up for `total` seconds of video
@@ -277,6 +309,10 @@ function startScene([sc, card, cap, t0, t1]) {
     tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // empty hands unless the scene shows a tool (the diving gear is worn)
     P.inv = 0;
     window.autopilotReset(); // a fresh autopilot per scene
+    for (const k of sc.keys || []) G.keys.add(k); // keys found before the scene, for the locks it shows
+    if (sc.lights) for (const l of R.lamps) l.on = true; // the room's lamps already switched on
+    if (sc.keys) onHud();
+    if (sc.act === "swim") owned.delete("dive"); // swimming at the surface, not diving (the scenes after it that dive add it again)
     for (let i = 0; i < 20; i++) step(); // settle on the ground
     if (sc.ride !== undefined) { // stand on a raft or train and let it carry Timmy
       const m = R.movers[sc.ride];
@@ -294,7 +330,7 @@ function sceneStep([sc, s]) {
     held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140;
   } else if (sc.ride !== undefined) {
     for (const k in held) held[k] = false; // just ride along
-  } else if (sc.lv !== undefined) window.autopilot(sc.dir || 1);
+  } else if (sc.lv !== undefined) window.sceneAct(sc, s);
   if (sc.map !== undefined) held[sc.walk || "right"] = s > 16; // walk along the path, from stop to stop
   step();
   if (sc.lv !== undefined) P.hearts = 3; // never a game-over in the video
