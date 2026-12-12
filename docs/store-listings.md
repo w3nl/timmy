@@ -306,6 +306,15 @@ put their own music under it (the picture is copied as it is, not encoded again)
 It opens with a title card, shows scenes from the levels with a caption (from the forest through the Sweet Lands and the reef to the lava giant), a moment of the end scene, walks along the world map of the Volcano Isles, and
 ends on a card with where to play. The scenes and captions are the `SCENES` list in `tools/promo-video.js`; to tune
 one, `SCENE=factory npm run video` makes a contact sheet of that scene only (`sheet-factory.jpg`, not to be committed).
+
+`npm run short` makes a vertical short for YouTube Shorts from the same scenes: [`timmy-short-en.mp4`](store-assets/video/timmy-short-en.mp4)
+and [`timmy-short-nl.mp4`](store-assets/video/timmy-short-nl.mp4), 1080×1920 at 60 fps and about 52 seconds (under the
+minute), with beside each the same picture without sound ([`timmy-short-en-silent.mp4`](store-assets/video/timmy-short-en-silent.mp4),
+[`timmy-short-nl-silent.mp4`](store-assets/video/timmy-short-nl-silent.mp4)). Its scenes are `SHORT_SCENES`, a choice of
+`SCENES` with their own lengths (the toy train, the mine shaft, the snow, the factory, the marsh and the end film stay
+out); the script stops when they add up to a minute or more. The game is drawn at a whole scale of 3 (360×640 game
+pixels) and the captions sit a quarter up from the bottom, above the title and buttons YouTube lays over a short.
+`SCENE=castle npm run short` makes a contact sheet of one scene in the short's shape.
 It needs ffmpeg, and Playwright as for `npm run icons` (`PW_CHROMIUM=/path/to/chromium` uses a Chromium that is
 already installed). Run it again after a visible change to the levels.
 

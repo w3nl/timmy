@@ -19,6 +19,7 @@
     "build:aab": "node tools/build-aab.js",
     "icons": "node tools/icons.js",
     "video": "node tools/promo-video.js",
+    "short": "node tools/promo-video.js short",
     "crazygames": "node tools/promo-video.js crazygames",
     "store": "node tools/store-assets.js",
     "itch": "node tools/promo-video.js itch",
