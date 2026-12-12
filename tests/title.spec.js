@@ -84,10 +84,11 @@ test("the demo's autopilot never walks into a wall or a creature, never falls in
     for (const sc of scenes) {
       demo = { save: JSON.stringify(save), owned: [...owned], tool, n: 0, t: 0 };
       DEMO_SCENES.splice(0, DEMO_SCENES.length, sc); demoNext = 0; demoScene();
-      let hurtN = 0, bumps = 0, hearts = P.hearts, px = P.x, bopped = false;
+      let hurtN = 0, bumps = 0, hearts = P.hearts, px = P.x, bopped = false, wet = 0;
       for (let i = 0; i < 360; i++) {
         demo.t = 1; demoPilot(); step();
         if (P.hearts < hearts || death) hurtN++;
+        if (P.swim) wet++; // in the water at all, even if he climbs out again unhurt
         hearts = P.hearts;
         const dir = held.left ? -1 : held.right ? 1 : 0, ax = Math.floor((dir > 0 ? P.x + P.w + 2 : P.x - 2) / TS);
         let wall = false;
@@ -97,12 +98,12 @@ test("the demo's autopilot never walks into a wall or a creature, never falls in
         const k = R.enemies.find((e) => e.kind === "K");
         if (k && k.hp < GIANT.hp) bopped = true;
       }
-      out.push({ room: sc.room, hurtN, bumps: bumps > 3, bopped: sc.room === "hart" ? bopped : true });
+      out.push({ room: sc.room, hurtN, wet, bumps: bumps > 3, bopped: sc.room === "hart" ? bopped : true });
       endDemo();
     }
     return out;
   });
-  for (const r of runs) expect(r, r.room).toEqual({ room: r.room, hurtN: 0, bumps: false, bopped: true });
+  for (const r of runs) expect(r, r.room).toEqual({ room: r.room, hurtN: 0, wet: 0, bumps: false, bopped: true });
 });
 
 test("a secret maker's card: type pieter, or tap the title five times", async ({ page }) => {
