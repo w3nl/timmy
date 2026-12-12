@@ -12,6 +12,8 @@
 // CrazyGames wants), and three covers (1920×1080, 800×1200, 800×800) of a moment in a level with the logo at the bottom,
 // away from the label zone CrazyGames puts in the top left corner.
 // With "itch" (npm run itch) only the cover for itch.io (630×500), in docs/store-assets/itch/.
+// With "short" (npm run short) a vertical short for YouTube Shorts instead: 1080×1920 at 60 fps, under a minute (a
+// choice of the promo's scenes, a little shorter each), with sound and without (timmy-short-<lang>[-silent].mp4).
 // The game has no fixed seed for its little random things (sparkles, birds), so two runs are alike but not identical.
 const fs = require("fs");
 const os = require("os");
@@ -20,13 +22,16 @@ const { spawn, execFileSync } = require("child_process");
 const { chromium } = require("playwright");
 
 const root = path.join(__dirname, "..");
-const PROFILE = ["crazygames", "itch"].includes(process.argv[2]) ? process.argv[2] : "video";
-const out = path.join(root, "docs", "store-assets", PROFILE);
+const PROFILE = ["crazygames", "itch", "short"].includes(process.argv[2]) ? process.argv[2] : "video";
+const out = path.join(root, "docs", "store-assets", PROFILE === "short" ? "video" : PROFILE);
 const PORT = 4196;
 // the promo video: 60 frames per second, a 1280×720 page at device scale 2 (the game draws its pixels at a whole scale
 // of the 2560×1440 canvas, and the captions and cards come out twice as sharp); the CrazyGames videos stay at 30
-const FPS = PROFILE === "video" ? 60 : 30;
+const FPS = ["video", "short"].includes(PROFILE) ? 60 : 30;
 const PROMO = { w: 1280, h: 720, dpr: 2 };
+// the short: an upright 540×960 page at device scale 2, the game at a whole scale of 3 (360×640 game pixels, like the
+// CrazyGames portrait preview; the game itself would pick an uneven scale to show 16 columns)
+const SHORT = { w: 540, h: 960, dpr: 2, scale: 3 };
 const CRAZY_HIDE = ["title", "touch", "fps", "hud"]; // no HUD: CrazyGames puts its own label in the top left corner
 const STEPS_PER_FRAME = 60 / FPS; // the game runs at 60 steps per second
 const FADE = FPS / 5; // frames of fade in and out of a scene
@@ -72,6 +77,11 @@ const SCENES = [
     cap: ["Twenty-four levels in six lands, in any order", "Vierentwintig levels in zes landen, in elke volgorde"] },
   { id: "end", card: "end", secs: 4 }
 ];
+
+// the short: under a minute, so the train, the mine shaft, the snow, the factory, the marsh and the end film stay out
+const SHORT_SCENES = [["title", 2.6], ["forest", 4], ["treetops", 4], ["castle", 4], ["mine", 4], ["mill", 4.2],
+  ["bay", 4], ["candy", 4], ["reef", 4.5], ["volcano", 4], ["giant", 5.2], ["map", 4], ["end", 3.6]]
+  .map(([id, secs]) => ({ ...SCENES.find((s) => s.id === id), secs }));
 
 // CrazyGames shows its preview video when a player hovers over the cover: play from the first frame, no text, no fades
 const CRAZY_SCENES = [
@@ -129,6 +139,14 @@ function pageSetup() {
       #promoCard.cover{justify-content:flex-end;padding-bottom:6%;background:linear-gradient(transparent 55%,rgba(20,15,37,.75))}
       #promoCard.cover .logo{display:flex;align-items:center;gap:3vmin}
       #promoCard.cover img{width:15vmin;height:15vmin;border-radius:3vmin}
+      #promo.tall #promoCap{white-space:normal;width:84%;box-sizing:border-box;text-align:center;bottom:25%;
+        padding:12px 20px;font-size:27px;line-height:1.2}
+      #promo.tall #promoCard{padding:0 30px}
+      #promo.tall #promoCard img{width:150px;height:150px;border-radius:30px}
+      #promo.tall #promoCard h1{font-size:84px}
+      #promo.tall #promoCard p{font-size:28px}
+      #promo.tall #promoCard small{font-size:22px}
+      #promo.tall #promoCard .url{font-size:28px}
       #promoCard.cover h1{font-size:14vmin;letter-spacing:.3vmin;text-shadow:0 1vmin 0 #6b3fa0,0 0 3vmin rgba(0,0,0,.5)}`;
     document.head.appendChild(st);
     const d = document.createElement("div");
@@ -395,28 +413,33 @@ function silent(tmp, file) {
 
 const secsOf = (scenes) => scenes.reduce((t, s) => t + Math.round(s.secs * FPS), 0) / FPS;
 
-async function promo(browser) {
+async function promo(browser, short = false) {
   const langs = (process.env.LANGS || "en,nl").split(",");
   const only = process.env.SCENE;
+  const name = short ? "timmy-short" : "timmy-promo", size = short ? SHORT : PROMO;
   for (const lang of only ? [langs[0]] : langs) {
     const L = lang === "nl" ? 1 : 0;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "timmy-video-"));
     try { // the frames are removed afterwards, also when something fails
-      const scenes = SCENES.filter((s) => !only || s.id === only);
+      const scenes = (short ? SHORT_SCENES : SCENES).filter((s) => !only || s.id === only);
+      if (short && !only && secsOf(scenes) >= 60) throw new Error(`the short is ${secsOf(scenes)} s, a minute or more`);
       const errors = [];
-      const page = await openGame(browser, lang, PROMO.w, PROMO.h, secsOf(scenes), errors, undefined, PROMO.dpr);
+      const page = await openGame(browser, lang, size.w, size.h, secsOf(scenes), errors, undefined, size.dpr);
+      if (short) {
+        await page.evaluate((s) => { window.setScale(s); document.getElementById("promo").classList.add("tall"); }, size.scale);
+      }
       await record(page, scenes, L, { sound: !only }, tmp);
       await page.close();
       if (errors.length) throw new Error("errors in the page:\n" + errors.join("\n"));
       if (only) {
-        const sheet = path.join(out, `sheet-${only}.jpg`);
+        const sheet = path.join(out, `sheet-${short ? "short-" : ""}${only}.jpg`);
         execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tmp, "video.mp4"),
-          "-vf", `select='not(mod(n\\,${FPS / 2}))',scale=426:240,tile=3x4`, "-frames:v", "1", sheet]);
+          "-vf", `select='not(mod(n\\,${FPS / 2}))',scale=${short ? "180:320" : "426:240"},tile=${short ? "6x2" : "3x4"}`, "-frames:v", "1", sheet]);
         console.log("Contact sheet:", path.relative(root, sheet));
       } else {
-        encode(tmp, path.join(out, `timmy-promo-${lang}.mp4`));
+        encode(tmp, path.join(out, `${name}-${lang}.mp4`));
         // the same picture without sound, for places that play it muted or put their own music under it
-        silent(tmp, path.join(out, `timmy-promo-${lang}-silent.mp4`));
+        silent(tmp, path.join(out, `${name}-${lang}-silent.mp4`));
       }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -480,7 +503,7 @@ async function main() {
     browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     if (PROFILE === "crazygames") await artwork(browser, CRAZY_COVERS, CRAZY_VIDEOS);
     else if (PROFILE === "itch") await artwork(browser, ITCH_COVERS, []);
-    else await promo(browser);
+    else await promo(browser, PROFILE === "short");
   } finally {
     // the server always stops, also when the browser did not start or does not close cleanly
     try { if (browser) await browser.close(); } finally { server.kill(); }
