@@ -873,7 +873,8 @@ const DEMO_SCENES = [
   { lv: 11, room: "laan", x: 49, y: 12, tool: "umbrella" },
   { lv: 14, room: "station", x: 3, y: 21, ride: 0 },
   { lv: 15, room: "lagune", x: 18, y: 12, tool: "dive", swim: true },
-  { lv: 20, room: "velden", x: 3, y: 19, tool: "umbrella" }
+  { lv: 20, room: "velden", x: 3, y: 19, tool: "umbrella" },
+  { lv: 23, room: "hart", x: 16, y: 18 } // the lava giant: the autopilot jumps its shock waves and bops its head
 ];
 let titleQuiet = 0, demoNext = 0, demoKey = null, padAnyPrev = false;
 addEventListener("pointerdown", (e) => { // a tap or click ends the demo (and does nothing else)
@@ -898,7 +899,7 @@ function startDemo() {
 }
 function demoScene() {
   const sc = DEMO_SCENES[demoNext++ % DEMO_SCENES.length];
-  demo.sc = sc; demo.t = 0; demo.jumpT = 0; demo.hangT = 0;
+  demo.sc = sc; demo.t = 0; demo.pilot = { dir: 1, jumpT: 0, hangT: 0 };
   startLevel(sc.lv);
   setScreen("play");
   $("touch").hidden = true;
@@ -924,29 +925,170 @@ function endDemo() {
   titleQuiet = 0;
   toTitle();
 }
-// walk one way; jump at a wall, an edge, spikes, lava or water, and hold jump in the air (the umbrella floats then);
-// hook a ring at a gap; dive along the reef; ride the train
-function demoPilot() {
-  const sc = demo.sc, s = demo.t;
+// the autopilot of the demo (and of the promo video, tools/promo-video.js): walk one way and look ahead, so Timmy
+// never walks into a wall or a creature. A wall he can jump onto (3 rows or lower) he jumps in good time, a higher
+// one (or being stuck for half a second) turns him round; a creature coming up in front at his height he jumps
+// over or onto, and a bat at his head he waits for. At an edge, spikes, lava or water he jumps; in the air he holds
+// jump (the umbrella floats then) and lets go of the direction when a wall is in the way. With the hook he hooks a
+// ring at a gap, hangs a moment and jumps on. `st` keeps its state: { dir, jumpT, hangT, stuck, lastX, wait }.
+function autoPilot(st) {
   for (const k in held) held[k] = false;
-  if (sc.swim) { held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140; return; }
-  if (sc.ride !== undefined) return;
-  held.right = true;
-  const feet = feetRow(), top = Math.floor(P.y / TS), ahead = Math.floor((P.x + P.w + 8) / TS);
-  let wall = false;
-  for (let y = top; y <= feet; y++) if (isSolid(cell(ahead, y))) wall = true;
-  const below = cell(ahead, feet + 1), floor = isSolid(below) || isLedge(ahead, feet + 1);
-  const danger = (c) => c === "^" || c === ":" || c === "L";
-  const risky = !floor || danger(below) || danger(cell(ahead, feet)) || danger(cell(ahead + 1, feet + 1));
+  if (!st.dir) st.dir = 1;
+  const d = st.dir, feet = feetRow(), top = Math.floor(P.y / TS);
+  const front = d > 0 ? P.x + P.w : P.x; // the edge of Timmy that leads
+  const col = (px) => Math.floor(px / TS);
+  // the hook: hang a moment, then jump on
   if (tool === "hook" && P.hook && P.hook.phase === "hang") {
-    held.right = false;
-    if (++demo.hangT > 16) { press("jump"); demo.hangT = 0; demo.jumpT = 22; }
+    if (++st.hangT > 16) { press("jump"); st.hangT = 0; st.jumpT = 22; }
     return;
   }
-  if (tool === "hook" && !P.hook && hookAim() && (risky || wall || !P.onGround) && P.vy >= -2) { edges.act = true; demo.hangT = 0; return; }
-  if ((P.onGround || P.ride) && (wall || risky) && demo.jumpT <= 0) { press("jump"); demo.jumpT = 22; }
-  held.jump = demo.jumpT > 0 || (!P.onGround && P.vy > 0);
-  if (demo.jumpT > 0) demo.jumpT--;
+  const grounded = P.onGround || P.ride;
+  // the lava giant: keep away while it stands, jump its shock waves, and bop its head while it kneels
+  const giant = (R.enemies || []).find((e) => e.kind === "K" && !e.dead && e.state !== "cool");
+  if (giant) {
+    const px = P.x + P.w / 2, gx = giant.x + giant.w / 2, side = gx > px ? 1 : -1, gap = Math.abs(gx - px) - giant.w / 2;
+    const wave = (R.shots || []).some((w) => w.k === "wave" && Math.abs(w.x - px) < 70 && (w.x - px) * w.dir < 0);
+    const slam = giant.state === "slam" && giant.wait <= 5; // in the air as its fists come down, over the shock wave
+    if (grounded && (wave || slam) && st.jumpT <= 0) { press("jump"); st.jumpT = 22; }
+    if (giant.state === "stuck") {
+      held[side > 0 ? "right" : "left"] = true;
+      if (grounded && gap < 36 && st.jumpT <= 0) { press("jump"); st.jumpT = 22; }
+    } else if (gap < 1.5 * TS) held[side > 0 ? "left" : "right"] = true; // back off, but stay near enough that it slams (GIANT.reach)
+    else if (gap > 2.5 * TS) held[side > 0 ? "right" : "left"] = true;
+    held.jump = st.jumpT > 0 || (!P.onGround && P.vy > 0);
+    if (st.jumpT > 0) st.jumpT--;
+    if (gap < 10 * TS) return;
+    for (const k in held) held[k] = false;
+  }
+  // a wall in the next tiles: how far, and how high it rises above his feet (a lock he has the key of is no wall: it opens)
+  const lockOpen = (c) => "RGBY".includes(c) && G.keys.has(c.toLowerCase());
+  let wallAt = Infinity, rise = 0;
+  for (let px = 2; px <= 3 * TS; px += 4) {
+    const cx = col(front + d * px);
+    let hit = false;
+    for (let y = top; y <= feet; y++) if (isSolid(cell(cx, y)) && !lockOpen(cell(cx, y))) hit = true;
+    if (hit) {
+      wallAt = px;
+      rise = 0;
+      while (rise < 6 && isSolid(cell(cx, feet - rise))) rise++;
+      if (rise && (isSolid(cell(cx, feet - rise - 1)))) rise = 9; // no room to stand on top
+      break;
+    }
+  }
+  const ahead = col(front + d * 8);
+  const below = cell(ahead, feet + 1), floor = isSolid(below) || isLedge(ahead, feet + 1);
+  const danger = (c) => c === "^" || c === ":" || c === "L";
+  const risky = !floor || danger(below) || danger(cell(ahead, feet)) || danger(cell(ahead + d, feet + 1));
+  // creatures in front: one on the ground at his height to jump, one at his head to wait for
+  let foe = false, overhead = false;
+  for (const e of R.enemies || []) {
+    if (e.dead || e.caught || e.kind === "K") continue;
+    const dx = d > 0 ? e.x - (P.x + P.w) : P.x - (e.x + e.w);
+    if (dx < -P.w || dx > 80) continue;
+    const eFeet = e.y + e.h, pFeet = P.y + P.h;
+    if (eFeet > pFeet - TS && e.y < pFeet + 4) {
+      if (eFeet < P.y + 12 || (e.kind === "v" && e.y + e.h < pFeet - 10)) overhead = dx < 48; // up at his head
+      else if (dx < 56) foe = true;
+    }
+  }
+  // a jump from the edge only when there is somewhere to land: ground, a plank or a raft coming (with the umbrella
+  // much further), else wait (for a raft) or turn round; a geyser close behind takes him up instead
+  const glide = tool === "umbrella", far = glide ? 14 : 4;
+  const edgeX = col(front + d * 8);
+  const landing = (nearOnly) => {
+    for (let i = 1; i <= (nearOnly ? 3 : far); i++) {
+      const cx = edgeX + d * i;
+      for (let y = feet - (i > 4 ? 0 : 3); y < R.h; y++) { // a drop is fine, as long as it ends on something safe
+        const c = cell(cx, y);
+        if ((isSolid(c) || isLedge(cx, y)) && !danger(c) && !isSolid(cell(cx, y - 1)) && !danger(cell(cx, y - 1))) return true;
+        if (isSolid(c)) break; // rock in the way further down
+      }
+    }
+    if (nearOnly) return false;
+    for (const m of R.movers || []) { // a raft or lift in reach, or coming this way
+      if (m === P.ride) continue;
+      const near = d > 0 ? m.x - (edgeX + 1) * TS : edgeX * TS - (m.x + m.w), row = m.y / TS;
+      if (row >= feet - 2 && row <= feet + 5 && near < (m.lift ? 2 : m.dir === -d ? 3.5 : 2.5) * TS && near > -m.w) return true;
+    }
+    return false;
+  };
+  const raftComing = () => (R.movers || []).some((m) => { // the track of a raft or lift starts right in front: it will come
+    if (m === P.ride) return false;
+    const a = m.lift ? m.x : m.min, b = m.lift ? m.x + m.w : m.max + m.w, row = m.y / TS;
+    const near = d > 0 ? a - (edgeX + 1) * TS : edgeX * TS - b;
+    return near < 2.5 * TS && near > -(b - a) && (m.lift || (row >= feet - 2 && row <= feet + 5));
+  });
+  const tooHigh = wallAt < Infinity && rise > 3 && !(tool === "hook" && hookAim());
+  // stuck pressing against something for half a second, or a wall too high to jump: turn round
+  if (grounded && st.pressed && Math.abs(P.x - (st.lastX ?? P.x)) < 0.4 && st.jumpT <= 0) st.stuck = (st.stuck || 0) + 1; else st.stuck = 0;
+  st.lastX = P.x; st.pressed = false;
+  if (st.turnT > 0) st.turnT--;
+  const turn = () => { // not straight back again: if both ways are shut he simply waits
+    if (st.turnT > 0) return;
+    st.dir = -d; st.stuck = 0; st.jumpT = 0; st.turnT = 90;
+  };
+  if (grounded && ((tooHigh && wallAt < 24) || st.stuck > 30)) { turn(); return; }
+  // on a raft or lift: ride along until firm ground is close in front
+  if (P.ride && P.onGround && !landing(true)) return;
+  // on a geyser that has not blown yet: wait for it
+  if (st.geyser) {
+    const gy = st.geyser;
+    if (!grounded) { if (P.vy > 0 || P.y < (gy.y - 3) * TS) st.geyser = null; held.jump = true; held[d > 0 ? "right" : "left"] = P.y < (gy.y - 4) * TS; return; }
+    const cx = (gy.x + 0.5) * TS - P.w / 2;
+    if (Math.abs(P.x - cx) > 3) held[P.x < cx ? "right" : "left"] = true;
+    st.stuck = 0;
+    if (++st.geyserT < 400) return;
+    st.geyser = null;
+  }
+  if (grounded && risky && floor !== undefined && !(tool === "hook" && hookAim()) && !landing(false)) {
+    const gy = (R.geysers || []).find((g) => g.y === feet && Math.abs((g.x + 0.5) * TS - (P.x + P.w / 2)) < 6 * TS);
+    if (gy) { st.geyser = gy; st.geyserT = 0; return; }
+    if (!P.ride && !raftComing()) turn();
+    return;
+  }
+  // a bat at his head: stand still a moment and let it come or go
+  if (grounded && overhead && !foe && (st.wait = (st.wait || 0) + 1) < 50) return;
+  if (!overhead) st.wait = 0;
+  const go = d > 0 ? "right" : "left";
+  held[go] = true;
+  if (tool === "hook" && !P.hook && hookAim() && (risky || wallAt < 40 || !P.onGround) && P.vy >= -2) { edges.act = true; st.hangT = 0; return; }
+  // a wall he can jump onto: jump while still a little way off, nearer the higher it is
+  const wallJump = wallAt < Infinity && rise <= 3 && wallAt < 46 - rise * 8;
+  if (grounded && (wallJump || risky || foe) && st.jumpT <= 0) { press("jump"); st.jumpT = 22; }
+  held.jump = st.jumpT > 0 || (!P.onGround && P.vy > 0);
+  if (st.jumpT > 0) st.jumpT--;
+  st.pressed = true;
+  // falling: where will he come down? if on spikes, lava or in the water, rather straight down or back
+  if (!grounded && P.vy > 0 && !P.hook) {
+    const lands = (dx) => {
+      let x = P.x, y = P.y + P.h, vy = P.vy;
+      for (let i = 0; i < 240; i++) {
+        x += dx; vy = glide ? Math.min(vy + PHYS.grav, PHYS.glide) : Math.min(vy + PHYS.grav, PHYS.maxFall); y += vy;
+        const cx = col(x + P.w / 2), cy = Math.floor(y / TS), c = cell(cx, cy);
+        for (const m of R.movers || []) { // a raft or lift where it will be by then
+          const mx = m.x + (m.lift ? 0 : m.dx * i), my = m.y + (m.lift ? m.dy * i : 0);
+          if (y >= my && y - vy <= my + 4 && x + P.w > mx + 2 && x < mx + m.w - 2) return true;
+        }
+        if (danger(c)) return false;
+        if (isSolid(c) || isLedge(cx, cy)) return true;
+        if (cy >= R.h) return false;
+      }
+      return true;
+    };
+    const sp = Math.max(Math.abs(P.vx), 2);
+    if (!lands(d * sp)) {
+      if (lands(0)) held[go] = false;
+      else if (lands(-d * sp)) { held[go] = false; held[d > 0 ? "left" : "right"] = true; }
+    }
+  }
+  // in the air, a wall right in front that he is not yet above: let go of the direction rather than press against it
+  if (!grounded && wallAt <= 4) held[go] = false;
+}
+function demoPilot() {
+  const sc = demo.sc, s = demo.t;
+  if (sc.swim) { for (const k in held) held[k] = false; held.right = s > 20; held.down = s < 70 || s % 180 < 50; held.up = s > 70 && s % 180 >= 120 && s % 180 < 140; return; }
+  if (sc.ride !== undefined) { for (const k in held) held[k] = false; return; }
+  autoPilot(demo.pilot);
 }
 // one step of the demo, before the game's own step(): count the quiet on the title, drive Timmy, change scenes
 function demoStep() {
