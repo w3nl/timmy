@@ -50,7 +50,7 @@ const SCENES = [
     cap: ["Explore jetties and shipwrecks by the sea", "Ontdek steigers en scheepswrakken aan zee"] },
   { id: "factory", lv: 6, room: "band", x: 3, y: 15, secs: 4.5, dir: 1,
     cap: ["Ride the conveyor belts in the toy factory", "Rijd mee op de lopende banden in de speelgoedfabriek"] },
-  { id: "observatory", lv: 9, room: "sterren", x: 47, y: 9, secs: 4.5, dir: 1,
+  { id: "observatory", lv: 9, room: "sterren", x: 60, y: 9, secs: 4.5, dir: 1,
     cap: ["Climb to the stars in the old observatory", "Klim naar de sterren in de oude sterrenwacht"] },
   { id: "candy", lv: 11, room: "laan", x: 49, y: 12, secs: 4.5, dir: 1, tool: "umbrella",
     cap: ["Float over the candy woods of the Sweet Lands", "Zweef over de snoepbossen van de Zoete Landen"] },
@@ -60,7 +60,7 @@ const SCENES = [
     cap: ["Dive to the coral reef in your diving gear", "Duik naar het koraalrif in je duikpak"] },
   { id: "volcano", lv: 20, room: "velden", x: 3, y: 19, secs: 4.5, dir: 1, tool: "umbrella",
     cap: ["Jump lava and ride the geysers on the Volcano Isles", "Spring over lava en vlieg op geisers op de Vulkaaneilanden"] },
-  { id: "giant", lv: 23, room: "hart", x: 3, y: 18, secs: 4.5, dir: 1,
+  { id: "giant", lv: 23, room: "hart", x: 16, y: 18, secs: 5.2, dir: 1,
     cap: ["Face the lava giant in the heart of the volcano", "Versla de lavareus in het hart van de vulkaan"] },
   { id: "film", film: "ending", from: 420, secs: 4,
     cap: ["A story from the dark lighthouse to the sleeping volcano", "Een verhaal van de donkere vuurtoren tot de slapende vulkaan"] },
@@ -207,28 +207,12 @@ function pageSetup() {
     buf.height = Math.ceil(cv.height / s);
     if (G && R) snapCam();
   };
-  let jumpT = 0, hangT = 0;
-  // walk one way; jump at a wall, an edge, spikes or water, and hold jump in the air (the umbrella floats then)
+  // the demo's own autopilot (autoPilot() in main.js): it looks ahead for walls, edges, creatures, rafts and the giant
+  let pilot = null;
+  window.autopilotReset = () => { pilot = null; };
   window.autopilot = (dir) => {
-    held.left = dir < 0; held.right = dir > 0;
-    const feet = feetRow(), top = Math.floor(P.y / TS);
-    const ahead = Math.floor((dir > 0 ? P.x + P.w + 8 : P.x - 8) / TS);
-    let wall = false;
-    for (let y = top; y <= feet; y++) if (isSolid(cell(ahead, y))) wall = true;
-    const below = cell(ahead, feet + 1), floor = isSolid(below) || isLedge(ahead, feet + 1);
-    const danger = (c) => c === "^" || c === ":";
-    const risky = !floor || danger(below) || danger(cell(ahead, feet)) || danger(cell(ahead + dir, feet + 1));
-    // the grappling hook: at a gap, fire at a ring in reach; hang a moment, then jump on
-    if (tool === "hook" && P.hook && P.hook.phase === "hang") {
-      hangT++;
-      held.jump = false;
-      if (hangT > 16) { edges.jump = true; held.jump = true; hangT = 0; jumpT = 22; }
-      return;
-    }
-    if (tool === "hook" && !P.hook && hookAim() && (risky || wall || !P.onGround) && P.vy >= -2) { edges.act = true; hangT = 0; return; }
-    if ((P.onGround || P.ride) && (wall || risky) && jumpT <= 0) { edges.jump = true; jumpT = 22; }
-    held.jump = jumpT > 0 || (!P.onGround && P.vy > 0);
-    if (jumpT > 0) jumpT--;
+    if (!pilot) pilot = { dir, jumpT: 0, hangT: 0 };
+    autoPilot(pilot);
   };
 }
 
@@ -292,6 +276,7 @@ function startScene([sc, card, cap, t0, t1]) {
     if (sc.tool) owned.add(sc.tool);
     tool = sc.tool && TOOL_ORDER.includes(sc.tool) ? sc.tool : "hands"; // empty hands unless the scene shows a tool (the diving gear is worn)
     P.inv = 0;
+    window.autopilotReset(); // a fresh autopilot per scene
     for (let i = 0; i < 20; i++) step(); // settle on the ground
     if (sc.ride !== undefined) { // stand on a raft or train and let it carry Timmy
       const m = R.movers[sc.ride];

@@ -289,8 +289,9 @@ in `docs/screenshots/` and are reused for the Play and Snap listings.
 npm run video
 ```
 
-This plays the game itself in Playwright (an autopilot walks and jumps, and uses the umbrella, the grappling hook and
-the flashlight where a scene shows them; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
+This plays the game itself in Playwright (the title screen demo's autopilot, `autoPilot()` in `js/main.js`, walks and
+jumps without walking into walls or creatures, waits for rafts, rides geysers, uses the umbrella, the grappling hook and
+the flashlight where a scene shows them, and bops the lava giant; Timmy rides the toy train and dives at the reef) and records every frame at the game's fixed time step, so the video is smooth
 whatever the computer's speed. The page is 1280×720 at device scale 2, so the game draws its pixels at a whole scale of
 the 2560×1440 canvas and the captions and cards are as sharp as the game; every frame goes to ffmpeg as PNG (no frame is
 compressed twice, and none is stored on disk), which encodes it with x264 (`-tune animation`). ffmpeg turns the frames into [`docs/store-assets/video/timmy-promo-en.mp4`](store-assets/video/timmy-promo-en.mp4)

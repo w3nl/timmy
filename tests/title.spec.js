@@ -34,11 +34,13 @@ test("after a while of quiet on the title screen a demo plays itself, saves noth
   await expect(page.locator("#demo")).toContainText("Druk op een toets of tik om te spelen");
   const played = await page.evaluate((q) => {
     const go = new Function("return " + q)(), rooms = [], x0 = P.x;
-    go(DEMO_SCENE - 30); const moved = P.x - x0 > 5 * TS;
+    let far = 0, hearts = P.hearts;
+    for (let i = 0; i < DEMO_SCENE - 30; i++) { go(1); far = Math.max(far, P.x - x0); hearts = Math.min(hearts, P.hearts); }
+    const moved = far > 5 * TS && hearts === 3; // it walks on, and never into a creature
     for (let i = 0; i < DEMO_RUN; i++) { if (demo) rooms.push(demo.sc.room); go(DEMO_SCENE); }
     return { moved, rooms, mode, demo: !!demo, tools: [...owned], tool, stored: JSON.parse(localStorage.getItem("timmy")) };
   }, quiet.toString());
-  expect(played.moved).toBe(true); // the autopilot walks on
+  expect(played.moved).toBe(true); // the autopilot walks on, unhurt
   expect(played.rooms).toEqual(["bos", "tops", "kantelen", "kam"]);
   expect([played.mode, played.demo, played.tools, played.tool]).toEqual(["title", false, [], "hands"]); // back, with nothing kept
   expect(played.stored).toEqual(saved);
@@ -71,6 +73,36 @@ test("after a while of quiet on the title screen a demo plays itself, saves noth
   })).toEqual(["title", false]);
   // anything done on the title screen starts the wait again
   expect(await page.evaluate((q) => { const go = new Function("return " + q)(); go(DEMO_WAIT - 5); document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true })); go(10); return [!!demo, titleQuiet]; }, quiet.toString())).toEqual([false, 10]);
+});
+
+test("the demo's autopilot never walks into a wall or a creature, never falls into spikes, lava or water, and bops the lava giant", async ({ page }) => {
+  await seed(page);
+  const runs = await page.evaluate(() => {
+    const scenes = DEMO_SCENES.filter((sc) => !sc.swim && sc.ride === undefined).concat([
+      { lv: 2, room: "kristal", x: 3, y: 17, tool: "lamp" }, { lv: 9, room: "sterren", x: 60, y: 9 }]); // and the video's
+    const out = [];
+    for (const sc of scenes) {
+      demo = { save: JSON.stringify(save), owned: [...owned], tool, n: 0, t: 0 };
+      DEMO_SCENES.splice(0, DEMO_SCENES.length, sc); demoNext = 0; demoScene();
+      let hurtN = 0, bumps = 0, hearts = P.hearts, px = P.x, bopped = false;
+      for (let i = 0; i < 360; i++) {
+        demo.t = 1; demoPilot(); step();
+        if (P.hearts < hearts || death) hurtN++;
+        hearts = P.hearts;
+        const dir = held.left ? -1 : held.right ? 1 : 0, ax = Math.floor((dir > 0 ? P.x + P.w + 2 : P.x - 2) / TS);
+        let wall = false;
+        for (let y = Math.floor(P.y / TS); y <= feetRow(); y++) if (dir && isSolid(cell(ax, y))) wall = true;
+        if (wall && Math.abs(P.x - px) < 0.3) bumps++;
+        px = P.x;
+        const k = R.enemies.find((e) => e.kind === "K");
+        if (k && k.hp < GIANT.hp) bopped = true;
+      }
+      out.push({ room: sc.room, hurtN, bumps: bumps > 3, bopped: sc.room === "hart" ? bopped : true });
+      endDemo();
+    }
+    return out;
+  });
+  for (const r of runs) expect(r, r.room).toEqual({ room: r.room, hurtN: 0, bumps: false, bopped: true });
 });
 
 test("a secret maker's card: type pieter, or tap the title five times", async ({ page }) => {
