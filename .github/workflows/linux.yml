@@ -29,7 +29,7 @@ jobs:
             artifact: timmy-linux
             file: timmy.snap
           - arch: arm64
-            runner: ubuntu-26.04-arm
+            runner: ubuntu-22.04-arm
             artifact: timmy-linux-arm64
             file: timmy-arm64.snap
     runs-on: ${{ matrix.runner }}
@@ -66,14 +66,12 @@ jobs:
           npx electron-builder --linux snap --publish never
           cp dist/*.snap ../timmy.snap
 
-      # Electron-builder's pre-built snap template does not support ARM64.
+      # Build on Jammy (core22) directly: the hosted runner's LXD guest cannot reach the network.
       - name: Build the ARM64 snap
         if: matrix.arch == 'arm64'
         run: |
-          sudo snap install lxd
-          sudo lxd init --auto
           sudo snap install snapcraft --classic
-          sudo snapcraft pack --use-lxd --build-for=arm64 --output=timmy-arm64.snap
+          sudo snapcraft pack --destructive-mode --build-for=arm64 --output=timmy-arm64.snap
 
       - name: Check the snap architecture
         env:
