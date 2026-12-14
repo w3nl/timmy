@@ -1,5 +1,5 @@
-# For Snapcraft and the Snap Store's own Builds service (build from this repository). GitHub Actions builds the snap
-# with electron-builder instead (.github/workflows/linux.yml). See docs/linux.md.
+# For Snapcraft and the Snap Store's own Builds service. GitHub Actions uses this for ARM64 and electron-builder
+# directly for AMD64. See docs/linux.md.
 name: timmy-game
 base: core22
 adopt-info: timmy
@@ -41,6 +41,8 @@ issues: https://github.com/w3nl/timmy/issues
 architectures:
   - build-on: amd64
     build-for: amd64
+  - build-on: arm64
+    build-for: arm64
 
 apps:
   timmy-game:
@@ -70,8 +72,13 @@ parts:
       cd linux
       npm version "1.$V.0" --no-git-tag-version --allow-same-version
       npm ci --no-audit --no-fund
-      npx electron-builder --linux dir --x64 --publish never
+      case "$CRAFT_ARCH_BUILD_FOR" in
+        amd64) arch=x64; bundle=linux-unpacked ;;
+        arm64) arch=arm64; bundle=linux-arm64-unpacked ;;
+        *) echo "Unsupported snap architecture: $CRAFT_ARCH_BUILD_FOR" >&2; exit 1 ;;
+      esac
+      npx electron-builder --linux dir "--$arch" --publish never
       mkdir -p "$CRAFT_PART_INSTALL/timmy"
-      cp -a dist/linux-unpacked/. "$CRAFT_PART_INSTALL/timmy/"
+      cp -a "dist/$bundle/." "$CRAFT_PART_INSTALL/timmy/"
       install -Dm644 timmy-game.desktop "$CRAFT_PART_INSTALL/meta/gui/timmy-game.desktop"
       install -Dm644 game/icons/icon-512.png "$CRAFT_PART_INSTALL/meta/gui/timmy-game.png"

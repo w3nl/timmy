@@ -65,7 +65,7 @@ As with TripScouts, there are apps with the whole game inside, so it also works 
 - **Chrome extension** (for Chrome on a computer or Chromebook): in the [Chrome Web Store](https://chromewebstore.google.com/detail/geiodhfefnpakphpbbllpiiplmffkfpp), also playable offline. `npm run build:chrome` makes `dist/timmy-chrome.zip`. See [docs/chrome-web-store.md](docs/chrome-web-store.md).
 - **Edge extension:** the same zip as for Chrome, in Microsoft Edge Add-ons (in preparation). See [docs/edge-add-ons.md](docs/edge-add-ons.md).
 - **Firefox extension:** in Firefox Add-ons (in preparation), also playable offline. `npm run build:firefox` makes `dist/timmy-firefox.zip`. See [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
-- **Linux:** install Timmy from the [Snap Store](https://snapcraft.io/timmy-game) or with `sudo snap install timmy-game`. The workflow *Build the Linux app* also makes `timmy.snap`. See [docs/linux.md](docs/linux.md).
+- **Linux:** install Timmy from the [Snap Store](https://snapcraft.io/timmy-game) or with `sudo snap install timmy-game`. The workflow *Build the Linux app* packages AMD64 as `timmy.snap` and ARM64 as `timmy-arm64.snap`. See [docs/linux.md](docs/linux.md).
 - **Samsung TV** (2023 and newer, Tizen): a TV app, best with a controller (PS4, PS5, Xbox, Stadia), the remote works too. `npm run build:tizen` makes `dist/timmy-tizen.zip`. See [docs/samsung-tv.md](docs/samsung-tv.md).
 - **Google TV / Android TV:** the Android app also runs on a TV, with a controller or the remote. See [docs/android.md](docs/android.md#google-tv).
 - **Windows:** the web app in the Microsoft Store, packaged with PWABuilder (in preparation). See [docs/microsoft-store.md](docs/microsoft-store.md).

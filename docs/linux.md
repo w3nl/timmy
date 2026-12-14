@@ -9,15 +9,15 @@ Timmy for Linux is a **snap**: the package format of the Snap Store, where Ubunt
 
 ## Building
 
-The workflow **Build the Linux app** (`.github/workflows/linux.yml`) builds the snap on every pull request that changes the game or `linux/`, and on `main`:
+The workflow **Build the Linux app** (`.github/workflows/linux.yml`) builds both snaps on pull requests that change the game or Linux packaging, and on `main`. AMD64 uses electron-builder's snap target; ARM64 uses `snapcraft.yaml` on a native ARM64 runner:
 
-- The snap is kept as the artifact `timmy-linux` for 30 days.
-- On `main` every new version gets its own release, `linux-v1.<GAME_VERSION>.0`, with the snap, marked as the latest release. The newest snap is always at `https://github.com/w3nl/timmy/releases/latest/download/timmy.snap`. Building the same game version again leaves its release as it is.
-- With the secret `SNAPCRAFT_STORE_CREDENTIALS` every new version on `main` is uploaded to the Snap Store, in the channel **edge** (or the repository variable `SNAP_CHANNEL`). Players get the **stable** channel (`sudo snap install timmy-game`, the [Snap Store](https://snapcraft.io/timmy-game) and the App Center), so promote a tested version from edge to stable in *Releases*; to publish every version on `main` straight to stable, set the repository variable `SNAP_CHANNEL` to `stable`.
+- The artifacts `timmy-linux` (AMD64) and `timmy-linux-arm64` (ARM64) are kept for 30 days.
+- On `main` every new version gets one release, `linux-v1.<GAME_VERSION>.0`, marked as the latest release. It contains both [`timmy.snap` (AMD64)](https://github.com/w3nl/timmy/releases/latest/download/timmy.snap) and [`timmy-arm64.snap` (ARM64)](https://github.com/w3nl/timmy/releases/latest/download/timmy-arm64.snap). Existing releases are not changed: the ARM64 asset first appears with the next new game version.
+- With the secret `SNAPCRAFT_STORE_CREDENTIALS`, both snaps are uploaded to the Snap Store in **edge** (or the repository variable `SNAP_CHANNEL`). Players on **stable** get the revision for their architecture. Test and promote both revisions from edge to stable in *Releases*.
 
 The snap's version follows the game: `GAME_VERSION` N becomes `1.N.0`.
 
-To build it yourself on Linux:
+To build it yourself on AMD64 Linux with electron-builder:
 
 ```bash
 node tools/build-site.js && rm -rf linux/game && cp -r _site linux/game
@@ -35,13 +35,20 @@ npm ci && npm run snap
 
 The snap is then in `linux/dist/`. To try the app without building a snap, run `npm start` in `linux/` after copying the game in.
 
-The root `snapcraft.yaml` is a second route: it lets Snapcraft (`snapcraft pack --use-lxd`) and the Snap Store's **Builds** service build directly from this repository (amd64, `core22`, the GNOME extension). Use one route per version, or the store gets two revisions of the same commit.
+To build on ARM64 Linux, install Snapcraft and initialise LXD, then run from the repository root:
+
+```bash
+snapcraft pack --use-lxd --build-for=arm64 --output=timmy-arm64.snap
+```
+
+The same `snapcraft.yaml` also supports native AMD64 builds (`--build-for=amd64`) and the Snap Store's **Builds** service. Use one publishing route per version and architecture to avoid duplicate revisions.
 
 ## Installing the snap from a release (without the store)
 
-```bash
-sudo snap install --dangerous ./timmy.snap
-```
+Use `dpkg --print-architecture` on Debian, Ubuntu or Raspberry Pi OS to check which package you need. On other distributions, `uname -m` reports `x86_64` for AMD64 and `aarch64` for ARM64. A Raspberry Pi or Pinebook Pro needs a 64-bit system with a graphical desktop and working `snapd`; the ARM64 snap does not run on 32-bit ARM (`armhf`).
+
+- AMD64: `sudo snap install --dangerous ./timmy.snap`
+- ARM64: `sudo snap install --dangerous ./timmy-arm64.snap`
 
 `--dangerous` is needed because a snap from outside the store isn't signed by the store.
 
@@ -71,6 +78,6 @@ sudo snap install --dangerous ./timmy.snap
    sudo snap install timmy-game --edge
    ```
 5. **The store page** (snapcraft.io → *My snaps* → timmy-game → *Listing*): use the ready-to-copy description and fields in [`store-listings.md`](store-listings.md). Upload `icons/icon-512.png`, `docs/store-assets/snap/featured-banner.png` (720×240) and gameplay screenshots from `docs/screenshots/` (1280×720). Set category *Games*, source code `https://github.com/w3nl/timmy` and licence GPL-3.0.
-6. **Release:** when the edge version works, promote it from *edge* to *stable* in *Releases*. Then it is in the App Center for everyone, and players install it with `sudo snap install timmy-game`.
+6. **Release:** after testing the edge revision on each architecture, promote both from *edge* to *stable* in *Releases*. Players then install the appropriate revision with `sudo snap install timmy-game`.
 
-Good to know: the snap is about 100 MB, because Electron brings its own browser, and it is only for amd64 (normal laptops and PCs).
+The snap includes Electron's browser. If your Linux distribution does not support snaps, install the web app through Chromium instead.
