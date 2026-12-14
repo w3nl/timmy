@@ -405,6 +405,67 @@ addEventListener("keyup", (e) => {
 });
 addEventListener("blur", () => { keysDown.clear(); Object.keys(held).forEach((k) => (held[k] = false)); });
 
+// ---------- the TV remote (TV: the Samsung TV app, or the Android app on Google TV) ----------
+// A controller plays best; the remote is enough to play: the arrows walk, look and climb, OK jumps, Back pauses and goes
+// back (on the title screen it leaves the app), Play/Pause pauses. Where the remote has them, red uses the tool, green
+// opens the tool wheel and the channel keys take the next tool. Some remotes send keys without a code: they get one.
+const REMOTE_CODES = { 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown", 49: "Digit1", 50: "Digit2", 51: "Digit3" };
+const REMOTE_BACK = [10009, 461]; // Samsung's Back, and the Back some other TV browsers send
+const REMOTE_PAUSE = { 10252: 1, 415: 1, 19: 1, MediaPlayPause: 1, MediaPlay: 1, MediaPause: 1 };
+const REMOTE_GAME = { 403: "act", ColorF0Red: "act", 404: "wheel", ColorF1Green: "wheel", 427: "next", 428: "next", ChannelUp: "next", ChannelDown: "next" };
+let remoteOk = "jump"; // what the OK button being held does: jump, or fire the hook
+function tvExit() {
+  try { if (TIZEN) window.tizen.application.getCurrentApplication().exit(); } catch (e) {}
+}
+function remoteKey(e) {
+  if (!e.isTrusted) return;
+  // some TVs also send a remote key for a controller button (B as Back, A as OK): the controller alone counts then,
+  // so it plays exactly as it does on a computer, phone or tablet
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+  if (pads.some((p) => p && [...p.buttons].some((b) => b && b.pressed))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const down = e.type === "keydown";
+  if (!e.code && REMOTE_CODES[e.keyCode]) { // re-sent with a code, so the game reads it like a keyboard key
+    e.preventDefault(); e.stopImmediatePropagation();
+    e.target.dispatchEvent(new KeyboardEvent(e.type, { key: REMOTE_CODES[e.keyCode].replace(/^Digit/, ""), code: REMOTE_CODES[e.keyCode], repeat: e.repeat, bubbles: true, cancelable: true }));
+    return;
+  }
+  const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (REMOTE_BACK.includes(e.keyCode) || e.key === "XF86Back" || e.key === "GoBack") {
+    stop();
+    if (down && !e.repeat) { if (demo) endDemo(); else if (!window.appBack()) tvExit(); }
+    return;
+  }
+  if (REMOTE_PAUSE[e.keyCode] || REMOTE_PAUSE[e.key]) {
+    stop();
+    if (down && !e.repeat) { if (demo) endDemo(); else if (mode === "play") pause(); else if (mode === "pause") resume(); }
+    return;
+  }
+  const game = REMOTE_GAME[e.keyCode] || REMOTE_GAME[e.key];
+  const playing = mode === "play" || mode === "fade";
+  const ok = e.key === "Enter" || e.keyCode === 13;
+  if (playing && (game || ok) && !demo) {
+    stop(); unlockAudio(); titleQuiet = 0;
+    // OK in the air with the hook in hand and a ring in reach fires the hook (most remotes have no other button for it)
+    if (ok && down && !e.repeat) remoteOk = tool === "hook" && !P.onGround && !P.hook && !P.swim && hookTarget() ? "act" : "jump";
+    const k = ok ? remoteOk : game;
+    if (k === "jump" || k === "act") { if (!down) held[k] = false; else if (!e.repeat) press(k); }
+    else if (down && !e.repeat) (k === "wheel" ? openWheel : nextTool)();
+  }
+}
+if (TV) {
+  addEventListener("keydown", remoteKey, true);
+  addEventListener("keyup", remoteKey, true);
+  // Samsung only sends the media and colour keys to an app that asks for them
+  try { window.tizen.tvinputdevice.registerKeyBatch(["MediaPlayPause", "MediaPlay", "MediaPause", "ColorF0Red", "ColorF1Green", "ChannelUp", "ChannelDown", "1", "2", "3"]); } catch (e) {}
+}
+// A link in the Samsung TV app would replace the game: it opens in the TV's browser instead.
+if (TIZEN) addEventListener("click", (e) => {
+  const a = e.target.closest?.("a[href^='http']");
+  if (!a) return;
+  e.preventDefault();
+  try { window.tizen.application.launchAppControl(new window.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view", a.href), null, null, null); } catch (err) {}
+}, true);
+
 // Back in the game after a menu (the wheel, pause, settings): what is still held down on the keyboard, the controller
 // or the touch buttons counts as held again, so floating or walking goes on. One-shot presses (edges) are not repeated.
 function syncHeld() {
@@ -482,6 +543,14 @@ function nativePad() {
   nativePresses = pr.slice();
   return pad;
 }
+// A controller the browser has no layout for (mapping "", as a TV's browser may give a PS4 or Stadia controller) often
+// reports its D-pad as one "hat" axis, usually the tenth: −1 is up, then clockwise in steps of 2/7, above 1 when released.
+function padHat(p) {
+  const v = p.mapping === "standard" ? undefined : p.axes[9];
+  if (typeof v !== "number" || v < -1.01 || v > 1.01) return {};
+  const s = (Math.round((v + 1) * 3.5) + 8) % 8; // 0 up, 2 right, 4 down, 6 left
+  return { up: s === 7 || s <= 1, right: s >= 1 && s <= 3, down: s >= 3 && s <= 5, left: s >= 5 && s <= 7 };
+}
 function pollPad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const p = nativePad() || [...pads].find(Boolean);
@@ -489,9 +558,9 @@ function pollPad() {
   const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
   // the triggers are analogue: count them as pressed past halfway (a light touch is not a press)
   const trig = (i) => { const t = p.buttons[i]; return !!t && (typeof t.value === "number" ? t.value > 0.5 : t.pressed); };
-  const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  const ax = p.axes[0] || 0, ay = p.axes[1] || 0, hat = padHat(p);
   const now = {
-    left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.6, down: b(13) || ay > 0.6,
+    left: b(14) || ax < -0.5 || hat.left, right: b(15) || ax > 0.5 || hat.right, up: b(12) || ay < -0.6 || hat.up, down: b(13) || ay > 0.6 || hat.down,
     jump: b(0), run: b(2) || b(1), act: b(3), wheel: b(4), next: b(5), pause: b(9), back: b(1),
     hop: trig(6), tool: trig(7) // LT: jump (as A), RT: the tool (as Y)
   };
@@ -502,6 +571,7 @@ function pollPad() {
   const anyBtn = [...p.buttons].some((x) => x && x.pressed), anyNew = anyBtn && !padAnyPrev;
   padAnyPrev = anyBtn;
   if (anyNew || Object.keys(now).some(went)) {
+    if (lastDevice !== "pad" && TV && mode === "title") setTimeout(tvTip); // the Android app's controller shows itself only now
     lastDevice = "pad"; titleQuiet = 0;
     if (demo) { Object.assign(padPrev, now); endDemo(); return; }
   }
@@ -735,6 +805,23 @@ function setScreen(m) {
   soundFollow();
 }
 
+// On a TV the title says that a controller plays best, and how the remote works until one is connected.
+function tvTip() {
+  let tip = $("tvTip");
+  if (!TV) { if (tip) tip.hidden = true; return; }
+  if (!tip) {
+    tip = document.createElement("p");
+    tip.id = "tvTip"; tip.className = "tvTip";
+    $("tagline").after(tip);
+  }
+  const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) || !!window.__nativePad;
+  tip.textContent = pad
+    ? T("🎮 Controller connected. Have fun!", "🎮 Controller verbonden. Veel plezier!")
+    : T("🎮 Timmy plays best with a controller (PlayStation, Xbox, Stadia…): connect one over Bluetooth. The remote works too: OK jumps, ▲ opens doors and climbs, Back pauses.", "🎮 Timmy speelt het fijnst met een controller (PlayStation, Xbox, Stadia…): verbind er een via Bluetooth. De afstandsbediening werkt ook: OK springt, ▲ opent deuren en klimt, Terug pauzeert.");
+}
+addEventListener("gamepadconnected", () => { if (mode === "title") tvTip(); });
+addEventListener("gamepaddisconnected", () => { if (mode === "title") tvTip(); });
+
 function buildTitle() {
   const logo = $("title").querySelector("h1");
   if (logo) logo.onclick = makerTap;
@@ -744,6 +831,7 @@ function buildTitle() {
   pb.innerHTML = `${T("▶ Play", "▶ Spelen")}<small>🚩 ${done}/${LEVELS.length}</small>`;
   pb.setAttribute("aria-label", T(`Play: the world map, ${done} of ${LEVELS.length} levels done`, `Spelen: de wereldkaart, ${done} van ${LEVELS.length} levels gehaald`));
   pb.onclick = () => { unlockAudio(); if (typeof wantIntro === "function" && $("intro") && wantIntro()) openIntro(); else openMap(); }; // a new game starts with the intro
+  tvTip();
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const privacyLink = $("privacyLink");
@@ -808,6 +896,8 @@ function pause() {
 function showPause() {
   showCard(T("Paused", "Pauze"), G.lv.name, [
     [T("Carry on", "Verder"), resume],
+    // on a TV the remote may have no button for the tool wheel
+    ...(TV && [...owned].some((t) => TOOL_ORDER.includes(t)) ? [[T("🧰 Tools", "🧰 Gereedschap"), () => { resume(); openWheel(); }]] : []),
     [T("Start again", "Opnieuw"), () => play(G.li)],
     [T("🎮 Controls", "🎮 Besturing"), () => openHelp("pause")],
     ...(journalPages ? [[T("📜 Journal", "📜 Dagboek"), () => openJournal("pause")]] : []),

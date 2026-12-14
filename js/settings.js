@@ -4,15 +4,20 @@
 // zoom (how many rows you see), an FPS counter, less shaking and flashing (calmFx in game.js), and install options.
 // Everything is a button or a slider, so it works with a mouse, touch, the keyboard and a controller.
 
-const GAME_VERSION = 73; // raise together with CACHE in sw.js on every change to the game
+const GAME_VERSION = 75; // raise together with CACHE in sw.js on every change to the game
 let settingsFrom = "title";
 let showFps = false;
 try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
 
 // ---------- installing as an app ----------
 let installEvt = null;
-// In the Android app (a WebView), the Linux app (Electron, app://) or the Chrome extension, Timmy already is an app.
-const IN_APP = location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension|moz-extension):$/.test(location.protocol);
+// The Samsung TV app (Tizen, tizen/config.xml): the game is in the package and the tizen object is there.
+const TIZEN = typeof window.tizen === "object" && !!window.tizen;
+// On a television (the Samsung TV app, or the Android app on Google TV, which opens the game with ?tv=1): played with
+// a controller or the remote, never by touch, and Back on the title screen leaves the app.
+const TV = TIZEN || /[?&]tv=1\b/.test(location.search);
+// In the Android app (a WebView), the Linux app (Electron, app://), the Chrome extension or on a Samsung TV, Timmy already is an app.
+const IN_APP = TIZEN || location.hostname === "appassets.androidplatform.net" || /^(app|chrome-extension|moz-extension):$/.test(location.protocol);
 const ANDROID_APP = location.hostname === "appassets.androidplatform.net";
 // In a frame on someone else's page (itch.io, CrazyGames): no installing there, so no install screen with its store
 // links, and no service worker (the site around it has its own way of serving the game).

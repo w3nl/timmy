@@ -80,7 +80,14 @@ function buildHelp() {
     ["🗿", T("The lava giant raises its fist and slams the ground: jump over the shockwaves, and dodge the rocks it throws. When its fist is stuck in the ground, jump on its head. Three times!", "De lavareus heft zijn vuist en slaat op de grond: spring over de schokgolven en ontwijk de stenen die hij gooit. Zit zijn vuist vast in de grond, spring dan op zijn hoofd. Drie keer!")],
     ["🐸", T("Little frogs hop towards you. The big bog toad hops after you and needs three jumps on its back. When it opens its mouth, its long tongue shoots out: jump over it or step back.", "Kikkertjes springen naar je toe. De grote moeraspad springt achter je aan; spring drie keer op zijn rug. Zet hij zijn bek open, dan schiet zijn lange tong eruit: spring eroverheen of stap achteruit.")]
   ])}<p class="note">${T("You find tools in the levels and keep them for good.", "Gereedschap vind je in de levels en houd je voorgoed.")}</p></section>`;
-  const order = { keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch];
+  const remote = `<section data-dev="remote"><h3>📺 ${T("TV remote", "Afstandsbediening")}</h3>${helpRows([
+    [`${chip("◀")} ${chip("▶")}`, T("Walk (and a run-up).", "Lopen (en een aanloop).")],
+    [chip("OK"), T("Jump; hold it for a higher jump or to float with the umbrella. In the air with the hook: grab the ring.", "Springen; vasthouden voor een hogere sprong of om te zweven met de paraplu. In de lucht met de grijphaak: de ring pakken.")],
+    [`${chip("▲")} ${chip("▼")}`, T("Look; use doors and switches; climb ladders and ropes; ▼ slides, crawls or drops through planks.", "Kijken; deuren en schakelaars gebruiken; ladders en touwen klimmen; ▼ laat je glijden, kruipen of door planken zakken.")],
+    [chip(T("Back", "Terug")), T("Pause; in the pause menu, 🧰 Tools chooses a tool.", "Pauze; in het pauzemenu kies je bij 🧰 Gereedschap een gereedschap.")],
+    [`${chip("🔴")} ${chip("🟢")} ${chip("P+")} ${chip("P−")}`, T("If your remote has them: red uses your tool, green opens the tool wheel, the channel buttons take the next tool.", "Als je afstandsbediening ze heeft: rood gebruikt je gereedschap, groen opent het gereedschapswiel, de kanaalknoppen nemen het volgende gereedschap.")]
+  ])}<p class="note">${T("Timmy plays best with a controller: connect one over Bluetooth.", "Timmy speelt het fijnst met een controller: verbind er een via Bluetooth.")}</p></section>`;
+  const order = TV ? [pad, remote, keys] : ({ keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch]);
   $("helpBody").innerHTML = order.join("") + tools;
 }
 // @license-end

@@ -14,6 +14,7 @@
     "build": "node tools/build-site.js",
     "build:chrome": "node tools/build-chrome.js",
     "build:firefox": "node tools/build-firefox.js",
+    "build:tizen": "node tools/build-tizen.js",
     "build:itch": "node tools/build-web-zip.js itch",
     "build:crazygames": "node tools/build-web-zip.js crazygames",
     "build:aab": "node tools/build-aab.js",

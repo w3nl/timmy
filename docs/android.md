@@ -77,3 +77,25 @@ On a Mac use `base64 -i timmy.jks | gh secret set …`. To use an existing key w
 4. A new version: upload the new `.aab` in a new Production release. The version code goes up by itself (the GitHub build number).
 
 Good to know: Google Play raises the required Android version every year. The app targets API 36; if Play Console asks for more, raise `compileSdk` and `targetSdk` in `android/app/build.gradle.kts`. A public release on a new personal account first needed a closed test with at least 12 testers for 14 days; Timmy has passed it and is in production.
+
+## Google TV
+
+The same app runs on Google TV and Android TV (for example the Google TV Streamer), from the same `.aab`:
+
+- `AndroidManifest.xml` declares `android.software.leanback` and touch as **not required** (so Play offers the app to
+  TVs as well as phones), a `LEANBACK_LAUNCHER` entry and the home-screen banner `res/drawable-xhdpi/tv_banner.png`
+  (320×180, made by `npm run icons`).
+- On a TV (`UiModeManager` says *television*) `MainActivity` loads the game with `?tv=1`: `TV` in `js/settings.js`.
+  The game then puts the controller and the remote first on the controls screen, puts a **Tools** button in the pause
+  menu, and says on the title screen that a controller plays best (until one is used).
+- **Controller first:** a PS4, PS5, Xbox or Stadia controller (Bluetooth, or USB on the Streamer) plays exactly as on
+  a phone or computer, through `window.__nativePad`. The remote also plays: ◀ ▶ walk, **OK** jumps, ▲ goes through a
+  door or up a ladder, ▼ slides, **Back** goes one step back. A remote key that a controller also sends (some TVs send
+  Back for B) is ignored while a controller button is down.
+- **Play Console:** opt in under **Advanced settings → Form factors → Android TV** and add the TV banner and TV
+  screenshots ([`store-listings.md`](store-listings.md#google-tv-android-tv)). Google reviews TV apps separately
+  against its TV app quality guidelines: everything reachable with the D-pad, no touch needed, the banner present,
+  Back works on every screen. Timmy meets them; a rejection shows in the Play Console inbox with the reason.
+- **Test** before release: install the `.apk` on the Streamer (enable *Developer options* by tapping *Android TV OS
+  build* seven times under **Settings → System → About**, then **USB debugging** or **Network debugging**, and
+  `adb connect <ip>` / `adb install timmy.apk`), and play it once with a controller and once with only the remote.

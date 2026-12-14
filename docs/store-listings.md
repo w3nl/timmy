@@ -1,6 +1,6 @@
 # Store listings and artwork
 
-This is the copy-and-upload checklist for Timmy's Google Play, Chrome Web Store, Edge Add-ons, Firefox Add-ons, Microsoft Store and Snap Store pages, the browser-game sites itch.io and CrazyGames, and the promo video on YouTube. The game and
+This is the copy-and-upload checklist for Timmy's Google Play (also Google TV), Chrome Web Store, Edge Add-ons, Firefox Add-ons, Microsoft Store, Snap Store and Samsung TV pages, the browser-game sites itch.io and CrazyGames, and the promo video on YouTube. The game and
 store artwork are original Timmy material. Use English (United Kingdom) as the primary language and Dutch
 (Netherlands) as a translation where the store supports it.
 
@@ -121,6 +121,50 @@ The web app, packaged by PWABuilder. The steps and fields are in [`microsoft-sto
 - **Website/source:** `https://github.com/w3nl/timmy`; **licence:** GPL-3.0.
 - **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
 - **Upload:** follow [`linux.md`](linux.md). Test the build on `edge` before promoting it to `stable`; only one publishing route should upload a given version.
+
+## Samsung TV (Tizen)
+
+The steps, every Seller Office field and the certificates are in [`samsung-tv.md`](samsung-tv.md).
+
+- **Title:** `Timmy` in English and Dutch, identical to `<name>` in the package's `config.xml`.
+- **Description:** the full description above, with the controls paragraph replaced for the TV:
+
+  ```text
+  Play with crisp, code-drawn pixel art, original music and sound, and English or Dutch text. Timmy plays best with a game controller (PlayStation, Xbox, Stadia and others, by Bluetooth or USB); the remote works too.
+  ```
+
+  ```text
+  Speel met scherpe, in code getekende pixelkunst, eigen muziek en geluid, en Engelse of Nederlandse teksten. Timmy speelt het fijnst met een gamecontroller (PlayStation, Xbox, Stadia en andere, via Bluetooth of USB); de afstandsbediening werkt ook.
+  ```
+
+- **Tags** (at least 3, separated by commas):
+
+  ```text
+  platform game, adventure, pixel art, family, kids, game controller, offline
+  ```
+
+  ```text
+  platformspel, avontuur, pixelart, familie, kinderen, gamecontroller, offline
+  ```
+
+- **Category:** Game; **billing:** Free; **App Feature Info:** External Devices.
+- **Artwork** in [`docs/store-assets/samsung/`](store-assets/samsung/): the 1920×1080 icon as a transparent logo
+  (`icon-logo-1920x1080.png`) and its background (`icon-background-1920x1080.jpg`), the 512×423 icon
+  (`icon-512x423.png`), four 1920×1080 screenshots (`screenshot-1-misty-forest.jpg` to `screenshot-4-map.jpg`) and
+  the background of the app's page (`background-1920x1080.jpg`, Timmy in the right 60 %).
+- **Privacy policy:** `https://w3nl.github.io/timmy/privacy.html`.
+- **Upload:** `npm run build:tizen`, sign it as `Timmy.wgt` with Tizen Studio and upload it.
+
+## Google TV (Android TV)
+
+The Android app is also a Google TV app (it shows on the TV's home screen with its banner); the same `.aab` serves
+both. In Play Console, **Advanced settings → Form factors → Android TV**, opt in and add:
+
+- **TV banner:** [`docs/store-assets/play/tv-banner-1280x720.png`](store-assets/play/tv-banner-1280x720.png),
+  1280×720.
+- **TV screenshots:** the four 1920×1080 Samsung screenshots in [`docs/store-assets/samsung/`](store-assets/samsung/).
+- The description can say it plays best with a game controller, as for Samsung above. See
+  [`android.md`](android.md#google-tv) for what Google reviews.
 
 ## itch.io
 
@@ -281,8 +325,8 @@ npm run store
 ```
 
 This uses Playwright (the same optional tool as `npm run icons`) and Timmy's existing screenshots and icon. It creates
-the feature graphic, Chrome store icon, Chrome screenshots and promotional tiles, and Snap featured banner in
-`docs/store-assets/` (`PW_CHROMIUM=/path/to/chromium npm run store` uses a Chromium that is already installed). Run it again after changing the icon or the source screenshots. The English screenshots remain
+the feature graphic, Google TV banner, Chrome store icon, Chrome screenshots and promotional tiles, Snap featured banner, and the Samsung TV screenshots and page background in
+`docs/store-assets/` (`PW_CHROMIUM=/path/to/chromium npm run store` uses a Chromium that is already installed). Run it again after changing the icon or the source screenshots. The Samsung icons (the 1920×1080 logo and background, the 512×423 icon) and the Android TV banner in the app come from `npm run icons`; run that first. The English screenshots remain
 in `docs/screenshots/` and are reused for the Play and Snap listings.
 
 ### The promo video
