@@ -31,6 +31,42 @@ test("the jump button makes Timmy jump", async ({ page }) => {
   await page.mouse.up();
 });
 
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`picking up the umbrella leaves every control usable at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator("#portraitTip")).toBeVisible();
+    await page.evaluate(() => {
+      play(0);
+      arena(["#             #", "#             #", "#  @ u        #", "###############"]);
+    });
+    await page.touchscreen.tap(160, 200);
+    const jump = page.locator('#touch [data-k="jump"]');
+    const act = page.locator('#touch [data-k="act"]');
+    await expect(act).toBeHidden();
+    const jumpBefore = await jump.boundingBox();
+    await hold(page, '#touch [data-k="right"]');
+    await expect(act).toHaveText("☂️");
+    await page.mouse.up();
+
+    for (const button of await page.locator("#touch button, #hudTool, #pauseBtn").all()) {
+      const { x, y, width: w, height: h } = await button.boundingBox();
+      const label = await button.getAttribute("aria-label");
+      expect(x, label).toBeGreaterThanOrEqual(0);
+      expect(y, label).toBeGreaterThanOrEqual(0);
+      expect(x + w, label).toBeLessThanOrEqual(width);
+      expect(y + h, label).toBeLessThanOrEqual(height);
+      expect(await button.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), label).toBe(true);
+    }
+    expect(await jump.boundingBox()).toEqual(jumpBefore);
+    await expect.poll(() => page.evaluate(() => P.onGround)).toBe(true);
+    await jump.tap();
+    await expect.poll(() => page.evaluate(() => !P.onGround)).toBe(true);
+  });
+}
+
 test("nothing sticks out sideways: title, settings, controls and the map fit the phone", async ({ page }) => {
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(await fits()).toBe(true);
@@ -58,6 +94,7 @@ test("nothing sticks out sideways: title, settings, controls and the map fit the
 
 test("the phone sideways (740×360) plays and pauses", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
+  await expect(page.locator("#portraitTip")).toBeHidden();
   const score = await page.locator("#scoreBtn").boundingBox(), app = await page.locator("#titleInstall").boundingBox();
   if (app) expect(Math.abs(score.y - app.y)).toBeLessThan(4); // 📊 Score and 📲 Play as an app share a row
   await expect(page.locator("#titleVer")).toBeInViewport(); // the version shows on the title screen, where the settings leave it out

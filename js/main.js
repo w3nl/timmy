@@ -832,6 +832,11 @@ function buildTitle() {
   pb.setAttribute("aria-label", T(`Play: the world map, ${done} of ${LEVELS.length} levels done`, `Spelen: de wereldkaart, ${done} van ${LEVELS.length} levels gehaald`));
   pb.onclick = () => { unlockAudio(); if (typeof wantIntro === "function" && $("intro") && wantIntro()) openIntro(); else openMap(); }; // a new game starts with the intro
   tvTip();
+  const portraitTip = $("portraitTip");
+  if (portraitTip) {
+    portraitTip.hidden = typeof STANDALONE === "function" && STANDALONE();
+    portraitTip.textContent = T("Turn your phone sideways for a wider view.", "Draai je telefoon een kwartslag voor een breder beeld.");
+  }
   $("srcLink").textContent = T("Source code", "Broncode");
   $("licLink").textContent = T("Licence (GPL-3.0)", "Licentie (GPL-3.0)");
   const privacyLink = $("privacyLink");

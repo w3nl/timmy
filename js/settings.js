@@ -11,7 +11,7 @@ try { showFps = localStorage.getItem("timmy-fps") === "1"; } catch (e) {}
 
 // ---------- installing as an app ----------
 let installEvt = null;
-// The Samsung TV app (Tizen, tizen/config.xml): the game is in the package and the tizen object is there.
+// The Samsung TV app (Tizen): the game is in the package and the tizen object is there.
 const TIZEN = typeof window.tizen === "object" && !!window.tizen;
 // On a television (the Samsung TV app, or the Android app on Google TV, which opens the game with ?tv=1): played with
 // a controller or the remote, never by touch, and Back on the title screen leaves the app.
