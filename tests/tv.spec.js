@@ -141,16 +141,29 @@ test("the D-pad reaches the save code field, and ▲ ▼ leave it again", async 
   expect(await page.evaluate(() => document.activeElement?.id)).not.toBe("saveCodeIn");
 });
 
-test("the game still starts with a settings.js from before the TV (a mixed update)", async ({ page }) => {
-  const old = require("child_process").execSync("git show 17a93e2^:js/settings.js", { cwd: path.join(__dirname, "..") }).toString();
-  await page.route("**/js/settings.js", (r) => r.fulfill({ body: old, contentType: "text/javascript" }));
-  await seed(page);
-  await page.goto("/?tv=1");
-  await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
-  await page.click("#playBtn");
-  await expect.poll(() => page.evaluate(() => mode)).toMatch(/^(map|intro)$/);
-  await page.evaluate(() => openHelp("title"));
-  await expect(page.locator("#help")).toBeVisible();
+test.describe("mixed update", () => {
+  test.use({ serviceWorkers: "block" });
+  test("the game still starts with a settings.js from before the TV (a mixed update)", async ({ page }) => {
+    await page.route("**/js/settings.js", async (route) => {
+      const res = await route.fetch();
+      const current = await res.text();
+      expect(current).toContain("const TIZEN =");
+      expect(current).toContain("const TV =");
+      expect(current).toContain("const IN_APP = TIZEN || ");
+      const old = current.replace(/^const TIZEN =.*\n/m, "")
+        .replace(/^const TV =.*\n/m, "")
+        .replace("const IN_APP = TIZEN || ", "const IN_APP = ");
+      await route.fulfill({ response: res, body: old });
+    });
+    await seed(page);
+    await page.goto("/?tv=1");
+    await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
+    expect(await page.evaluate(() => [typeof TIZEN, typeof TV])).toEqual(["undefined", "undefined"]);
+    await page.click("#playBtn");
+    await expect.poll(() => page.evaluate(() => mode)).toMatch(/^(map|intro)$/);
+    await page.evaluate(() => openHelp("title"));
+    await expect(page.locator("#help")).toBeVisible();
+  });
 });
 
 test("a TV's D-pad on a controller without the standard mapping still walks (axis 9)", async ({ page }) => {
