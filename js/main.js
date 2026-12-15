@@ -397,11 +397,13 @@ addEventListener("keydown", (e) => {
 // LT and RT are a second jump and a second tool button on a controller: a game action is held while either is down
 const PAD_ALSO = { jump: "hop", act: "tool" };
 const padHeld = (k) => !!padPrev[k] || (k in PAD_ALSO && !!padPrev[PAD_ALSO[k]]);
+// a game action still held by a key on the keyboard, or by OK or red on a TV remote (remoteHeld, below)
+const keyHeld = (k) => [...keysDown].some((c) => KEYMAP[c] === k) || [...remoteHeld.values()].includes(k);
 addEventListener("keyup", (e) => {
   keysDown.delete(e.code);
   if (e.code === demoKey) { demoKey = null; e.preventDefault(); }
   const k = KEYMAP[e.code];
-  if (k) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k); // another key or the controller may still hold it
+  if (k) held[k] = keyHeld(k) || padHeld(k); // another key, the remote or the controller may still hold it
 });
 addEventListener("blur", () => { keysDown.clear(); Object.keys(held).forEach((k) => (held[k] = false)); });
 
@@ -416,7 +418,9 @@ const REMOTE_CODES = { 13: "Enter", 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRi
 const REMOTE_BACK = [10009, 461]; // Samsung's Back, and the Back some other TV browsers send
 const REMOTE_PAUSE = { 10252: 1, 415: 1, 19: 1, MediaPlayPause: 1, MediaPlay: 1, MediaPause: 1 };
 const REMOTE_GAME = { 403: "act", ColorF0Red: "act", 404: "wheel", ColorF1Green: "wheel", 427: "next", 428: "next", ChannelUp: "next", ChannelDown: "next" };
-const remoteHeld = new Map(); // remote keys down that hold a game action (OK: jump or the hook, red: the tool), for syncHeld()
+const remoteHeld = new Map(); // remote keys down that hold a game action (OK: jump or the hook, red: the tool), for keyHeld()
+const remoteAccepted = new Set(); // remote keys whose press the game took, until they are let go
+const remoteCoded = new Map(); // code-less keys given a code when pressed: their release gets the same code, in any mode
 const padSwallowed = new Set(); // remote keys whose press came while a controller button was down: their release goes too
 const remoteId = (e) => e.keyCode || e.key;
 function tvExit() {
@@ -440,18 +444,30 @@ function remoteKey(e) {
   // release of a key pressed before the controller button goes on, or it would stay held.
   if (down) {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-    if (padSwallowed.has(id) || pads.some((p) => p && [...p.buttons].some((b) => b && b.pressed))) { padSwallowed.add(id); stop(); return; }
-  } else if (padSwallowed.delete(id)) { stop(); return; }
+    if (padSwallowed.has(id)) { stop(); return; }
+    if (pads.some((p) => p && [...p.buttons].some((b) => b && b.pressed))) {
+      if (!remoteAccepted.has(id)) padSwallowed.add(id); // the repeat of a key taken before is no duplicate: its release must still count
+      stop(); return;
+    }
+    remoteAccepted.add(id);
+  } else {
+    remoteAccepted.delete(id);
+    if (padSwallowed.delete(id)) { stop(); return; }
+  }
   // a remote key that holds a game action, let go (also after a menu): the action stays held only by what still holds it
   if (!down && remoteHeld.has(id)) {
     const k = remoteHeld.get(id);
     remoteHeld.delete(id); stop();
-    held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k) || [...remoteHeld.values()].includes(k);
+    held[k] = keyHeld(k) || padHeld(k);
     return;
   }
-  if (!e.code && REMOTE_CODES[e.keyCode] && remoteNeedsCode(e.keyCode)) { // re-sent with a code, so the game reads it like a keyboard key
+  // a code-less key re-sent with a code, so the game reads it like a keyboard key; its release keeps that code even when
+  // the mode has changed in between (let go on the pause card), so keysDown never keeps a key that is up
+  const coded = down ? (!e.code && REMOTE_CODES[e.keyCode] && remoteNeedsCode(e.keyCode) ? REMOTE_CODES[e.keyCode] : null) : remoteCoded.get(id);
+  if (coded) {
     stop();
-    e.target.dispatchEvent(new KeyboardEvent(e.type, { key: REMOTE_CODES[e.keyCode].replace(/^Digit/, ""), code: REMOTE_CODES[e.keyCode], repeat: e.repeat, bubbles: true, cancelable: true }));
+    if (down) remoteCoded.set(id, coded); else remoteCoded.delete(id);
+    e.target.dispatchEvent(new KeyboardEvent(e.type, { key: coded.replace(/^Digit/, ""), code: coded, repeat: e.repeat, bubbles: true, cancelable: true }));
     return;
   }
   if (REMOTE_BACK.includes(e.keyCode) || e.key === "XF86Back" || e.key === "GoBack") {
@@ -479,7 +495,7 @@ function remoteKey(e) {
 if (ON_TV) {
   addEventListener("keydown", remoteKey, true);
   addEventListener("keyup", remoteKey, true);
-  addEventListener("blur", () => { remoteHeld.clear(); padSwallowed.clear(); });
+  addEventListener("blur", () => { remoteHeld.clear(); remoteAccepted.clear(); remoteCoded.clear(); padSwallowed.clear(); });
   // Samsung only sends the media and colour keys to an app that asks for them
   try { window.tizen.tvinputdevice.registerKeyBatch(["MediaPlayPause", "MediaPlay", "MediaPause", "ColorF0Red", "ColorF1Green", "ChannelUp", "ChannelDown", "1", "2", "3"]); } catch (e) {}
 }
@@ -494,8 +510,7 @@ if (ON_TIZEN) addEventListener("click", (e) => {
 // Back in the game after a menu (the wheel, pause, settings): what is still held down on the keyboard, the controller
 // or the touch buttons counts as held again, so floating or walking goes on. One-shot presses (edges) are not repeated.
 function syncHeld() {
-  const remote = [...remoteHeld.values()]; // OK or red on a TV remote, still down
-  for (const k of Object.keys(held)) held[k] = [...keysDown].some((c) => KEYMAP[c] === k) || padHeld(k) || remote.includes(k);
+  for (const k of Object.keys(held)) held[k] = keyHeld(k) || padHeld(k);
   document.querySelectorAll("#touch button.on").forEach((b) => { if (b.dataset.k in held && b.dataset.k !== "act") held[b.dataset.k] = true; });
 }
 
@@ -606,7 +621,7 @@ function pollPad() {
     for (const k of keys) {
       const a = PAD_ALSO[k], on = now[k] || (a && now[a]), was = padPrev[k] || (a && padPrev[a]);
       if (went(k) || (a && went(a))) press(k);
-      else if (!on && was) held[k] = [...keysDown].some((c) => KEYMAP[c] === k); // a key may still hold it
+      else if (!on && was) held[k] = keyHeld(k); // a key or the remote may still hold it
     }
   };
   if (mode === "play" || mode === "fade") {

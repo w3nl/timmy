@@ -15,9 +15,9 @@ async function tv(page, lang = "en", opts = {}) {
 
 // Samsung's Back key (10009) has no key name a keyboard can press: send it as the TV does. Some remotes send their
 // arrows and OK without a code too: remoteDown()/remoteUp() send a key like that, with its key name but no code.
-async function remoteSend(page, type, keyCode, key = "") {
+async function remoteSend(page, type, keyCode, key = "", extra = {}) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchKeyEvent", { type, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, key });
+  await cdp.send("Input.dispatchKeyEvent", { type, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, key, ...extra });
   await cdp.detach();
 }
 const remoteDown = (page, keyCode, key) => remoteSend(page, "rawKeyDown", keyCode, key);
@@ -129,6 +129,40 @@ test("the remote's OK stays held through the pause card, and a controller does n
   await page.evaluate(() => { navigator.getGamepads = () => []; });
   await page.keyboard.up("ArrowLeft");
   expect(await page.evaluate(() => [held.left, keysDown.size])).toEqual([false, 0]);
+});
+
+test("remote, keyboard and controller share a held action: each release keeps what another still holds", async ({ page }) => {
+  await tv(page);
+  await page.evaluate(() => { owned.add("umbrella"); arena(["#            #", "#    @       #", "##############"]); setScreen("play"); });
+  const pad = (i) => page.evaluate((i) => {
+    const buttons = Array.from({ length: 17 }, (_, n) => ({ pressed: n === i, value: n === i ? 1 : 0 }));
+    navigator.getGamepads = () => [{ mapping: "standard", axes: [0, 0, 0, 0], buttons }];
+  }, i);
+  // a code-less → held while playing and let go on the pause card: back in the game Timmy does not walk on
+  await remoteDown(page, 39, "ArrowRight");
+  expect(await page.evaluate(() => held.right)).toBe(true);
+  await tvKey(page, 10009);
+  await remoteUp(page, 39, "ArrowRight");
+  await tvKey(page, 10009);
+  expect(await page.evaluate(() => [mode, held.right, keysDown.size])).toEqual(["play", false, 0]);
+  // → held, a controller button, → repeats, the button and → let go: no stuck walk
+  await remoteDown(page, 39, "ArrowRight");
+  await pad(2);
+  await remoteDown(page, 39, "ArrowRight", { autoRepeat: true });
+  await page.evaluate(() => { navigator.getGamepads = () => []; });
+  await remoteUp(page, 39, "ArrowRight");
+  await expect.poll(() => page.evaluate(() => [held.right, keysDown.size])).toEqual([false, 0]);
+  // OK holds jump: Space or the controller's A pressed and let go meanwhile keep it held
+  await remoteDown(page, 13, "Enter");
+  await page.keyboard.down("Space"); await page.keyboard.up("Space");
+  expect(await page.evaluate(() => held.jump)).toBe(true);
+  await pad(0);
+  await expect.poll(() => page.evaluate(() => padPrev.jump)).toBe(true);
+  await pad(-1); // A let go, the controller still connected
+  await expect.poll(() => page.evaluate(() => padPrev.jump)).toBe(false);
+  expect(await page.evaluate(() => held.jump)).toBe(true);
+  await remoteUp(page, 13, "Enter");
+  expect(await page.evaluate(() => held.jump)).toBe(false);
 });
 
 test("the D-pad reaches the save code field, and ▲ ▼ leave it again", async ({ page }) => {
