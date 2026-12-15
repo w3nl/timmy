@@ -10,9 +10,9 @@ Samsung smart TVs run **Tizen**. The TV app is a Tizen web app: the same game fi
   goes one step back (pause, a menu; on the title screen the app closes), **▶/❚❚** pauses, the **red** button uses the
   tool, **green** opens the tool wheel, **CH ▲/▼** takes the next tool and **1–3** choose one. The controls screen
   shows them (`js/help.js`).
-- **Which TVs:** `required_version="7.0"`, so Samsung TVs from **2023 and newer** (Tizen 7.0, Chromium 94 or newer).
-  Tizen 6.5 (2022) has Chromium 85, which lacks things the game uses (`Object.hasOwn`, CSS `aspect-ratio`). A 2025
-  QLED, such as the QE43Q7FAAUXXH, runs Tizen 9.
+- **Which TVs:** `required_version="8.0"`, so Samsung TVs from **2024 and newer** (Tizen 8.0, Chromium 108 or newer).
+  The game is written for modern browsers: Tizen 7.0 (2023) has Chromium 94, which lacks things the game uses (the
+  films' speech bubbles draw with `roundRect`, Chromium 99). A 2025 QLED, such as the QE43Q7FAAUXXH, runs Tizen 9.
 - **Fixed for ever:** the Tizen package `W3NLtimmy1` and application id `W3NLtimmy1.Timmy` (in
   `tools/build-tizen.js`), and your **author certificate**. An update with another package id or certificate is a
   different app.
@@ -34,7 +34,7 @@ is `1.<GAME_VERSION>.0`, like the other apps. A TV and the Seller Office only ta
 | `<name>` | `Timmy` | Must be **exactly** the title in the Seller Office's default language, or the pre-test fails |
 | `tizen:application` | `W3NLtimmy1.Timmy`, package `W3NLtimmy1` | 10 letters and digits; never change it |
 | `version` | `1.<GAME_VERSION>.0` | Every upload needs a higher version |
-| `required_version` | `7.0` | 2023 TVs and newer |
+| `required_version` | `8.0` | 2024 TVs and newer (Chromium 108) |
 | `tizen:profile` | `tv-samsung` | A Samsung TV app |
 | privileges | `tv.inputdevice`, `application.launch` | The remote's media and coloured keys; links open in the TV's browser. Both public, no partner level needed |
 | `tizen:setting` | landscape, `hwkey-event="enable"` | The Back key reaches the game |
@@ -164,8 +164,8 @@ All files are in [`docs/store-assets/samsung/`](store-assets/samsung/) and are m
 
 ## 7. Release
 
-1. **Applications → Timmy → Request New Release:** choose the uploaded version, the **model groups** (all from 2023
-   on: *2023*, *2024*, *2025* and newer), and a *What's new* (for the first release: `First release`).
+1. **Applications → Timmy → Request New Release:** choose the uploaded version, the **model groups** (all from 2024
+   on: *2024*, *2025* and newer), and a *What's new* (for the first release: `First release`).
 2. Samsung tests the app on real TVs (usually one to three weeks). Problems appear under **Defect Resolve**: fix
    them, raise the version, build, sign and upload again, and reply to each defect.
 3. When it passes, it appears in the **Apps** store on the TVs of the chosen countries. You can also choose *Beta
@@ -179,7 +179,7 @@ All files are in [`docs/store-assets/samsung/`](store-assets/samsung/) and are m
 
 ## Good to know
 
-- **Performance:** the game draws into a small canvas and scales it up, so a 2023+ TV runs it at a steady 60 frames a
+- **Performance:** the game draws into a small canvas and scales it up, so a 2024+ TV runs it at a steady 60 frames a
   second. Turn on *Show FPS* in the settings to see it. A TV's *Game Mode* (or *Auto Game Mode*) gives a controller
   the least delay.
 - **Sound:** the music and the films' storyteller start after the first button press, as in a browser. Speech

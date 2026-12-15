@@ -66,7 +66,7 @@ As with TripScouts, there are apps with the whole game inside, so it also works 
 - **Edge extension:** the same zip as for Chrome, in Microsoft Edge Add-ons (in preparation). See [docs/edge-add-ons.md](docs/edge-add-ons.md).
 - **Firefox extension:** in Firefox Add-ons (in preparation), also playable offline. `npm run build:firefox` makes `dist/timmy-firefox.zip`. See [docs/firefox-add-ons.md](docs/firefox-add-ons.md).
 - **Linux:** install Timmy from the [Snap Store](https://snapcraft.io/timmy-game) or with `sudo snap install timmy-game`. The workflow *Build the Linux app* packages AMD64 as `timmy.snap` and ARM64 as `timmy-arm64.snap`. See [docs/linux.md](docs/linux.md).
-- **Samsung TV** (2023 and newer, Tizen): a TV app, best with a controller (PS4, PS5, Xbox, Stadia), the remote works too. `npm run build:tizen` makes `dist/timmy-tizen.zip`. See [docs/samsung-tv.md](docs/samsung-tv.md).
+- **Samsung TV** (2024 and newer, Tizen): a TV app, best with a controller (PS4, PS5, Xbox, Stadia), the remote works too. `npm run build:tizen` makes `dist/timmy-tizen.zip`. See [docs/samsung-tv.md](docs/samsung-tv.md).
 - **Google TV / Android TV:** the Android app also runs on a TV, with a controller or the remote. See [docs/android.md](docs/android.md#google-tv).
 - **Windows:** the web app in the Microsoft Store, packaged with PWABuilder (in preparation). See [docs/microsoft-store.md](docs/microsoft-store.md).
 - **itch.io and CrazyGames:** play in the browser on [itch.io](https://w3news.itch.io/timmy) or on CrazyGames (in preparation). `npm run build:itch` and `npm run build:crazygames` make the zip; `npm run itch` and `npm run crazygames` make the covers and preview videos. See [docs/store-listings.md](docs/store-listings.md).

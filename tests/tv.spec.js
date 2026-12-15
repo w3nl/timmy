@@ -7,17 +7,31 @@ const { seed, noErrors } = require("./helpers");
 
 test.afterEach(async ({ page }) => { if (page.errors) noErrors(page); }); // the build test has no page
 
-async function tv(page, lang = "en") {
-  await seed(page, { lang });
+async function tv(page, lang = "en", opts = {}) {
+  await seed(page, { lang, ...opts });
   await page.goto(`/?tv=1&lang=${lang}`);
   await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
 }
 
-// Samsung's Back key (10009) has no key name a keyboard can press: send it as the TV does
-async function tvKey(page, keyCode, key = "") {
+// Samsung's Back key (10009) has no key name a keyboard can press: send it as the TV does. Some remotes send their
+// arrows and OK without a code too: remoteDown()/remoteUp() send a key like that, with its key name but no code.
+async function remoteSend(page, type, keyCode, key = "") {
   const cdp = await page.context().newCDPSession(page);
-  for (const type of ["rawKeyDown", "keyUp"]) await cdp.send("Input.dispatchKeyEvent", { type, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, key });
+  await cdp.send("Input.dispatchKeyEvent", { type, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, key });
+  await cdp.detach();
 }
+const remoteDown = (page, keyCode, key) => remoteSend(page, "rawKeyDown", keyCode, key);
+const remoteUp = (page, keyCode, key) => remoteSend(page, "keyUp", keyCode, key);
+async function tvKey(page, keyCode, key = "") {
+  await remoteDown(page, keyCode, key);
+  if (keyCode === 13) { // OK also types a return, which is what clicks a focused button
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchKeyEvent", { type: "char", windowsVirtualKeyCode: 13, key, text: "\r", unmodifiedText: "\r" });
+    await cdp.detach();
+  }
+  await remoteUp(page, keyCode, key);
+}
+const done = (levels) => Object.fromEntries(levels.map((i) => [i, { gems: 1, total: 1, secrets: 0, secretsTotal: 0 }]));
 
 test("on a TV the title recommends a controller and the controls list the remote, in English and Dutch", async ({ page }) => {
   await tv(page);
@@ -65,6 +79,80 @@ test("the remote's OK fires the hook in the air when a ring is in reach", async 
   expect(await page.evaluate(() => { step = realStep; return held.act; })).toBe(false);
 });
 
+test("a remote whose OK and arrows have no code plays a level from the map, skips the intro and moves a slider", async ({ page }) => {
+  await tv(page, "en", { save: { unlocked: 7, best: done([0, 1, 2, 3, 4, 5, 6]), tools: [], tool: "hands", at: 13 } });
+  await page.evaluate(() => openMap(13));
+  await tvKey(page, 38, "ArrowUp");
+  await expect.poll(() => page.evaluate(() => MAPP.node), { timeout: 15000 }).toBe(12);
+  await tvKey(page, 13, "Enter");
+  expect(await page.evaluate(() => [mode, G.li])).toEqual(["play", 9]);
+  // the intro
+  await page.evaluate(() => { setScreen("title"); openIntro(); });
+  expect(await page.evaluate(() => mode)).toBe("intro");
+  await tvKey(page, 13, "Enter");
+  expect(await page.evaluate(() => mode)).not.toBe("intro");
+  // a focused volume slider: ◀ ▶ move it (the browser does that), and OK on a focused button still clicks it
+  await page.evaluate(() => { setScreen("title"); openSettings("title"); });
+  const slider = page.locator("#settings input[type=range]:not(:disabled)").first();
+  await slider.focus();
+  const before = +(await slider.inputValue());
+  await tvKey(page, before >= 100 ? 37 : 39, before >= 100 ? "ArrowLeft" : "ArrowRight");
+  expect(+(await slider.inputValue())).not.toBe(before);
+  await page.locator("#settings button", { hasText: "Back" }).last().focus();
+  await tvKey(page, 13, "Enter");
+  expect(await page.evaluate(() => mode)).toBe("title");
+});
+
+test("the remote's OK stays held through the pause card, and a controller does not swallow another key's release", async ({ page }) => {
+  await tv(page);
+  await page.evaluate(() => { owned.add("umbrella"); arena(["#            #", "#    @       #", "##############"]); setScreen("play"); });
+  await remoteDown(page, 13, "Enter");
+  expect(await page.evaluate(() => held.jump)).toBe(true);
+  await tvKey(page, 10009); // pause
+  expect(await page.evaluate(() => [mode, held.jump])).toEqual(["pause", false]);
+  await tvKey(page, 10009); // and back
+  expect(await page.evaluate(() => [mode, held.jump])).toEqual(["play", true]);
+  await remoteUp(page, 13, "Enter");
+  expect(await page.evaluate(() => held.jump)).toBe(false);
+  // → down, then a controller button, then → up: Timmy stops walking
+  await page.keyboard.down("ArrowRight");
+  expect(await page.evaluate(() => held.right)).toBe(true);
+  await page.evaluate(() => {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === 2, value: i === 2 ? 1 : 0 }));
+    navigator.getGamepads = () => [{ mapping: "standard", axes: [0, 0, 0, 0], buttons }];
+  });
+  await page.keyboard.up("ArrowRight");
+  expect(await page.evaluate(() => held.right)).toBe(false);
+  // a remote key that comes while the controller button is down (a TV sending B as Back) is ignored, release and all
+  await page.keyboard.down("ArrowLeft");
+  expect(await page.evaluate(() => held.left)).toBe(false);
+  await page.evaluate(() => { navigator.getGamepads = () => []; });
+  await page.keyboard.up("ArrowLeft");
+  expect(await page.evaluate(() => [held.left, keysDown.size])).toEqual([false, 0]);
+});
+
+test("the D-pad reaches the save code field, and ▲ ▼ leave it again", async ({ page }) => {
+  await tv(page);
+  await page.click("#saveBtn");
+  await expect(page.locator("#save")).toBeVisible();
+  for (let i = 0; i < 12 && !(await page.evaluate(() => document.activeElement?.id === "saveCodeIn")); i++) await page.keyboard.press("ArrowDown");
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe("saveCodeIn");
+  await page.keyboard.press("ArrowDown");
+  expect(await page.evaluate(() => document.activeElement?.id)).not.toBe("saveCodeIn");
+});
+
+test("the game still starts with a settings.js from before the TV (a mixed update)", async ({ page }) => {
+  const old = require("child_process").execSync("git show 17a93e2^:js/settings.js", { cwd: path.join(__dirname, "..") }).toString();
+  await page.route("**/js/settings.js", (r) => r.fulfill({ body: old, contentType: "text/javascript" }));
+  await seed(page);
+  await page.goto("/?tv=1");
+  await expect.poll(() => page.evaluate(() => typeof mode !== "undefined" && mode)).toBe("title");
+  await page.click("#playBtn");
+  await expect.poll(() => page.evaluate(() => mode)).toMatch(/^(map|intro)$/);
+  await page.evaluate(() => openHelp("title"));
+  await expect(page.locator("#help")).toBeVisible();
+});
+
 test("a TV's D-pad on a controller without the standard mapping still walks (axis 9)", async ({ page }) => {
   await tv(page);
   const dirs = await page.evaluate(() => [-1, -3 / 7, 1 / 7, 5 / 7, 3.29].map((v) => {
@@ -83,6 +171,7 @@ test("the Samsung TV app builds with a config.xml and without the service worker
   expect(version).toBe(`1.${game}.0`);
   expect(config).toContain(`version="1.${game}.0"`);
   expect(config).toContain('<tizen:profile name="tv-samsung"/>');
+  expect(config).toContain('required_version="8.0"'); // 2024 TVs and newer: Chromium 108
   expect(config).toContain("http://tizen.org/privilege/tv.inputdevice");
   expect(fs.existsSync(path.join(out, "index.html"))).toBe(true);
   expect(fs.existsSync(path.join(out, "icon.png"))).toBe(true);

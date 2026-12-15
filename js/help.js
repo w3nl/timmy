@@ -87,7 +87,7 @@ function buildHelp() {
     [chip(T("Back", "Terug")), T("Pause; in the pause menu, 🧰 Tools chooses a tool.", "Pauze; in het pauzemenu kies je bij 🧰 Gereedschap een gereedschap.")],
     [`${chip("🔴")} ${chip("🟢")} ${chip("P+")} ${chip("P−")}`, T("If your remote has them: red uses your tool, green opens the tool wheel, the channel buttons take the next tool.", "Als je afstandsbediening ze heeft: rood gebruikt je gereedschap, groen opent het gereedschapswiel, de kanaalknoppen nemen het volgende gereedschap.")]
   ])}<p class="note">${T("Timmy plays best with a controller: connect one over Bluetooth.", "Timmy speelt het fijnst met een controller: verbind er een via Bluetooth.")}</p></section>`;
-  const order = TV ? [pad, remote, keys] : ({ keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch]);
+  const order = typeof TV !== "undefined" && TV ? [pad, remote, keys] : ({ keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch]);
   $("helpBody").innerHTML = order.join("") + tools;
 }
 // @license-end

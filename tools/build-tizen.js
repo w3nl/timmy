@@ -16,7 +16,7 @@ const PACKAGE = "W3NLtimmy1", APP = `${PACKAGE}.Timmy`;
 
 const config = `<?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://w3nl.github.io/timmy" version="${version}" viewmodes="maximized">
-  <tizen:application id="${APP}" package="${PACKAGE}" required_version="7.0"/>
+  <tizen:application id="${APP}" package="${PACKAGE}" required_version="8.0"/>
   <tizen:profile name="tv-samsung"/>
   <content src="index.html"/>
   <icon src="icon.png"/>
