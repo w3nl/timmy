@@ -221,6 +221,25 @@ function pageSetup() {
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
       return { wav: btoa(bin), peak, gain };
     };
+    // the same, for a long sound track (the walkthroughs, tools/walkthrough.js): the samples stay in the page and are
+    // fetched in pieces (audioPiece()), as one string of a few hundred megabytes is too much to hand over at once
+    window.audioPcm = async () => {
+      const buf = await OC.startRendering();
+      const n = buf.length, ch = [buf.getChannelData(0), buf.getChannelData(1)];
+      let peak = 0;
+      for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(ch[c][i]));
+      const gain = peak > 0 ? Math.min(16, 0.89 / peak) : 1;
+      const pcm = new Int16Array(n * 2);
+      for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) pcm[i * 2 + c] = Math.max(-1, Math.min(1, ch[c][i] * gain)) * 32767;
+      window.audioPcmData = new Uint8Array(pcm.buffer);
+      return { bytes: window.audioPcmData.length, peak, gain };
+    };
+    window.audioPiece = (from, len) => {
+      const bytes = window.audioPcmData.subarray(from, from + len);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
   };
   // a fixed pixel scale for the artwork, whatever size the page is
   window.setScale = (s) => {
@@ -517,4 +536,6 @@ function endCard(L) {
   return `<img src="${icon}" alt=""><h1>Timmy</h1><p>${TEXT.free[L]}</p><small>${TEXT.where[L]}</small><div class="url">${TEXT.url[L]}</div>`;
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+// tools/walkthrough.js uses the same page set-up (the video clock, the sound) and the same encoding
+module.exports = { pageSetup, encode, silent };
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

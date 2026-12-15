@@ -1,0 +1,7 @@
+# Walkthroughs
+
+The recorded runs for the walkthrough videos: one file per level (`level-01.json` to `level-24.json`), each a run from the start to the exit, played once by hand. They hold only the buttons of every step of the game (run-length coded) and, every second, the room and position Timmy should be in, so the game can play them again exactly. See `tools/walkthrough.js`.
+
+- **Record a level** (on a computer with a screen): `npm run walkthrough -- record 5`. A browser window opens in level 5, with the tools found in the levels before it. Play to the exit; the run is saved when Timmy gets there. *Pause → Start again* starts the recording over; closing the window stops without saving. Play it the way you would show someone: the keys, the locks and the tools in a sensible order, without long waits. Recording a level again replaces its file.
+- **Check the runs** after a change to a level or to how Timmy moves: `npm run walkthrough -- verify` (or `verify 5`, `verify 1-7`). A run that no longer reaches the exit, or where Timmy ends up somewhere else, must be recorded again.
+- **Make the videos**: `npm run walkthrough -- render` makes one video per recorded level in `dist/walkthroughs/` (`timmy-level-05-en.mp4`), so 24 once every level is recorded; `render 5` makes one. `LANGS=nl` makes them in Dutch, `LANGS=en,nl` in both; `FPS=60` doubles the frame rate; `SOUND=0` leaves the sound out. It needs ffmpeg, and takes about two to three times as long as the run itself.
