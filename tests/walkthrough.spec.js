@@ -20,8 +20,10 @@ test("a recorded run plays again step for step", async ({ page }) => {
       step();
     }
     const input = W.input.slice(), checks = W.checks.slice(), end = W.where();
-    // play it again from a fresh start of the level
+    // play it again from a fresh start of the level, now with the sound on: the noise of the effects takes its own
+    // random numbers, so the creatures still do the same
     W.recording = false;
+    unlockAudio();
     new Function("return " + start)()([li, tools, false]);
     W.input = input; W.checkAt = {};
     for (const c of checks) W.checkAt[c[0]] = c;
@@ -33,6 +35,34 @@ test("a recorded run plays again step for step", async ({ page }) => {
   expect(res.kinds).toBeGreaterThan(4);
   expect(res.wrong).toBeNull();
   expect(res.again).toEqual(res.end);
+  noErrors(page);
+});
+
+test("starting the recorded level again hands out the same tools", async ({ page }) => {
+  await seed(page);
+  await page.evaluate(`(${walkInstall})(${JSON.stringify([0, 60])})`);
+  const owned0 = await page.evaluate((start) => {
+    new Function("return " + start)()([0, [], true]);
+    owned.add("umbrella"); tool = "umbrella"; // found in the level, then Pause → Start again
+    play(0);
+    return { owned: [...owned], tool };
+  }, walkStart.toString());
+  expect(owned0).toEqual({ owned: [], tool: "hands" });
+  noErrors(page);
+});
+
+test("the sound never takes the game's random numbers", async ({ page }) => {
+  await seed(page);
+  await page.evaluate(`(${walkInstall})(${JSON.stringify([0, 60])})`);
+  const used = await page.evaluate(() => {
+    unlockAudio();
+    const r = Math.random;
+    let used = 0;
+    Math.random = () => { used++; return 0.5; }; // as during a seeded step
+    try { hiss(0.1, 800, 0.05); SFX.land(); soundFollow(); } finally { Math.random = r; }
+    return used;
+  });
+  expect(used).toBe(0);
   noErrors(page);
 });
 

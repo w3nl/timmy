@@ -99,7 +99,7 @@ function unpackInput(lines) {
 // (bits 0–6), the one-shot presses (bits 7–10) and the tool in hand (bits 11 and up, its place in TOOL_ORDER).
 function walkInstall([li, checkEvery]) {
   if (window.__walk) return;
-  const W = { li, recording: false, started: false, finished: false, input: [], checks: [] };
+  const W = { li, tools: [], recording: false, started: false, finished: false, input: [], checks: [] };
   let seed = 0;
   const rng = () => { // mulberry32: the same numbers every time from the same seed
     seed = (seed + 0x6d2b79f5) | 0;
@@ -111,11 +111,22 @@ function walkInstall([li, checkEvery]) {
   const ACTIVE = ["play", "fade", "death"]; // the modes in which a step moves the game on (not a menu, the wheel or pause)
   const baseStep = step, baseStart = startLevel, baseFinish = finishLevel;
   // one step of the game with the seeded random numbers (the drawing keeps the real ones: it changes nothing)
+  const realRandom = Math.random;
   W.seeded = () => {
-    const r = Math.random;
     Math.random = rng;
-    try { baseStep(); } finally { Math.random = r; }
+    try { baseStep(); } finally { Math.random = realRandom; }
   };
+  // The sound takes its own random numbers (the noise of hiss(), the ambience's birds and drips), never the game's:
+  // whether the sound is on, or the noise buffer already made, must not change what the creatures do.
+  for (const name of ["hiss", "noiseBuffer", "ambFollow", "ambEvent", "musicFollow", "soundFollow"]) {
+    const f = window[name];
+    if (typeof f !== "function") continue;
+    window[name] = function (...args) {
+      const r = Math.random;
+      Math.random = realRandom;
+      try { return f.apply(this, args); } finally { Math.random = r; }
+    };
+  }
   W.code = () => {
     let v = 0;
     HELD.forEach((k, i) => { if (held[k]) v |= 1 << i; });
@@ -130,10 +141,12 @@ function walkInstall([li, checkEvery]) {
   };
   W.where = () => [R.id, Math.round(P.x * 100) / 100, Math.round(P.y * 100) / 100];
   // every start of a level starts the same random numbers; starting the recorded level again starts the recording over
+  // the tools of the levels before it, as at the start of the run (so a tool found before Start again is in the level again)
   window.startLevel = (i) => {
     seed = 0x7133 + i * 7919;
     W.started = W.recording && i === li && !demo;
     if (W.started) { W.input = []; W.checks = []; W.finished = false; }
+    if (i === li && !demo) { owned = new Set(W.tools); tool = "hands"; save.tools = [...owned]; save.tool = tool; }
     baseStart(i);
   };
   // while recording, the game's own loop calls this: each step of the level is kept, with its buttons
@@ -169,9 +182,7 @@ function walkInstall([li, checkEvery]) {
 
 // in the page: start the level with the tools Timmy has at that point of the game
 function walkStart([li, tools, recording]) {
-  owned = new Set(tools);
-  tool = "hands";
-  save.tools = [...owned]; save.tool = tool;
+  __walk.tools = tools; // startLevel() hands them out
   __walk.recording = recording;
   play(li);
 }
@@ -324,15 +335,14 @@ async function render(levels) {
           await prepareRun(page, li, run);
           const filmSteps = li === LEVELS.length - 1 ? await page.evaluate(() => typeof ENDING_LEN === "undefined" ? 0 : ENDING_LEN + 120) : 0;
           const total = INTRO_SECS + run.steps / 60 + filmSteps / 60 + OUTRO_SECS;
-          await page.evaluate(([css, total]) => {
+          await page.evaluate(([css, total, sound]) => {
             const st = document.createElement("style");
             st.textContent = "#title,#touch,#fps,#introSkip{visibility:hidden!important}" + css;
             document.head.appendChild(st);
-            for (const k of ["effects", "music", "ambience"]) SOUND[k].on = true;
+            for (const k of ["effects", "music", "ambience"]) SOUND[k].on = sound;
             SOUND.voices.on = false;
-            window.audioSetup(total);
-            window.audioScene(0, total);
-          }, [OVERLAY_CSS, total]);
+            if (sound) { window.audioSetup(total); window.audioScene(0, total); }
+          }, [OVERLAY_CSS, total, sound]);
           await page.evaluate(`(${walkStart})(${JSON.stringify([li, run.tools, false])})`);
           const name = await page.evaluate(() => G.lv.name);
           await page.evaluate(([html]) => {
@@ -344,14 +354,28 @@ async function render(levels) {
           const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-framerate", String(FPS), "-i", "-",
             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-tune", "animation",
             "-g", String(FPS), "-movflags", "+faststart", path.join(tmp, "video.mp4")], { stdio: ["pipe", "inherit", "inherit"] });
-          const done = new Promise((ok, fail) => { ff.on("error", fail); ff.on("close", (c) => c === 0 ? ok() : fail(new Error(`ffmpeg stopped with ${c}`))); });
-          const put = (png) => ff.stdin.write(png) ? null : new Promise((ok) => ff.stdin.once("drain", ok));
+          // an ffmpeg that fails (or is missing) stops the frames at once, and the error goes through the clean-up below
+          let ffError = null;
+          const done = new Promise((ok, fail) => {
+            ff.on("error", (e) => { ffError = ffError || e; fail(e); });
+            ff.on("close", (c) => { if (c === 0) ok(); else { ffError = ffError || new Error(`ffmpeg stopped with ${c}`); fail(ffError); } });
+          });
+          done.catch(() => {}); // seen through ffError while the frames are made, and awaited at the end
+          ff.stdin.on("error", (e) => { ffError = ffError || e; });
+          const put = (png) => {
+            if (ffError) throw ffError;
+            if (ff.stdin.write(png)) return null;
+            return new Promise((ok, fail) => {
+              const check = setInterval(() => { if (ffError) { clearInterval(check); fail(ffError); } }, 200);
+              ff.stdin.once("drain", () => { clearInterval(check); ok(); });
+            });
+          };
           let frame = 0;
           const fadeFrames = Math.round(FADE_SECS * FPS);
           // one frame: the sound clock, the steps of the frame (fn in the page), the picture, the fade
           const shoot = async (stepsFn, fade) => {
             const res = await page.evaluate(([t, fade, fn]) => {
-              window.audioClock(t);
+              if (window.audioClock && AC) window.audioClock(t);
               const r = fn ? new Function("return " + fn)()() : null;
               render(1);
               document.getElementById("promoFade").style.opacity = String(fade);
