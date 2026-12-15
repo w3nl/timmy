@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One Android app for phones, tablets and compatible Chromebooks. -->
+<!-- One Android app for phones, tablets, compatible Chromebooks and televisions (Google TV, Android TV). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <!-- Google TV / Android TV: the app also shows on a TV's home screen (with the banner), but a TV is not required. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
     <!-- Mouse and touchpad on ChromeOS, without making PC hardware a requirement on phones. -->
     <uses-feature android:name="android.hardware.type.pc" android:required="false" />
     <!-- screenOrientation makes Google Play assume a landscape screen is required; it is not. -->
@@ -13,6 +15,7 @@
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
         android:isGame="true"
         android:enableOnBackInvokedCallback="true"
         android:appCategory="game"
@@ -27,6 +30,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

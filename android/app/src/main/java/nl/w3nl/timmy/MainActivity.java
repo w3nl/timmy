@@ -1,9 +1,11 @@
 package nl.w3nl.timmy;
 
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
@@ -97,7 +99,10 @@ public class MainActivity extends Activity {
         web.setFocusableInTouchMode(true);
         setContentView(web);
         hideSystemBars();
-        if (state == null) web.loadUrl(START);
+        // On a television (Google TV, Android TV) the game shows the remote's controls and a tip to connect a controller
+        UiModeManager ui = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+        boolean tv = ui != null && ui.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+        if (state == null) web.loadUrl(tv ? START + "?tv=1" : START);
         else web.restoreState(state);
         web.requestFocus();
 

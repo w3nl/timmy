@@ -16,8 +16,8 @@ const shots = [
   { name: "assembly-tower", file: "docs/screenshots/store-assembly-tower-en.png" }
 ].map((shot) => ({ ...shot, src: dataUri(shot.file) }));
 
-function dataUri(file) {
-  return `data:image/png;base64,${fs.readFileSync(path.join(root, file)).toString("base64")}`;
+function dataUri(file, type = "image/png") {
+  return `data:${type};base64,${fs.readFileSync(path.join(root, file)).toString("base64")}`;
 }
 
 function bannerHtml(width, height, background, badge) {
@@ -37,7 +37,7 @@ function bannerHtml(width, height, background, badge) {
 }
 
 async function main() {
-  for (const dir of ["play", "chrome", "snap", "edge"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
+  for (const dir of ["play", "chrome", "snap", "edge", "samsung"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
   const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -88,6 +88,25 @@ async function main() {
       await render(bannerHtml(width, height, background, badge), width, height, file,
         isJpeg ? { type: "jpeg", quality: 92 } : {});
     }
+
+    // Samsung's Seller Office: four 1920×1080 screenshots (JPG, under 500 KB) and a background for the app's page on the
+    // TV, whose left 40 % lies under the TV's own dark overlay with the name and description (JPG, under 2 MB)
+    const big = (src) => `<body style="margin:0;width:1920px;height:1080px;overflow:hidden">
+      <img src="${src}" style="display:block;width:1920px;height:1080px"></body>`;
+    for (const [i, name] of ["misty-forest", "observatory", "assembly-tower", "map"].entries()) {
+      await render(big(shots.find((s) => s.name === name).src), 1920, 1080,
+        path.join(out, "samsung", `screenshot-${i + 1}-${name}.jpg`), { type: "jpeg", quality: 85 });
+    }
+    // the icon's sky and grass with Timmy and his name moved into the right 60 % (made by npm run icons)
+    await render(`<body style="margin:0;width:1920px;height:1080px;overflow:hidden;position:relative">
+      <img src="${dataUri("docs/store-assets/samsung/icon-background-1920x1080.jpg", "image/jpeg")}" style="position:absolute;inset:0;width:1920px;height:1080px">
+      <img src="${dataUri("docs/store-assets/samsung/icon-logo-1920x1080.png")}" style="position:absolute;left:420px;top:0;width:1920px;height:1080px"></body>`,
+      1920, 1080, path.join(out, "samsung", "background-1920x1080.jpg"), { type: "jpeg", quality: 90 });
+    // Google Play's Android TV banner for the store listing (1280×720): the same picture, Timmy in the middle
+    await render(`<body style="margin:0;width:1280px;height:720px;overflow:hidden;position:relative">
+      <img src="${dataUri("docs/store-assets/samsung/icon-background-1920x1080.jpg", "image/jpeg")}" style="position:absolute;inset:0;width:1280px;height:720px">
+      <img src="${dataUri("docs/store-assets/samsung/icon-logo-1920x1080.png")}" style="position:absolute;inset:0;width:1280px;height:720px"></body>`,
+      1280, 720, path.join(out, "play", "tv-banner-1280x720.png"));
   } finally {
     await browser.close();
   }

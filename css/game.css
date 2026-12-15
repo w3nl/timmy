@@ -53,6 +53,7 @@ h1 { margin: 0 0 4px; font-size: clamp(36px, 9vw, 64px); letter-spacing: 1px; co
 h1 span { color: var(--accent); }
 h2 { margin: 0 0 8px; color: var(--gold); }
 #tagline { color: var(--muted); margin: 0 0 16px; }
+.tvTip { margin: -8px auto 16px; max-width: 40em; font-size: 15px; color: var(--muted); }
 #portraitTip { display: none; }
 @media (max-width: 480px) and (orientation: portrait) and (pointer: coarse) {
   #portraitTip { display: block; margin: 10px 0 0; }
