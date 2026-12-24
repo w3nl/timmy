@@ -215,7 +215,7 @@ test("what was picked up just before the end counts for both", async ({ browser 
   await b.evaluate(() => { const gm = Object.values(G.rooms).flatMap((r) => r.gems)[0]; gm.taken = true; G.gems++; coopFinish(true); });
   await expect.poll(() => best(a)).toEqual([2, 0]);
   // a fact that is still on its way when the level is over
-  const late = await a.evaluate(() => { const x = [...COOP.over.byName.keys()].find((n) => n.startsWith("g:") && !COOP.over.known.has(n)), s = [...COOP.over.byName.keys()].find((n) => n.startsWith("s:")); onNetMessage("facts", { g: COOP.over.g, f: [[x, 1], [s, 1], ["nonsense", 1], null] }, COOP.mate.id); return x; });
+  const late = await a.evaluate(() => { const x = [...COOP.over.at(-1).byName.keys()].find((n) => n.startsWith("g:") && !COOP.over.at(-1).known.has(n)), s = [...COOP.over.at(-1).byName.keys()].find((n) => n.startsWith("s:")); onNetMessage("facts", { g: COOP.over.at(-1).g, f: [[x, 1], [s, 1], ["nonsense", 1], null] }, COOP.mate.id); return x; });
   expect(late).toMatch(/^g:/);
   expect(await best(a)).toEqual([3, 1]);
   noErrors(a); noErrors(b);
@@ -227,10 +227,11 @@ test("who lost the line before the end gets the level when they are back, also w
   await takeGem(a, 0); await takeGem(b, 1);
   await toExit(a);
   await expect(a.locator("#cardTitle")).toHaveText("Level complete!");
-  await a.evaluate(() => play(1));
+  await a.evaluate(() => { for (const n of [1, 2]) { play(n); coopFinish(true); } play(1); }); // two more levels in the meantime
   expect(await best(b)).toBe(null);
   await mend(a, b);
-  await inLevel(b, 1); // taken along to the next level
+  await inLevel(b, 1); // taken along to the level of now
+  expect(await best(b, 2)).toBe(null); // one that b never played stays open
   expect(await best(b)).toEqual([3, 0]);
   await expect.poll(() => best(a)).toEqual([3, 0]); // and what the other had found counts too
   noErrors(a); noErrors(b);
@@ -266,8 +267,11 @@ test("a guest finds the host again who comes back under a new id before the old 
     const before = [...to, COOP.mate.name];
     onNetLeave("p0");
     NET.send.hello = keep;
-    return [before, to, COOP.mate.name];
-  }, hello)).toEqual([["Noor"], ["p9"], "Noor again"]);
+    const after = [...to, COOP.mate.name];
+    // one who leaves first is not waited for
+    onNetMessage("hello", d, "p8"); onNetLeave("p8"); onNetLeave("p9");
+    return [before, after, COOP.mate];
+  }, hello)).toEqual([["Noor"], ["p9", "Noor again"], null]);
   noErrors(a); noErrors(b);
 });
 

@@ -10,7 +10,7 @@
 //    and then where they are, and the other eases towards that.
 // Messages (names at most 12 bytes; g is the game's id, and one from another game is ignored):
 //   hello {name, host, print, g, li, over}  who you are and which level you are playing; on meeting and on every change.
-//         over {g, f}: the last level you finished, with its facts, for someone who lost the line before the end
+//         over [{g, f}, …]: levels you finished, with their facts, for someone who lost the line before the end
 //   pos   {g, r, c, p, away, exit, since, pt, pe}  15 times a second: room, clock, pose
 //   facts {g, f: [[name, number], …]}  new facts, or all of them
 //   snap  {g, r, e}                    the creatures of a room
@@ -23,7 +23,7 @@ const COOP = {
   g: "", li: -1,    // its id and level number
   left: "",         // a game you walked out of: its host's hello does not pull you back in
   finished: false, follow: false, atExit: false,
-  over: null,       // the last game you finished: { g, li, known, byName }, for what still comes in or was missed
+  over: [],         // games you finished, the last one at the end: { g, li, known, byName }, for what still comes in or was missed
   solo: null,       // a level a guest started alone, while the host was away
   next: null,       // the host under a new id (a reload), while the old one has not been seen to leave yet
   clock: 0, drift: 0, last: 0, room: "", since: 0, steps: 0,
@@ -61,14 +61,16 @@ function coopSend(name, d = {}) { const m = COOP.mate; if (m && NET.send[name]) 
 function coopSay(text, col = "#bfe8ff") { if (coopOn() && P) pops.push({ text, x: P.x + P.w / 2, y: P.y - 24, t: 130, col }); }
 
 // ---------- meeting ----------
+const overOf = (g) => COOP.over.find((o) => o.g === g);
 const myHello = () => ({
   name: myName, host: NET.host, print: levelPrint(), g: coopOn() ? COOP.g : "", li: coopOn() ? COOP.li : -1,
-  ...(COOP.over && { over: { g: COOP.over.g, f: [...COOP.over.known] } })
+  over: COOP.over.map((o) => ({ g: o.g, f: [...o.known] }))
 });
-onNetStatus = () => { if (!NET.code) { COOP.mate = COOP.over = COOP.solo = COOP.next = null; COOP.left = ""; coopUnbind(); } buildTogether(); };
+onNetStatus = () => { if (!NET.code) { COOP.mate = COOP.solo = COOP.next = null; COOP.over = []; COOP.left = ""; coopUnbind(); } buildTogether(); };
 // Once you have found each other nobody else hears your name: a third one hears "full" from the host on their own hello.
 onNetJoin = (id) => { if (!COOP.mate || COOP.mate.id === id) NET.send.hello(myHello(), id); };
 onNetLeave = (id) => {
+  if (COOP.next && COOP.next.id === id) COOP.next = null;
   if (!COOP.mate || COOP.mate.id !== id) return;
   coopSay(T(`${COOP.mate.name} has gone. You carry on alone.`, `${COOP.mate.name} is weg. Jij speelt alleen verder.`));
   COOP.mate = null;
@@ -83,7 +85,7 @@ onNetMessage = (name, d, id) => {
   if (name === "hello") return gotHello(d, id);
   if (name === "full" && !NET.host && (!COOP.mate || COOP.mate.id === id)) { netLeave(); netStatus("full"); return; }
   if (!COOP.mate || COOP.mate.id !== id || !COOP.mate.ok) return;
-  if (name === "facts" && COOP.over && d.g === COOP.over.g) return lateFacts(d);
+  if (name === "facts" && overOf(d.g)) return lateFacts(d);
   if (!coopOn() || d.g !== COOP.g) return;
   if (name === "pos") gotPos(d);
   else if (name === "facts") gotFacts(d);
@@ -107,9 +109,13 @@ function gotHello(d, id) {
   m.g = typeof d.g === "string" && /^[a-z0-9]{1,16}$/.test(d.g) ? d.g : "";
   m.li = Number.isInteger(d.li) && d.li >= 0 && d.li < LEVELS.length ? d.li : -1;
   if (fresh) { SFX.secret(); coopSay(T(`${m.name} is here!`, `${m.name} is er!`)); }
-  if (m.ok && d.over && COOP.over && d.over.g === COOP.over.g) lateFacts(d.over); // you both finished it: what the other had found counts too
+  const over = m.ok && Array.isArray(d.over) ? d.over.filter((o) => o && typeof o === "object") : [];
+  for (const o of over) if (overOf(o.g)) lateFacts(o); // you both finished it: what the other had found counts too
   // the other finished this level while the line was gone: it is done for you too
-  if (m.ok && coopOn() && d.over && d.over.g === COOP.g && !COOP.finished) { gotFacts(d.over); coopFinish(false); }
+  const done = coopOn() && !COOP.finished && over.find((o) => o.g === COOP.g);
+  if (done) { gotFacts(done); coopFinish(false); }
+  if (m.ok) COOP.over = COOP.over.filter((o, i, all) => o.g === m.g || i === all.length - 1); // the others they no longer need
+  if (fresh && NET.host && m.ok && coopOn() && m.g !== COOP.g) coopSend("hello", myHello()); // they may know an older one
   // a guest who started a level alone is not pulled out of it; their next level is together again
   if (m.ok && !NET.host && COOP.solo === G && !OUT_MODES.includes(mode)) {
     if (fresh) pops.push({ text: T(`${m.name} is back! Your next level is together.`, `${m.name} is terug! Je volgende level is weer samen.`), x: P.x + P.w / 2, y: P.y - 24, t: 200, col: "#bfe8ff" });
@@ -206,7 +212,7 @@ function coopBind(li, g) {
   probe("gates", () => (G.gatesOpen ? 1 : 0), () => { if (!G.gatesOpen) { openGates(); coopSay(T("Clunk! Somewhere a gate opens.", "Klonk! Ergens gaat een hek open."), "#ffe08a"); } });
   probe("power", () => { if (G.powered && G.powerAt === undefined) G.powerAt = COOP.clock; return G.powered ? G.powerAt + 1 : 0; }, (v) => { G.powered = true; G.powerAt = v - 1; });
 }
-// new maps, not emptied ones: COOP.over still uses them
+// new maps, not emptied ones: COOP.over still uses the old ones
 function coopUnbind() { Object.assign(COOP, { G: null, g: "", li: -1, atExit: false, probes: [], byName: new Map(), known: new Map() }); }
 
 function scanFacts() {
@@ -234,7 +240,7 @@ function gotFacts(d) {
 // is over, but the score, the tools and the journal still count.
 function lateFacts(d) {
   if (!Array.isArray(d.f) || d.f.length > 5000) return;
-  const o = COOP.over, best = save.best[o.li];
+  const o = overOf(d.g), best = save.best[o.li];
   for (const x of d.f) {
     if (!Array.isArray(x) || !Number.isInteger(x[1]) || x[1] < 1 || x[1] > 1e8) continue;
     const p = o.byName.get(x[0]);
@@ -446,7 +452,8 @@ function coopFinish(tell) {
   sendAllFacts(); // also back to who said it is done: they may miss your last gem
   if (tell) coopSend("done", { g: COOP.g });
   COOP.finished = true;
-  COOP.over = { g: COOP.g, li: COOP.li, known: COOP.known, byName: COOP.byName };
+  COOP.over.push({ g: COOP.g, li: COOP.li, known: COOP.known, byName: COOP.byName });
+  if (COOP.over.length > LEVELS.length) COOP.over.shift();
   fade = death = null;
   finishLevel(); // each saves the flag and the score, which are the same for both
 }
