@@ -8,6 +8,9 @@ const TRYSTERO_URL = new URL("vendor/trystero.min.js", document.baseURI).href;
 // Our own key service (w3nl/svenska-rallyt, cloudflare/turn/) hands out short-lived keys for Cloudflare's TURN servers.
 // It answers this game's website and Android app too. Without an answer the game goes on without TURN.
 const TURN_URL = "https://svenska-rallyt-turn.hckrnews.workers.dev/";
+// Tells your own address from outside, which a direct connection needs. Given to Trystero, or it asks Google's servers too:
+// who sees a player's IP address must be what privacy.html says.
+const STUN = { iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] };
 const TURN_WAIT = 4000; // ms the room waits for the keys at most
 const APP_ID = "nl.w3nl.timmy";
 // The relays through which players find each other. Everyone uses all of them, so one living relay in common is enough.
@@ -87,7 +90,7 @@ async function netJoin(code, made = false) {
   if (NET.tries !== no) return;
   let room;
   try {
-    room = lib.joinRoom({ appId: APP_ID, relayConfig: { urls: RELAYS }, identity: "none", turnConfig: turn, rtcPolyfill: PeerConnection }, `timmy-v${NET_PROTO}-${code}`);
+    room = lib.joinRoom({ appId: APP_ID, relayConfig: { urls: RELAYS }, identity: "none", rtcConfig: STUN, turnConfig: turn, rtcPolyfill: PeerConnection }, `timmy-v${NET_PROTO}-${code}`);
   } catch (_) { return fail("failed"); }
   NET.joining = room;
   const send = {};

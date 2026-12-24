@@ -81,6 +81,8 @@ test.describe.configure({ timeout: 120_000 }); // two browsers at once, drawn in
 test("two players meet with a name and a code; the host's level starts for both and they see each other", async ({ browser }) => {
   const [a, b, code] = await start(browser);
   expect(await a.evaluate(() => [window.__name, window.__config.appId, location.search])).toEqual(["timmy-v1-" + code, "nl.w3nl.timmy", "?room=" + code]);
+  // privacy.html names Cloudflare only: without this the library asks Google too
+  expect(await a.evaluate(() => window.__config.rtcConfig.iceServers.map((s) => s.urls))).toEqual(["stun:stun.cloudflare.com:3478"]);
   await a.evaluate(() => { held.right = true; });
   await expect.poll(() => b.evaluate(() => COOP.mate.F.x - P.x)).toBeGreaterThan(30);
   await a.evaluate(() => { held.right = false; });
@@ -195,6 +197,77 @@ test("when the other leaves you play on alone, and the exit works at once", asyn
   expect(await b.evaluate(() => mode)).toBe("play");
   await toExit(b);
   await expect(b.locator("#cardTitle")).toHaveText("Level complete!");
+  noErrors(a); noErrors(b);
+});
+
+// the line between the two drops, and comes back
+const cut = async (a, b) => { await a.evaluate(() => onNetLeave("p1")); await b.evaluate(() => onNetLeave("p0")); };
+const mend = async (a, b) => { await a.evaluate(() => onNetJoin("p1")); await b.evaluate(() => onNetJoin("p0")); };
+const best = (p, li = 0) => p.evaluate((n) => { const s = JSON.parse(localStorage.getItem("timmy") || "{}").best?.[n]; return s ? [s.gems, s.secrets] : null; }, li);
+// (toExit() itself picks up the gem that lies at the exit of level 1)
+const takeGem = (p, i) => p.evaluate((n) => { const gm = Object.values(G.rooms).flatMap((r) => r.gems)[n]; gm.taken = true; G.gems++; }, i);
+
+test("what was picked up just before the end counts for both", async ({ browser }) => {
+  const [a, b] = await start(browser);
+  await toExit(a);
+  await expect.poll(() => b.evaluate(() => COOP.mate.exit)).toBe(true);
+  // b takes a gem in the very step before the exit
+  await b.evaluate(() => { const gm = Object.values(G.rooms).flatMap((r) => r.gems)[0]; gm.taken = true; G.gems++; coopFinish(true); });
+  await expect.poll(() => best(a)).toEqual([2, 0]);
+  // a fact that is still on its way when the level is over
+  const late = await a.evaluate(() => { const x = [...COOP.over.byName.keys()].find((n) => n.startsWith("g:") && !COOP.over.known.has(n)), s = [...COOP.over.byName.keys()].find((n) => n.startsWith("s:")); onNetMessage("facts", { g: COOP.over.g, f: [[x, 1], [s, 1], ["nonsense", 1], null] }, COOP.mate.id); return x; });
+  expect(late).toMatch(/^g:/);
+  expect(await best(a)).toEqual([3, 1]);
+  noErrors(a); noErrors(b);
+});
+
+test("who lost the line before the end gets the level when they are back, also when the host plays on", async ({ browser }) => {
+  const [a, b] = await start(browser);
+  await cut(a, b);
+  await takeGem(a, 0); await takeGem(b, 1);
+  await toExit(a);
+  await expect(a.locator("#cardTitle")).toHaveText("Level complete!");
+  await a.evaluate(() => play(1));
+  expect(await best(b)).toBe(null);
+  await mend(a, b);
+  await inLevel(b, 1); // taken along to the next level
+  expect(await best(b)).toEqual([3, 0]);
+  await expect.poll(() => best(a)).toEqual([3, 0]); // and what the other had found counts too
+  noErrors(a); noErrors(b);
+});
+
+test("a guest whose host is away chooses levels alone, and is not pulled out of one", async ({ browser }) => {
+  const [a, b] = await start(browser);
+  await cut(a, b);
+  await b.evaluate(() => pause());
+  await expect(b.locator("#card button")).toHaveText(["Carry on", "Start again", "🎮 Controls", "⚙️ Settings", "🗺️ World map", "👋 Leave the room"]);
+  await b.getByRole("button", { name: "World map" }).click();
+  await b.evaluate(() => play(2));
+  expect(await b.evaluate(() => [mode, G.li, coopOn()])).toEqual(["play", 2, false]);
+  await mend(a, b);
+  await expect.poll(() => b.evaluate(() => COOP.mate && COOP.mate.name)).toBe("Noor");
+  await a.evaluate(() => play(1));
+  await expect.poll(() => b.evaluate(() => COOP.mate.li)).toBe(1);
+  expect(await b.evaluate(() => [mode, G.li])).toEqual(["play", 2]);
+  await b.evaluate(() => { openMap(); play(3); }); // now the host chooses again
+  await expect(b.locator("#toGo")).toBeVisible();
+  await b.click("#toGo");
+  await inLevel(b, 1);
+  noErrors(a); noErrors(b);
+});
+
+test("a guest finds the host again who comes back under a new id before the old one has gone", async ({ browser }) => {
+  const [a, b] = await start(browser);
+  const hello = await a.evaluate(() => ({ ...myHello(), name: "Noor again", g: "", li: -1 }));
+  expect(await b.evaluate((d) => {
+    const to = [], keep = NET.send.hello;
+    NET.send.hello = (x, id) => to.push(id);
+    onNetJoin("p9"); onNetMessage("hello", d, "p9"); // nothing goes to somebody else while the host is there
+    const before = [...to, COOP.mate.name];
+    onNetLeave("p0");
+    NET.send.hello = keep;
+    return [before, to, COOP.mate.name];
+  }, hello)).toEqual([["Noor"], ["p9"], "Noor again"]);
   noErrors(a); noErrors(b);
 });
 

@@ -8,7 +8,7 @@ Two friends, each on their own device, in the same level at the same time, helpi
 - **You share** the keys, gems, opened locks, levers and gates, secret places and the tools you find. **Your own** are your hearts, your checkpoint and the tool in your hand. So each can explore another branch, and a key found in one room opens the lock where your friend is waiting.
 - **You may be in different rooms.** An arrow at the edge of the picture, or above the right door, points to your friend.
 - **The level is done when you both stand at the exit**, and it counts for both: each gets the flag and the score in their own save.
-- **Nobody gets stuck:** when your friend leaves or the connection drops, you play on alone; every level stays playable on your own.
+- **Nobody gets stuck:** when your friend leaves or the connection drops, you play on alone; every level stays playable on your own. Whoever comes back after the other finished the level gets it too. While the host is away the guest can start a level alone, and is not pulled out of it when the host returns: the next level is together again.
 - The guest wears a teal beanie and a purple jacket, so you can tell each other apart; your names float over your heads.
 
 ## Step 1: walking around together (built)

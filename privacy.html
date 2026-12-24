@@ -63,7 +63,8 @@
       coded room name; the messages that set up the connection are encrypted.</li>
     <li>After that the name you typed and what happens in the game (where you are, what you pick up) go encrypted from
       device to device. Your friend's device needs your IP address for that. We receive none of it.</li>
-    <li>Your game asks our small key service at <strong>Cloudflare</strong> for a temporary key. Where a network allows no direct
+    <li>Your game asks our small key service at <strong>Cloudflare</strong> for a temporary key, and a Cloudflare server tells your
+      device its own internet address. Where a network allows no direct
       connection, a Cloudflare server passes the same encrypted messages on. Cloudflare sees your IP address; the key
       service stores nothing about you.</li>
     <li>Anyone with the room's code or link can join, so share it only with someone you know. There is no chat.</li>
@@ -128,7 +129,8 @@
         gecodeerde kamernaam; de berichten die de verbinding opzetten zijn versleuteld.</li>
       <li>Daarna gaan de naam die je invulde en wat er in het spel gebeurt (waar je bent, wat je oppakt) versleuteld van
         apparaat naar apparaat. Het apparaat van je vriend heeft daarvoor je IP-adres nodig. Wij ontvangen er niets van.</li>
-      <li>Je spel vraagt onze kleine sleuteldienst bij <strong>Cloudflare</strong> om een tijdelijke sleutel. Laat een netwerk
+      <li>Je spel vraagt onze kleine sleuteldienst bij <strong>Cloudflare</strong> om een tijdelijke sleutel, en een server van
+        Cloudflare vertelt je apparaat zijn eigen internetadres. Laat een netwerk
         geen directe verbinding toe, dan geeft een server van Cloudflare dezelfde versleutelde berichten door. Cloudflare
         ziet je IP-adres; de sleuteldienst bewaart niets over jou.</li>
       <li>Iedereen met de code of link van de kamer kan meedoen, dus deel die alleen met iemand die je kent. Er is geen chat.</li>
