@@ -19,6 +19,7 @@
     "build:crazygames": "node tools/build-web-zip.js crazygames",
     "build:aab": "node tools/build-aab.js",
     "icons": "node tools/icons.js",
+    "vendor:trystero": "node tools/vendor-trystero.js",
     "video": "node tools/promo-video.js",
     "short": "node tools/promo-video.js short",
     "crazygames": "node tools/promo-video.js crazygames",

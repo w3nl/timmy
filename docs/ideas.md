@@ -10,6 +10,7 @@ These are possible future improvements, not promises or requirements. Keep the s
 
 ## Ideas for later
 
+- **Playing together:** two players in one level, helping each other. The whole idea and its steps are in [`together.md`](together.md); the first step is built.
 - An optional level map showing visited rooms and their connections without revealing undiscovered rooms or secrets.
 - More life in the world: butterflies, falling leaves and small reactions from animals when Timmy comes near.
 - Optional routes with gems that reward combining tools such as the grappling hook and umbrella, without making those tools mandatory in a level where they cannot be found.

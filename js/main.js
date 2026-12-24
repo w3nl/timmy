@@ -659,8 +659,8 @@ function pollPad() {
 // ---------- menus: arrows move between buttons, Enter presses, Escape goes back ----------
 function menuButtons() {
   const ins = $("install"); // missing in a page from before the install screen
-  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : !$("score").hidden ? $("score") : $("maker") && !$("maker").hidden ? $("maker") : !$("card").hidden ? $("card") : $("title");
-  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), textarea:not(:disabled), a[href]")]
+  const scr = ins && !ins.hidden ? ins : !$("settings").hidden ? $("settings") : !$("save").hidden ? $("save") : !$("help").hidden ? $("help") : !$("journal").hidden ? $("journal") : !$("score").hidden ? $("score") : $("maker") && !$("maker").hidden ? $("maker") : $("together") && !$("together").hidden ? $("together") : !$("card").hidden ? $("card") : $("title");
+  return [...scr.querySelectorAll("button:not(:disabled), input[type=range]:not(:disabled), textarea:not(:disabled), input[type=text]:not(:disabled), a[href]")]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
 }
 function nudgeSlider(r, d) {
@@ -674,8 +674,8 @@ function moveFocus(d) {
   list[(i + d + list.length) % list.length].focus();
 }
 function menuKey(e) {
-  if (document.activeElement?.tagName === "TEXTAREA") { // the save code: ◀ ▶ move in the text, ▲ ▼ leave it (a code is one line)
-    if (e.key === "Escape") { e.preventDefault(); document.activeElement.blur(); }
+  if (document.activeElement?.tagName === "TEXTAREA" || document.activeElement?.type === "text") { // the save code: ◀ ▶ move in the text, ▲ ▼ leave it (a code is one line)
+    if (e.key === "Escape") { e.preventDefault(); if (document.activeElement.type === "text") menuBack(); else document.activeElement.blur(); }
     else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); moveFocus(e.key === "ArrowUp" ? -1 : 1); }
     return;
   }
@@ -707,6 +707,7 @@ function menuBack() {
   else if (mode === "journal") closeJournal();
   else if (mode === "score") closeScore();
   else if (mode === "maker") closeMaker();
+  else if (mode === "together") closeTogether();
   else if (mode === "pause") resume();
   else if (mode === "card") openMap(G ? mapNodeOf(G.li) : null);
 }
@@ -835,6 +836,7 @@ function setScreen(m) {
   $("journal").hidden = m !== "journal";
   $("score").hidden = m !== "score";
   if ($("maker")) $("maker").hidden = m !== "maker";
+  if ($("together")) $("together").hidden = m !== "together";
   $("card").hidden = !(m === "card" || m === "pause");
   $("wheel").hidden = m !== "wheel";
   $("hud").hidden = !(playing || m === "pause" || m === "wheel");
@@ -895,6 +897,15 @@ function buildTitle() {
   if (jb) { jb.hidden = !journalPages; jb.textContent = T("📜 Journal", "📜 Dagboek"); jb.onclick = () => openJournal("title"); }
   const scb = $("scoreBtn");
   if (scb) { scb.textContent = T("📊 Score", "📊 Score"); scb.onclick = () => openScore("title"); }
+  if (coopHook) { // playing together; made here, so an older cached page has it too
+    if (!$("togetherBtn")) {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "togetherBtn"; b.className = "small";
+      pb.after(b);
+    }
+    $("togetherBtn").textContent = T("👥 Play together", "👥 Samen spelen");
+    $("togetherBtn").onclick = () => { unlockAudio(); openTogether(); };
+  }
   const sb = $("settingsBtn");
   sb.textContent = T("⚙️ Settings", "⚙️ Instellingen");
   sb.onclick = () => { unlockAudio(); openSettings("title"); };
@@ -915,8 +926,10 @@ function toTitle() {
 }
 
 function play(i) {
+  if (coopHook && !coopHook.mayPlay()) return; // together the host chooses the level
   startLevel(i);
   setScreen("play");
+  if (coopHook) coopHook.started(i);
   speak(LEVELS[i].name);
   document.activeElement?.blur?.();
 }
@@ -941,8 +954,10 @@ function pause() {
   showPause();
 }
 function showPause() {
-  showCard(T("Paused", "Pauze"), G.lv.name, [
+  const shared = coopHook && coopHook.pause();
+  showCard(T("Paused", "Pauze"), G.lv.name + (shared ? "<br>" + T("Your friend plays on.", "Je vriend speelt door.") : ""), [
     [T("Carry on", "Verder"), resume],
+    ...(shared || []),
     // on a TV the remote may have no button for the tool wheel
     ...(ON_TV && [...owned].some((t) => TOOL_ORDER.includes(t)) ? [[T("🧰 Tools", "🧰 Gereedschap"), () => { resume(); openWheel(); }]] : []),
     [T("Start again", "Opnieuw"), () => play(G.li)],
@@ -952,7 +967,7 @@ function showPause() {
     [T("💾 Save games", "💾 Savegames"), () => openSave("pause")],
     [T("⚙️ Settings", "⚙️ Instellingen"), () => openSettings("pause")],
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => openMap(mapNodeOf(G.li))]
-  ]);
+  ].filter((_, i) => !shared || i <= shared.length));
 }
 function resume() { setScreen("play"); document.activeElement?.blur?.(); }
 
@@ -980,7 +995,7 @@ finishLevel = () => {
     openEnding(() => showEndScore(() => mapAfterLevel(li, first)));
     return;
   }
-  showCard(T("Level complete!", "Level gehaald!"), text, [
+  showCard(T("Level complete!", "Level gehaald!"), text, (coopHook && coopHook.card(li, first)) || [
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
     [T("Play again", "Nog een keer"), () => play(li)]
   ]);
@@ -1266,6 +1281,7 @@ resize();
 bindTouch();
 requestAnimationFrame(frame); // the loop first, so the game never stays black if setting up the title fails
 toTitle();
+if (typeof roomFromLink === "function") roomFromLink(); // opened from an invitation to play together
 
 // for tests and debugging
 window.__game = { get G() { return G; }, get R() { return R; }, get P() { return P; }, get mode() { return mode; }, startLevel: play, held, edges };

@@ -14,7 +14,7 @@ if (require.main === module) {
   fs.rmSync(out, { recursive: true, force: true });
   // The same files as the site (tools/build-site.js), like the Android and Linux apps. Without sw.js: a service worker
   // only runs on http(s), and the extension has the game inside it already (offline).
-  require("./build-site.js").copyGame(out, ["sw.js"]);
+  require("./build-site.js").copyGame(out, ["sw.js", "vendor"]);
   fs.cpSync(path.join(root, "chrome"), out, { recursive: true });
 
   const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `chrome-icons/icon-${s}.png`]));
