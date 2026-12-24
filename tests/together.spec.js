@@ -227,7 +227,8 @@ test("who lost the line before the end gets the level when they are back, also w
   await takeGem(a, 0); await takeGem(b, 1);
   await toExit(a);
   await expect(a.locator("#cardTitle")).toHaveText("Level complete!");
-  await a.evaluate(() => { for (const n of [1, 2]) { play(n); coopFinish(true); } play(1); }); // two more levels in the meantime
+  await a.evaluate(() => { for (let n = 0; n < LEVELS.length + 2; n++) { play(1 + n % 2); coopFinish(true); } play(1); }); // many more levels in the meantime
+  expect(await a.evaluate(() => COOP.over.length)).toBe(1); // only the one they shared is kept
   expect(await best(b)).toBe(null);
   await mend(a, b);
   await inLevel(b, 1); // taken along to the level of now

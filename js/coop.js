@@ -23,7 +23,8 @@ const COOP = {
   g: "", li: -1,    // its id and level number
   left: "",         // a game you walked out of: its host's hello does not pull you back in
   finished: false, follow: false, atExit: false,
-  over: [],         // games you finished, the last one at the end: { g, li, known, byName }, for what still comes in or was missed
+  shared: false,    // has the other been in the room during this game? (they may have been in the level)
+  over: [],         // games you finished together, the last one at the end: { g, li, known, byName }, for what still comes in or was missed
   solo: null,       // a level a guest started alone, while the host was away
   next: null,       // the host under a new id (a reload), while the old one has not been seen to leave yet
   clock: 0, drift: 0, last: 0, room: "", since: 0, steps: 0,
@@ -112,6 +113,7 @@ function gotHello(d, id) {
   const over = m.ok && Array.isArray(d.over) ? d.over.filter((o) => o && typeof o === "object") : [];
   for (const o of over) if (overOf(o.g)) lateFacts(o); // you both finished it: what the other had found counts too
   // the other finished this level while the line was gone: it is done for you too
+  if (coopOn()) COOP.shared = true;
   const done = coopOn() && !COOP.finished && over.find((o) => o.g === COOP.g);
   if (done) { gotFacts(done); coopFinish(false); }
   if (m.ok) COOP.over = COOP.over.filter((o, i, all) => o.g === m.g || i === all.length - 1); // the others they no longer need
@@ -137,7 +139,7 @@ function coopFollow() { // the guest goes to the level the host is playing
 
 // ---------- the level, shared ----------
 function coopBind(li, g) {
-  Object.assign(COOP, { G, g, li, finished: false, atExit: false, clock: 0, drift: 0, last: performance.now(), room: "", since: 0, steps: 0, pt: 0, ptAt: 0 });
+  Object.assign(COOP, { G, g, li, shared: !!COOP.mate, finished: false, atExit: false, clock: 0, drift: 0, last: performance.now(), room: "", since: 0, steps: 0, pt: 0, ptAt: 0 });
   COOP.probes = []; COOP.byName = new Map(); COOP.known = new Map();
   G.coopDoors = new Set();
   const probe = (name, read, apply) => { const p = { name, read, apply }; COOP.probes.push(p); COOP.byName.set(name, p); };
@@ -452,8 +454,7 @@ function coopFinish(tell) {
   sendAllFacts(); // also back to who said it is done: they may miss your last gem
   if (tell) coopSend("done", { g: COOP.g });
   COOP.finished = true;
-  COOP.over.push({ g: COOP.g, li: COOP.li, known: COOP.known, byName: COOP.byName });
-  if (COOP.over.length > LEVELS.length) COOP.over.shift();
+  if (COOP.shared) COOP.over.push({ g: COOP.g, li: COOP.li, known: COOP.known, byName: COOP.byName }); // nobody misses one you played alone
   fade = death = null;
   finishLevel(); // each saves the flag and the score, which are the same for both
 }
