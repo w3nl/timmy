@@ -28,7 +28,8 @@ const COOP = {
 const COOP_QUIET = 5000;  // ms without a word: the other no longer counts (a hidden tab, a lost line)
 const COOP_NAME = 14;     // letters in a name
 // Where you can play together: the website and the Android app. Not in someone else's frame, the other apps or on a TV.
-const COOP_CAN = typeof RTCPeerConnection !== "undefined" && !EMBEDDED && !TV && /^https?:$/.test(location.protocol) && (!IN_APP || ANDROID_APP);
+// (An older cached settings.js or game.js does not know all of these names: then not, until the next visit.)
+const COOP_CAN = typeof RTCPeerConnection !== "undefined" && ![typeof TV, typeof EMBEDDED, typeof ANDROID_APP, typeof IN_APP, typeof coopHook].includes("undefined") && !EMBEDDED && !TV && /^https?:$/.test(location.protocol) && (!IN_APP || ANDROID_APP);
 const SITE_URL = "https://w3nl.github.io/timmy/";
 
 const coopName = (s) => String(s ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").trim().slice(0, COOP_NAME);

@@ -897,7 +897,7 @@ function buildTitle() {
   if (jb) { jb.hidden = !journalPages; jb.textContent = T("📜 Journal", "📜 Dagboek"); jb.onclick = () => openJournal("title"); }
   const scb = $("scoreBtn");
   if (scb) { scb.textContent = T("📊 Score", "📊 Score"); scb.onclick = () => openScore("title"); }
-  if (coopHook) { // playing together; made here, so an older cached page has it too
+  if (withFriend()) { // playing together; made here, so an older cached page has it too
     if (!$("togetherBtn")) {
       const b = document.createElement("button");
       b.type = "button"; b.id = "togetherBtn"; b.className = "small";
@@ -925,11 +925,12 @@ function toTitle() {
   $("playBtn").focus();
 }
 
+const withFriend = () => typeof coopHook !== "undefined" && coopHook; // playing together (coop.js); an older cached game.js has no coopHook
 function play(i) {
-  if (coopHook && !coopHook.mayPlay()) return; // together the host chooses the level
+  if (withFriend() && !coopHook.mayPlay()) return; // together the host chooses the level
   startLevel(i);
   setScreen("play");
-  if (coopHook) coopHook.started(i);
+  if (withFriend()) coopHook.started(i);
   speak(LEVELS[i].name);
   document.activeElement?.blur?.();
 }
@@ -954,7 +955,7 @@ function pause() {
   showPause();
 }
 function showPause() {
-  const shared = coopHook && coopHook.pause();
+  const shared = withFriend() && coopHook.pause();
   showCard(T("Paused", "Pauze"), G.lv.name + (shared ? "<br>" + T("Your friend plays on.", "Je vriend speelt door.") : ""), [
     [T("Carry on", "Verder"), resume],
     ...(shared || []),
@@ -995,7 +996,7 @@ finishLevel = () => {
     openEnding(() => showEndScore(() => mapAfterLevel(li, first)));
     return;
   }
-  showCard(T("Level complete!", "Level gehaald!"), text, (coopHook && coopHook.card(li, first)) || [
+  showCard(T("Level complete!", "Level gehaald!"), text, (withFriend() && coopHook.card(li, first)) || [
     [T("🗺️ World map", "🗺️ Wereldkaart"), () => mapAfterLevel(li, first)],
     [T("Play again", "Nog een keer"), () => play(li)]
   ]);
