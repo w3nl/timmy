@@ -15,12 +15,25 @@ const FAKE = `export function joinRoom(config, name) {
 }
 export const getRelaySockets = () => ({});`;
 
+// Closed after each test: a game left open plays on and slows down every test after it.
+const open = [];
+test.afterEach(async () => { await Promise.all(open.splice(0).map((c) => c.close())); });
+
 // n players on pages of their own, joined by a little switchboard
 async function players(browser, names, opts = {}) {
   const pages = [], inRoom = new Set();
-  const pass = async (to, ...a) => { if (inRoom.has(to)) await pages[to].evaluate((x) => window.__in(...x), a).catch(() => {}); };
+  // Like netBusy() in the game: on a line that cannot keep up, positions and snapshots are skipped. Without it they pile
+  // up on a busy computer, and what matters (a hello, a fact) waits behind hundreds of them.
+  const waiting = names.map(() => 0);
+  const pass = async (to, ...a) => {
+    if (!inRoom.has(to) || ((a[0] === "pos" || a[0] === "snap") && waiting[to] > 2)) return;
+    waiting[to]++;
+    await pages[to].evaluate((x) => window.__in(...x), a).catch(() => {});
+    waiting[to]--;
+  };
   for (const [i, name] of names.entries()) {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), page = await ctx.newPage();
+    open.push(ctx);
     pages.push(page);
     await page.route("**/vendor/trystero.min.js", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
     await page.route("https://svenska-rallyt-turn.hckrnews.workers.dev/**", (r) => r.fulfill({ json: { iceServers: [] } }));
