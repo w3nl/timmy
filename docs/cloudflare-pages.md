@@ -34,7 +34,7 @@ In the project: *Settings* → *Builds*.
 - **Branch control:** keep *Enable automatic production branch deployments* off if `timmy-7it.pages.dev` should not become a
   second live site (GitHub Pages stays the real one); set *Preview branch* to *All non-Production branches*.
 - **Build watch paths:** *Include paths*:
-  `index.html, privacy.html, LICENSE, manifest.webmanifest, sw.js, css/*, js/*, icons/*, tools/build-site.js`,
+  `index.html, privacy.html, LICENSE, manifest.webmanifest, sw.js, css/*, js/*, icons/*, vendor/*, tools/build-site.js`,
   the same list as the `paths` in `pages.yml`. A pull request that only touches docs, tests or the apps then builds
   nothing and saves builds for the month. Keep both lists in step when the game gets a new top-level file or folder
   (`FILES` in `tools/build-site.js`).

@@ -35,7 +35,7 @@ const config = `<?xml version="1.0" encoding="UTF-8"?>
 function build(dir = out, zip = path.join(dist, "timmy-tizen.zip")) {
   const out = dir;
   fs.rmSync(out, { recursive: true, force: true });
-  copyGame(out, ["sw.js"]); // the same files as the site, without sw.js: Tizen serves the app from the TV itself
+  copyGame(out, ["sw.js", "vendor"]); // the same files as the site, without sw.js: Tizen serves the app from the TV itself
   fs.copyFileSync(path.join(root, "tizen", "icon.png"), path.join(out, "icon.png"));
   fs.writeFileSync(path.join(out, "config.xml"), config);
   fs.mkdirSync(path.dirname(zip), { recursive: true });

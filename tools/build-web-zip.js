@@ -18,7 +18,7 @@ if (!SITES.includes(site)) {
 const root = path.join(__dirname, ".."), dist = path.join(root, "dist"), out = path.join(dist, site);
 
 fs.rmSync(out, { recursive: true, force: true });
-copyGame(out, ["sw.js"]); // the same files as the site, without sw.js
+copyGame(out, ["sw.js", "vendor"]); // the same files as the site, without sw.js
 const zip = path.join(dist, `timmy-${site}.zip`);
 fs.writeFileSync(zip, makeZip(out));
 console.log(`${path.relative(root, zip)} (${(fs.statSync(zip).size / 1e6).toFixed(1)} MB, unpacked in ${path.relative(root, out)}/)`);

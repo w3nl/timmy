@@ -79,6 +79,7 @@ const cam = { x: 0, y: 0, px: 0, py: 0 };
 const pops = [];   // floating texts
 const parts = [];  // particles
 const fxs = [];    // short feedback effects in the room: a gem's pop, a stomp's star, the blocks of an opened lock
+let coopHook = null; // playing together (coop.js fills it in, where that is possible)
 let hitStop = 0;   // steps the game holds still for a moment (a key found, a creature stomped)
 // fewer moving and flashing effects (the picture settings): no shaking screen, no flashes
 // not chosen yet (or storage unavailable): follow the system's "reduce motion"
@@ -595,6 +596,7 @@ function respawnNow(msg) {
 }
 
 function step() {
+  if (coopHook) coopHook.tick(); // the shared level goes on, also in a menu or while you are back at the checkpoint
   if (mode === "death") return stepDeath();
   if (mode === "fade") return stepFade();
   if (mode === "map") return stepMap();
@@ -628,7 +630,7 @@ function step() {
   // doors and the exit (↑)
   if (edges.up) {
     const d = doorHere();
-    if (d === "exit") { clearEdges(); return finishLevel(); }
+    if (d === "exit") { clearEdges(); if (!(coopHook && coopHook.on() && coopHook.exit())) finishLevel(); return; }
     if (d) { clearEdges(); return useDoor(d); }
     const sw = switchHere();
     if (sw && (P.onGround || (P.swim && P.swim.dive))) { edges.up = false; useSwitch(sw); }
@@ -1037,14 +1039,9 @@ function stepWorld() {
   for (const e of R.enemies) {
     if (e.dead) { e.dead++; continue; }
     if (e.flinch > 0) e.flinch--;
-    if (e.kind === "w") stepWalker(e);
-    else if (e.kind === "m") stepToad(e);
-    else if (e.kind === "f") stepFrog(e);
-    else if (e.kind === "v") stepBat(e);
-    else if (e.kind === "J") stepJelly(e);
-    else if (e.kind === "M") stepMonster(e);
-    else if (e.kind === "K") { stepGiant(e); if (e.dead) continue; }
-    else stepSpider(e);
+    const me = coopHook ? coopHook.aim(e) : null; // together: it goes for the nearest of you two (P is the other one for a moment)
+    try { stepEnemy(e); } finally { if (me) P = me; }
+    if (e.dead) continue;
     if (e.kind === "m" && e.tongue && !P.inv && tongueTouches(e, box)) { hurt(e.x + e.w / 2); continue; }
     if (e.kind !== "K" && !overlap(box, e, 3)) continue;
     const stomp = P.vy > 0 && P.py + P.h <= e.y + 10;
@@ -1085,6 +1082,17 @@ function stepWorld() {
   stepFriends(box);
 
   stepEffects();
+}
+
+function stepEnemy(e) {
+  if (e.kind === "w") stepWalker(e);
+  else if (e.kind === "m") stepToad(e);
+  else if (e.kind === "f") stepFrog(e);
+  else if (e.kind === "v") stepBat(e);
+  else if (e.kind === "J") stepJelly(e);
+  else if (e.kind === "M") stepMonster(e);
+  else if (e.kind === "K") stepGiant(e);
+  else stepSpider(e);
 }
 
 function stepEffects() {
@@ -1130,6 +1138,7 @@ function stepMovers() {
   // in a room with power the lifts only move once the lever has set the cogs going (G.powered)
   const still = R.power && !G.powered;
   if (G.powered) G.powerT++;
+  const shared = !!coopHook && coopHook.on(); // together: they go by the shared clock (moverAt() in coop.js)
   if (still && P.ride && P.onGround && G.time - G.stillMsg > 240) {
     G.stillMsg = G.time;
     pop(T("The hoist won't move: the cogs are standing still.", "De lift beweegt niet: de tandwielen staan stil."), P.x + P.w / 2, P.y - 12, "#ffe08a", true);
@@ -1137,6 +1146,7 @@ function stepMovers() {
   for (const m of R.movers) {
     m.px = m.x; m.py = m.y;
     if (still) { m.dx = m.dy = 0; continue; }
+    if (shared) continue;
     const k = m.lift ? "y" : "x";
     if (m.wait > 0) m.wait--;
     else {
@@ -1145,6 +1155,10 @@ function stepMovers() {
       else if (m[k] <= m.min) { m[k] = m.min; m.dir = 1; m.wait = MOVER.wait; }
     }
     m.dx = m.x - m.px; m.dy = m.y - m.py;
+  }
+  if (shared) {
+    if (!still) coopHook.movers();
+    for (const m of R.movers) { m.dx = m.x - m.px; m.dy = m.y - m.py; }
   }
   // carried along: sideways as far as walls allow, and up or down with it
   const m = P.ride;
@@ -1972,6 +1986,7 @@ function stepHook(ax) {
 function useDoor(d) {
   const to = partner(d);
   if (!to) return;
+  if (coopHook) coopHook.door(d);
   SFX.creak?.(); SFX.door();
   mode = "fade";
   fade = { t: 0, to, from: d }; // the door swings open a little as the picture fades (drawDoor())
