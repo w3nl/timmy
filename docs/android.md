@@ -2,7 +2,7 @@
 
 The Android app (phone, tablet and Chromebooks that run Android apps) is a small wrapper around the same game files as the website:
 
-- `android/` is an Android app (Java) with one WebView. The workflow puts the game in it (`assets/game`), and it is loaded from `https://appassets.androidplatform.net/…`, so saving works and no internet is needed. Progress is saved in the app, separate from the website.
+- `android/` is an Android app (Java) with one WebView. The workflow puts the game in it (`assets/game`), and it is loaded from `https://appassets.androidplatform.net/…`, so saving works and no internet is needed (only *Play together* goes online: the `INTERNET` permission is for that). Progress is saved in the app, separate from the website.
 - **Controller:** the WebView does not pass on the Gamepad API on every device, so the app passes the controller on itself as `window.__nativePad` (standard layout, at most once per frame, with a press counter per button so a quick tap always counts). `pollPad()` in `js/main.js` reads it.
 - **Back button:** calls `window.appBack()` (one step back: pause, close the wheel or a menu); on the title screen the app closes.
 - **Links** (source code, licence) open in the browser. Another app in front: the game pauses and the sound stops.

@@ -245,3 +245,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 1px 0; 
   white-space: nowrap; pointer-events: none; animation: demoPulse 2.4s ease-in-out infinite; }
 #demo b { color: var(--gold); margin-right: .4em; text-transform: uppercase; letter-spacing: 1px; }
 @keyframes demoPulse { 50% { opacity: .65; } }
+
+/* playing together */
+#together input[type=text] { width: 100%; max-width: 16em; padding: 9px 12px; border: 2px solid var(--edge); border-radius: 10px; color: #fff; background: #100d20; font: inherit; }
+#together input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#toNameLbl, #toCodeLbl { display: block; margin-top: 8px; }
+#toName { display: block; }
+#together #toCode { width: 8em; text-transform: uppercase; letter-spacing: 2px; }
+#toCode::placeholder { text-transform: none; letter-spacing: 0; }
+#toRoom { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--gold); user-select: text; }
+#toWho { margin: 10px 0 0; font-weight: 700; overflow-wrap: anywhere; }

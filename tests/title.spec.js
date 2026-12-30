@@ -414,7 +414,7 @@ test("the controls screen opens and goes back with Escape", async ({ page }) => 
   await seed(page);
   await page.click("#helpBtn");
   await expect(page.locator("#helpTitle")).toHaveText("Controls");
-  await expect(page.locator("#helpBody section")).toHaveCount(4);
+  await expect(page.locator("#helpBody section")).toHaveCount(5);
   await page.keyboard.press("Escape");
   await expect(page.locator("#title")).toBeVisible();
 });

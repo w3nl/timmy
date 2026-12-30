@@ -57,6 +57,7 @@ function buildHelp() {
     [chip("🧰"), T("Use your tool. Hold it for the tool wheel.", "Je gereedschap gebruiken. Vasthouden: gereedschapswiel.")],
     [chip("❚❚"), T("Pause.", "Pauze.")]
   ])}</section>`;
+  const together = typeof coopHook !== "undefined" && coopHook ? `<section data-dev="together"><h3>👥 ${T("Playing together", "Samen spelen")}</h3><p class="note">${T("Two players, each on their own device: choose Play together on the title screen. You share keys, gems, tools and open locks. An arrow points to your friend. Stand at the exit together and press ↑ to finish the level.", "Twee spelers, elk op een eigen apparaat: kies Samen spelen op het titelscherm. Jullie delen sleutels, edelstenen, gereedschap en open sloten. Een pijl wijst naar je vriend. Ga samen bij de uitgang staan en druk op ↑ om het level te halen.")}</p></section>` : "";
   const tools = `<section data-dev="tools"><h3>🧰 ${T("Tools", "Gereedschap")}</h3>${helpRows([
     ["☂️", T("Umbrella: hold jump in the air to float down. In rising air, hold jump to ride the current up.", "Paraplu: houd springen vast in de lucht om omlaag te zweven. In opstijgende lucht houd je springen vast om met de stroom omhoog te gaan.")],
     ["🪝", T("Grappling hook: aim at a ring (also under a high ceiling) or the iron eye under a wooden plank (a dashed circle shows it) and use your tool. Timmy hangs from it: jump to let go, ↓ to drop. On the ground it can also catch a creature in front of you.", "Grijphaak: richt op een ring (ook aan een hoog plafond) of het ijzeren oogje onder een houten plank (een gestippelde cirkel laat zien welke) en gebruik je gereedschap. Timmy hangt eraan: springen laat los, ↓ laat je vallen. Op de grond vangt hij ook een dier voor je.")],
@@ -88,6 +89,6 @@ function buildHelp() {
     [`${chip("🔴")} ${chip("🟢")} ${chip("P+")} ${chip("P−")}`, T("If your remote has them: red uses your tool, green opens the tool wheel, the channel buttons take the next tool.", "Als je afstandsbediening ze heeft: rood gebruikt je gereedschap, groen opent het gereedschapswiel, de kanaalknoppen nemen het volgende gereedschap.")]
   ])}<p class="note">${T("Timmy plays best with a controller: connect one over Bluetooth.", "Timmy speelt het fijnst met een controller: verbind er een via Bluetooth.")}</p></section>`;
   const order = typeof TV !== "undefined" && TV ? [pad, remote, keys] : ({ keys: [keys, pad, touch], pad: [pad, keys, touch], touch: [touch, keys, pad] }[lastDevice] || [keys, pad, touch]);
-  $("helpBody").innerHTML = order.join("") + tools;
+  $("helpBody").innerHTML = order.join("") + together + tools;
 }
 // @license-end

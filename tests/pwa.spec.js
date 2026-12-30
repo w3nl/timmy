@@ -24,7 +24,7 @@ test("every script and stylesheet of index.html is in CORE, and every CORE file 
 
 test("the site build copies everything the game needs", () => {
   const files = read("tools/build-site.js").match(/const FILES = \[([^\]]*)\]/)[1];
-  for (const f of ["index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css", "js", "icons"]) expect(files).toContain(`"${f}"`);
+  for (const f of ["index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css", "js", "icons", "vendor"]) expect(files).toContain(`"${f}"`);
 });
 
 test("the manifest and its icons are served", async ({ request }) => {

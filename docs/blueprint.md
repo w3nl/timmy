@@ -39,7 +39,7 @@ The foundations:
 - The simulation uses a fixed step of 60 times a second. Rendering uses interpolation; `render()` does not change the game state.
 - `js/levels.js` is the source for levels. The SVG floorplans in `docs/level-maps/` are generated: run `npm run maps` after changing levels.
 - Player texts are bilingual, English and Dutch, and go through `T("English", "Nederlands")` in `js/i18n.js`. The repository's own notes (this file, the README, `AGENTS.md` and the other docs) are in English (en-GB); only texts meant for Dutch players, such as the Dutch store listings and privacy policy, are in Dutch too.
-- The website works offline. Android, Chrome and Linux package the same game files; platform code stays as small as possible.
+- The website works offline (only *Play together* needs a connection). Android, Chrome and Linux package the same game files; platform code stays as small as possible.
 - The working agreements and the file map are in [`AGENTS.md`](../AGENTS.md); the level characters and checks are in [`README.md`](../README.md).
 - Store copy, categories and artwork for Android, Chrome and Linux are in [`store-listings.md`](store-listings.md).
 

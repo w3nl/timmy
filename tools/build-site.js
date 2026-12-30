@@ -5,7 +5,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const out = path.join(root, "_site");
-const FILES = ["index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css", "js", "icons"];
+const FILES = ["index.html", "privacy.html", "LICENSE", "manifest.webmanifest", "sw.js", "css", "js", "icons", "vendor"];
 
 // Copies the game's files straight into dir, leaving out the top-level files in skip. The app builds (Chrome, Firefox,
 // itch.io, CrazyGames) use it for their own folder instead of copying _site/: the tests build them at the same time, and

@@ -3421,7 +3421,7 @@ function drawDiver(px, py, t) {
   limb(4, 2, 4 + sweep * 9, 7 + Math.abs(sweep) * 2, 4, "#1c1e26");
   // the body in the black wetsuit, with a green stripe down its side, and the yellow air tank on his back
   rr(g, -10, -6, 20, 12, 5); outlined(g, "#2c2f3a");
-  g.fillStyle = "#3fa05a"; g.fillRect(-8, -1, 16, 2);
+  g.fillStyle = dye("#3fa05a"); g.fillRect(-8, -1, 16, 2);
   g.fillStyle = "#4a4e5c"; g.fillRect(-7, -4, 12, 1); // the sheen of the rubber
   rr(g, -9, -12, 15, 7, 3.5); outlined(g, "#f2c230");
   g.fillStyle = "#fff0a0"; g.fillRect(-7, -11, 9, 1);
@@ -3443,8 +3443,8 @@ function drawDiver(px, py, t) {
   g.fillStyle = OL; g.beginPath(); g.arc(5, 5.5, 2, 0.1, Math.PI - 0.1); g.fill(); // a little smile
   limb(-3, -6, -2, -17, 2.5, "#2f8fd8"); // the snorkel
   g.fillStyle = "#e8453c"; g.fillRect(-4, -19, 4, 3);
-  g.beginPath(); g.arc(0, -1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-  rr(g, -10.5, -3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(0, -1, 10, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+  rr(g, -10.5, -3, 21, 5, 2); outlined(g, dye("#c4641e"), 1.5);
   g.beginPath(); g.arc(-12, -7 + Math.sin(t / 8), 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5); // the pompom floats
   g.restore();
   g.restore();
@@ -3772,9 +3772,10 @@ function drawDarkness(cx, cy, t) {
   for (const it of R.items) if (!it.taken) light((it.x + 0.5) * TS, (it.y + 0.5) * TS, 22, 0.7);
   for (const tl of R.tools) if (!tl.taken) light((tl.x + 0.5) * TS, (tl.y + 0.5) * TS, 30, 0.8);
   for (const sw of R.switches) light((sw.x + 0.5) * TS, sw.y * TS + 6, 18, 0.6);
-  // the flashlight beam
-  const b = mode === "title" ? null : beam();
-  if (b) {
+  // the flashlight beams: your own, and the other player's when you play together
+  const beams = mode === "title" ? [] : [beam()];
+  if (beams.length && typeof coopHook !== "undefined" && coopHook) coopHook.asMate(() => { light(P.x + P.w / 2, P.y + P.h / 2, 46, 0.85); beams.push(beam()); });
+  for (const b of beams) if (b) {
     d.save();
     beamPath(d, b); d.clip();
     const gr = d.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
@@ -3783,7 +3784,7 @@ function drawDarkness(cx, cy, t) {
     d.restore();
   }
   g.drawImage(DARK_CV, 0, 0);
-  if (b) { // a faint warm glow in the beam
+  for (const b of beams) if (b) { // a faint warm glow in the beam
     g.save(); g.translate(-cx, -cy - 6); g.globalCompositeOperation = "lighter";
     beamPath(g, b);
     const gr = g.createRadialGradient(b.x, b.y, 4, b.x, b.y, BEAM.len);
@@ -4038,6 +4039,9 @@ function drawFrog(e, ex, ey, t) {
 }
 
 // Timmy: an explorer with an orange beanie, a green jacket and a yellow backpack
+// Playing together, one of the two wears other colours (FRIEND_OUTFIT in coop.js): the beanie and the jacket
+let OUTFIT = null;
+const dye = (c) => (OUTFIT && OUTFIT[c]) || c;
 function playerLook() {
   return typeof LOOK_DISTANCE === "undefined" ? 0 : Math.max(-1, Math.min(1, (P.look || 0) / LOOK_DISTANCE));
 }
@@ -4051,17 +4055,17 @@ function drawCrawlingPlayer(px, py) {
   g.beginPath(); g.ellipse(-16 + stride, -3 - lift, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
   limb(-6, -5, -15 - stride, -2, 4, "#3a5fb0");
   g.beginPath(); g.ellipse(-16 - stride, -2, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
-  limb(2, -10, 11 - stride, -7, 3.5, "#2f8048");
-  rr(g, -12, -13, 20, 9, 4); outlined(g, "#3fa05a");
+  limb(2, -10, 11 - stride, -7, 3.5, dye("#2f8048"));
+  rr(g, -12, -13, 20, 9, 4); outlined(g, dye("#3fa05a"));
   rr(g, -13, -15, 8, 8, 2); outlined(g, "#f2c230");
-  limb(4, -9, 15 + stride, -6 - lift, 4, "#3fa05a");
+  limb(4, -9, 15 + stride, -6 - lift, 4, dye("#3fa05a"));
   g.beginPath(); g.arc(16 + stride, -6 - lift, 2.2, 0, Math.PI * 2); outlined(g, skin, 1.3);
   g.save(); g.translate(8, -18); g.rotate(look * 0.22); g.translate(-8, 18);
   g.beginPath(); g.arc(8, -18, 7.5, 0, Math.PI * 2); outlined(g, skin);
   g.fillStyle = "#fff"; g.beginPath(); g.ellipse(11, -19 + look * 2, 2, 2.8, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = OL; g.fillRect(12, -20 + look * 2, 1.5, 2.5);
-  g.beginPath(); g.arc(8, -19, 8, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-  rr(g, 0, -22, 16, 4, 2); outlined(g, "#c4641e", 1.2);
+  g.beginPath(); g.arc(8, -19, 8, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+  rr(g, 0, -22, 16, 4, 2); outlined(g, dye("#c4641e"), 1.2);
   g.beginPath(); g.arc(-1, -24, 2.7, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.2);
   g.restore();
   g.restore();
@@ -4079,26 +4083,26 @@ function drawSittingPlayer(px, py, t) {
   limb(13, -5, -4, -2, 6, "#3a5fb0");
   g.beginPath(); g.ellipse(-5, -2, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
   g.fillStyle = "#fff"; g.fillRect(-6, -2, 3, 1);
-  rr(g, -10, -22, 20, 14, 5); outlined(g, "#3fa05a");
+  rr(g, -10, -22, 20, 14, 5); outlined(g, dye("#3fa05a"));
   rr(g, -14, -20, 8, 10, 2); outlined(g, "#f2c230");
   if (phone) {
-    limb(-5, -18, -5, -12, 4, "#3fa05a");
-    limb(5, -18, 5, -12, 4, "#3fa05a");
+    limb(-5, -18, -5, -12, 4, dye("#3fa05a"));
+    limb(5, -18, 5, -12, 4, dye("#3fa05a"));
     rr(g, -4, -19, 8, 11, 1.5); outlined(g, "#3c4658", 1.2);
     g.fillStyle = "#9caec0"; g.fillRect(-2, -17, 2, 2);
     g.fillStyle = skin;
     for (const x of [-5, 5]) { g.beginPath(); g.arc(x, -11, 2, 0, Math.PI * 2); g.fill(); }
   } else if (pose === "photo" || pose === "wave") { // one hand on his knee, the other up: holding the phone out to take your photo, or waving
-    limb(-5, -18, -12, -9, 4, "#3fa05a");
+    limb(-5, -18, -12, -9, 4, dye("#3fa05a"));
     g.fillStyle = skin; g.beginPath(); g.arc(-12, -8, 2.5, 0, Math.PI * 2); g.fill();
     if (pose === "wave") {
       const hx = Math.round(15 + Math.sin(t / 5) * 4);
-      limb(5, -18, 13, -25, 4, "#3fa05a");
+      limb(5, -18, 13, -25, 4, dye("#3fa05a"));
       limb(13, -25, hx, -36, 4, skin);
       g.beginPath(); g.arc(hx, -37, 3, 0, Math.PI * 2); outlined(g, skin, 1.2);
     } else {
       const k = P.idle % IDLE.photo, up = Math.min(1, k / 10), hy = Math.round(-10 - up * 22);
-      limb(5, -18, 15, hy + 4, 4, "#3fa05a");
+      limb(5, -18, 15, hy + 4, 4, dye("#3fa05a"));
       rr(g, 12, hy - 7, 9, 12, 1.5); outlined(g, "#3c4658", 1.2); // the back of the phone, its camera towards you
       g.fillStyle = "#1c2230"; g.beginPath(); g.arc(15, hy - 4, 1.6, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#ffe9a8"; g.fillRect(18, hy - 5, 2, 2);
@@ -4107,8 +4111,8 @@ function drawSittingPlayer(px, py, t) {
       if (f >= 0 && f < IDLE.flashLen) drawIdleFlash(19, hy - 4, 1 - f / IDLE.flashLen);
     }
   } else {
-    limb(-5, -18, -12, -9, 4, "#3fa05a");
-    limb(5, -18, 12, -9, 4, "#3fa05a");
+    limb(-5, -18, -12, -9, 4, dye("#3fa05a"));
+    limb(5, -18, 12, -9, 4, dye("#3fa05a"));
     g.fillStyle = skin;
     for (const x of [-12, 12]) { g.beginPath(); g.arc(x, -8, 2.5, 0, Math.PI * 2); g.fill(); }
   }
@@ -4124,8 +4128,8 @@ function drawSittingPlayer(px, py, t) {
   g.fillStyle = "#f08a7a"; g.fillRect(-7, -27 + bob, 3, 2); g.fillRect(4, -27 + bob, 3, 2);
   g.strokeStyle = OL; g.lineWidth = 1; g.beginPath(); g.arc(0, -27 + bob, 3, 0.2, Math.PI - 0.2); g.stroke();
   if (pose === "wave") { g.fillStyle = "#b8342a"; g.beginPath(); g.arc(0, -27 + bob, 2.6, 0, Math.PI); g.fill(); } // a big open smile
-  g.beginPath(); g.arc(0, -31 + bob, 9.5, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-  rr(g, -10, -35 + bob, 20, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(0, -31 + bob, 9.5, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+  rr(g, -10, -35 + bob, 20, 5, 2); outlined(g, dye("#c4641e"), 1.5);
   g.beginPath(); g.arc(0, -41 + bob, 3.2, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.3);
   g.restore();
 }
@@ -4156,9 +4160,9 @@ function drawSleepingPlayer(px, py, t) {
   limb(3, -12, 3, -2, 6, "#3a5fb0");
   g.beginPath(); g.ellipse(-4, -1, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
   g.beginPath(); g.ellipse(4, -1, 4, 2.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
-  rr(g, -9 - breath * 0.6, -24, 18 + breath * 1.2, 14, 5); outlined(g, "#3fa05a");
-  limb(-6, -21, -8, -12, 4, "#3fa05a");
-  limb(6, -21, 1, -15, 4, "#3fa05a"); // a hand on his tummy
+  rr(g, -9 - breath * 0.6, -24, 18 + breath * 1.2, 14, 5); outlined(g, dye("#3fa05a"));
+  limb(-6, -21, -8, -12, 4, dye("#3fa05a"));
+  limb(6, -21, 1, -15, 4, dye("#3fa05a")); // a hand on his tummy
   g.fillStyle = skin;
   g.beginPath(); g.arc(-8, -11, 2.5, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.arc(1, -14, 2.5, 0, Math.PI * 2); g.fill();
@@ -4167,8 +4171,8 @@ function drawSleepingPlayer(px, py, t) {
   for (const x of [-4, 4]) { g.beginPath(); g.arc(x, -32, 2.2, 0.15, Math.PI - 0.15); g.stroke(); }
   g.fillStyle = "#f08a7a"; g.fillRect(-7, -28, 3, 2); g.fillRect(4, -28, 3, 2);
   g.fillStyle = "#7a3a2a"; g.beginPath(); g.ellipse(0, -26.5, 1.6, 1.2 + breath * 0.5, 0, 0, Math.PI * 2); g.fill(); // a little snoring mouth
-  g.beginPath(); g.arc(0, -33, 9.5, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-  rr(g, -10, -37, 20, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(0, -33, 9.5, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+  rr(g, -10, -37, 20, 5, 2); outlined(g, dye("#c4641e"), 1.5);
   g.beginPath(); g.arc(0, -43, 3.2, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.3);
   g.restore();
   g.save(); // z z z, rising from his head and fading
@@ -4229,12 +4233,12 @@ function drawPlayer(px, py, t) {
     g.beginPath(); g.ellipse(-24, -7 + k * 0.5, 2.5, 4.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
     g.beginPath(); g.ellipse(-23, -3, 2.5, 4.5, 0, 0, Math.PI * 2); outlined(g, "#e0453a", 1.5);
     // the body flat on the ground, the backpack on top
-    rr(g, -10, -13, 20, 12, 5); outlined(g, "#3fa05a");
-    g.fillStyle = "#7ad08a"; g.fillRect(-6, -12, 8, 1);
+    rr(g, -10, -13, 20, 12, 5); outlined(g, dye("#3fa05a"));
+    g.fillStyle = dye("#7ad08a"); g.fillRect(-6, -12, 8, 1);
     rr(g, -9, -20, 12, 8, 3); outlined(g, "#f2c230");
     g.fillStyle = "#c89a20"; g.fillRect(-7, -16, 8, 1);
     // the arms stretched out in front, hands just above the ground
-    limb(6, -6, 27, -3, 4, "#2f8048"); limb(6, -9, 28, -6, 4, "#3fa05a");
+    limb(6, -6, 27, -3, 4, dye("#2f8048")); limb(6, -9, 28, -6, 4, dye("#3fa05a"));
     g.beginPath(); g.arc(29, -3, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
     g.beginPath(); g.arc(30, -6, 2.5, 0, Math.PI * 2); outlined(g, skin, 1.5);
     // the head, lifted, looking ahead with a big grin
@@ -4247,9 +4251,9 @@ function drawPlayer(px, py, t) {
     g.fillStyle = "#f08a7a"; g.fillRect(hx, hy + 4, 3, 2);
     g.fillStyle = OL; g.beginPath(); g.arc(hx + 5, hy + 5, 2.5, 0.1, Math.PI - 0.1); g.fill(); // an open, happy mouth
     // the beanie, its pompom flying back in the wind
-    g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-    g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
-    rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+    g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+    g.fillStyle = dye("#ffb05a"); g.fillRect(hx - 6, hy - 9, 5, 2);
+    rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, dye("#c4641e"), 1.5);
     g.beginPath(); g.arc(hx - 11, hy - 9 + k, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
     g.restore();
     g.restore();
@@ -4258,7 +4262,7 @@ function drawPlayer(px, py, t) {
   const x = Math.round(px), y = Math.round(py), f = P.face, cx = x + P.w / 2;
   const moving = P.onGround && Math.abs(P.vx) > 0.3, ph = P.walk / 8;
   const sw = moving ? Math.sin(ph) * 6 : 0, bob = moving ? Math.abs(Math.cos(ph)) * -1 : 0;
-  const air = !P.onGround && !P.climb, skin = "#f4c9a0", jacket = "#3fa05a", jeans = "#3a5fb0", shoe = "#e0453a";
+  const air = !P.onGround && !P.climb, skin = "#f4c9a0", jacket = dye("#3fa05a"), jeans = "#3a5fb0", shoe = "#e0453a";
   if (P.climb) {
     const c = Math.sin(P.walk / 8) * 4;
     limb(cx - 4, y + 29, cx - 5, y + 37 + c, 5, jeans); limb(cx + 4, y + 29, cx + 5, y + 37 - c, 5, jeans);
@@ -4268,8 +4272,8 @@ function drawPlayer(px, py, t) {
     rr(g, cx - 8, y + 15, 16, 16, 4); outlined(g, jacket);
     rr(g, cx - 7, y + 16, 14, 13, 4); outlined(g, "#f2c230");
     g.fillStyle = "#c89a20"; g.fillRect(cx - 5, y + 21, 10, 2);
-    g.beginPath(); g.arc(cx, y + 9, 9, 0, Math.PI * 2); outlined(g, "#e08a3a");
-    g.fillStyle = "#c46a22"; g.fillRect(cx - 9, y + 10, 18, 3);
+    g.beginPath(); g.arc(cx, y + 9, 9, 0, Math.PI * 2); outlined(g, dye("#e08a3a"));
+    g.fillStyle = dye("#c46a22"); g.fillRect(cx - 9, y + 10, 18, 3);
     g.beginPath(); g.arc(cx, y - 1, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
     return;
   }
@@ -4287,14 +4291,14 @@ function drawPlayer(px, py, t) {
   const l1 = air ? -4 : sw, l2 = air ? 5 : -sw;
   limb(cx - f * 2, yy + 28, cx - f * 2 + l1, yy + 36, 5, "#2f4f98");
   g.beginPath(); g.ellipse(cx - f * 2 + l1 + f * 2, yy + 37.5, 5, 2.5, 0, 0, Math.PI * 2); outlined(g, "#b8342a", 1.5);
-  limb(cx - f * 3, yy + 18, cx - f * 3 - f * (air ? -2 : sw * 0.6), yy + (air ? 10 : 27), 4, "#2f8048");
+  limb(cx - f * 3, yy + 18, cx - f * 3 - f * (air ? -2 : sw * 0.6), yy + (air ? 10 : 27), 4, dye("#2f8048"));
   // backpack
   rr(g, cx - f * 9 - 5, yy + 15, 10, 13, 3); outlined(g, "#f2c230");
   g.fillStyle = "#c89a20"; g.fillRect(cx - f * 9 - 4, yy + 20, 8, 1);
   // body
   rr(g, cx - 7, yy + 15, 14, 15, 4); outlined(g, jacket);
-  g.fillStyle = "#7ad08a"; g.fillRect(cx - 5, yy + 16, 3, 1);
-  g.fillStyle = "#2f8048"; g.fillRect(cx + f * 2, yy + 16, 1, 13);
+  g.fillStyle = dye("#7ad08a"); g.fillRect(cx - 5, yy + 16, 3, 1);
+  g.fillStyle = dye("#2f8048"); g.fillRect(cx + f * 2, yy + 16, 1, 13);
   // front leg
   limb(cx + f * 2, yy + 28, cx + f * 2 + l2, yy + 36, 5, jeans);
   g.beginPath(); g.ellipse(cx + f * 2 + l2 + f * 2, yy + 37.5, 5, 2.5, 0, 0, Math.PI * 2); outlined(g, shoe, 1.5);
@@ -4313,9 +4317,9 @@ function drawPlayer(px, py, t) {
   g.fillStyle = "#f08a7a"; g.fillRect(hx + f * 1 - 1, hy + 4, 3, 2);
   g.fillStyle = OL; g.fillRect(hx + f * 6 - (f > 0 ? 2 : 0), hy + 6, 2, 1);
   // beanie with a pompom
-  g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, "#e8862e");
-  g.fillStyle = "#ffb05a"; g.fillRect(hx - 6, hy - 9, 5, 2);
-  rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, "#c4641e", 1.5);
+  g.beginPath(); g.arc(hx, hy - 1, 10, Math.PI, 0); g.closePath(); outlined(g, dye("#e8862e"));
+  g.fillStyle = dye("#ffb05a"); g.fillRect(hx - 6, hy - 9, 5, 2);
+  rr(g, hx - 10.5, hy - 3, 21, 5, 2); outlined(g, dye("#c4641e"), 1.5);
   g.beginPath(); g.arc(hx - f * 3, hy - 12, 3.5, 0, Math.PI * 2); outlined(g, "#fff3d6", 1.5);
   g.restore();
   // front arm (up to the handle or the rope while floating or hanging)
@@ -4463,6 +4467,8 @@ function render(alpha) {
     drawForestMist(cx, cy, t, vw, vh, P.px + (P.x - P.px) * ix + P.w / 2, P.py + (P.y - P.py) * ix + P.h / 2);
     g.save(); g.translate(-cx, -cy - 6);
   }
+  const together = typeof coopHook !== "undefined" && coopHook && mode !== "title" ? coopHook : null; // the other player, or the way to them
+  if (together) { together.draw(ix, t, cx, cy, vw, vh); OUTFIT = together.outfit(); }
   if (mode !== "title") { drawHookAim(t); drawRope(); }
   if (mode !== "title") {
     const px = P.px + (P.x - P.px) * ix, py = P.py + (P.y - P.py) * ix, [sqx, sqy] = playerSquash();
@@ -4471,6 +4477,7 @@ function render(alpha) {
       g.save(); g.translate(fx, fy); g.scale(sqx, sqy); g.translate(-fx, -fy); drawPlayer(px, py, t); g.restore();
     } else drawPlayer(px, py, t);
   }
+  OUTFIT = null;
   if (typeof fxs !== "undefined") for (const f of fxs) if (f.k === "gem") drawGemPop(f, t); else if (f.k === "star") drawStompStar(f);
   for (const p of parts) {
     g.globalAlpha = Math.min(1, p.t / 20);

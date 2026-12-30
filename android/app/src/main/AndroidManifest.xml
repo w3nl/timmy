@@ -2,6 +2,10 @@
 <!-- One Android app for phones, tablets, compatible Chromebooks and televisions (Google TV, Android TV). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Playing together: finding the other player (Nostr relays) and the messages between you two (WebRTC). The game
+         itself is inside the app and plays without internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <!-- Google TV / Android TV: the app also shows on a TV's home screen (with the banner), but a TV is not required. -->

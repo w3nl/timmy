@@ -24,10 +24,11 @@
 <body>
 <main id="top">
   <h1>Privacy policy</h1>
-  <p class="muted">Timmy · Updated 3 December 2026 · <a href="#nl" lang="nl">Nederlands</a></p>
+  <p class="muted">Timmy · Updated 24 December 2026 · <a href="#nl" lang="nl">Nederlands</a></p>
 
   <div class="box"><strong>In short:</strong> Timmy does not collect or send player data to us. There are no accounts,
-    ads, analytics or tracking. Progress and settings stay on your device.</div>
+    ads, analytics or tracking. Progress and settings stay on your device. Only if you choose <em>Play together</em> are
+    your chosen name and your moves sent to the friend you play with.</div>
 
   <h2>Which game this covers</h2>
   <p>This policy covers Timmy in the browser and as an installable web app, Android app (package
@@ -38,6 +39,7 @@
   <ul>
     <li>Your level progress, best scores, collected tools and current place on the world map.</li>
     <li>Your language, sound, zoom and FPS settings.</li>
+    <li>The name you typed for <em>Play together</em>, if any, and, until you close the tab, the code of a room you made.</li>
     <li>This information is stored locally in the browser or app. It is not uploaded to W3news.</li>
     <li>If you export a save game, the code is created on your device. It contains game progress, not your name or
       contact details; it is shared only if you choose to copy or send it.</li>
@@ -46,10 +48,26 @@
 
   <h2>What Timmy does not do</h2>
   <ul>
-    <li>No account, name, email address or password is requested.</li>
+    <li>No account, email address or password is requested. <em>Play together</em> asks for a name; any nickname will do, or
+      none at all.</li>
     <li>No advertising, in-app purchases, analytics or tracking cookies are used by the game.</li>
     <li>The game does not request access to your location, camera, microphone, contacts or photos.</li>
     <li>The Chrome extension requests no permissions.</li>
+  </ul>
+
+  <h2>Playing together</h2>
+  <p>This is optional, and on the website and in the Android app only. Nothing below happens unless you make or join a
+    room.</p>
+  <ul>
+    <li>Your game finds your friend's through public <strong>Nostr relays</strong>, run by others. They see your IP address and a
+      coded room name; the messages that set up the connection are encrypted.</li>
+    <li>After that the name you typed and what happens in the game (where you are, what you pick up) go encrypted from
+      device to device. Your friend's device needs your IP address for that. We receive none of it.</li>
+    <li>Your game asks our small key service at <strong>Cloudflare</strong> for a temporary key, and a Cloudflare server tells your
+      device its own internet address. Where a network allows no direct
+      connection, a Cloudflare server passes the same encrypted messages on. Cloudflare sees your IP address; the key
+      service stores nothing about you.</li>
+    <li>Anyone with the room's code or link can join, so share it only with someone you know. There is no chat.</li>
   </ul>
 
   <h2>Internet and other services</h2>
@@ -62,7 +80,8 @@
     In that case the game text may be sent to that provider, but Timmy does not send personal information.</p>
 
   <h2>Children</h2>
-  <p>Timmy is suitable for families. The game does not collect personal data from players, including children.</p>
+  <p>Timmy is suitable for families. We do not collect personal data from players, including children. We suggest
+    that a parent helps with <em>Play together</em>, and that children use a nickname.</p>
 
   <h2>Questions</h2>
   <p>For privacy questions, contact W3news at <a href="mailto:w3n@w3news.org">w3n@w3news.org</a>.</p>
@@ -71,10 +90,11 @@
 
   <section id="nl" lang="nl-NL">
     <h1>Privacybeleid</h1>
-    <p class="muted">Timmy · Bijgewerkt op 3 december 2026 · <a href="#top" lang="en">English</a></p>
+    <p class="muted">Timmy · Bijgewerkt op 24 december 2026 · <a href="#top" lang="en">English</a></p>
 
     <div class="box"><strong>Kort gezegd:</strong> Timmy verzamelt geen spelersgegevens en stuurt ze niet naar ons.
-      Er zijn geen accounts, advertenties, statistieken of tracking. Je voortgang en instellingen blijven op je apparaat.</div>
+      Er zijn geen accounts, advertenties, statistieken of tracking. Je voortgang en instellingen blijven op je apparaat. Alleen als je kiest voor
+      <em>Samen spelen</em> gaan de naam die je kiest en je bewegingen naar de vriend met wie je speelt.</div>
 
     <h2>Voor welk spel dit geldt</h2>
     <p>Dit beleid geldt voor Timmy in de browser en als installeerbare web-app, Android-app (pakket
@@ -85,6 +105,7 @@
     <ul>
       <li>Je voortgang in de levels, beste scores, gevonden gereedschap en je plek op de wereldkaart.</li>
       <li>Je taal-, geluids-, zoom- en FPS-instellingen.</li>
+      <li>De naam die je bij <em>Samen spelen</em> hebt ingevuld, als je dat deed, en, tot je het tabblad sluit, de code van een kamer die je maakte.</li>
       <li>Deze gegevens staan alleen lokaal in de browser of app. Ze worden niet naar W3news geüpload.</li>
       <li>Als je een savegame exporteert, wordt de code op je apparaat gemaakt. Die bevat spelvoortgang, geen naam of
         contactgegevens; delen gebeurt alleen als je de code zelf kopieert of verstuurt.</li>
@@ -93,10 +114,26 @@
 
     <h2>Wat Timmy niet doet</h2>
     <ul>
-      <li>Het spel vraagt niet om een account, naam, e-mailadres of wachtwoord.</li>
+      <li>Het spel vraagt niet om een account, e-mailadres of wachtwoord. <em>Samen spelen</em> vraagt om een naam; een
+        bijnaam is prima, of helemaal niets.</li>
       <li>Het spel gebruikt geen advertenties, aankopen in de app, statistieken of trackingcookies.</li>
       <li>Het spel vraagt geen toegang tot je locatie, camera, microfoon, contacten of foto's.</li>
       <li>De Chrome-extensie vraagt geen rechten.</li>
+    </ul>
+
+    <h2>Samen spelen</h2>
+    <p>Dit is niet verplicht en kan alleen op de website en in de Android-app. Wat hieronder staat gebeurt alleen als je
+      een kamer maakt of aan een kamer meedoet.</p>
+    <ul>
+      <li>Jouw spel vindt dat van je vriend via openbare <strong>Nostr-relays</strong> van anderen. Die zien je IP-adres en een
+        gecodeerde kamernaam; de berichten die de verbinding opzetten zijn versleuteld.</li>
+      <li>Daarna gaan de naam die je invulde en wat er in het spel gebeurt (waar je bent, wat je oppakt) versleuteld van
+        apparaat naar apparaat. Het apparaat van je vriend heeft daarvoor je IP-adres nodig. Wij ontvangen er niets van.</li>
+      <li>Je spel vraagt onze kleine sleuteldienst bij <strong>Cloudflare</strong> om een tijdelijke sleutel, en een server van
+        Cloudflare vertelt je apparaat zijn eigen internetadres. Laat een netwerk
+        geen directe verbinding toe, dan geeft een server van Cloudflare dezelfde versleutelde berichten door. Cloudflare
+        ziet je IP-adres; de sleuteldienst bewaart niets over jou.</li>
+      <li>Iedereen met de code of link van de kamer kan meedoen, dus deel die alleen met iemand die je kent. Er is geen chat.</li>
     </ul>
 
     <h2>Internet en andere diensten</h2>
@@ -109,7 +146,8 @@
       In dat geval kan de speltekst naar die aanbieder gaan, maar Timmy stuurt geen persoonsgegevens mee.</p>
 
     <h2>Kinderen</h2>
-    <p>Timmy is geschikt voor gezinnen. Het spel verzamelt geen persoonsgegevens van spelers, ook niet van kinderen.</p>
+    <p>Timmy is geschikt voor gezinnen. Wij verzamelen geen persoonsgegevens van spelers, ook niet van kinderen. We raden aan dat
+      een ouder helpt bij <em>Samen spelen</em> en dat kinderen een bijnaam gebruiken.</p>
 
     <h2>Vragen</h2>
     <p>Heb je een privacyvraag? Mail W3news op <a href="mailto:w3n@w3news.org">w3n@w3news.org</a>.</p>

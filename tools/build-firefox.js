@@ -15,7 +15,7 @@ const version = `1.${gameVersion}.0`;
 const ID = "timmy-game@w3nl.github.io"; // never change it: AMO knows the add-on by it
 
 fs.rmSync(out, { recursive: true, force: true });
-copyGame(out, ["sw.js"]); // the same files as the site, without sw.js
+copyGame(out, ["sw.js", "vendor"]); // the same files as the site, without sw.js
 fs.cpSync(path.join(root, "chrome", "chrome-icons"), path.join(out, "chrome-icons"), { recursive: true });
 fs.cpSync(path.join(root, "firefox"), out, { recursive: true });
 
